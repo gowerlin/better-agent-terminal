@@ -1590,6 +1590,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
         onClearSupervisor={handleClearSupervisor}
         onCloseWorker={handleCloseTerminal}
         onCloseReportedWorkers={handleCloseReportedWorkers}
+        onCloseTerminal={handleCloseTerminal}
       />
 
       {showCloseConfirm && (

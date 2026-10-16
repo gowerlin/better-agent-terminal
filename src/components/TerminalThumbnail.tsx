@@ -197,11 +197,13 @@ interface TerminalThumbnailProps {
   onCloseWorker?: (id: string) => void
   /** T0538: "Close reported Worker tabs (N)" — opens the in-page confirm listing them */
   onCloseReportedWorkers?: (towerId: string) => void
+  /** Middle-click on the tab — same as ✕ (same confirm rules) */
+  onCloseTerminal?: (id: string) => void
 }
 
 const dlog = (...args: unknown[]) => window.electronAPI?.debug?.log(...args)
 let thumbRenderCount = 0
-export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isActive, isSplit, onClick, onSplitTerminal, onSetSupervisor, onClearSupervisor, towerTitle, workerCount = 0, reportedWorkerCount = 0, onCloseWorker, onCloseReportedWorkers }: TerminalThumbnailProps) {
+export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isActive, isSplit, onClick, onSplitTerminal, onSetSupervisor, onClearSupervisor, towerTitle, workerCount = 0, reportedWorkerCount = 0, onCloseWorker, onCloseReportedWorkers, onCloseTerminal }: TerminalThumbnailProps) {
   const { t } = useTranslation()
   thumbRenderCount++
   if (thumbRenderCount <= 30 || thumbRenderCount % 50 === 0) {
@@ -338,12 +340,27 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
     setCtxMenu({ x: e.clientX, y: e.clientY })
   }, [])
 
+  // Middle-click closes the tab like a browser tab. mousedown is cancelled so Windows does not
+  // enter autoscroll mode; the close runs on auxclick (after the button is released).
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    if (e.button === 1 && onCloseTerminal) e.preventDefault()
+  }, [onCloseTerminal])
+
+  const handleAuxClick = useCallback((e: React.MouseEvent) => {
+    if (e.button !== 1 || !onCloseTerminal) return
+    e.preventDefault()
+    e.stopPropagation()
+    onCloseTerminal(terminal.id)
+  }, [onCloseTerminal, terminal.id])
+
   return (
     <div
       className={`thumbnail ${isActive ? 'active' : ''} ${isSplit ? 'split' : ''} ${isAgent ? 'agent-terminal' : ''} ${isSupervisor ? 'supervisor' : ''}`}
       data-workorder={isWorker ? terminal.workorder : undefined}
       onClick={onClick}
       onContextMenu={handleContextMenu}
+      onMouseDown={handleMouseDown}
+      onAuxClick={handleAuxClick}
       style={agentConfig ? { '--agent-color': agentConfig.color } as React.CSSProperties : undefined}
     >
       <div className="thumbnail-header">
