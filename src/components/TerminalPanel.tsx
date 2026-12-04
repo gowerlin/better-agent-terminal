@@ -22,6 +22,7 @@ import { createLinkHoverTooltip, createOsc8LinkHandler, findFileLinks } from '..
 import { attachTrackingLinkClicks, createLinkActivationGate } from '../lib/terminal-tracking-links'
 import { canFitTerminalContainer } from '../lib/terminal-fit-guard'
 import { CtToast, useCtToast } from './CtToast'
+import { TowerNewConversationBanner } from './TowerNewConversationBanner'
 import { registerUsageLimitSender } from '../stores/usage-limit-store'
 import { USAGE_LIMIT_ENTER_DELAY_MS, USAGE_LIMIT_SCREEN_LINES, usageLimitRecheckFailure } from '../lib/usage-limit'
 import { getTowerContract, useTowerContract } from '../stores/tower-contract-store'
@@ -1497,6 +1498,7 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
           &#x2193;
         </button>
       )}
+      <TowerNewConversationBanner terminalId={terminalId} />
       <CtToast messages={noticeToasts} onDismiss={dismissNoticeToast} />
     </div>
   )

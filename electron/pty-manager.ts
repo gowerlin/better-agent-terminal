@@ -131,6 +131,8 @@ interface PtyInstance {
    */
   towerDeclaredPid?: number
   towerAgent?: string
+  /** D1287: ms epoch when this PTY instance was registered (fallback idle anchor when user never typed). */
+  createdAt?: number
 }
 
 /**
@@ -1443,6 +1445,11 @@ export class PtyManager implements CloseWorkerPtyManager {
     return this.lastUserInputAt.get(id) ?? null
   }
 
+  /** D1287: when PTY `id` was registered in this process (ms epoch), or null. */
+  getCreatedAt(id: string): number | null {
+    return this.instances.get(id)?.createdAt ?? null
+  }
+
   /**
    * T0535: the user typed into PTY `id` (`pty:write` from a local window, or a headless client).
    * Helper writes (RemoteServer) and, since T0551, writes made only of the terminal's own
@@ -2014,7 +2021,7 @@ export class PtyManager implements CloseWorkerPtyManager {
       })
       // T0112: Store shell/args so handleServerDeath() can rebuild after crash.
       // T0525: + what the env was built from, so the rebuild can build it again.
-      this.instances.set(id, { process: null, type, cwd, usePty: true, shell, shellArgs: args, awaitingCreated: true, customEnv, workspaceId, agentPreset, workorder, worktree, ...(helperRole ? { helperRole } : {}) })
+      this.instances.set(id, { process: null, type, cwd, usePty: true, shell, shellArgs: args, awaitingCreated: true, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}) })
       logger.log(`[PtyManager] pty:create ${id} → Terminal Server`)
       return true
     }
@@ -2067,7 +2074,7 @@ export class PtyManager implements CloseWorkerPtyManager {
           this.handleDirectExit(id, ptyProcess, exitCode)
         })
 
-        this.instances.set(id, { process: ptyProcess, type, cwd, usePty: true, customEnv, workspaceId, agentPreset, workorder, worktree, ...(helperRole ? { helperRole } : {}), ...(isValidPid(ptyProcess.pid) ? { pid: ptyProcess.pid } : {}) })
+        this.instances.set(id, { process: ptyProcess, type, cwd, usePty: true, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}), ...(isValidPid(ptyProcess.pid) ? { pid: ptyProcess.pid } : {}) })
         usedPty = true
         logger.log('Created terminal using node-pty')
       } catch (e) {
@@ -2126,7 +2133,7 @@ export class PtyManager implements CloseWorkerPtyManager {
         // Send initial message
         this.broadcast('pty:output', id, `[Terminal - child_process mode]\r\n`)
 
-        this.instances.set(id, { process: childProcess, type, cwd, usePty: false, customEnv, workspaceId, agentPreset, workorder, worktree, ...(helperRole ? { helperRole } : {}), ...(isValidPid(childProcess.pid) ? { pid: childProcess.pid } : {}) })
+        this.instances.set(id, { process: childProcess, type, cwd, usePty: false, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}), ...(isValidPid(childProcess.pid) ? { pid: childProcess.pid } : {}) })
         logger.log('Created terminal using child_process fallback')
       } catch (error) {
         logger.error('Failed to create terminal:', error)

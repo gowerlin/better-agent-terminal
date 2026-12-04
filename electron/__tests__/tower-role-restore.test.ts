@@ -366,7 +366,7 @@ describe('main.ts wiring (T0949 source guard)', () => {
   })
 
   it('persists on a declaration / pid change, a PTY exit and the recovery', () => {
-    expect(main).toContain('onTowerRoleChange: () => towerRolePersistence.persist()')
+    expect(main).toMatch(/onTowerRoleChange:\s*\([^)]*\)\s*=>\s*\{?[\s\S]{0,80}towerRolePersistence\.persist\(\)/)
     expect(main.match(/towerRolePersistence\.persist\(\)/g)?.length).toBeGreaterThanOrEqual(3)
   })
 

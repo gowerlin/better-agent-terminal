@@ -410,6 +410,8 @@ export const HELPER_CHANNEL_ROLES: Readonly<Record<string, readonly HelperCapabi
   'terminal:close-worker': ['tower'],
   // T0562 / D147: `bat-terminal.mjs --set-role tower` — a tower titles its own tab
   'terminal:set-role': ['tower'],
+  // D1287: `bat-terminal.mjs --new-conversation [--now]` — a Claude contract-2 tower requests a conversation swap on its own tab
+  'terminal:new-conversation': ['tower'],
   'terminal:notify': ['worker'],
   'pty:write': ['worker'],
   'terminal:keypress': ['worker'],
@@ -650,6 +652,18 @@ export function authorizeHelperInvoke(
       const opts = asRecord(args[0])
       if (!opts) return deny('invalid-payload')
       if (opts.terminalId !== capability.terminalId) return deny('target-not-bound')
+      return { ok: true }
+    }
+    case 'terminal:new-conversation': {
+      // D1287: `{ now?: boolean }`. Only on the caller's own tab (taken from ctx.helper.terminalId);
+      // accepts no target id and no caller-supplied text.
+      if (args.length > 1) return deny('invalid-payload')
+      const opts = args.length === 0 || args[0] === undefined ? {} : asRecord(args[0])
+      if (!opts) return deny('invalid-payload')
+      for (const key of Object.keys(opts)) {
+        if (key !== 'now') return deny('invalid-payload')
+      }
+      if (opts.now !== undefined && typeof opts.now !== 'boolean') return deny('invalid-payload')
       return { ok: true }
     }
     case 'terminal:whoami':

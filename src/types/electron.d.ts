@@ -226,6 +226,12 @@ interface ElectronAPI {
     onNotifyHoldReminder?: (callback: (info: import('./notify-hold').NotifyHoldReminderEvent) => void) => () => void
     /** T0904: proxied `terminal:reading-state` — the user reads tab `terminalId` (a contract-2 Tower). */
     setReadingState?: (terminalId: string, reading: boolean) => Promise<{ ok: boolean; reason?: string }>
+    /** D1287: active Tower auto-new-conversation statuses on this host. */
+    newConversationList?: () => Promise<import('./tower-new-conversation').TowerNewConversationStatusEvent[]>
+    /** D1287: cancels an active auto-new-conversation countdown (or dismisses a timeout watch) for `terminalId`. */
+    newConversationCancel?: (terminalId: string) => Promise<boolean>
+    /** D1287: `terminal:new-conversation-status` — tab's auto-new-conversation phase changed. */
+    onNewConversationStatus?: (callback: (info: import('./tower-new-conversation').TowerNewConversationStatusEvent) => void) => () => void
   }
   workspace: {
     save: (data: string) => Promise<boolean>

@@ -118,6 +118,8 @@ export const PROXIED_CHANNELS = new Set([
   // T0971 / BUG-237: read only — whether an answer would close the Tower's menu (the Inbox hint line)
   'tower-inbox:menu-hint',
   'terminal:notify-hold-list', 'terminal:notify-hold-cancel', 'terminal:notify-hold-send-now',
+  // D1287: Tower auto new conversation — list / cancel of active countdowns on the host; never helper channels
+  'terminal:new-conversation-list', 'terminal:new-conversation-cancel',
 ])
 
 /**
@@ -167,4 +169,6 @@ export const PROXIED_EVENTS = new Set([
   // PLAN-068 W9 / T0910: a remote contract-2 Tower's hooks status changed — the client windows show
   // the 🪝✕ badge / the Inbox hint (electron/claude-hooks-status.ts; state / reason / origin / set only)
   'terminal:hooks-status',
+  // D1287: Tower auto new conversation countdown / status (terminal id, phase, deadline, flags; never text)
+  'terminal:new-conversation-status',
 ])

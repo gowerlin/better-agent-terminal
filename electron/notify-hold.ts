@@ -361,6 +361,11 @@ export type NotifyHoldAnswerResult =
   | { ok: true; held: boolean; holdId: string }
   | { ok: false; reason: 'invalid' | 'pty-not-found' | 'not-contract-tower' | 'held-full' }
 
+/** D1287: host-initiated system line (`/clear` or Tower launch command) sent through NotifyHoldController. */
+export type NotifyHoldSystemLineResult =
+  | { ok: true }
+  | { ok: false; reason: 'invalid' | 'pty-not-found' | 'not-contract-tower' | 'prompt' | 'draft' | 'write-failed' | 'no-receiver' }
+
 /** One line of `[notify-hold]` (no text: its length only). */
 function describe(item: HeldItem): string {
   return `terminal=${item.targetId} source=${item.kind === 'answer' ? 'answer' : item.sourceTerminalId ?? 'n/a'}${item.workorder ? ` workorder=${item.workorder}` : ''}`
@@ -386,6 +391,8 @@ export class NotifyHoldController {
   private readonly lastEnterAt = new Map<string, number>()
   /** T0965: per tab, when the user last typed or pressed a mouse button in it (`monotonicNow`). */
   private readonly lastTouchAt = new Map<string, number>()
+  /** D1287: tabs currently swapping to a new Tower conversation (holds Worker notifications & answers). */
+  private readonly swapHolds = new Set<string>()
   private seq = 0
   private disposed = false
   private readonly now: () => number
@@ -527,6 +534,91 @@ export class NotifyHoldController {
       void this.send(targetId, queue)
     }
     return { ok: true, held: !!hold, holdId: item.holdId }
+  }
+
+  /**
+   * D1287: holds helper notifications (and inbox answers) for tab `targetId` while BAT swaps its
+   * conversation (`/clear` → Tower launch command). Not skippable by `sendNow`. Turning it off
+   * reschedules the queue so held Worker notifications flush in FIFO order.
+   */
+  setSwapHold(targetId: string, active: boolean): void {
+    if (this.disposed || typeof targetId !== 'string' || !targetId) return
+    const had = this.swapHolds.has(targetId)
+    if (active === had) return
+    if (active) this.swapHolds.add(targetId)
+    else this.swapHolds.delete(targetId)
+    this.deps.logger.log(`[notify-hold] swap-hold ${active ? 'on' : 'off'} terminal=${targetId} queued=${this.count(targetId)}`)
+    if (this.queues.has(targetId)) this.schedule(targetId)
+  }
+
+  /** D1287: whether tab `targetId` is currently held by a conversation swap. */
+  isSwapHeld(targetId: string): boolean {
+    return this.swapHolds.has(targetId)
+  }
+
+  /**
+   * D1287: writes a fixed host-controlled single line (`/clear` or Tower launch command) into a
+   * contract-2 Tower tab with prompt / menu / draft checks and atomic Enter delivery (`auto: true`,
+   * `withoutFocus: true`). Bypasses `swapHolds` (which holds Worker notifications behind it).
+   */
+  async sendSystemLine(
+    targetId: string,
+    text: string,
+    opts: { source?: string; reason?: string } = {},
+  ): Promise<NotifyHoldSystemLineResult> {
+    if (typeof targetId !== 'string' || typeof text !== 'string' || text.length === 0
+      || text.length > NOTIFY_HOLD_ANSWER_MAX_CHARS || /[\r\n]/.test(text)) {
+      return { ok: false, reason: 'invalid' }
+    }
+    const checkReady = (): NotifyHoldSystemLineResult | null => {
+      const pm = this.deps.getPtyManager()
+      if (this.disposed || !pm || !pm.isAlive(targetId)) return { ok: false, reason: 'pty-not-found' }
+      if (!this.isContractTower(targetId)) return { ok: false, reason: 'not-contract-tower' }
+      if (this.promptReason(targetId) !== null || this.questionMenuOpen(targetId)) return { ok: false, reason: 'prompt' }
+      if (this.hasDraft(targetId)) return { ok: false, reason: 'draft' }
+      return null
+    }
+    const initialErr = checkReady()
+    if (initialErr) return initialErr
+    if (this.atomics.has(targetId)) {
+      await this.whenAtomicClosed(targetId)
+      const afterWaitErr = checkReady()
+      if (afterWaitErr) return afterWaitErr
+    }
+    const pm = this.deps.getPtyManager()!
+    this.singleKey.drop(targetId)
+    const writeResult = pm.writeWithResult(targetId, text)
+    if (!writeResult.ok) {
+      this.deps.logger.log(`[notify-hold] system-line write-failed terminal=${targetId} reason=${opts.reason ?? 'new-conversation'} len=${text.length} (${writeResult.reason ?? 'unknown'})`)
+      return { ok: false, reason: 'write-failed' }
+    }
+    this.openAtomic(targetId, null)
+    this.deps.logger.log(`[notify-hold] system-line sent terminal=${targetId} reason=${opts.reason ?? 'new-conversation'} part=text len=${text.length}`)
+    await this.wait(NOTIFY_HOLD_ENTER_DELAY_MS)
+    if (this.disposed || !this.deps.getPtyManager()?.isAlive(targetId)) {
+      this.closeAtomic(targetId, 'replaced')
+      return { ok: false, reason: 'pty-not-found' }
+    }
+    if (this.promptReason(targetId) !== null) {
+      this.closeAtomic(targetId, 'replaced')
+      return { ok: false, reason: 'prompt' }
+    }
+    const enterOk = this.deps.emitKeypress({
+      targetId,
+      key: 'Enter',
+      code: 'Enter',
+      keyCode: 13,
+      source: opts.source ?? 'new-conversation',
+      reason: opts.reason ?? 'new-conversation',
+    })
+    if (!enterOk) {
+      this.closeAtomic(targetId, 'replaced')
+      this.deps.logger.log(`[notify-hold] system-line no-receiver terminal=${targetId} reason=${opts.reason ?? 'new-conversation'}`)
+      return { ok: false, reason: 'no-receiver' }
+    }
+    this.deps.logger.log(`[notify-hold] system-line sent terminal=${targetId} reason=${opts.reason ?? 'new-conversation'} part=enter len=0`)
+    if (this.atomics.has(targetId)) await this.whenAtomicClosed(targetId)
+    return { ok: true }
   }
 
   // ── events (PtyManager deps, pty:write's user input) ──
@@ -804,6 +896,7 @@ export class NotifyHoldController {
     this.lastTouchAt.clear() // T0965
     this.readers.clear()
     this.singleKey.clear()
+    this.swapHolds.clear()
   }
 
   // ── internals ──
@@ -837,6 +930,7 @@ export class NotifyHoldController {
     if (queue && queue.items.length > 0) return 'queued'
     const pm = this.deps.getPtyManager()
     if (!pm || !pm.isAlive(targetId)) return null
+    if (this.swapHolds.has(targetId)) return 'new-conversation'
     const prompt = this.promptReason(targetId)
     if (prompt) return prompt
     if (this.isContractTower(targetId)) {
@@ -861,6 +955,7 @@ export class NotifyHoldController {
   private headHold(id: string): NotifyHoldReason | null {
     const prompt = this.promptReason(id)
     if (prompt) return prompt
+    if (this.swapHolds.has(id)) return 'new-conversation'
     const queue = this.queues.get(id)
     const head = queue?.items[0]
     if (!queue || !head || head.textSent || !this.isContractTower(id)) return null
@@ -1328,6 +1423,7 @@ export class NotifyHoldController {
     this.lastTouchAt.delete(id) // T0965
     this.readers.delete(id)
     this.singleKey.forget(id)
+    this.swapHolds.delete(id)
     const atomic = this.atomics.get(id)
     if (atomic) {
       this.atomics.delete(id)

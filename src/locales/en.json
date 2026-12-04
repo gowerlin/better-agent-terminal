@@ -244,6 +244,9 @@
     "usageLimitContinueTextHint": "Typed into Codex tabs before Enter. Default: 繼續",
     "usageLimitContinueDelay": "Delay after the reset (minutes)",
     "usageLimitContinueDelayHint": "0–60, default 2, so the limit has actually lifted.",
+    "towerAutoNewConversationTitle": "Tower auto new conversation",
+    "towerAutoNewConversation": "Allow Claude Tower tabs to automatically start a fresh conversation (/clear then restart Tower)",
+    "towerAutoNewConversationHint": "Off by default. Supported only on declared contract-v2 Claude Tower tabs with active BAT hooks (not Codex or Antigravity). Triggered by the Tower via bat-terminal.mjs --new-conversation [--now]: waits for the turn to end, 30 min of user inactivity in the tab (skipped with --now), and a 60 s cancelable countdown, then sends /clear, confirms the session id changed, and launches the Tower. Worker notifications are held during the swap and delivered in order once the Tower starts.",
     "batMcpTitle": "BAT MCP",
     "batMcpEnabled": "BAT MCP (lets the agent in a tab query BAT)",
     "headlessLoginShellPathTitle": "BAT server PATH",
@@ -1965,6 +1968,7 @@
     "reasonReading": "You are reading: notifications wait until you stop for 10 s; after scrolling up in a full-screen app, until you type, click, switch tabs or scroll back (60 s at most).",
     "reasonPrompt": "Waiting for your answer to a prompt: sent once you answer and 1 s passes quietly.",
     "reasonQueued": "Queued behind the previous one.",
+    "reasonNewConversation": "Tower is switching to a new conversation: notifications are held and will be sent in order once the Tower starts.",
     "answerSource": "Your answer",
     "sendNow": "Send now",
     "sendNowTooltip": "Stop waiting for your draft or your reading and send them in order now (with a draft, the notification is appended to your text and sent with it). A prompt still holds them.",
@@ -2073,5 +2077,23 @@
     "copied": "Copied",
     "dontShowAgain": "Don't show again",
     "close": "Close"
+  },
+  "towerNewConversation": {
+    "countdownBanner": "Starting a fresh Tower conversation in {{seconds}} s (/clear)",
+    "clearingBanner": "Switching to a fresh conversation (/clear)…",
+    "waitingDraftBanner": "New conversation ready — waiting for your input box draft to clear before starting Tower (Worker notifications held)…",
+    "startingBanner": "Starting Control Tower in the new conversation…",
+    "clearTimeoutBanner": "Sent /clear, but no new session was detected within 30 s. Auto-start stopped.",
+    "noClientBanner": "Cleared to a new conversation, but no BAT window is connected to send the Tower launch command; Worker notifications stay held until the Tower starts.",
+    "startFailedBanner": "Cleared to a new conversation, but auto-starting the Tower failed. Please start the Tower manually; Worker notifications stay held until it starts.",
+    "failedNotificationTitle": "Tower auto new conversation did not finish",
+    "clearTimeoutBody": "{{title}}: /clear was sent, but no session change was detected within 30 s. Please check the tab.",
+    "noClientBody": "{{title}}: no BAT window is connected to send the Tower launch command. Worker notifications stay held until the Tower starts.",
+    "startFailedBody": "{{title}}: cleared the old conversation, but auto-starting the Tower failed. Please start the Tower manually (Worker notifications are held).",
+    "countdownBadgeTooltip": "Tower will switch to a new conversation soon — switch to the tab to cancel or type to abort",
+    "swappingBadgeTooltip": "Tower is switching to a new conversation and restarting",
+    "failedBadgeTooltip": "Tower auto new conversation did not finish — switch to the tab for details",
+    "cancel": "Cancel",
+    "dismiss": "Dismiss"
   }
 }

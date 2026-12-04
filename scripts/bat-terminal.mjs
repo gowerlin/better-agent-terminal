@@ -99,12 +99,14 @@ const HELP_TEXT = `Usage: bat-terminal.mjs [options] <command> [args...]
        bat-terminal.mjs --set-role tower [--mode yolo|ask|off|on] [--terminal-id <id>] [--agent <id>]
        bat-terminal.mjs --worktree-status [<T####> --notify-id <id>]
        bat-terminal.mjs --answer <question id> --notify-id <id> [--choice <n>] < answer.txt
+       bat-terminal.mjs --new-conversation [--now]
 
 Open a new BAT terminal and run either a raw command or the selected/default agent with a prompt.
 With --close-worker, close the Worker tab a Tower dispatched instead (no terminal is created).
 With --set-role, give an existing tab a role instead (no terminal is created).
 With --worktree-status, print an isolated Worker's worktree status instead (read-only).
 With --answer, answer a question of one of this Tower's Workers instead (no terminal is created).
+With --new-conversation, ask BAT to clear this Claude Tower tab and restart the Tower in a fresh conversation (no terminal is created).
 
 Options:
   --cwd <path>           Working directory for the new terminal
@@ -244,6 +246,19 @@ Answer a Worker's question (PLAN-048):
               prints "answer: <CODE>". A helper that does not know it exits 1 with
               "Unknown option '--answer'".
 
+Tower auto new conversation (D1287):
+  --new-conversation     Ask BAT to clear this Claude Tower tab (/clear) and start a fresh Tower
+                         session (/control-tower) after the current turn ends, 30 min of user
+                         inactivity, and a 60 s cancelable countdown. Returns immediately (exit 0
+                         = scheduled). Only for this tab itself (contract-v2 Claude Tower with
+                         active BAT hooks); Settings -> Advanced -> Tower auto new conversation
+                         must be enabled. Cannot be combined with other modes or create options.
+  --now                  With --new-conversation: skip the 30 min idle wait and 30 min cooldown
+                         (still waits for the current turn to end and runs the 60 s countdown).
+  Exit codes: 0 scheduled / 3 NOT_FOUND / 10 DISABLED / 11 UNSUPPORTED / 12 COOLDOWN /
+              13 IN_PROGRESS / 1 usage error, NO_CLIENT, connection failure or BAT too old.
+              stderr also prints "new-conversation: <CODE>".
+
 Examples:
   node scripts/bat-terminal.mjs --prompt "/ct-exec T0001"
   node scripts/bat-terminal.mjs --skill ct-exec --workorder T0001
@@ -261,6 +276,8 @@ Examples:
   node scripts/bat-terminal.mjs --worktree-status T0001 --notify-id "$BAT_TERMINAL_ID"
   node scripts/bat-terminal.mjs --worktree-status
   node scripts/bat-terminal.mjs --answer q-0123abcd-0123456789abcdef --notify-id "$BAT_TERMINAL_ID" --choice 1 < answer.txt
+  node scripts/bat-terminal.mjs --new-conversation
+  node scripts/bat-terminal.mjs --new-conversation --now
 `
 
 // T0360/BUG-082: Work order ID grammar, shared across the whole dispatch chain.
@@ -273,7 +290,7 @@ Examples:
 //   - src/utils/control-tower-launch.ts  buildControlTowerWorkOrderCommand()
 const WORKORDER_ID_PATTERN = /^(?:[A-Z]{2,4}-)?T\d+$/
 
-const KNOWN_FLAGS = ['--cwd', '--notify-id', '--workspace', '--agent', '--prompt', '--skill', '--workorder', '--mode', '--interactive', '--no-interactive', '--close-worker', '--delay-ms', '--set-role', '--terminal-id', '--bat-contract', '--isolation', '--worktree', '--worktree-status', '--wait-started', '--answer', '--choice', '--help', '-h', '--version']
+const KNOWN_FLAGS = ['--cwd', '--notify-id', '--workspace', '--agent', '--prompt', '--skill', '--workorder', '--mode', '--interactive', '--no-interactive', '--close-worker', '--delay-ms', '--set-role', '--terminal-id', '--bat-contract', '--isolation', '--worktree', '--worktree-status', '--wait-started', '--answer', '--choice', '--new-conversation', '--now', '--help', '-h', '--version']
 
 // PLAN-041 / T0535: `--close-worker` exit codes (contract shared with CT, PLAN-041「介面契約」).
 const CLOSE_WORKER_EXIT = { NOT_FOUND: 3, NOT_OWNER: 4, AMBIGUOUS: 5, BUSY: 6 }
@@ -301,6 +318,8 @@ const LAUNCH_UNCONFIRMED_EXIT = 8
 // PLAN-048 / T0608 (T0606「介面契約」C-5): `--answer` exit codes; the answer text comes on stdin only
 // (argv is logged verbatim — D155: question / answer text never lands on disk), UTF-8, ≤ 64 KiB
 const ANSWER_EXIT = { NOT_FOUND: 3, NOT_OWNER: 4, CLOSED: 9 }
+// D1287: `--new-conversation [--now]` exit codes
+const NEW_CONVERSATION_EXIT = { NOT_FOUND: 3, DISABLED: 10, UNSUPPORTED: 11, COOLDOWN: 12, IN_PROGRESS: 13 }
 const QUESTION_ID_PATTERN = /^q-[0-9a-f]{8}-[0-9a-f]{16}$/
 const ANSWER_STDIN_MAX_BYTES = 65_536
 const STDIN_READ_TIMEOUT_MS = 10_000
@@ -387,6 +406,9 @@ let waitStartedMs = null
 // PLAN-048 / T0608: --answer <question id> [--choice <n>]
 let answer = null
 let choice = null
+// D1287: --new-conversation [--now]
+let newConversation = false
+let newConversationNow = false
 
 let i = 0
 while (i < rawArgs.length) {
@@ -675,6 +697,18 @@ while (i < rawArgs.length) {
     continue
   }
 
+  if (arg === '--new-conversation') {
+    newConversation = true
+    i += 1
+    continue
+  }
+
+  if (arg === '--now') {
+    newConversationNow = true
+    i += 1
+    continue
+  }
+
   if (arg === '--delay-ms') {
     const value = rawArgs[i + 1]
     if (!value) { printUsageError('--delay-ms requires a number of milliseconds'); process.exit(1) }
@@ -699,6 +733,34 @@ while (i < rawArgs.length) {
   // First non-flag → start of command
   positional.push(arg)
   i++
+}
+
+// D1287: --new-conversation swaps this Tower tab to a fresh conversation; never creates a tab.
+if (newConversation || newConversationNow) {
+  const newConvUsage = (msg, reason) => {
+    printUsageError(msg)
+    console.error('new-conversation: USAGE')
+    logEvent('bat-terminal', 'exit', { code: 1, reason })
+    process.exit(1)
+  }
+  if (!newConversation) newConvUsage('--now is only valid with --new-conversation', 'now-without-new-conversation')
+  const conflicting = [
+    ...new Set(createFlags),
+    ...(closeWorker ? ['--close-worker'] : []),
+    ...(delayMs !== null ? ['--delay-ms'] : []),
+    ...(worktreeMode !== null ? ['--worktree'] : []),
+    ...(setRole ? ['--set-role'] : []),
+    ...(roleTerminalId !== null ? ['--terminal-id'] : []),
+    ...(batContractRaw !== null ? ['--bat-contract'] : []),
+    ...(worktreeStatus ? ['--worktree-status'] : []),
+    ...(answer ? ['--answer'] : []),
+    ...(choice !== null ? ['--choice'] : []),
+    ...(notifyId ? ['--notify-id'] : []),
+    ...(positional.length > 0 ? ['<command>'] : []),
+  ]
+  if (conflicting.length > 0) {
+    newConvUsage(`--new-conversation cannot be combined with ${conflicting.join(', ')}`, 'new-conversation-with-other-options')
+  }
 }
 
 // PLAN-048 / T0608: --answer answers a Worker's question; it never creates or changes a tab.
@@ -848,13 +910,13 @@ if (isolation && !hasSkillMode) {
 }
 
 // T0600: the Tower may only query its own Workers (the new tab's tower = --notify-id)
-if (waitStartedMs !== null && !closeWorker && !setRole && !worktreeStatus && !answer && !notifyId) {
+if (waitStartedMs !== null && !closeWorker && !setRole && !worktreeStatus && !answer && !newConversation && !notifyId) {
   printUsageError('--wait-started requires --notify-id <the Tower terminal ID> (the Tower may only query its own Workers)')
   logEvent('bat-terminal', 'exit', { code: 1, reason: 'wait-started-without-notify-id' })
   process.exit(1)
 }
 
-if (!closeWorker && !setRole && !worktreeStatus && !answer && !prompt && !hasSkillMode && positional.length === 0) {
+if (!closeWorker && !setRole && !worktreeStatus && !answer && !newConversation && !prompt && !hasSkillMode && positional.length === 0) {
   printUsageError('No command specified')
   logEvent('bat-terminal', 'exit', { code: 1, reason: 'no-command' })
   process.exit(1)
@@ -881,10 +943,11 @@ logEvent('bat-terminal', 'parsed', {
   ...(waitStartedMs !== null ? { waitStartedMs } : {}),
   // T0608: the id and the choice only (the answer text is on stdin, never logged)
   ...(answer ? { answer, choice } : {}),
+  ...(newConversation ? { newConversation: true, now: newConversationNow } : {}),
 })
 
 // PLAN-041 / T0562: the `<mode>: <CODE>` diagnostic line on stderr of the modes that create no tab.
-const modeTag = closeWorker ? 'close-worker' : setRole ? 'set-role' : worktreeStatus ? 'worktree-status' : answer ? 'answer' : null
+const modeTag = closeWorker ? 'close-worker' : setRole ? 'set-role' : worktreeStatus ? 'worktree-status' : answer ? 'answer' : newConversation ? 'new-conversation' : null
 
 // ── Environment (checked AFTER arg parsing so --help works outside BAT) ──
 
@@ -907,7 +970,7 @@ if (!TOKEN) {
 // T0360 (ADVISORY B-2): Advisory only — behaviour is unchanged. Callers that
 // dispatch on behalf of a specific project frequently do not know this flag
 // exists, and silently land the PTY in whatever workspace happens to be active.
-if (!workspaceId && !closeWorker && !setRole && !worktreeStatus && !answer) {
+if (!workspaceId && !closeWorker && !setRole && !worktreeStatus && !answer && !newConversation) {
   console.error('[bat-terminal] --workspace not specified; PTY will land in the currently ACTIVE workspace.')
   console.error('               Callers dispatching for a specific project should pass')
   console.error('               --workspace "$BAT_WORKSPACE_ID".')
@@ -1307,6 +1370,7 @@ async function main() {
   if (setRole) return runSetRole(ws)
   if (worktreeStatus) return runWorktreeStatus(ws)
   if (answer) return runAnswer(ws, answerInput)
+  if (newConversation) return runNewConversation(ws)
 
   const channel = prompt || hasSkillMode ? 'terminal:create-agent-command' : 'terminal:create-with-command'
   const invokePayload = prompt || hasSkillMode
@@ -1940,6 +2004,66 @@ async function runAnswer(ws, input) {
   console.error(`Error: Not answered (${lost ? 'LOST' : code}): ${detail}${typeof result?.message === 'string' ? ` — ${result.message}` : ''}`)
   console.error(`answer: ${lost ? 'LOST' : code}`)
   return finish(ANSWER_EXIT[code] ?? 1, lost ? 'LOST' : code, { ...(status ? { status } : {}), ...(endReason ? { endReason } : {}) })
+}
+
+/**
+ * D1287: `terminal:new-conversation { now? }`. Schedules BAT to clear this Claude Tower tab and
+ * launch a fresh Tower session; returns immediately (exit 0 = scheduled).
+ */
+async function runNewConversation(ws) {
+  const request = newConversationNow ? { now: true } : {}
+  const finish = (exitCode, code, fields = {}) => {
+    logEvent('bat-terminal', 'new-conversation', { now: newConversationNow, result: code, ...fields, ignoredFrames })
+    logEvent('bat-terminal', 'exit', { code: exitCode, reason: exitCode === 0 ? 'new-conversation-scheduled' : `new-conversation-${code}` })
+    ws.close()
+    process.exit(exitCode)
+  }
+
+  const invokeId = makeId()
+  ws.send(JSON.stringify({ type: 'invoke', id: invokeId, channel: 'terminal:new-conversation', args: [request] }))
+  logEvent('bat-terminal', 'await-invoke-response', { timeoutMs: 3000, channel: 'terminal:new-conversation' })
+  let resp
+  try {
+    resp = await waitForMessage(ws, invokeId, 3000)
+  } catch (err) {
+    const msg = err?.message || String(err)
+    console.error(`Error: Invoke response timeout: ${msg}`)
+    console.error('new-conversation: TIMEOUT')
+    return finish(1, 'TIMEOUT', { error: msg })
+  }
+  if (resp.error) {
+    const text = String(resp.error)
+    const code = /No handler for channel/i.test(text) ? 'UNSUPPORTED_BAT' : /Forbidden/i.test(text) ? 'FORBIDDEN' : 'ERROR'
+    const message = {
+      UNSUPPORTED_BAT: 'This BAT does not support --new-conversation (update BAT)',
+      FORBIDDEN: `Not allowed to request a new conversation from this tab: ${text}`,
+    }[code] ?? `Failed to schedule new conversation: ${text}`
+    console.error(`Error: ${message}`)
+    console.error(`new-conversation: ${code}`)
+    return finish(1, code, { error: text })
+  }
+  const result = resp.result
+  if (result && typeof result === 'object' && result.ok === true) {
+    console.log(`✓ New conversation scheduled: ${String(result.terminalId ?? process.env.BAT_TERMINAL_ID ?? '')}`)
+    if (typeof result.phase === 'string') console.log(`  phase: ${result.phase}`)
+    if (result.now === true) console.log('  now: true')
+    return finish(0, 'OK', { terminalId: result.terminalId ?? null, phase: result.phase ?? null })
+  }
+  const code = result && typeof result === 'object' && typeof result.code === 'string' ? result.code : 'ERROR'
+  const detail = typeof result?.detail === 'string' && result.detail
+    ? result.detail
+    : {
+      DISABLED: 'Tower auto new conversation is disabled. Enable it in Settings -> Advanced -> Tower auto new conversation.',
+      UNSUPPORTED: 'This tab does not support automatic new conversation (requires a declared contract-v2 Claude Tower with active BAT hooks).',
+      COOLDOWN: 'This tab swapped conversations less than 30 minutes ago (pass --now to bypass).',
+      IN_PROGRESS: 'A conversation swap is already in progress for this tab.',
+      NOT_FOUND: 'This terminal is not running in BAT.',
+      NO_CLIENT: 'No BAT window is currently connected to deliver Enter.',
+      INVALID_ARGS: 'BAT rejected the request arguments.',
+    }[code] ?? 'new conversation was not scheduled'
+  console.error(`Error: New conversation refused (${code}): ${detail}`)
+  console.error(`new-conversation: ${code}`)
+  return finish(NEW_CONVERSATION_EXIT[code] ?? 1, code, typeof result?.retryAfterMs === 'number' ? { retryAfterMs: result.retryAfterMs } : {})
 }
 
 // T0200/BUG-046: Safety net for rejections that escape main()'s await chain

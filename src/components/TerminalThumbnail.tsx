@@ -17,6 +17,7 @@ import { missedWaitToShow, waitingForUser, workerAttention, type MissedWait, typ
 import { appendPreviewInput, outputPreview, textPreview } from '../lib/thumbnail-preview'
 import { refreshScreenPreview, screenPreviewPresetOf } from '../lib/terminal-screen-preview'
 import { cancelNotifyHold, sendNowNotifyHold, useNotifyHold, useNotifyHoldReason } from '../stores/notify-hold-store'
+import { useTowerNewConversation } from '../stores/tower-new-conversation-store'
 import { towerContractBadge, towerContractHint, useTowerContract } from '../stores/tower-contract-store'
 import { useTowerCards } from '../stores/tower-cards-store'
 import { isPanelTowerHere, usePanelTowerVersion } from '../stores/panel-tower-store'
@@ -65,6 +66,7 @@ export function notifyHoldReasonKey(reason: NotifyHoldReason): string {
   if (reason === 'draft') return 'notifyHold.reasonDraft'
   if (reason === 'reading') return 'notifyHold.reasonReading'
   if (reason === 'queued') return 'notifyHold.reasonQueued'
+  if (reason === 'new-conversation') return 'notifyHold.reasonNewConversation'
   return 'notifyHold.reasonPrompt'
 }
 
@@ -295,6 +297,15 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
   // PLAN-068 W2 / T0904: why they wait (contract-2 Towers only) and whether「立即送出」may skip it
   const holdReason = useNotifyHoldReason(terminal.id)
   const canSendNow = holdReason !== null && NOTIFY_HOLD_SKIPPABLE_REASONS.includes(holdReason)
+  // D1287: Tower auto new conversation countdown / swapping badge
+  const newConvStatus = useTowerNewConversation(terminal.id)
+  const [newConvNow, setNewConvNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (newConvStatus?.phase !== 'countdown' || typeof newConvStatus.deadlineAt !== 'number') return
+    setNewConvNow(Date.now())
+    const timer = window.setInterval(() => setNewConvNow(Date.now()), 500)
+    return () => window.clearInterval(timer)
+  }, [newConvStatus?.phase, newConvStatus?.deadlineAt])
   // PLAN-068 W0 / T0903 (T0902 §6′): a Tower whose BAT ↔ CT contract does not match (memory only)
   const towerContract = useTowerContract(terminal.id)
   const contractBadge = towerContractBadge(towerContract)
@@ -459,6 +470,34 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
               style={{ flexShrink: 0, fontSize: '0.8em', fontWeight: 600, padding: '0 4px', borderRadius: 4, color: 'var(--warning-color, #e8a838)', border: '1px solid currentColor' }}
             >
               🪝✕
+            </span>
+          )}
+          {newConvStatus && newConvStatus.phase && newConvStatus.phase !== 'waiting-turn' && newConvStatus.phase !== 'waiting-idle' && (
+            <span
+              className={`tower-new-conv-badge ${newConvStatus.phase}`}
+              data-tower-new-conv={newConvStatus.phase}
+              title={newConvStatus.phase === 'countdown'
+                ? t('towerNewConversation.countdownBadgeTooltip')
+                : newConvStatus.phase === 'failed' || newConvStatus.phase === 'clear-timeout'
+                  ? t('towerNewConversation.failedBadgeTooltip')
+                  : t('towerNewConversation.swappingBadgeTooltip')}
+              style={{
+                flexShrink: 0,
+                fontSize: '0.8em',
+                fontWeight: 600,
+                padding: '0 4px',
+                borderRadius: 4,
+                color: newConvStatus.phase === 'failed' || newConvStatus.phase === 'clear-timeout'
+                  ? 'var(--warning-color, #e8a838)'
+                  : 'var(--accent-color, #569cd6)',
+                border: '1px solid currentColor',
+              }}
+            >
+              {newConvStatus.phase === 'countdown' && typeof newConvStatus.deadlineAt === 'number'
+                ? `🔄 ${Math.max(0, Math.ceil((newConvStatus.deadlineAt - newConvNow) / 1000))}s`
+                : newConvStatus.phase === 'failed' || newConvStatus.phase === 'clear-timeout'
+                  ? '🔄!'
+                  : '🔄'}
             </span>
           )}
           {usageLimit && (

@@ -380,6 +380,13 @@ class SettingsStore {
     this.save()
   }
 
+  // D1287: Tower auto new conversation (off by default; host re-reads settings.json on each request)
+  setTowerAutoNewConversation(enabled: boolean): void {
+    this.settings = { ...this.settings, towerAutoNewConversation: enabled }
+    this.notify()
+    this.save()
+  }
+
   // PLAN-047 M1 / T0584: `bat` MCP server for claude / codex tabs (read at each launch)
   setBatMcpEnabled(enabled: boolean): void {
     this.settings = { ...this.settings, batMcpEnabled: enabled }

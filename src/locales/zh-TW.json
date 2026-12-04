@@ -243,6 +243,9 @@
     "usageLimitContinueTextHint": "在 Codex 分頁按 Enter 前輸入。預設：繼續",
     "usageLimitContinueDelay": "重置後延遲（分鐘）",
     "usageLimitContinueDelayHint": "0–60，預設 2，確保限制已實際解除。",
+    "towerAutoNewConversationTitle": "塔台自動換新對話",
+    "towerAutoNewConversation": "允許 Claude 塔台自動換新對話（/clear 後重啟塔台）",
+    "towerAutoNewConversationHint": "預設關閉。只支援已宣告契約 v2 且 BAT hooks 正常的 Claude 塔台分頁（不支援 Codex / Antigravity）。由塔台呼叫 bat-terminal.mjs --new-conversation [--now] 觸發：等本回合結束、使用者 30 分鐘未在該分頁輸入（--now 可跳過）、並倒數 60 秒（可打字或按取消中止）後，自動送出 /clear，確認 session 切換後再送出啟動塔台指令。切換期間 Worker 通知會先保留，待塔台啟動後依序送出。",
     "batMcpTitle": "BAT MCP",
     "batMcpEnabled": "BAT MCP（讓分頁內的 agent 查詢 BAT）",
     "headlessLoginShellPathTitle": "BAT 伺服器 PATH",
@@ -1964,6 +1967,7 @@
     "reasonReading": "你在閱讀：通知先保留，停手 10 秒後送出；全螢幕畫面往上捲時，保留到你按鍵、點擊、切換分頁或捲回（最長 60 秒）。",
     "reasonPrompt": "等你回答對話框：答完、安靜 1 秒後送出。",
     "reasonQueued": "排在前一則後面。",
+    "reasonNewConversation": "塔台正在換新對話：通知先保留，待塔台重新啟動後依序送出。",
     "answerSource": "你的回答",
     "sendNow": "立即送出",
     "sendNowTooltip": "不再等你送出草稿或停止閱讀，馬上依序送出（有草稿時通知會接在你的文字後面一起送出）。等你回答對話框時仍會保留。",
@@ -2072,5 +2076,23 @@
     "copied": "已複製",
     "dontShowAgain": "不再提示",
     "close": "關閉"
+  },
+  "towerNewConversation": {
+    "countdownBanner": "即將自動換新對話（{{seconds}} 秒後送出 /clear）",
+    "clearingBanner": "正在切換至新對話（/clear）…",
+    "waitingDraftBanner": "已切換至新對話，等待輸入框草稿清空後再啟動塔台（Worker 通知保留中）…",
+    "startingBanner": "正在新對話中啟動塔台…",
+    "clearTimeoutBanner": "已送出 /clear，但 30 秒內未偵測到新對話，已停止自動啟動塔台。",
+    "noClientBanner": "已切換至新對話，但目前無連線視窗可送出啟動指令；Worker 通知將保留至塔台啟動。",
+    "startFailedBanner": "已切換至新對話，但自動啟動塔台失敗；請手動啟動塔台，Worker 通知將保留至塔台啟動。",
+    "failedNotificationTitle": "塔台自動換新對話未完成",
+    "clearTimeoutBody": "{{title}}：已送出 /clear，但 30 秒內未偵測到 session 切換，請檢查該分頁。",
+    "noClientBody": "{{title}}：目前無連線視窗可送出啟動指令，Worker 通知將繼續保留直到塔台啟動。",
+    "startFailedBody": "{{title}}：已清除舊對話，但自動啟動塔台失敗，請手動啟動塔台（Worker 通知已保留）。",
+    "countdownBadgeTooltip": "塔台即將自動換新對話，可切換至該分頁取消或打字中止",
+    "swappingBadgeTooltip": "塔台正在切換至新對話並重新啟動中",
+    "failedBadgeTooltip": "塔台自動換新對話未完成，請切換至該分頁查看",
+    "cancel": "取消",
+    "dismiss": "關閉"
   }
 }

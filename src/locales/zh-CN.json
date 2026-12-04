@@ -243,6 +243,9 @@
     "usageLimitContinueTextHint": "在 Codex 标签页按 Enter 前输入。默认：繼續",
     "usageLimitContinueDelay": "重置后延迟（分钟）",
     "usageLimitContinueDelayHint": "0–60，默认 2，确保限制已实际解除。",
+    "towerAutoNewConversationTitle": "塔台自动换新对话",
+    "towerAutoNewConversation": "允许 Claude 塔台自动换新对话（/clear 后重启塔台）",
+    "towerAutoNewConversationHint": "默认关闭。仅支持已宣告契约 v2 且 BAT hooks 正常的 Claude 塔台标签页（不支持 Codex / Antigravity）。由塔台调用 bat-terminal.mjs --new-conversation [--now] 触发：等本回合结束、用户 30 分钟未在该标签页输入（--now 可跳过）、并倒数 60 秒（可打字或点击取消中止）后，自动发送 /clear，确认 session 切换后再发送启动塔台指令。切换期间 Worker 通知会先保留，待塔台启动后依序发送。",
     "batMcpTitle": "BAT MCP",
     "batMcpEnabled": "BAT MCP（让标签页内的 agent 查询 BAT）",
     "headlessLoginShellPathTitle": "BAT 服务器 PATH",
@@ -1964,6 +1967,7 @@
     "reasonReading": "你在阅读：通知先保留，停手 10 秒后发送；全屏画面向上滚动时，保留到你按键、点击、切换标签页或滚回（最长 60 秒）。",
     "reasonPrompt": "等你回答对话框：答完、安静 1 秒后发送。",
     "reasonQueued": "排在前一则后面。",
+    "reasonNewConversation": "塔台正在换新对话：通知先保留，待塔台重新启动后依序发送。",
     "answerSource": "你的回答",
     "sendNow": "立即发送",
     "sendNowTooltip": "不再等你发送草稿或停止阅读，马上依序发送（有草稿时通知会接在你的文字后面一起发送）。等你回答对话框时仍会保留。",
@@ -2072,5 +2076,23 @@
     "copied": "已复制",
     "dontShowAgain": "不再提示",
     "close": "关闭"
+  },
+  "towerNewConversation": {
+    "countdownBanner": "即将自动换新对话（{{seconds}} 秒后发送 /clear）",
+    "clearingBanner": "正在切换至新对话（/clear）…",
+    "waitingDraftBanner": "已切换至新对话，等待输入框草稿清空后再启动塔台（Worker 通知保留中）…",
+    "startingBanner": "正在新对话中启动塔台…",
+    "clearTimeoutBanner": "已发送 /clear，但 30 秒内未检测到新对话，已停止自动启动塔台。",
+    "noClientBanner": "已切换至新对话，但当前无连接窗口可发送启动指令；Worker 通知将保留至塔台启动。",
+    "startFailedBanner": "已切换至新对话，但自动启动塔台失败；请手动启动塔台，Worker 通知将保留至塔台启动。",
+    "failedNotificationTitle": "塔台自动换新对话未完成",
+    "clearTimeoutBody": "{{title}}：已发送 /clear，但 30 秒内未检测到 session 切换，请检查该标签页。",
+    "noClientBody": "{{title}}：当前无连接窗口可发送启动指令，Worker 通知将继续保留直到塔台启动。",
+    "startFailedBody": "{{title}}：已清除旧对话，但自动启动塔台失败，请手动启动塔台（Worker 通知已保留）。",
+    "countdownBadgeTooltip": "塔台即将自动换新对话，可切换至该标签页取消或打字中止",
+    "swappingBadgeTooltip": "塔台正在切换至新对话并重新启动中",
+    "failedBadgeTooltip": "塔台自动换新对话未完成，请切换至该标签页查看",
+    "cancel": "取消",
+    "dismiss": "关闭"
   }
 }

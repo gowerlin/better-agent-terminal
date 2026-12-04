@@ -15,7 +15,7 @@
  * waits for the user), `draft` (the user's unsent text, T0904), `reading` (the user reads, T0904),
  * `queued` (behind an item that is being sent).
  */
-export type NotifyHoldReason = 'permission' | 'question' | 'elicitation' | 'input' | 'draft' | 'reading' | 'queued'
+export type NotifyHoldReason = 'permission' | 'question' | 'elicitation' | 'input' | 'draft' | 'reading' | 'queued' | 'new-conversation'
 
 /** The reasons「立即送出」may skip (a prompt reason never: its Enter would answer the prompt, BUG-196). */
 export const NOTIFY_HOLD_SKIPPABLE_REASONS: readonly NotifyHoldReason[] = ['draft', 'reading']

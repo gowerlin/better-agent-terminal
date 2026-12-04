@@ -25,6 +25,7 @@ import type { TerminalRoleChangeInfo } from '../src/lib/tower-terminal-title'
 import type { UsageLimitContinueEvent, UsageLimitStatusEvent } from '../src/lib/usage-limit'
 import type { DetachedWaitingReport, TerminalAttentionEvent, TerminalAttentionSnapshotEntry } from '../src/lib/terminal-attention'
 import type { NotifyHoldChangedEvent, NotifyHoldReminderEvent, TowerInboxAnswerResult, TowerInboxMenuHintResult } from '../src/types/notify-hold'
+import type { TowerNewConversationStatusEvent } from '../src/types/tower-new-conversation'
 import type { InboxMenuInfo, MenuOpen } from '../src/lib/tower-inbox'
 import type { TowerCardsChangedEvent, TowerCardsListResult, TowerCardsOpResult } from '../src/types/tower-cards'
 import type { RemoteUploadApi, RemoteUploadProgressEvent, RemoteUploadSourceDescriptor } from '../src/lib/remote-upload'
@@ -163,6 +164,16 @@ const electronAPI = {
     // proxied: the host running the tab holds Worker notifications while the user reads it
     setReadingState: (terminalId: string, reading: boolean) =>
       ipcRenderer.invoke('terminal:reading-state', { terminalId, reading }) as Promise<{ ok: boolean; reason?: string }>,
+    // D1287: Tower auto new conversation — list / cancel / status push (proxied)
+    newConversationList: () =>
+      ipcRenderer.invoke('terminal:new-conversation-list') as Promise<TowerNewConversationStatusEvent[]>,
+    newConversationCancel: (terminalId: string) =>
+      ipcRenderer.invoke('terminal:new-conversation-cancel', terminalId) as Promise<boolean>,
+    onNewConversationStatus: (callback: (info: TowerNewConversationStatusEvent) => void) => {
+      const handler = (_event: Electron.IpcRendererEvent, info: TowerNewConversationStatusEvent) => callback(info)
+      ipcRenderer.on('terminal:new-conversation-status', handler)
+      return () => ipcRenderer.removeListener('terminal:new-conversation-status', handler)
+    },
   },
   workspace: {
     save: (data: string) => ipcRenderer.invoke('workspace:save', data),
