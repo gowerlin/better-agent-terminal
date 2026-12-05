@@ -27,7 +27,7 @@ import { CtWorktreeService } from '../ct-worktree'
 import { UsageLimitContinueScheduler } from '../usage-limit-continue'
 import { NOTIFY_HOLD_CHANGED_CHANNEL, NOTIFY_HOLD_REMINDER_CHANNEL, NotifyHoldController, registerNotifyHoldHandlers, registerTowerInboxAnswerHandler, registerTowerInboxMenuHintHandler } from '../notify-hold'
 import { registerTowerNewConversationHandlers, TowerNewConversationController } from '../tower-new-conversation'
-import { normalizeTowerAutoNewConversation } from '../../src/types/tower-new-conversation'
+import { normalizeTowerAutoNewConversationConfig } from '../../src/types/tower-new-conversation'
 import { registerTerminalQueryHandlers } from '../terminal-query-handlers'
 import { registerTowerQuestionHandlers } from '../tower-questions'
 import { registerAttentionSnapshotHandler, TerminalAttentionNotifier } from '../terminal-attention'
@@ -411,7 +411,7 @@ export function createHeadlessPtyModule(opts: {
     const towerNewConv = new TowerNewConversationController({
       getPtyManager: () => manager,
       getNotifyHold: () => notifyHold,
-      isEnabled: () => normalizeTowerAutoNewConversation(host.getSettings()),
+      readConfig: () => normalizeTowerAutoNewConversationConfig(host.getSettings()),
       emit: (channel, payload) => { host.emit(channel, payload) },
       ...(keypressReceivers ? { canDeliver: () => keypressReceivers() > 0 } : {}),
       logger: defaultLogger,
@@ -795,6 +795,7 @@ export function createHeadlessTerminalQueryModule(opts: {
       getQuestionSummary: terminalId => towerQuestions.summaryFor(terminalId), // T0607
       // T0642: kept in memory only (headless does not persist, C-8)
       getClaudeSessionName: terminalId => claudeSessionNameRecords.get(terminalId)?.name ?? null,
+      getTowerAutoNewConversationConfig: () => normalizeTowerAutoNewConversationConfig(host.getSettings()),
       logger: defaultLogger,
       mirrorToBatScripts,
     })

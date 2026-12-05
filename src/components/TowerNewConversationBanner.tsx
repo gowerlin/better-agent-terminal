@@ -61,12 +61,16 @@ export const TowerNewConversationBanner: React.FC<TowerNewConversationBannerProp
   const seconds = phase === 'countdown' && typeof deadlineAt === 'number'
     ? Math.max(0, Math.ceil((deadlineAt - now) / 1000))
     : 0
+  const countdownSource = status.countdownSource ?? 'settings'
 
   const isWarning = phase === 'clear-timeout' || phase === 'failed'
 
   let message: string
   if (phase === 'countdown') {
-    message = t('towerNewConversation.countdownBanner', { seconds })
+    const sourceLabel = countdownSource === 'tower'
+      ? t('towerNewConversation.countdownSourceTower')
+      : t('towerNewConversation.countdownSourceSettings')
+    message = t('towerNewConversation.countdownBanner', { seconds, source: sourceLabel })
   } else if (phase === 'clearing') {
     message = t('towerNewConversation.clearingBanner')
   } else if (phase === 'waiting-draft') {
@@ -86,6 +90,8 @@ export const TowerNewConversationBanner: React.FC<TowerNewConversationBannerProp
       className={`tower-new-conv-banner${isWarning ? ' warning' : ''}`}
       role={isWarning ? 'alert' : 'status'}
       data-tower-new-conv-phase={phase}
+      data-countdown-source={phase === 'countdown' ? countdownSource : undefined}
+      data-countdown-seconds={phase === 'countdown' ? status.countdownSeconds : undefined}
       style={{
         position: 'absolute',
         top: 8,

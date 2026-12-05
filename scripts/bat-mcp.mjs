@@ -98,7 +98,7 @@ export const TOOLS = [
     name: 'bat_whoami',
     channel: 'terminal:whoami',
     title: 'Who am I (BAT tab)',
-    description: 'This BAT tab: terminal id, workspace, role (tower / worker / shell), the tower that dispatched it, work order, yolo, agent, cwd. claudeSessionName = the claude session name BAT gave the tab (--name, null = none); claudeSessionId = its claude session id from the SessionStart hook (null = not known, which does not mean there is no session). agentKind = claude / codex / antigravity / null (by the agent preset of the tab); agentSessionId = the session id of that runtime (claude: = claudeSessionId; antigravity: the conversation id from the BAT agy plugin; codex: null; null = not known). towerContract = the BAT <-> CT contract a tower declared with --set-role --bat-contract (null = not declared, or not a tower). hooksStatus = whether its claude reports the BAT hooks: ok (origin injected / plugin, set = hook set version, reason plugin-outdated = the event list of the bat-hooks plugin is older than this BAT), none (reason = why not: settings-off, user-settings-arg, claude-hooks-disabled, managed-hooks-only, no-report, not-launched-by-bat, no-endpoint, script-missing, unrepresentable-path; agy-plugin-missing = an agy tab without the BAT agy plugin), n/a (codex), null = not an agent / tower tab or exited.',
+    description: 'This BAT tab: terminal id, workspace, role (tower / worker / shell), the tower that dispatched it, work order, yolo, agent, cwd. claudeSessionName = the claude session name BAT gave the tab (--name, null = none); claudeSessionId = its claude session id from the SessionStart hook (null = not known, which does not mean there is no session). agentKind = claude / codex / antigravity / null (by the agent preset of the tab); agentSessionId = the session id of that runtime (claude: = claudeSessionId; antigravity: the conversation id from the BAT agy plugin; codex: null; null = not known). towerContract = the BAT <-> CT contract a tower declared with --set-role --bat-contract (null = not declared, or not a tower). hooksStatus = whether its claude reports the BAT hooks: ok (origin injected / plugin, set = hook set version, reason plugin-outdated = the event list of the bat-hooks plugin is older than this BAT), none (reason = why not: settings-off, user-settings-arg, claude-hooks-disabled, managed-hooks-only, no-report, not-launched-by-bat, no-endpoint, script-missing, unrepresentable-path; agy-plugin-missing = an agy tab without the BAT agy plugin), n/a (codex), null = not an agent / tower tab or exited. towerAutoNewConversation (declared tower tabs only) = current BAT settings for Tower auto new conversation: { enabled, contextThresholdPct (5-95), idleMinutes (1-240), countdownSeconds (5-600) } (omitted for Worker/shell tabs; numbers still returned when enabled is false).',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     keys: [],
     timeoutMs: INVOKE_TIMEOUT_MS,
@@ -276,6 +276,10 @@ export function summarize(toolName, data) {
       if (typeof data.towerContract === 'number') parts.push(`bat-contract=${data.towerContract}`) // T0903
       const hooks = hooksText(data.hooksStatus) // T0910
       if (hooks) parts.push(hooks)
+      const anc = data.towerAutoNewConversation
+      if (anc && typeof anc === 'object') {
+        parts.push(`auto-new-conv=${anc.enabled ? 'on' : 'off'}(threshold=${anc.contextThresholdPct}%,idle=${anc.idleMinutes}m,countdown=${anc.countdownSeconds}s)`)
+      }
       return parts.join(' ')
     }
     case 'bat_list_terminals': {

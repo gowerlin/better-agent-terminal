@@ -99,7 +99,7 @@ const HELP_TEXT = `Usage: bat-terminal.mjs [options] <command> [args...]
        bat-terminal.mjs --set-role tower [--mode yolo|ask|off|on] [--terminal-id <id>] [--agent <id>]
        bat-terminal.mjs --worktree-status [<T####> --notify-id <id>]
        bat-terminal.mjs --answer <question id> --notify-id <id> [--choice <n>] < answer.txt
-       bat-terminal.mjs --new-conversation [--now]
+       bat-terminal.mjs --new-conversation [--now] [--countdown <seconds>]
 
 Open a new BAT terminal and run either a raw command or the selected/default agent with a prompt.
 With --close-worker, close the Worker tab a Tower dispatched instead (no terminal is created).
@@ -248,13 +248,16 @@ Answer a Worker's question (PLAN-048):
 
 Tower auto new conversation (D1287):
   --new-conversation     Ask BAT to clear this Claude Tower tab (/clear) and start a fresh Tower
-                         session (/control-tower) after the current turn ends, 30 min of user
-                         inactivity, and a 60 s cancelable countdown. Returns immediately (exit 0
-                         = scheduled). Only for this tab itself (contract-v2 Claude Tower with
-                         active BAT hooks); Settings -> Advanced -> Tower auto new conversation
-                         must be enabled. Cannot be combined with other modes or create options.
-  --now                  With --new-conversation: skip the 30 min idle wait and 30 min cooldown
-                         (still waits for the current turn to end and runs the 60 s countdown).
+                         session (/control-tower) after the current turn ends, the configured idle
+                         wait (default 30 min), and a cancelable countdown (default 60 s). Returns
+                         immediately (exit 0 = scheduled). Only for this tab itself (contract-v2
+                         Claude Tower with active BAT hooks); Settings -> Advanced -> Tower auto
+                         new conversation must be enabled. Cannot be combined with other modes or
+                         create options.
+  --now                  With --new-conversation: skip the idle wait and 30 min cooldown
+                         (still waits for the current turn to end and runs the countdown).
+  --countdown <seconds>  With --new-conversation (with or without --now): override the countdown
+                         duration for this run only (integer 5-600; takes priority over Settings).
   Exit codes: 0 scheduled / 3 NOT_FOUND / 10 DISABLED / 11 UNSUPPORTED / 12 COOLDOWN /
               13 IN_PROGRESS / 1 usage error, NO_CLIENT, connection failure or BAT too old.
               stderr also prints "new-conversation: <CODE>".
@@ -278,6 +281,7 @@ Examples:
   node scripts/bat-terminal.mjs --answer q-0123abcd-0123456789abcdef --notify-id "$BAT_TERMINAL_ID" --choice 1 < answer.txt
   node scripts/bat-terminal.mjs --new-conversation
   node scripts/bat-terminal.mjs --new-conversation --now
+  node scripts/bat-terminal.mjs --new-conversation --now --countdown 15
 `
 
 // T0360/BUG-082: Work order ID grammar, shared across the whole dispatch chain.
@@ -290,7 +294,7 @@ Examples:
 //   - src/utils/control-tower-launch.ts  buildControlTowerWorkOrderCommand()
 const WORKORDER_ID_PATTERN = /^(?:[A-Z]{2,4}-)?T\d+$/
 
-const KNOWN_FLAGS = ['--cwd', '--notify-id', '--workspace', '--agent', '--prompt', '--skill', '--workorder', '--mode', '--interactive', '--no-interactive', '--close-worker', '--delay-ms', '--set-role', '--terminal-id', '--bat-contract', '--isolation', '--worktree', '--worktree-status', '--wait-started', '--answer', '--choice', '--new-conversation', '--now', '--help', '-h', '--version']
+const KNOWN_FLAGS = ['--cwd', '--notify-id', '--workspace', '--agent', '--prompt', '--skill', '--workorder', '--mode', '--interactive', '--no-interactive', '--close-worker', '--delay-ms', '--set-role', '--terminal-id', '--bat-contract', '--isolation', '--worktree', '--worktree-status', '--wait-started', '--answer', '--choice', '--new-conversation', '--now', '--countdown', '--help', '-h', '--version']
 
 // PLAN-041 / T0535: `--close-worker` exit codes (contract shared with CT, PLAN-041「介面契約」).
 const CLOSE_WORKER_EXIT = { NOT_FOUND: 3, NOT_OWNER: 4, AMBIGUOUS: 5, BUSY: 6 }
@@ -318,8 +322,10 @@ const LAUNCH_UNCONFIRMED_EXIT = 8
 // PLAN-048 / T0608 (T0606「介面契約」C-5): `--answer` exit codes; the answer text comes on stdin only
 // (argv is logged verbatim — D155: question / answer text never lands on disk), UTF-8, ≤ 64 KiB
 const ANSWER_EXIT = { NOT_FOUND: 3, NOT_OWNER: 4, CLOSED: 9 }
-// D1287: `--new-conversation [--now]` exit codes
+// D1287: `--new-conversation [--now] [--countdown <seconds>]` exit codes & countdown range
 const NEW_CONVERSATION_EXIT = { NOT_FOUND: 3, DISABLED: 10, UNSUPPORTED: 11, COOLDOWN: 12, IN_PROGRESS: 13 }
+const NEW_CONVERSATION_COUNTDOWN_MIN_SECONDS = 5
+const NEW_CONVERSATION_COUNTDOWN_MAX_SECONDS = 600
 const QUESTION_ID_PATTERN = /^q-[0-9a-f]{8}-[0-9a-f]{16}$/
 const ANSWER_STDIN_MAX_BYTES = 65_536
 const STDIN_READ_TIMEOUT_MS = 10_000
@@ -406,9 +412,10 @@ let waitStartedMs = null
 // PLAN-048 / T0608: --answer <question id> [--choice <n>]
 let answer = null
 let choice = null
-// D1287: --new-conversation [--now]
+// D1287: --new-conversation [--now] [--countdown <seconds>]
 let newConversation = false
 let newConversationNow = false
+let newConversationCountdown = null
 
 let i = 0
 while (i < rawArgs.length) {
@@ -709,6 +716,26 @@ while (i < rawArgs.length) {
     continue
   }
 
+  if (arg === '--countdown') {
+    if (i + 1 >= rawArgs.length) {
+      printUsageError(`--countdown requires an integer between ${NEW_CONVERSATION_COUNTDOWN_MIN_SECONDS} and ${NEW_CONVERSATION_COUNTDOWN_MAX_SECONDS}`)
+      console.error('new-conversation: USAGE')
+      logEvent('bat-terminal', 'exit', { code: 1, reason: 'missing-countdown-value' })
+      process.exit(1)
+    }
+    const value = rawArgs[i + 1]
+    const parsed = /^[+-]?\d+$/.test(value) ? Number(value) : NaN
+    if (!Number.isInteger(parsed) || parsed < NEW_CONVERSATION_COUNTDOWN_MIN_SECONDS || parsed > NEW_CONVERSATION_COUNTDOWN_MAX_SECONDS) {
+      console.error(`Error: Invalid --countdown value: '${value}' (expected an integer between ${NEW_CONVERSATION_COUNTDOWN_MIN_SECONDS} and ${NEW_CONVERSATION_COUNTDOWN_MAX_SECONDS})`)
+      console.error('new-conversation: USAGE')
+      logEvent('bat-terminal', 'exit', { code: 1, reason: 'invalid-countdown' })
+      process.exit(1)
+    }
+    newConversationCountdown = parsed
+    i += 2
+    continue
+  }
+
   if (arg === '--delay-ms') {
     const value = rawArgs[i + 1]
     if (!value) { printUsageError('--delay-ms requires a number of milliseconds'); process.exit(1) }
@@ -736,14 +763,22 @@ while (i < rawArgs.length) {
 }
 
 // D1287: --new-conversation swaps this Tower tab to a fresh conversation; never creates a tab.
-if (newConversation || newConversationNow) {
+if (newConversation || newConversationNow || newConversationCountdown !== null) {
   const newConvUsage = (msg, reason) => {
     printUsageError(msg)
     console.error('new-conversation: USAGE')
     logEvent('bat-terminal', 'exit', { code: 1, reason })
     process.exit(1)
   }
-  if (!newConversation) newConvUsage('--now is only valid with --new-conversation', 'now-without-new-conversation')
+  if (!newConversation) {
+    if (newConversationNow && newConversationCountdown === null) {
+      newConvUsage('--now is only valid with --new-conversation', 'now-without-new-conversation')
+    } else if (!newConversationNow && newConversationCountdown !== null) {
+      newConvUsage('--countdown is only valid with --new-conversation', 'countdown-without-new-conversation')
+    } else {
+      newConvUsage('--now and --countdown are only valid with --new-conversation', 'new-conversation-flags-without-new-conversation')
+    }
+  }
   const conflicting = [
     ...new Set(createFlags),
     ...(closeWorker ? ['--close-worker'] : []),
@@ -2011,9 +2046,18 @@ async function runAnswer(ws, input) {
  * launch a fresh Tower session; returns immediately (exit 0 = scheduled).
  */
 async function runNewConversation(ws) {
-  const request = newConversationNow ? { now: true } : {}
+  const request = {
+    ...(newConversationNow ? { now: true } : {}),
+    ...(newConversationCountdown !== null ? { countdownSeconds: newConversationCountdown } : {}),
+  }
   const finish = (exitCode, code, fields = {}) => {
-    logEvent('bat-terminal', 'new-conversation', { now: newConversationNow, result: code, ...fields, ignoredFrames })
+    logEvent('bat-terminal', 'new-conversation', {
+      now: newConversationNow,
+      ...(newConversationCountdown !== null ? { countdownSeconds: newConversationCountdown } : {}),
+      result: code,
+      ...fields,
+      ignoredFrames,
+    })
     logEvent('bat-terminal', 'exit', { code: exitCode, reason: exitCode === 0 ? 'new-conversation-scheduled' : `new-conversation-${code}` })
     ws.close()
     process.exit(exitCode)

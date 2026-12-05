@@ -37,12 +37,16 @@ import type { HooksStatus } from '../src/lib/hooks-status'
 import {
   TOWER_NEW_CONV_CLEAR_TIMEOUT_MS,
   TOWER_NEW_CONV_COOLDOWN_MS,
-  TOWER_NEW_CONV_COUNTDOWN_MS,
+  TOWER_NEW_CONV_CONTEXT_THRESHOLD_PCT_DEFAULT,
+  TOWER_NEW_CONV_COUNTDOWN_SECONDS_DEFAULT,
   TOWER_NEW_CONV_DRAFT_QUIET_MS,
-  TOWER_NEW_CONV_IDLE_MS,
+  TOWER_NEW_CONV_IDLE_MINUTES_DEFAULT,
   TOWER_NEW_CONV_OUTPUT_QUIET_MS,
   TOWER_NEW_CONV_POST_CLEAR_DELAY_MS,
   TOWER_NEW_CONV_STATUS_CHANNEL,
+  validateTowerNewConvCountdownSeconds,
+  type TowerAutoNewConversationConfig,
+  type TowerNewConversationCountdownSource,
   type TowerNewConversationErrorCode,
   type TowerNewConversationFailReason,
   type TowerNewConversationPhase,
@@ -83,8 +87,10 @@ export interface TowerNewConvNotifyHold {
 export interface TowerNewConversationDeps {
   getPtyManager(): TowerNewConvPtyManager | null
   getNotifyHold(): TowerNewConvNotifyHold | null
-  /** Whether Settings → Advanced → Tower auto new conversation is enabled (read fresh). */
-  isEnabled(): boolean
+  /** Whether Settings → Advanced → Tower auto new conversation is enabled (read fresh; fallback when `readConfig` is omitted). */
+  isEnabled?: () => boolean
+  /** Fresh normalized Tower auto new conversation settings (read once per request and for enabled re-checks). */
+  readConfig?: () => TowerAutoNewConversationConfig
   /** Emits `terminal:new-conversation-status` to windows / remote clients. */
   emit(channel: string, payload: TowerNewConversationStatusEvent): unknown
   /** Whether at least one window / client is connected to deliver Enter. Absent = always true. */
@@ -101,6 +107,11 @@ export interface TowerNewConversationDeps {
 interface SwapJob {
   terminalId: string
   nowMode: boolean
+  /** Snapshotted idle wait duration (ms) at `request()` time so mid-flight settings edits don't alter this run. */
+  idleMs: number
+  /** Snapshotted countdown duration (seconds) at `request()` time (`--countdown` overrides settings). */
+  countdownSeconds: number
+  countdownSource: TowerNewConversationCountdownSource
   phase: TowerNewConversationPhase
   requestedAt: number
   initialSessionId: string | null
@@ -159,8 +170,18 @@ export class TowerNewConversationController {
     this.now = deps.now ?? (() => Date.now())
   }
 
+  private readCurrentConfig(): TowerAutoNewConversationConfig {
+    if (this.deps.readConfig) return this.deps.readConfig()
+    return {
+      enabled: this.deps.isEnabled?.() === true,
+      contextThresholdPct: TOWER_NEW_CONV_CONTEXT_THRESHOLD_PCT_DEFAULT,
+      idleMinutes: TOWER_NEW_CONV_IDLE_MINUTES_DEFAULT,
+      countdownSeconds: TOWER_NEW_CONV_COUNTDOWN_SECONDS_DEFAULT,
+    }
+  }
+
   /** Helper entry point (`terminal:new-conversation`). Caller id comes strictly from `ctx.helper.terminalId`. */
-  request(terminalId: string, opts: { now?: boolean } = {}): TowerNewConversationRequestResult {
+  request(terminalId: string, opts: { now?: boolean; countdownSeconds?: number } = {}): TowerNewConversationRequestResult {
     const nowMode = opts.now === true
     const refuse = (code: TowerNewConversationErrorCode, detail?: string, retryAfterMs?: number): TowerNewConversationRequestResult => {
       this.deps.logger.log(`[tower-new-conv] refused terminal=${terminalId} now=${nowMode} code=${code}${detail ? ` (${detail})` : ''}`)
@@ -174,7 +195,14 @@ export class TowerNewConversationController {
     }
 
     if (this.disposed || typeof terminalId !== 'string' || !terminalId) return refuse('INVALID_ARGS', 'invalid terminal id')
-    if (!this.deps.isEnabled()) {
+    let overrideCountdownSeconds: number | undefined
+    if (opts.countdownSeconds !== undefined) {
+      const check = validateTowerNewConvCountdownSeconds(opts.countdownSeconds)
+      if (!check.ok) return refuse('INVALID_ARGS', check.detail)
+      overrideCountdownSeconds = check.value
+    }
+    const config = this.readCurrentConfig()
+    if (!config.enabled) {
       return refuse('DISABLED', 'Setting "Tower auto new conversation" is off. Enable it in Settings -> Advanced -> Tower auto new conversation.')
     }
     const pm = this.deps.getPtyManager()
@@ -206,9 +234,14 @@ export class TowerNewConversationController {
       this.jobs.delete(terminalId)
     }
 
+    const countdownSeconds = overrideCountdownSeconds ?? config.countdownSeconds
+    const countdownSource: TowerNewConversationCountdownSource = overrideCountdownSeconds !== undefined ? 'tower' : 'settings'
     const job: SwapJob = {
       terminalId,
       nowMode,
+      idleMs: config.idleMinutes * 60_000,
+      countdownSeconds,
+      countdownSource,
       phase: 'waiting-turn',
       requestedAt: currentNow,
       initialSessionId: pm.getClaudeSessionId(terminalId),
@@ -224,14 +257,14 @@ export class TowerNewConversationController {
     this.jobs.set(terminalId, job)
 
     if (pm.isAgentTurnActive(terminalId)) {
-      this.deps.logger.log(`[tower-new-conv] scheduled terminal=${terminalId} now=${nowMode} phase=waiting-turn`)
-      this.mirror('scheduled', { terminalId, now: nowMode, phase: 'waiting-turn' })
+      this.deps.logger.log(`[tower-new-conv] scheduled terminal=${terminalId} now=${nowMode} phase=waiting-turn idleMin=${config.idleMinutes} countdownSec=${countdownSeconds} source=${countdownSource}`)
+      this.mirror('scheduled', { terminalId, now: nowMode, phase: 'waiting-turn', idleMinutes: config.idleMinutes, countdownSeconds, countdownSource })
       return { ok: true, terminalId, now: nowMode, phase: 'waiting-turn' }
     }
 
     const nextPhase = this.advanceAfterTurn(job)
-    this.deps.logger.log(`[tower-new-conv] scheduled terminal=${terminalId} now=${nowMode} phase=${nextPhase}`)
-    this.mirror('scheduled', { terminalId, now: nowMode, phase: nextPhase })
+    this.deps.logger.log(`[tower-new-conv] scheduled terminal=${terminalId} now=${nowMode} phase=${nextPhase} idleMin=${config.idleMinutes} countdownSec=${countdownSeconds} source=${countdownSource}`)
+    this.mirror('scheduled', { terminalId, now: nowMode, phase: nextPhase, idleMinutes: config.idleMinutes, countdownSeconds, countdownSource })
     return { ok: true, terminalId, now: nowMode, phase: nextPhase }
   }
 
@@ -376,7 +409,7 @@ export class TowerNewConversationController {
     if (job.phase === 'clear-timeout') {
       // Review point #4: session id changed after the 30 s timeout while user did NOT type → send launch command!
       if (!job.userTypedSinceClear && currentSessionId !== null && currentSessionId !== job.sessionIdBeforeClear) {
-        if (!this.deps.isEnabled() || !pm || !pm.isAlive(id)) {
+        if (!this.readCurrentConfig().enabled || !pm || !pm.isAlive(id)) {
           this.jobs.delete(id)
           this.emitCleared(id)
           return
@@ -456,7 +489,7 @@ export class TowerNewConversationController {
     const createdAt = pm?.getCreatedAt?.(job.terminalId) ?? null
     const idleAnchor = lastInput ?? createdAt ?? job.requestedAt
     const elapsed = this.now() - idleAnchor
-    const remaining = TOWER_NEW_CONV_IDLE_MS - elapsed
+    const remaining = job.idleMs - elapsed
     if (remaining <= 0) {
       this.enterCountdown(job)
       return 'countdown'
@@ -480,11 +513,12 @@ export class TowerNewConversationController {
       this.cancelJob(job, 'new-turn')
       return
     }
+    const countdownMs = job.countdownSeconds * 1_000
     job.phase = 'countdown'
-    job.deadlineAt = this.now() + TOWER_NEW_CONV_COUNTDOWN_MS
-    this.deps.logger.log(`[tower-new-conv] countdown terminal=${job.terminalId} ms=${TOWER_NEW_CONV_COUNTDOWN_MS}`)
+    job.deadlineAt = this.now() + countdownMs
+    this.deps.logger.log(`[tower-new-conv] countdown terminal=${job.terminalId} ms=${countdownMs} source=${job.countdownSource}`)
     this.emitStatus(job)
-    this.armTimer(job, TOWER_NEW_CONV_COUNTDOWN_MS, () => {
+    this.armTimer(job, countdownMs, () => {
       if (this.jobs.get(job.terminalId) !== job || job.phase !== 'countdown') return
       void this.beginClear(job)
     })
@@ -493,7 +527,7 @@ export class TowerNewConversationController {
   private async beginClear(job: SwapJob): Promise<void> {
     const id = job.terminalId
     if (this.disposed || this.jobs.get(id) !== job) return
-    if (!this.deps.isEnabled()) {
+    if (!this.readCurrentConfig().enabled) {
       this.cancelJob(job, 'settings-disabled')
       return
     }
@@ -766,6 +800,7 @@ export class TowerNewConversationController {
       terminalId: job.terminalId,
       phase: job.phase,
       ...(job.deadlineAt !== undefined ? { deadlineAt: job.deadlineAt } : {}),
+      ...(job.phase === 'countdown' ? { countdownSeconds: job.countdownSeconds, countdownSource: job.countdownSource } : {}),
       nowMode: job.nowMode,
       ...(job.failReason !== undefined ? { failReason: job.failReason } : {}),
       ...(job.notifyHeld ? { notifyHeld: true } : {}),
@@ -842,14 +877,23 @@ export function registerTowerNewConversationHandlers(opts: {
         : null
     if (!args) return { ok: false, code: 'INVALID_ARGS', detail: 'invalid request payload' }
     for (const key of Object.keys(args)) {
-      if (key !== 'now') return { ok: false, code: 'INVALID_ARGS', detail: `unknown option: ${key}` }
+      if (key !== 'now' && key !== 'countdownSeconds') return { ok: false, code: 'INVALID_ARGS', detail: `unknown option: ${key}` }
     }
     if (args.now !== undefined && typeof args.now !== 'boolean') {
       return { ok: false, code: 'INVALID_ARGS', detail: 'now must be a boolean' }
     }
+    let countdownSeconds: number | undefined
+    if (args.countdownSeconds !== undefined) {
+      const check = validateTowerNewConvCountdownSeconds(args.countdownSeconds)
+      if (!check.ok) return { ok: false, code: 'INVALID_ARGS', detail: check.detail }
+      countdownSeconds = check.value
+    }
     const controller = opts.getController()
     if (!controller) return { ok: false, code: 'NOT_FOUND', detail: 'controller unavailable' }
-    return controller.request(callerId, { now: args.now === true })
+    return controller.request(callerId, {
+      now: args.now === true,
+      ...(countdownSeconds !== undefined ? { countdownSeconds } : {}),
+    })
   })
 
   opts.registerHandler('terminal:new-conversation-list', (ctx: HandlerContext): TowerNewConversationStatusEvent[] => {

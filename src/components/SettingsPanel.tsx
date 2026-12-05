@@ -8,6 +8,7 @@ import { settingsStore, parseStatuslineTemplate, exportStatuslineTemplate, FONT_
 import { EnvVarEditor } from './EnvVarEditor'
 import { VoiceSettingsSection } from './voice/VoiceSettingsSection'
 import { ClaudeRuntimeSection } from './ClaudeRuntimeSection'
+import { TowerNewConversationSettingsSection } from './TowerNewConversationSettingsSection'
 import { DEFAULT_CLAUDE_RUNTIME_SETTINGS } from '../types'
 import { AgentPresetId, getVisiblePresets } from '../types/agent-presets'
 import type { CustomCliDefinition } from '../types/agent-runtime'
@@ -1175,20 +1176,7 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
             </div>
           </div>
           {/* D1287: Tower auto new conversation — off by default */}
-          <div className="settings-section tower-new-conversation-settings">
-            <h3>{t('settings.towerAutoNewConversationTitle')}</h3>
-            <div className="settings-group checkbox-group">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={settings.towerAutoNewConversation === true}
-                  onChange={e => settingsStore.setTowerAutoNewConversation(e.target.checked)}
-                />
-                {t('settings.towerAutoNewConversation')}
-              </label>
-              <p className="settings-hint">{t('settings.towerAutoNewConversationHint')}</p>
-            </div>
-          </div>
+          <TowerNewConversationSettingsSection settings={settings} />
           {/* PLAN-047 M1 / T0584: `bat` MCP server for claude / codex tabs — on by default */}
           <div className="settings-section bat-mcp-settings">
             <h3>{t('settings.batMcpTitle')}</h3>

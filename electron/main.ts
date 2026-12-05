@@ -45,7 +45,7 @@ import { CtWorktreeService } from './ct-worktree'
 import { UsageLimitContinueScheduler } from './usage-limit-continue'
 import { NOTIFY_HOLD_CHANGED_CHANNEL, NOTIFY_HOLD_REMINDER_CHANNEL, NotifyHoldController, registerNotifyHoldHandlers, registerTowerInboxAnswerHandler, registerTowerInboxMenuHintHandler } from './notify-hold'
 import { registerTowerNewConversationHandlers, TowerNewConversationController } from './tower-new-conversation'
-import { normalizeTowerAutoNewConversation } from '../src/types/tower-new-conversation'
+import { normalizeTowerAutoNewConversationConfig } from '../src/types/tower-new-conversation'
 import { normalizeUsageLimitConfig } from '../src/lib/usage-limit'
 import { bringWindowToFront, planDeletedProfileWindows } from '../src/lib/profile-window-front'
 import { DETACHED_WAITING_MAX_ID, sanitizeDetachedWaitingReport } from '../src/lib/terminal-attention'
@@ -1096,6 +1096,9 @@ interface PersistedSettings {
   usageLimitContinueDelayMinutes?: number
   // D1287: Tower auto new conversation (src/types/tower-new-conversation.ts)
   towerAutoNewConversation?: boolean
+  towerAutoNewConversationContextThresholdPct?: number
+  towerAutoNewConversationIdleMinutes?: number
+  towerAutoNewConversationCountdownSeconds?: number
 }
 
 const REMOTE_PORT_MIN = 1024
@@ -3230,11 +3233,11 @@ function registerProxiedHandlers() {
     logger,
     mirrorToBatScripts,
   })
-  // D1287: Tower auto new conversation (`bat-terminal.mjs --new-conversation [--now]`)
+  // D1287: Tower auto new conversation (`bat-terminal.mjs --new-conversation [--now] [--countdown <sec>]`)
   towerNewConversation = new TowerNewConversationController({
     getPtyManager: () => ptyManager,
     getNotifyHold: () => notifyHold,
-    isEnabled: () => normalizeTowerAutoNewConversation(readPersistedSettingsSync()),
+    readConfig: () => normalizeTowerAutoNewConversationConfig(readPersistedSettingsSync()),
     emit: (channel, payload) => terminalEmit(channel, payload),
     canDeliver: () => BrowserWindow.getAllWindows().some(w => !w.isDestroyed()) || remoteServer.countBroadcastReceivers(undefined) > 0,
     logger,
@@ -3345,6 +3348,7 @@ function registerProxiedHandlers() {
     getQuestionSummary: terminalId => towerQuestions.summaryFor(terminalId),
     getClaudeSessionName: terminalId => claudeSessionNameRecords.get(terminalId)?.name ?? null, // T0642
     getWorkspaceName: workspaceId => workspaceNameFromRegistry(windowRegistry.getCachedEntries(), workspaceId), // T0643
+    getTowerAutoNewConversationConfig: () => normalizeTowerAutoNewConversationConfig(readPersistedSettingsSync()),
     logger,
     mirrorToBatScripts,
   })

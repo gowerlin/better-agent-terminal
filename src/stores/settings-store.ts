@@ -4,6 +4,15 @@ import { FONT_OPTIONS, COLOR_PRESETS, AGENT_COMMAND_OPTIONS, STATUSLINE_ITEMS, D
 import { clampUsageLimitDelayMinutes } from '../lib/usage-limit'
 import { migrateSettingsAgentFields } from '../lib/retired-agent-presets'
 import { resolveCheckForUpdates } from '../lib/check-for-updates-migration'
+import {
+  isValidTowerNewConvInt,
+  TOWER_NEW_CONV_CONTEXT_THRESHOLD_PCT_MAX,
+  TOWER_NEW_CONV_CONTEXT_THRESHOLD_PCT_MIN,
+  TOWER_NEW_CONV_COUNTDOWN_SECONDS_MAX,
+  TOWER_NEW_CONV_COUNTDOWN_SECONDS_MIN,
+  TOWER_NEW_CONV_IDLE_MINUTES_MAX,
+  TOWER_NEW_CONV_IDLE_MINUTES_MIN,
+} from '../types/tower-new-conversation'
 
 type Listener = () => void
 
@@ -385,6 +394,36 @@ class SettingsStore {
     this.settings = { ...this.settings, towerAutoNewConversation: enabled }
     this.notify()
     this.save()
+  }
+
+  setTowerAutoNewConversationContextThresholdPct(pct: number): boolean {
+    if (!isValidTowerNewConvInt(pct, TOWER_NEW_CONV_CONTEXT_THRESHOLD_PCT_MIN, TOWER_NEW_CONV_CONTEXT_THRESHOLD_PCT_MAX)) {
+      return false
+    }
+    this.settings = { ...this.settings, towerAutoNewConversationContextThresholdPct: pct }
+    this.notify()
+    this.save()
+    return true
+  }
+
+  setTowerAutoNewConversationIdleMinutes(minutes: number): boolean {
+    if (!isValidTowerNewConvInt(minutes, TOWER_NEW_CONV_IDLE_MINUTES_MIN, TOWER_NEW_CONV_IDLE_MINUTES_MAX)) {
+      return false
+    }
+    this.settings = { ...this.settings, towerAutoNewConversationIdleMinutes: minutes }
+    this.notify()
+    this.save()
+    return true
+  }
+
+  setTowerAutoNewConversationCountdownSeconds(seconds: number): boolean {
+    if (!isValidTowerNewConvInt(seconds, TOWER_NEW_CONV_COUNTDOWN_SECONDS_MIN, TOWER_NEW_CONV_COUNTDOWN_SECONDS_MAX)) {
+      return false
+    }
+    this.settings = { ...this.settings, towerAutoNewConversationCountdownSeconds: seconds }
+    this.notify()
+    this.save()
+    return true
   }
 
   // PLAN-047 M1 / T0584: `bat` MCP server for claude / codex tabs (read at each launch)

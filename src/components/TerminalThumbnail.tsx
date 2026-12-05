@@ -18,6 +18,7 @@ import { appendPreviewInput, outputPreview, textPreview } from '../lib/thumbnail
 import { refreshScreenPreview, screenPreviewPresetOf } from '../lib/terminal-screen-preview'
 import { cancelNotifyHold, sendNowNotifyHold, useNotifyHold, useNotifyHoldReason } from '../stores/notify-hold-store'
 import { useTowerNewConversation } from '../stores/tower-new-conversation-store'
+import { TowerNewConversationThumbnailOverlay } from './TowerNewConversationThumbnailOverlay'
 import { towerContractBadge, towerContractHint, useTowerContract } from '../stores/tower-contract-store'
 import { useTowerCards } from '../stores/tower-cards-store'
 import { isPanelTowerHere, usePanelTowerVersion } from '../stores/panel-tower-store'
@@ -297,15 +298,8 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
   // PLAN-068 W2 / T0904: why they wait (contract-2 Towers only) and whether「立即送出」may skip it
   const holdReason = useNotifyHoldReason(terminal.id)
   const canSendNow = holdReason !== null && NOTIFY_HOLD_SKIPPABLE_REASONS.includes(holdReason)
-  // D1287: Tower auto new conversation countdown / swapping badge
+  // D1287: Tower auto new conversation countdown overlay / swapping badge
   const newConvStatus = useTowerNewConversation(terminal.id)
-  const [newConvNow, setNewConvNow] = useState(() => Date.now())
-  useEffect(() => {
-    if (newConvStatus?.phase !== 'countdown' || typeof newConvStatus.deadlineAt !== 'number') return
-    setNewConvNow(Date.now())
-    const timer = window.setInterval(() => setNewConvNow(Date.now()), 500)
-    return () => window.clearInterval(timer)
-  }, [newConvStatus?.phase, newConvStatus?.deadlineAt])
   // PLAN-068 W0 / T0903 (T0902 §6′): a Tower whose BAT ↔ CT contract does not match (memory only)
   const towerContract = useTowerContract(terminal.id)
   const contractBadge = towerContractBadge(towerContract)
@@ -472,15 +466,13 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
               🪝✕
             </span>
           )}
-          {newConvStatus && newConvStatus.phase && newConvStatus.phase !== 'waiting-turn' && newConvStatus.phase !== 'waiting-idle' && (
+          {newConvStatus && newConvStatus.phase && newConvStatus.phase !== 'waiting-turn' && newConvStatus.phase !== 'waiting-idle' && newConvStatus.phase !== 'countdown' && (
             <span
               className={`tower-new-conv-badge ${newConvStatus.phase}`}
               data-tower-new-conv={newConvStatus.phase}
-              title={newConvStatus.phase === 'countdown'
-                ? t('towerNewConversation.countdownBadgeTooltip')
-                : newConvStatus.phase === 'failed' || newConvStatus.phase === 'clear-timeout'
-                  ? t('towerNewConversation.failedBadgeTooltip')
-                  : t('towerNewConversation.swappingBadgeTooltip')}
+              title={newConvStatus.phase === 'failed' || newConvStatus.phase === 'clear-timeout'
+                ? t('towerNewConversation.failedBadgeTooltip')
+                : t('towerNewConversation.swappingBadgeTooltip')}
               style={{
                 flexShrink: 0,
                 fontSize: '0.8em',
@@ -493,11 +485,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
                 border: '1px solid currentColor',
               }}
             >
-              {newConvStatus.phase === 'countdown' && typeof newConvStatus.deadlineAt === 'number'
-                ? `🔄 ${Math.max(0, Math.ceil((newConvStatus.deadlineAt - newConvNow) / 1000))}s`
-                : newConvStatus.phase === 'failed' || newConvStatus.phase === 'clear-timeout'
-                  ? '🔄!'
-                  : '🔄'}
+              {newConvStatus.phase === 'failed' || newConvStatus.phase === 'clear-timeout' ? '🔄!' : '🔄'}
             </span>
           )}
           {usageLimit && (
@@ -516,6 +504,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
       <div className="thumbnail-preview" style={{ fontFamily }}>
         {preview || (isAgent ? '' : '$ _')}
       </div>
+      <TowerNewConversationThumbnailOverlay status={newConvStatus} />
       {holdMenu && heldNotifications.length > 0 && createPortal(
         <div
           ref={holdRef}
