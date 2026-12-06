@@ -472,6 +472,8 @@
     "closeTerminal": "關閉終端",
     "terminals": "終端",
     "addTerminalOrAgent": "新增終端或 Agent",
+    "emptyWorkspace": "此工作區目前沒有終端。",
+    "addTerminal": "新增終端",
     "terminalLabel": "終端",
     "openClaudeAsTower": "以塔台開啟 Claude",
     "openClaudeAsTowerHint": "開啟 Claude CLI 分頁，session 名稱為「<工作區> · Tower」（ListAgents 會顯示），啟動時自動帶入 /control-tower；接續中斷的 session 時不帶。塔台角色仍由 Control Tower 啟動時宣告。",

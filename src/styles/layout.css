@@ -426,7 +426,10 @@
 }
 
 .workspace-tab-panel.active {
-  visibility: visible;
+  /* Active tabs must stay hidden when their workspace is hidden. Explicit
+     visibility: visible overrides the ancestor and leaks an inactive terminal
+     through the active workspace when its last terminal is closed. */
+  visibility: inherit;
   pointer-events: auto;
   z-index: 1;
 }
@@ -447,6 +450,11 @@
   position: relative;
   overflow: hidden;
   min-height: 0;
+}
+
+.terminals-empty-state {
+  height: 100%;
+  gap: 12px;
 }
 
 .terminals-container.hidden {

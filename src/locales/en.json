@@ -473,6 +473,8 @@
     "closeTerminal": "Close terminal",
     "terminals": "Terminals",
     "addTerminalOrAgent": "Add Terminal or Agent",
+    "emptyWorkspace": "This workspace has no terminals.",
+    "addTerminal": "Add Terminal",
     "terminalLabel": "Terminal",
     "openClaudeAsTower": "Open Claude as Tower",
     "openClaudeAsTowerHint": "A Claude CLI tab whose session is named \"<workspace> · Tower\" (shown by ListAgents) that starts claude with /control-tower. Resuming an interrupted session does not add it. The Tower role is still declared by Control Tower when it starts.",

@@ -523,8 +523,14 @@ class WorkspaceStore {
       ...(options?.launchRole === 'tower' ? { launchRole: 'tower' as const } : {}),
     }
 
-    // Auto-focus if it's an agent terminal or no current focus
-    const shouldFocus = (agentPreset && agentPreset !== 'none') || !this.state.focusedTerminalId
+    // Auto-focus an Agent, or a terminal added to the active workspace when its
+    // current focus belongs to another workspace.  A global focusedTerminalId
+    // must not prevent an empty active workspace from acquiring focus.
+    const focusedTerminal = this.state.terminals.find(t => t.id === this.state.focusedTerminalId)
+    const focusIsInWorkspace = focusedTerminal?.workspaceId === workspaceId
+    const shouldFocus = (agentPreset && agentPreset !== 'none')
+      || !this.state.focusedTerminalId
+      || (this.state.activeWorkspaceId === workspaceId && !focusIsInWorkspace)
 
     this.state = {
       ...this.state,
@@ -634,18 +640,25 @@ class WorkspaceStore {
 
   removeTerminal(id: string): void {
     clearPreviewCache(id)
-    const removed = this.state.terminals.find(t => t.id === id)
+    const removedTerminal = this.state.terminals.find(t => t.id === id)
     const terminals = this.state.terminals.filter(t => t.id !== id)
 
-    // BUG-134 / T0531: the next focus stays in the removed terminal's workspace. Falling back to
-    // the first terminal overall focused another workspace's terminal once a workspace's last
-    // terminal was closed.
+    let focusedTerminalId = this.state.focusedTerminalId
+    if (focusedTerminalId === id) {
+      // BUG-134 / T0531: keep focus inside the workspace whose terminal was closed.  Picking
+      // terminals[0] here can focus a hidden terminal from another workspace,
+      // leaving the visible Agent panel without a valid input target.
+      const workspaceTerminals = removedTerminal
+        ? terminals.filter(t => t.workspaceId === removedTerminal.workspaceId)
+        : []
+      const nextAgent = workspaceTerminals.find(t => t.agentPreset && t.agentPreset !== 'none')
+      focusedTerminalId = (nextAgent || workspaceTerminals[0])?.id ?? null
+    }
+
     this.state = {
       ...this.state,
       terminals,
-      focusedTerminalId: this.state.focusedTerminalId === id
-        ? (terminals.find(t => t.workspaceId === removed?.workspaceId)?.id ?? null)
-        : this.state.focusedTerminalId
+      focusedTerminalId
     }
 
     this.notify()

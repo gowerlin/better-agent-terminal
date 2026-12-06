@@ -659,7 +659,10 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
 
   // Set default focus - only for active workspace
   useEffect(() => {
-    if (isActive && !focusedTerminalId && terminals.length > 0) {
+    // focusedTerminalId is shared by the store, so it may temporarily refer
+    // to a terminal in another workspace after a close.  Treat that the same
+    // as having no focus for this workspace.
+    if (isActive && !focusedTerminal && terminals.length > 0) {
       // Focus the first terminal (agent or regular)
       const firstTerminal = agentTerminal || terminals[0]
       if (firstTerminal) {
@@ -1260,6 +1263,14 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
         // Render all terminals with focused one visible
         return (
           <div className="terminals-container">
+            {terminals.length === 0 && (
+              <div className="empty-state terminals-empty-state" role="status">
+                <p>{t('terminal.emptyWorkspace')}</p>
+                <button className="dialog-btn confirm" onClick={handleAddTerminal}>
+                  {t('terminal.addTerminal')}
+                </button>
+              </div>
+            )}
             {terminals.map(terminal => (
               <div
                 key={terminal.id}
@@ -1382,7 +1393,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
     }
   }, [terminals, mainTerminal, isActive, activeTab, workspace, hasGithubRemote, handleAddTerminal, awaitingDefaultTerminals,
       handleCloseTerminal, handleRestart, handleSendToWorker, handleFocus, handleSendToClaude,
-      handleSnippetPasteToTerminal, handleSnippetSendToAgent, handleExecWorkOrder, handleDoneWorkOrder, focusedTerminalId])
+      handleSnippetPasteToTerminal, handleSnippetSendToAgent, handleExecWorkOrder, handleDoneWorkOrder, focusedTerminalId, t])
 
   // Render the active tab content for the main pane
   const renderPaneContent = useCallback((tab: WorkspaceTab) => {
