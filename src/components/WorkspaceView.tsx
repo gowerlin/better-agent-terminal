@@ -13,7 +13,7 @@ import { ResizeHandle } from './ResizeHandle'
 import { WorkerPanel } from './WorkerPanel'
 import { CtToast, useCtToast } from './CtToast'
 import { AgentPresetId, getAgentPreset } from '../types/agent-presets'
-import { isClaudeCli, isIntegrated, isWorktreeAgent } from '../types/agent-runtime'
+import { isClaudeCli, isIntegrated, isWorktreeAgent, normalizeCodexModelId } from '../types/agent-runtime'
 import type { AgentDefinition } from '../types/agent-runtime'
 import { dispatchControlTowerWorkOrder, resolveControlTowerAgentRuntime } from '../utils/control-tower-launch'
 import { applyPanelDispatchOutcome, panelWorkerCreateFields } from '../lib/panel-worker'
@@ -55,6 +55,27 @@ const ControlTowerPanel = lazy(() => import('./ControlTowerPanel').then(m => ({ 
 
 type WorkspaceTab = 'terminal' | 'files' | 'git' | 'git-graph' | 'github' | 'snippets' | 'skills' | 'agents' | 'inbox' | 'control-tower'
 const TAB_KEY = 'better-terminal-workspace-tab'
+
+function codexLaunchOptions(definitionId: string): Record<string, string> | undefined {
+  if (definitionId !== 'codex-cli') return undefined
+  const model = normalizeCodexModelId(settingsStore.getSettings().defaultModel)
+  return model ? { model } : undefined
+}
+
+function buildAgentLaunchCommand(definitionId: string, extraArgs?: string, shell?: string, terminalId?: string): Promise<string | null> {
+  const agentApi = window.electronAPI.agent
+  if (!agentApi) return Promise.resolve(null)
+  return agentApi.buildLaunchCommand(definitionId, codexLaunchOptions(definitionId), extraArgs).then(cmd =>
+    cmd ? withBatMcpLaunchArgs(cmd, definitionId, shell, extraArgs, terminalId) : cmd,
+  )
+}
+
+function appendCodexDefaultModel(definitionId: string, command: string): string {
+  const model = definitionId === 'codex-cli'
+    ? normalizeCodexModelId(settingsStore.getSettings().defaultModel)
+    : undefined
+  return model ? `${command} --model ${model}` : command
+}
 
 function loadWorkspaceTab(): WorkspaceTab {
   try {
@@ -550,16 +571,14 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
           createPtyThenLaunch({ ...createOpts, holdInputUntilLaunch: true }, () => {
             const extraArgs = workspaceStore.getEffectiveAgentArgs(workspace.id, agentPreset)
             const appendArgs = (base: string) => extraArgs ? `${base} ${extraArgs}` : base
-            window.electronAPI.agent?.buildLaunchCommand(agentPreset, undefined, extraArgs).then((cmd: string | null) =>
-              cmd ? withBatMcpLaunchArgs(cmd, agentPreset, shell, extraArgs, terminal.id) : cmd, // T0584 / T0590
-            ).then((cmd: string | null) => {
+            buildAgentLaunchCommand(terminal.agentPreset!, extraArgs, shell, terminal.id).then((cmd: string | null) => {
               if (cmd) {
                 noticeCodexDaemonRef.current(cmd)
                 sendLaunchCommand(terminal.id, withAgyTowerLaunchPrompt(terminal.id, agentPreset, appendArgs(cmd), extraArgs, shell) + '\r')
               } else if (settings.agentAutoCommand) {
                 const preset = getAgentPreset(agentPreset)
                 if (preset?.command) {
-                  const cmd = preset.command
+                  const cmd = appendCodexDefaultModel(terminal.agentPreset!, preset.command)
                   sendLaunchCommand(terminal.id, withAgyTowerLaunchPrompt(terminal.id, agentPreset, appendArgs(cmd), extraArgs, shell) + '\r')
                 } else releaseLaunchHold(terminal.id)
               } else releaseLaunchHold(terminal.id)
@@ -567,7 +586,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
               if (settings.agentAutoCommand) {
                 const preset = getAgentPreset(agentPreset)
                 if (preset?.command) {
-                  const cmd = preset.command
+                  const cmd = appendCodexDefaultModel(terminal.agentPreset!, preset.command)
                   sendLaunchCommand(terminal.id, withAgyTowerLaunchPrompt(terminal.id, agentPreset, appendArgs(cmd), extraArgs, shell) + '\r')
                   return
                 }
@@ -605,23 +624,21 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
             if (settings.agentAutoCommand) {
               const defExtraArgs = workspaceStore.getEffectiveAgentArgs(workspace.id, defaultAgent)
               const defAppendArgs = (base: string) => defExtraArgs ? `${base} ${defExtraArgs}` : base
-              window.electronAPI.agent?.buildLaunchCommand(defaultAgent, undefined, defExtraArgs).then((cmd: string | null) =>
-                cmd ? withBatMcpLaunchArgs(cmd, defaultAgent, shell, defExtraArgs, agentTerminal.id) : cmd, // T0584 / T0590
-              ).then((cmd: string | null) => {
+              buildAgentLaunchCommand(defaultAgent, defExtraArgs, shell, agentTerminal.id).then((cmd: string | null) => {
                 if (cmd) {
                   noticeCodexDaemonRef.current(cmd)
                   sendLaunchCommand(agentTerminal.id, defAppendArgs(cmd) + '\r')
                 } else {
                   const preset = getAgentPreset(defaultAgent)
                   if (preset?.command) {
-                    const cmd = preset.command
+                    const cmd = appendCodexDefaultModel(defaultAgent, preset.command)
                     sendLaunchCommand(agentTerminal.id, defAppendArgs(cmd) + '\r')
                   } else releaseLaunchHold(agentTerminal.id)
                 }
               }).catch(() => {
                 const preset = getAgentPreset(defaultAgent)
                 if (preset?.command) {
-                  const cmd = preset.command
+                  const cmd = appendCodexDefaultModel(defaultAgent, preset.command)
                   sendLaunchCommand(agentTerminal.id, defAppendArgs(cmd) + '\r')
                 } else releaseLaunchHold(agentTerminal.id)
               })
@@ -1028,8 +1045,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
     const addExtraArgs = workspaceStore.getEffectiveAgentArgs(workspace.id, definitionId)
     const addAppendArgs = (base: string) => addExtraArgs ? `${base} ${addExtraArgs}` : base
     try {
-      const launchCmd = await window.electronAPI.agent.buildLaunchCommand(definitionId, undefined, addExtraArgs)
-        .then(cmd => cmd ? withBatMcpLaunchArgs(cmd, definitionId, shell, addExtraArgs, terminal.id) : cmd) // T0584 / T0590
+      const launchCmd = await buildAgentLaunchCommand(definitionId, addExtraArgs, shell, terminal.id)
       if (launchCmd) {
         noticeCodexDaemonRef.current(launchCmd)
         sendLaunchCommand(terminal.id, withAgyTowerLaunchPrompt(terminal.id, preset, addAppendArgs(launchCmd), addExtraArgs, shell) + '\r')
@@ -1041,7 +1057,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
     if (settings.agentAutoCommand) {
       const agentPreset = getAgentPreset(definitionId)
       if (agentPreset?.command) {
-        const cmd = agentPreset.command
+        const cmd = appendCodexDefaultModel(definitionId, agentPreset.command)
         sendLaunchCommand(terminal.id, withAgyTowerLaunchPrompt(terminal.id, preset, addAppendArgs(cmd), addExtraArgs, shell) + '\r')
         return
       }
@@ -1160,8 +1176,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
           const restartExtraArgs = workspaceStore.getEffectiveAgentArgs(workspace.id, terminal.agentPreset)
           const restartAppendArgs = (base: string) => restartExtraArgs ? `${base} ${restartExtraArgs}` : base
           try {
-            const launchCmd = await window.electronAPI.agent.buildLaunchCommand(terminal.agentPreset, undefined, restartExtraArgs)
-              .then(cmd => cmd ? withBatMcpLaunchArgs(cmd, terminal.agentPreset, shell, restartExtraArgs, id) : cmd) // T0584 / T0590
+            const launchCmd = await buildAgentLaunchCommand(terminal.agentPreset, restartExtraArgs, shell, id)
             if (launchCmd) {
               noticeCodexDaemonRef.current(launchCmd)
               sendLaunchCommand(id, withAgyTowerLaunchPrompt(id, terminal.agentPreset, restartAppendArgs(launchCmd), restartExtraArgs, shell) + '\r')

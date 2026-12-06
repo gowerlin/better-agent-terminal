@@ -177,9 +177,6 @@ async function findCodexBinary(stag: string): Promise<CodexBinaryChoice | undefi
   return { binary: selected.path, pathDirs: selected.pathDirs, version: selected.version, source: selected.source }
 }
 
-// gpt-5.5 currently requires ChatGPT login (not available via API key auth).
-export const DEFAULT_CODEX_MODEL = 'gpt-5.5'
-
 // Fallback when `~/.codex/models_cache.json` is unavailable (see codex-models.ts). The first four
 // mirror the visible entries of a Codex 0.159 cache, in its priority order (T0370). `gpt-5.4` and
 // `o3` were dropped: ChatGPT accounts get "not supported when using Codex with a ChatGPT account" (T0366).
@@ -809,8 +806,8 @@ export class CodexAgentManager {
     }
 
     const codexPath = codexBinary.binary
-    const effectiveModel = options.model || DEFAULT_CODEX_MODEL
-    logger.log(`${stag} Starting session cwd=${options.cwd} model=${effectiveModel} codex=${codexPath}`)
+    const effectiveModel = options.model?.trim() || undefined
+    logger.log(`${stag} Starting session cwd=${options.cwd} model=${effectiveModel || '(Codex config default)'} codex=${codexPath}`)
 
     const sandboxMode = options.codexSandboxMode || 'workspace-write'
     const approvalPolicy = options.codexApprovalPolicy || 'on-request'
@@ -917,7 +914,7 @@ export class CodexAgentManager {
         modelReasoningEffort: session.effort,
         skipGitRepoCheck: true,
       }
-      threadOpts.model = effectiveModel
+      if (effectiveModel) threadOpts.model = effectiveModel
 
       const savedThreadId = sdkThreadIds.get(sessionId)
       let thread: unknown

@@ -92,3 +92,21 @@ export function isAgent(id: string | undefined): boolean {
 export function isWorktreeAgent(id: string): boolean {
   return id === 'claude-code-worktree' || id === 'claude-cli-worktree' || id === 'codex-agent-worktree'
 }
+
+/** Normalize a BAT model setting when it names an OpenAI/Codex model. */
+export function normalizeCodexModelId(value?: string): string | undefined {
+  const model = value?.trim()
+  if (!model || !/^(?:gpt-[a-z0-9][a-z0-9._-]*|codex-[a-z0-9][a-z0-9._-]*|o[134](?:-[a-z0-9][a-z0-9._-]*)?)$/i.test(model)) {
+    return undefined
+  }
+  return model.toLowerCase()
+}
+
+/** Normalize a BAT model setting when it names a Claude model or alias. */
+export function normalizeClaudeModelId(value?: string): string | undefined {
+  const model = value?.trim()
+  if (!model || !/^(?:claude-[a-z0-9][a-z0-9._-]*(?:\[[a-z0-9]+\])?|sonnet|opus|haiku|default|opusplan)$/i.test(model)) {
+    return undefined
+  }
+  return model.toLowerCase()
+}

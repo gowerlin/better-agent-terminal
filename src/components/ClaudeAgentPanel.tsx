@@ -10,6 +10,7 @@ import { workspaceStore } from '../stores/workspace-store'
 import { forgetPanelWaiting, setPanelWaiting } from '../stores/terminal-attention-store'
 import { claudePanelWaitingReason } from '../lib/terminal-attention'
 import type { AgentPresetId } from '../types/agent-presets'
+import { normalizeClaudeModelId } from '../types/agent-runtime'
 import { LinkedText, FilePreviewModal } from './PathLinker'
 import { useVoicePopover } from '../hooks/useVoicePopover'
 import { MicButton } from './voice/MicButton'
@@ -175,7 +176,7 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
   const [permissionMode, setPermissionMode] = useState<string>('bypassPermissions')
   const [currentModel, setCurrentModel] = useState<string>(() => {
     const t = workspaceStore.getState().terminals.find(t => t.id === sessionId)
-    return t?.model || settingsStore.getSettings().defaultModel || ''
+    return t?.model || normalizeClaudeModelId(settingsStore.getSettings().defaultModel) || ''
   })
   const [effortLevel, setEffortLevel] = useState<string>(() => {
     return settingsStore.getSettings().defaultEffort || 'medium'
@@ -1089,7 +1090,7 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
       dlog(`${stag} sdkSessionId=${savedSdkSessionId?.slice(0, 8)} pendingPrompt="${terminal?.pendingPrompt || ''}"`)
 
       // Restore saved model to UI, or use global default
-      const effectiveModel = savedModel || globalSettings.defaultModel
+      const effectiveModel = savedModel || normalizeClaudeModelId(globalSettings.defaultModel) || ''
       if (effectiveModel) setCurrentModel(effectiveModel)
 
       // Use global default effort

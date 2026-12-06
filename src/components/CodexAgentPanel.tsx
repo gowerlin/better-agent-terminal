@@ -9,6 +9,7 @@ import { normalizeAgentParams } from '../types/agent-profiles'
 import { settingsStore } from '../stores/settings-store'
 import { workspaceStore } from '../stores/workspace-store'
 import type { AgentPresetId } from '../types/agent-presets'
+import { normalizeCodexModelId } from '../types/agent-runtime'
 import { LinkedText, FilePreviewModal } from './PathLinker'
 import { renderChatMarkdown, openChatMarkdownLink } from '../utils/chat-markdown'
 import { useVoicePopover } from '../hooks/useVoicePopover'
@@ -185,8 +186,7 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
   const [permissionMode, setPermissionMode] = useState<string>('bypassPermissions')
   const [currentModel, setCurrentModel] = useState<string>(() => {
     const t = workspaceStore.getState().terminals.find(t => t.id === sessionId)
-    // Codex default mirrors DEFAULT_CODEX_MODEL in electron/codex-agent-manager.ts.
-    if (isCodexSession) return t?.model || 'gpt-5.5'
+    if (isCodexSession) return t?.model || normalizeCodexModelId(settingsStore.getSettings().defaultModel) || ''
     return t?.model || settingsStore.getSettings().defaultModel || ''
   })
   const [codexSandboxMode, setCodexSandboxMode] = useState<'read-only' | 'workspace-write' | 'danger-full-access'>(() => {
@@ -1117,9 +1117,9 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
       const globalSettings = settingsStore.getSettings()
       dlog(`${stag} sdkSessionId=${savedSdkSessionId?.slice(0, 8)} pendingPrompt="${terminal?.pendingPrompt || ''}"`)
 
-      // Restore saved model to UI, or use global default
+      // Restore a saved model; otherwise use BAT's provider-matching default.
       const effectiveModel = isCodexSession
-        ? (savedModel || '')
+        ? (savedModel || normalizeCodexModelId(globalSettings.defaultModel) || '')
         : (savedModel || globalSettings.defaultModel)
       if (effectiveModel) setCurrentModel(effectiveModel)
 

@@ -494,6 +494,13 @@ class AgentRegistry {
       parts.push(...CODEX_DISABLE_DAEMON_ARGS)
     }
 
+    if (definitionId === 'codex-cli' && typeof options?.model === 'string') {
+      const model = options.model.trim()
+      if (/^[a-z0-9][a-z0-9._-]*$/i.test(model)) {
+        parts.push('--model', model.toLowerCase())
+      }
+    }
+
     // Apply launch options
     if (options && def.launchOptions) {
       for (const opt of def.launchOptions) {
