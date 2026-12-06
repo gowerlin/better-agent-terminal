@@ -130,10 +130,46 @@
     "showDockBadge": "Show pending count on Dock icon",
     "showDockBadgeHint": "Display a badge number on the Dock icon when workspaces have pending actions (permission requests, user questions).",
     "notifyOnComplete": "Notify when Agent completes",
-    "notifyOnCompleteHint": "Send a system notification when an Agent session finishes its task.",
+    "notifyOnCompleteHint": "Applies only to Claude Agent panel sessions, not to Workers in terminal tabs (see Worker alerts below).",
     "notifySound": "Play notification sound",
     "notifyOnlyBackground": "Only notify when window is not focused",
     "notifyOnlyBackgroundHint": "Suppress notifications when BAT is in the foreground.",
+    "workerAlerts": {
+      "title": "Worker alerts",
+      "hint": "A sound and/or system notification for Workers dispatched by a Tower. Separate from the Agent notification above.",
+      "question": {
+        "title": "A Worker has a question",
+        "hint": "The Worker asks its Tower (?), or waits for your answer in its own tab (⚠️). Permission prompts are not included."
+      },
+      "complete": {
+        "title": "Work order complete",
+        "hint": "ask mode: when the Worker reports to its Tower. yolo mode: when the Tower finishes the turn that handles the report (verification)."
+      },
+      "towerReply": {
+        "title": "Tower replied",
+        "hint": "A Tower tab ends a turn: it answered you, or dispatched and now waits. Not the turn already alerted as yolo verification above."
+      },
+      "sound": "Sound",
+      "sounds": {
+        "off": "Off",
+        "chime": "Chime (built-in)",
+        "ding": "Ding (built-in)",
+        "custom": "Custom file…"
+      },
+      "chooseFile": "Choose file…",
+      "noFile": "No file chosen",
+      "preview": "Preview",
+      "volume": "Volume: {{volume}}%",
+      "systemNotification": "Show system notification",
+      "alsoWhenFocused": "Alert even when BAT is in the foreground",
+      "alsoWhenFocusedHint": "Off: Worker alerts only sound / notify while no BAT window has focus.",
+      "notification": {
+        "question": "❓ Worker has a question: {{workorders}}",
+        "complete": "✅ Worker done: {{workorders}}",
+        "verified": "✅ Tower verified: {{workorders}}",
+        "towerReply": "💬 Tower replied"
+      }
+    },
     "debugLogging": "📋 Debug Logging",
     "loggingEnabled": "Enable debug logging",
     "loggingLevel": "Log level",

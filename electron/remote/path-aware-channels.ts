@@ -367,7 +367,7 @@ export const PATH_FREE_EVENTS: ReadonlyMap<string, string> = new Map([
   ['workspace:reattached', 'workspace id (Electron host only)'],
   ['workspace:reload', 'workspace JSON of an Electron host window registry, in the form that host window saved; headless never emits it'],
   ['system:resume', 'no payload'],
-  ['terminal:notified', '{ targetId, message, source, questionId? } (terminal ids + message text; T0613: question id, never its text)'],
+  ['terminal:notified', '{ targetId, message, source, questionId?, towerYolo? } (terminal ids + message text; T0613: question id, never its text; worker alerts: yolo flag)'],
   ['terminal:keypress', '{ targetId, key, code, keyCode, source, reason, traceId } (terminal ids + key enum)'],
   ['terminal:close-requested', '{ id } (terminal id only; PLAN-041 / T0536)'],
   ['terminal:role-changed', '{ id, role, mode?, towerContract, ptyAgent?, ptyAgentName?, agent?, agentName? } (terminal id + role / CT mode enum / contract number / agent ids and names; T0562, T0565, T0903)'],

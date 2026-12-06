@@ -117,6 +117,24 @@ export function createTerminalWindowEmit(
   }
 }
 
+/**
+ * Worker alerts: whether the Tower a `terminal:notify` goes to runs yolo, for `terminal:notified`
+ * `towerYolo` (the renderer's B.1 / B.2 choice, src/lib/worker-alerts.ts). The Tower's declared mode
+ * (`--set-role tower --mode`) wins; else the calling Worker's `CT_MODE`; else the Tower's own.
+ */
+export function notifyTowerYolo(
+  ptyManager: Pick<NonNullable<ReturnType<TerminalHandlerDeps['getPtyManager']>>, 'getTerminalInfo'> | null,
+  targetId: string,
+  workerId: string | undefined,
+): boolean {
+  if (!ptyManager?.getTerminalInfo) return false
+  const tower = ptyManager.getTerminalInfo(targetId)
+  if (tower?.towerMode) return tower.towerMode === 'yolo'
+  const worker = workerId ? ptyManager.getTerminalInfo(workerId) : null
+  if (worker) return worker.yolo
+  return tower?.yolo ?? false
+}
+
 export function registerTerminalHandlers(register: HandlerRegistrar, deps: TerminalHandlerDeps): void {
   // Terminal: create + immediately send a command (for Control Tower auto-session).
   registerTerminalCommandHandlers({
@@ -165,11 +183,13 @@ export function registerTerminalHandlers(register: HandlerRegistrar, deps: Termi
       })
       return false
     }
+    const towerYolo = notifyTowerYolo(deps.getPtyManager(), opts.targetId, _ctx.helper?.role === 'worker' ? _ctx.helper.terminalId : undefined)
     const windowCount = deps.emit('terminal:notified', {
       targetId: opts.targetId,
       message: opts.message,
       source: opts.source,
       ...(questionId ? { questionId } : {}),
+      ...(towerYolo ? { towerYolo: true } : {}),
     })
     logger.log(`[remote][terminal] ipc-result channel=terminal:notify result=true target=${opts.targetId} broadcastWindows=${windowCount}`)
     mirrorToBatScripts('ipc-result', {

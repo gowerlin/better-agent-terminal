@@ -8,6 +8,7 @@ import { settingsStore, parseStatuslineTemplate, exportStatuslineTemplate, FONT_
 import { EnvVarEditor } from './EnvVarEditor'
 import { VoiceSettingsSection } from './voice/VoiceSettingsSection'
 import { ClaudeRuntimeSection } from './ClaudeRuntimeSection'
+import { WorkerAlertsSection } from './WorkerAlertsSection'
 import { DEFAULT_CLAUDE_RUNTIME_SETTINGS } from '../types'
 import { AgentPresetId, getVisiblePresets } from '../types/agent-presets'
 import type { CustomCliDefinition } from '../types/agent-runtime'
@@ -773,6 +774,7 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
               </label>
               <p className="settings-hint">{t('settings.notifyOnlyBackgroundHint')}</p>
             </div>
+            <WorkerAlertsSection settings={settings} />
           </div>
           </>)}
           {activeTab === 'appearance' && (<>

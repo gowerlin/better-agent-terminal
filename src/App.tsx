@@ -3,13 +3,15 @@ import { createPortal } from 'react-dom'
 import { useMenuPosition } from './hooks/useMenuPosition'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
-import { ownsTerminalForCloseRequest, workspaceStore } from './stores/workspace-store'
+import { findReportingWorkers, ownsTerminalForCloseRequest, workspaceStore } from './stores/workspace-store'
 import { settingsStore } from './stores/settings-store'
 import { markNotified, markWorkspaceNotified, clearWorkspaceNotification } from './stores/terminal-notifications'
 import { clearUsageLimitStatus, runUsageLimitContinue, setUsageLimitStatus } from './stores/usage-limit-store'
 import { clearTerminalAttention, createFocusRegainGate, createReconnectAttentionReconciler, retainTerminals, setDetachedWaiting, setTerminalAttention, setViewingState } from './stores/terminal-attention-store'
 import { sanitizeDetachedWaitingReport, workerNotifyKind } from './lib/terminal-attention'
 import { profileOpenNotice } from './lib/profile-window-front'
+import { WorkerAlertTracker, type WorkerAlert } from './lib/worker-alerts'
+import { runWorkerAlert } from './lib/alert-sound'
 import { Sidebar } from './components/Sidebar'
 import { WorkspaceView } from './components/WorkspaceView'
 import { SettingsPanel } from './components/SettingsPanel'
@@ -812,15 +814,6 @@ export default function App() {
     }
   }, [detachedWorkspaceId, detachedIds, addRuntimeToast, t])
 
-  // T1025 / BUG-254: main's `did-finish-load` resend (T0949) comes before the two role listeners
-  // above are registered, so a Tower main restored before this window existed (PTY holder reattach
-  // after an upgrade) was lost. Once the workspaces are loaded (the listeners are registered on mount,
-  // and the tabs are in the store), ask main to send every Tower declaration to this window again.
-  useEffect(() => {
-    if (!profileReady) return
-    void resyncTowerRoles(window.electronAPI?.pty, (message) => window.electronAPI.debug.log(message))
-  }, [profileReady])
-
   // PLAN-068 W4 / T0906: "open this panel" from another one (Inbox → Control Tower Bugs, overview →
   // Inbox). Shown wherever it is docked; a detached window shows every panel as a workspace tab.
   useEffect(() => {
@@ -968,6 +961,62 @@ export default function App() {
       window.removeEventListener('pointercancel', onPointerUp, true)
     }
   }, [])
+
+  // Worker alerts (src/lib/worker-alerts.ts): a sound / system notification when a Worker needs
+  // someone (A), a work order is done (B.1 ask: the report; B.2 yolo: the Tower's turn after it) or a
+  // Tower ends a turn (C towerReply).
+  // Every window tracks the events; only the window holding the tab alerts (same rule as
+  // --close-worker), so a detached window and its main window never both do.
+  const workerAlertTracker = useRef<WorkerAlertTracker | null>(null)
+  workerAlertTracker.current ??= new WorkerAlertTracker()
+  useEffect(() => {
+    const tracker = workerAlertTracker.current!
+    const run = (alert: WorkerAlert) => {
+      const terminals = workspaceStore.getState().terminals
+      const tab = terminals.find(tm => tm.id === alert.tabId)
+      if (!ownsTerminalForCloseRequest(tab, detachedWorkspaceId, detachedIds)) return
+      const key = alert.kind === 'complete' ? (alert.mode === 'yolo' ? 'verified' : 'complete') : alert.kind
+      const title = t(`settings.workerAlerts.notification.${key}`, { workorders: alert.workorders.join(', ') || '—' })
+      const body = terminals.find(tm => tm.id === alert.towerId)?.title ?? ''
+      void runWorkerAlert(alert, settingsStore.getWorkerAlerts(), { title, body })
+    }
+    const unsubNotified = window.electronAPI.pty.onTerminalNotified((info) => {
+      const terminals = workspaceStore.getState().terminals
+      const ids = findReportingWorkers(terminals, info.targetId, info.source)
+      const workers = terminals.filter(tm => ids.includes(tm.id))
+      const { alerts, armed } = tracker.onNotify(info, workers)
+      if (armed) window.electronAPI.debug.log(`[worker-alert] armed yolo tower=${info.targetId} workorder=${info.source ?? '-'}`)
+      alerts.forEach(run)
+    })
+    const unsubAttention = window.electronAPI.pty.onAttentionChanged((info) => {
+      const terminals = workspaceStore.getState().terminals
+      const found = terminals.find(tm => tm.id === info.id)
+      // a Tower: launched as one ("以塔台開啟 Claude"), or some tab's tower (role-changed / notify: the tracker)
+      const tab = found && { ...found, tower: found.launchRole === 'tower' || terminals.some(tm => tm.towerTerminalId === found.id) }
+      const { alerts, expired } = tracker.onAttention(info, tab)
+      for (const id of expired) window.electronAPI.debug.log(`[worker-alert] yolo arm expired tower=${id} (no turn ended)`)
+      alerts.forEach(run)
+    })
+    const unsubRole = window.electronAPI.pty.onRoleChanged((info) => {
+      if (info.role === 'tower') tracker.markTower(info.id)
+    })
+    const unsubExit = window.electronAPI.pty.onExit((id) => tracker.onExit(id))
+    return () => {
+      unsubNotified()
+      unsubAttention()
+      unsubRole()
+      unsubExit()
+    }
+  }, [detachedWorkspaceId, detachedIds, t])
+
+  // T1025 / BUG-254: main's `did-finish-load` resend (T0949) comes before the role listeners
+  // above are registered, so a Tower main restored before this window existed (PTY holder reattach
+  // after an upgrade) was lost. Once the workspaces are loaded (the listeners are registered on mount,
+  // and the tabs are in the store), ask main to send every Tower declaration to this window again.
+  useEffect(() => {
+    if (!profileReady) return
+    void resyncTowerRoles(window.electronAPI?.pty, (message) => window.electronAPI.debug.log(message))
+  }, [profileReady])
 
   // Poll remote client connection status
   useEffect(() => {

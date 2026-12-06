@@ -129,10 +129,46 @@
     "includePrereleaseUpdates": "包含預覽版（pre / beta / rc）",
     "includePrereleaseUpdatesHint": "預覽版也通知。關閉後只通知正式版。啟動時的檢查與 Help › Check for Updates… 都適用。",
     "notifyOnComplete": "Agent 完成時發送系統通知",
-    "notifyOnCompleteHint": "Agent 完成任務時發送系統通知。",
+    "notifyOnCompleteHint": "只作用於 Claude Agent 面板的 session，不含終端分頁的 Worker（見下方「Worker 提示」）。",
     "notifySound": "播放通知音效",
     "notifyOnlyBackground": "僅在視窗不在前景時通知",
     "notifyOnlyBackgroundHint": "BAT 在前景時不發送通知，避免干擾。",
+    "workerAlerts": {
+      "title": "Worker 提示",
+      "hint": "塔台派出的 Worker 的提示音與系統通知，與上方的 Agent 通知分開設定。",
+      "question": {
+        "title": "Worker 有問題",
+        "hint": "Worker 問塔台（?），或在自己的分頁等你回答（⚠️）。不含權限確認。"
+      },
+      "complete": {
+        "title": "工單完成",
+        "hint": "ask 模式：Worker 回報塔台時。yolo 模式：塔台處理完回報（完成驗證）的那個回合結束時。"
+      },
+      "towerReply": {
+        "title": "塔台回覆",
+        "hint": "塔台分頁結束一個回合：回答了你，或派完工單在等待。已經在上方以 yolo 完成驗證提示過的那個回合不再提示。"
+      },
+      "sound": "音效",
+      "sounds": {
+        "off": "關閉",
+        "chime": "雙音（內建）",
+        "ding": "單音（內建）",
+        "custom": "自訂音檔…"
+      },
+      "chooseFile": "選擇檔案…",
+      "noFile": "尚未選擇檔案",
+      "preview": "試聽",
+      "volume": "音量：{{volume}}%",
+      "systemNotification": "顯示系統通知",
+      "alsoWhenFocused": "BAT 在前景時也提示",
+      "alsoWhenFocusedHint": "關閉時，只有在沒有任何 BAT 視窗在前景時才播放音效 / 顯示通知。",
+      "notification": {
+        "question": "❓ Worker 有問題：{{workorders}}",
+        "complete": "✅ Worker 完成：{{workorders}}",
+        "verified": "✅ 塔台完成驗證：{{workorders}}",
+        "towerReply": "💬 塔台已回覆"
+      }
+    },
     "debugLogging": "📋 除錯日誌",
     "loggingEnabled": "啟用除錯日誌",
     "loggingLevel": "日誌等級",

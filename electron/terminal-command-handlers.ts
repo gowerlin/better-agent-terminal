@@ -91,6 +91,8 @@ interface TerminalPtyManager {
   /** BUG-146 / T0580: Electron holds creates while the Recovery prompt is unanswered (headless never does). */
   isCreateHeld?(): boolean
   whenCreatesReleased?(id?: string, opts?: { timeoutMs?: number; channel?: string }): Promise<boolean>
+  /** Worker alerts: the running PTY's declared Tower mode / yolo (`terminal:notified` `towerYolo`). */
+  getTerminalInfo?(id: string): { towerMode?: string; yolo: boolean } | null
 }
 
 interface TerminalCommandOptions {

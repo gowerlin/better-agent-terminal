@@ -197,7 +197,7 @@ interface ElectronAPI {
     onOutput: (callback: (id: string, data: string) => void) => () => void
     onExit: (callback: (id: string, exitCode: number) => void) => () => void
     onCreatedExternally: (callback: (info: { id: string; cwd: string; command?: string; agent?: string; agentName?: string; workspaceId?: string; towerTerminalId?: string; workorder?: string; ctWorktree?: CtWorktreeInfo; workspaceResolved?: boolean; remote?: boolean; dispatchedByHelper?: boolean; ptyAgentPreset?: string }) => void) => () => void
-    onTerminalNotified: (callback: (info: { targetId: string; message: string; source?: string; questionId?: string }) => void) => () => void
+    onTerminalNotified: (callback: (info: { targetId: string; message: string; source?: string; questionId?: string; towerYolo?: boolean }) => void) => () => void
     /** T0904: `userInput` = the Enter of an inbox answer (written `{ submit: true }`, the user's input). */
     onTerminalKeypress: (callback: (info: { targetId: string; key: string; code?: string; keyCode?: number; source?: string; reason?: string; traceId?: string; userInput?: boolean }) => void) => () => void
     /** PLAN-041 / T0535: `terminal:close-requested` — main asks the window holding tab `id` to close it. */
@@ -275,6 +275,19 @@ interface ElectronAPI {
     /** T0436: open dialog for panel attachments; images are read by main into data URLs. */
     selectAttachments: () => Promise<{ files: string[]; images: Array<{ path: string; dataUrl: string }> }>
     confirm: (message: string, title?: string) => Promise<boolean>
+  }
+  /** Worker alerts (src/lib/worker-alerts.ts): local-only. */
+  workerAlert: {
+    /** Picker for a custom sound (wav / mp3 / ogg / m4a); null = cancelled. */
+    selectSound: () => Promise<string | null>
+    /** Only a path from settings or this session's picker is read (≤ 5 MB). */
+    readSound: (soundPath: string) => Promise<
+      | { ok: true; mime: string; data: Uint8Array; mtimeMs: number }
+      | { ok: false; reason: string }
+    >
+    /** A silent system notification; click focuses this window. */
+    notify: (title: string, body: string) => Promise<boolean>
+    hasFocusedWindow: () => Promise<boolean>
   }
   image: {
     readAsDataUrl: (filePath: string) => Promise<string>

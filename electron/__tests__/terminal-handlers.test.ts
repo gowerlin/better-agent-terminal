@@ -459,7 +459,38 @@ describe('registerTerminalHandlers (T0431)', () => {
     expect(t.emitted).toHaveLength(1)
   })
 
-  it('T0716: notify never touches the PtyManager (`bat-notify --ask --no-pty-write` writes no PTY; CT v5.15.0 depends on it)', async () => {
+  it('Worker alerts: notify carries towerYolo — the Tower declared mode first, then the Worker CT_MODE, then the Tower own', async () => {
+    const infos: Record<string, { towerMode?: string; yolo: boolean }> = {}
+    const t = setup({
+      getPtyManager: () => ({ isAlive: () => true, create: () => true, write: () => {}, getTerminalInfo: id => infos[id] ?? null }),
+    })
+    const worker: HandlerContext = { ...REMOTE, helper: { terminalId: 'w-1', role: 'worker', towerId: 'tower-1' } }
+    const payload = () => (t.emitted.at(-1)?.payload as { towerYolo?: boolean }).towerYolo
+    const notify = (ctx: HandlerContext) => t.invoke('terminal:notify', ctx, { targetId: 'tower-1', message: 'T0001 完成', source: 'T0001' })
+
+    infos['tower-1'] = { towerMode: 'yolo', yolo: true }
+    infos['w-1'] = { yolo: false }
+    await notify(worker)
+    expect(payload()).toBe(true)
+    infos['tower-1'] = { towerMode: 'ask', yolo: false }
+    infos['w-1'] = { yolo: true }
+    await notify(worker)
+    expect(payload()).toBeUndefined()
+    infos['tower-1'] = { yolo: false }
+    await notify(worker)
+    expect(payload()).toBe(true)
+    infos['tower-1'] = { yolo: true }
+    await notify(REMOTE)
+    expect(payload()).toBe(true)
+    delete infos['tower-1']
+    await notify(REMOTE)
+    expect(payload()).toBeUndefined()
+  })
+
+  // LocalTuning: upstream asserts notify never touches the PtyManager. Worker alerts' `towerYolo`
+  // reads the Tower / Worker info (`getTerminalInfo`, read-only), so this allows that one read and
+  // still asserts no write, no other PtyManager member, and nothing written to a PTY.
+  it('T0716: notify writes no PTY (`bat-notify --ask --no-pty-write` writes no PTY; CT v5.15.0 depends on it)', async () => {
     const touched: string[] = []
     const pty = new Proxy({}, { get: (_target, key) => { touched.push(String(key)); return vi.fn() } })
     const getPtyManager = vi.fn(() => pty as ReturnType<TerminalHandlerDeps['getPtyManager']>)
@@ -468,8 +499,9 @@ describe('registerTerminalHandlers (T0431)', () => {
     expect(await t.invoke('terminal:notify', REMOTE, { targetId: 'tower-1', message: 'T0716 提問', source: 'T0716', questionId })).toBe(true)
     expect(await t.invoke('terminal:notify', LOCAL_WINDOW, { targetId: 'tower-1', message: 'T0716 完成', source: 'T0716' })).toBe(true)
     expect(await t.invoke('terminal:notify', REMOTE, { targetId: 'tower-1' })).toBe(false)
-    expect(getPtyManager).toHaveBeenCalledTimes(0)
-    expect(touched).toEqual([])
+    expect(getPtyManager).toHaveBeenCalledTimes(2)
+    expect(touched.length).toBeGreaterThan(0)
+    expect(touched.filter(key => key !== 'getTerminalInfo')).toEqual([])
     expect(t.writes).toEqual([])
     expect(t.emitted.map(e => e.channel)).toEqual(['terminal:notified', 'terminal:notified'])
   })
