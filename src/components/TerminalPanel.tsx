@@ -19,6 +19,8 @@ import { forcesTerminalSelection, isMouseTrackingDecset, isMouseTrackingOn, Mous
 import { ALT_SCREEN_EXIT, CURSOR_SHOW, MOUSE_TRACKING_RESET, MouseReportEchoDetector, registerLeftoverMouseTrackingView, xtermCursorHidden } from '../lib/mouse-tracking-reset'
 import { mouseReportEncoding, planWheelReports, shouldSendWheelReports, WheelLineAccumulator, wheelReportProfile, type WheelReportProfile } from '../lib/terminal-wheel-reports'
 import { createLinkHoverTooltip, createOsc8LinkHandler, findFileLinks } from '../lib/terminal-file-links'
+import { attachLinkClickRescue, createLinkClickRescue, rescueLink, rescueLinkHandler, rescueWebLinks } from '../lib/terminal-link-click'
+import { installLinkUnderlineStyle, setLinkUnderlineConfig } from '../lib/terminal-link-underline'
 import { attachTrackingLinkClicks, createLinkActivationGate } from '../lib/terminal-tracking-links'
 import { canFitTerminalContainer } from '../lib/terminal-fit-guard'
 import { CtToast, useCtToast } from './CtToast'
@@ -486,16 +488,19 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
 
     // OSC 8 hyperlinks (BUG-174 / T0713): http(s) / file only, real target shown on hover
     const linkHover = createLinkHoverTooltip(() => terminal.element)
+    // A click whose link row is redrawn between press and release (claude's hover underline) is
+    // lost in xterm; the rescue follows all three link kinds and opens it once (terminal-link-click).
+    const linkClicks = createLinkClickRescue(message => dlog(message))
     // BUG-255 / T1030: one link opened per mouse event (xterm's Linkifier and the Shift + click under
     // mouse tracking may both activate on the same mouseup)
     const claimLinkActivation = createLinkActivationGate()
-    const linkHandler = createOsc8LinkHandler({
+    const linkHandler = rescueLinkHandler(createOsc8LinkHandler({
       openExternal: uri => { window.electronAPI.shell.openExternal(uri) },
       log: message => dlog(message),
       showHover: linkHover.showHover,
       hideHover: linkHover.hideHover,
       claim: claimLinkActivation,
-    })
+    }), linkClicks)
 
     // Create terminal instance with customizable colors
     const terminal = new Terminal({
@@ -531,18 +536,24 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
       linkHandler
     })
 
+    // OSC 8 link underline style (Settings → Appearance; xterm's own is a dashed line in the text color)
+    setLinkUnderlineConfig(settingsStore.getTerminalLinkUnderline(), colors)
+    installLinkUnderlineStyle(terminal, dlog)
+
     const fitAddon = new FitAddon()
     const unicode11Addon = new Unicode11Addon()
-    const webLinksAddon = new WebLinksAddon((event, uri) => {
+    const webLinks = rescueWebLinks((event, uri) => {
       if (!claimLinkActivation(event)) return
       // Open URL in default browser
       window.electronAPI.shell.openExternal(uri)
-    })
+    }, linkClicks)
+    const webLinksAddon = new WebLinksAddon(webLinks.activate, webLinks.options)
     terminal.loadAddon(fitAddon)
     terminal.loadAddon(webLinksAddon)
     terminal.loadAddon(unicode11Addon)
     terminal.unicode.activeVersion = '11'
     terminal.open(containerRef.current)
+    const detachLinkClicks = terminal.element ? attachLinkClickRescue(terminal.element, linkClicks) : () => {}
 
     // Use canvas renderer for better rendering performance
     terminal.loadAddon(new CanvasAddon())
@@ -551,14 +562,14 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
     // Ranges are in cells and follow wrapped rows (BUG-174 / T0713, findFileLinks).
     terminal.registerLinkProvider({
       provideLinks(bufferLineNumber, callback) {
-        const links = findFileLinks(terminal.buffer.active, bufferLineNumber).map(({ text, range }) => ({
+        const links = findFileLinks(terminal.buffer.active, bufferLineNumber).map(({ text, range }) => rescueLink({
           text,
           range,
           activate(event: MouseEvent) {
             if (!claimLinkActivation(event)) return
             window.electronAPI.shell.openExternal(text)
           }
-        }))
+        }, linkClicks))
         callback(links.length > 0 ? links : undefined)
       }
     })
@@ -1349,6 +1360,8 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
         cursor: newColors.cursor,
         cursorAccent: newColors.background
       }
+      setLinkUnderlineConfig(settingsStore.getTerminalLinkUnderline(), newColors)
+      terminal.refresh(0, terminal.rows - 1)
       if (isActiveRef.current) {
         dlog(`[resize] settings changed → doResize terminal=${terminalId}`)
         doResize()
@@ -1398,6 +1411,7 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
       exitAltScreenRef.current = null
       trackingLinkClicks.dispose()
       linkHover.dispose()
+      detachLinkClicks()
       stickToBottom.dispose()
       stickToBottomRef.current = null
       unregisterScreen()

@@ -150,6 +150,21 @@
     "fontNotInstalled": "（未安装）",
     "customFontName": "自定义字体名称",
     "customFontPlaceholder": "例如：Fira Code、JetBrains Mono",
+    "linkUnderline": {
+      "title": "链接下划线",
+      "hint": "终端中可点击链接（OSC 8，例如设置了 FORCE_HYPERLINK=1 的 Claude Code）的下划线样式。鼠标移上去时仍会显示实线下划线与链接目标。",
+      "style": "下划线样式",
+      "styles": {
+        "dotted": "点线",
+        "dashed": "虚线",
+        "solid": "实线",
+        "none": "不画",
+        "default": "xterm 默认（虚线、文字色）"
+      },
+      "strength": "浓淡：{{strength}}%",
+      "previewSource": "数据来源：",
+      "previewPlain": "（蓝字，不是链接）"
+    },
     "colorTheme": "配色主题",
     "backgroundColor": "背景颜色",
     "textColor": "文字颜色",

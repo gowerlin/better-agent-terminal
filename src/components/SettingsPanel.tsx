@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import QRCode from 'qrcode'
@@ -8,6 +8,7 @@ import { settingsStore, parseStatuslineTemplate, exportStatuslineTemplate, FONT_
 import { EnvVarEditor } from './EnvVarEditor'
 import { VoiceSettingsSection } from './voice/VoiceSettingsSection'
 import { ClaudeRuntimeSection } from './ClaudeRuntimeSection'
+import { LINK_UNDERLINE_STRENGTH_MAX, LINK_UNDERLINE_STRENGTH_MIN, LINK_UNDERLINE_STYLES, linkUnderlineCssColor, type LinkUnderlineStyle } from '../lib/terminal-link-underline'
 import { DEFAULT_CLAUDE_RUNTIME_SETTINGS } from '../types'
 import { AgentPresetId, getVisiblePresets } from '../types/agent-presets'
 import type { CustomCliDefinition } from '../types/agent-runtime'
@@ -386,6 +387,17 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
   }, [generateQrForIp])
 
   const terminalColors = settingsStore.getTerminalColors()
+  const linkUnderline = settingsStore.getTerminalLinkUnderline()
+  // Preview of terminal-link-underline.ts in CSS ('default' = xterm's dashed line in the text color)
+  const linkPreviewStyle: CSSProperties = {
+    color: '#8ab3b5',
+    textDecorationLine: linkUnderline.style === 'none' ? 'none' : 'underline',
+    textDecorationStyle: linkUnderline.style === 'default' ? 'dashed' : linkUnderline.style === 'none' ? undefined : linkUnderline.style,
+    textDecorationColor: linkUnderline.style === 'default'
+      ? 'currentColor'
+      : linkUnderlineCssColor(terminalColors.background, terminalColors.foreground, linkUnderline.strength),
+    textUnderlineOffset: '3px',
+  }
 
   return (
     <ModalOverlay className="settings-overlay" onEscape={onClose}>
@@ -893,6 +905,49 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
                 </div>
               </>
             )}
+
+            <div className="settings-group" data-settings="link-underline">
+              <label>{t('settings.linkUnderline.title')}</label>
+              <p className="settings-hint">{t('settings.linkUnderline.hint')}</p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                <select
+                  aria-label={t('settings.linkUnderline.style')}
+                  value={linkUnderline.style}
+                  onChange={e => settingsStore.setTerminalLinkUnderline({ style: e.target.value as LinkUnderlineStyle })}
+                >
+                  {LINK_UNDERLINE_STYLES.map(style => (
+                    <option key={style} value={style}>{t(`settings.linkUnderline.styles.${style}`)}</option>
+                  ))}
+                </select>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
+                  <span style={{ whiteSpace: 'nowrap' }}>{t('settings.linkUnderline.strength', { strength: linkUnderline.strength })}</span>
+                  <input
+                    type="range"
+                    min={LINK_UNDERLINE_STRENGTH_MIN}
+                    max={LINK_UNDERLINE_STRENGTH_MAX}
+                    step={5}
+                    value={linkUnderline.strength}
+                    disabled={linkUnderline.style === 'none' || linkUnderline.style === 'default'}
+                    onChange={e => settingsStore.setTerminalLinkUnderline({ strength: Number(e.target.value) })}
+                    style={{ flex: 1 }}
+                  />
+                </label>
+              </div>
+              <div
+                className="font-preview-box"
+                data-testid="link-underline-preview"
+                style={{
+                  fontFamily: settingsStore.getFontFamilyString(),
+                  fontSize: settings.fontSize,
+                  backgroundColor: terminalColors.background,
+                  color: terminalColors.foreground
+                }}
+              >
+                {t('settings.linkUnderline.previewSource')}
+                <span style={linkPreviewStyle}>_tower-state.md</span>, <span style={linkPreviewStyle}>README.md</span>
+                {' '}<span style={{ color: '#8ab3b5' }}>{t('settings.linkUnderline.previewPlain')}</span>
+              </div>
+            </div>
 
             <div className="settings-group font-preview">
               <label>{t('common.preview')}</label>

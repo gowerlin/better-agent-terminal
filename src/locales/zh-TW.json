@@ -150,6 +150,21 @@
     "fontNotInstalled": "（未安裝）",
     "customFontName": "自訂字型名稱",
     "customFontPlaceholder": "例如：Fira Code、JetBrains Mono",
+    "linkUnderline": {
+      "title": "連結底線",
+      "hint": "終端中可點擊連結（OSC 8，例如設了 FORCE_HYPERLINK=1 的 Claude Code）的底線樣式。滑鼠移上去時仍會顯示實線底線與連結目標。",
+      "style": "底線樣式",
+      "styles": {
+        "dotted": "點線",
+        "dashed": "虛線",
+        "solid": "實線",
+        "none": "不畫",
+        "default": "xterm 預設（虛線、文字色）"
+      },
+      "strength": "濃淡：{{strength}}%",
+      "previewSource": "資料來源：",
+      "previewPlain": "（藍字，不是連結）"
+    },
     "colorTheme": "配色主題",
     "backgroundColor": "背景顏色",
     "textColor": "文字顏色",

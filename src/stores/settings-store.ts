@@ -4,6 +4,7 @@ import { FONT_OPTIONS, COLOR_PRESETS, AGENT_COMMAND_OPTIONS, STATUSLINE_ITEMS, D
 import { clampUsageLimitDelayMinutes } from '../lib/usage-limit'
 import { migrateSettingsAgentFields } from '../lib/retired-agent-presets'
 import { resolveCheckForUpdates } from '../lib/check-for-updates-migration'
+import { normalizeLinkUnderlineSettings, type LinkUnderlineSettings } from '../lib/terminal-link-underline'
 
 type Listener = () => void
 
@@ -312,6 +313,16 @@ class SettingsStore {
     this.save()
   }
 
+  /** Terminal OSC 8 link underline (src/lib/terminal-link-underline.ts; absent / malformed = dotted 35 %). */
+  getTerminalLinkUnderline(): LinkUnderlineSettings {
+    return normalizeLinkUnderlineSettings(this.settings.terminalLinkUnderline)
+  }
+
+  setTerminalLinkUnderline(patch: Partial<LinkUnderlineSettings>): void {
+    this.settings = { ...this.settings, terminalLinkUnderline: normalizeLinkUnderlineSettings({ ...this.getTerminalLinkUnderline(), ...patch }) }
+    this.notify()
+    this.save()
+  }
   setLoggingEnabled(enabled: boolean): void {
     this.settings = { ...this.settings, loggingEnabled: enabled }
     this.notify()

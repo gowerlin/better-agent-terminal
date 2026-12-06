@@ -151,6 +151,21 @@
     "fontNotInstalled": "(not installed)",
     "customFontName": "Custom Font Name",
     "customFontPlaceholder": "e.g., Fira Code, JetBrains Mono",
+    "linkUnderline": {
+      "title": "Link underline",
+      "hint": "How clickable links (OSC 8, e.g. Claude Code with FORCE_HYPERLINK=1) are underlined in terminals. Hovering still shows a solid underline and the target.",
+      "style": "Underline style",
+      "styles": {
+        "dotted": "Dotted",
+        "dashed": "Dashed",
+        "solid": "Solid",
+        "none": "None",
+        "default": "xterm default (dashed, text color)"
+      },
+      "strength": "Strength: {{strength}}%",
+      "previewSource": "Sources: ",
+      "previewPlain": "(blue text, not a link)"
+    },
     "colorTheme": "Color Theme",
     "backgroundColor": "Background Color",
     "textColor": "Text Color",
