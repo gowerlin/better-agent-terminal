@@ -666,6 +666,12 @@
 
 ---
 
+### D801 2026-12-09 16:16 — 收 CT 塔台的 agy 沙箱代理測試（CT D1169 / T0655）：安裝版 helper 預設不被擋，結束待觀察
+
+- **來源**：BMad-Guide 塔台跨 session 訊息（資訊性、不需回覆）。agy 1.5.27＋安裝版 BAT 0.8.2：不帶 `--sandbox` 時安裝版 helper 沒被擋（helper 自己回 `set-role: USAGE`）；帶 `--sandbox` 時沙箱裡連 node 都不能執行。`bat-scripts.log` 12-01～12-02 有 6 筆 `agent: antigravity` 的 `--set-role`，全部 `result OK`、`agentMenu ok`，用的都是安裝版目錄。
+- **判斷**：T1081 被擋（EPERM）是因為那次的 `BAT_HELPER_DIR` 在 worktree 的 `scripts/`（agy 工作區外），回報區已記；安裝版在預設設定下不受影響，原本待觀察的問題已有答案。`--sandbox` 下 node 本身不能跑，塔台的任何 helper 與 CT 腳本都不能執行，BAT 端沒有可修的地方。
+- **處置**：不支援「agy 帶 `--sandbox` 當塔台」（已知限制，不開單）；從 todo 移除這項待觀察。CT 測試在 `bat-scripts.log` 多出的 3 行 `set-role-without-terminal-id` 可忽略。不回覆 CT。
+
 ### D800 2026-12-09 12:31 — U-171：A，改寫本機未推送的 commit 去掉家目錄路徑後 push
 
 - **做法**：`git filter-branch --prune-empty --tree-filter`（範圍只限 `origin/main..HEAD`，遠端歷史不動、不需 force push），只把 T1085 工單裡的 scratchpad 路徑換成 `<使用者資料夾>/…`；原本修正用的 commit 變空被移除。改寫前的 HEAD 留在本機分支 `backup/pre-deid-T1085`。
