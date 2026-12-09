@@ -166,15 +166,40 @@ function StatusLine({ status }: { status: Status | undefined }) {
 }
 
 /**
+ * Strips the leading short id (`U-n：` / `A-n：` / batch `U-1、U-3：`) from a sent line for display
+ * inside its own row, and enriches a single-option code (`A`) with that option's label so the row
+ * never repeats an unprefixed id underneath its own header.
+ */
+function formatRowSentText(
+  sentText: string,
+  options?: ReadonlyArray<{ code: string; label: string }> | null,
+): string {
+  const match = sentText.match(/^[UA]-\d+(?:、[UA]-\d+)*：([\s\S]*)$/)
+  const payload = match ? match[1] : sentText
+  if (options) {
+    const picked = options.find(opt => opt.code === payload)
+    if (picked) return `${picked.code} ${picked.label}`
+  }
+  return payload
+}
+
+/**
  * T0942: the live status and the「已送出」mark of a row / a batch toolbar. A `sent` / `held` outcome is
  * shown by the mark (it carries `data-inbox-answer-status` then); sending / failures keep their status
  * line, above an earlier mark. 🔴 The line is drawn as text only.
  */
-function AnswerStatus({ status, sent, id }: { status: Status | undefined; sent: InboxSentRecord | undefined; id: string }) {
+function AnswerStatus({ status, sent, id, displayText }: {
+  status: Status | undefined
+  sent: InboxSentRecord | undefined
+  id: string
+  /** Optional row-scoped display text (without repeating the item's own short id). */
+  displayText?: string
+}) {
   const { t } = useTranslation()
   const live = status && status.status !== 'sent' && status.status !== 'held' ? status : undefined
   if (!sent) return <StatusLine status={status} />
-  const values = { text: sent.text, time: formatSentClock(sent.at) }
+  const values = { text: displayText ?? sent.text, time: formatSentClock(sent.at) }
+  const note = t(sent.status === 'held' ? 'inbox.answer.held' : 'inbox.answer.sent')
   return (
     <>
       <StatusLine status={live} />
@@ -183,7 +208,7 @@ function AnswerStatus({ status, sent, id }: { status: Status | undefined; sent: 
         data-inbox-sent={id}
         data-inbox-sent-status={sent.status}
         {...(live ? {} : { 'data-inbox-answer-status': sent.status })}
-        title={t(sent.status === 'held' ? 'inbox.answer.held' : 'inbox.answer.sent')}
+        title={displayText && displayText !== sent.text ? `${sent.text} — ${note}` : note}
       >
         {t(sent.status === 'held' ? 'inbox.answer.heldMarker' : 'inbox.answer.sentMarker', values)}
       </div>
@@ -440,10 +465,21 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
   const [checks, setChecks] = useState<ReadonlySet<string> | null>(() => (saved?.checks ? new Set(saved.checks) : null))
   const checkedCodes: ReadonlySet<string> = other ? new Set() : (checks ?? new Set(sent ? [] : item.recommendedCodes ?? []))
   const [free, setFree] = useState(() => saved?.free ?? '')
+  // Sent items auto-collapse into a compact card; clicking「修改 / 重送」expands them again.
+  const [expanded, setExpanded] = useState(false)
   const sourceKey = awaitingSourceLabelKey(item.source)
   const shownId = displayInboxId(item.id, idPrefix)
   const busy = status?.status === 'sending'
-  const dismissControl = useDismissControl({ id: item.id, kind: 'awaiting', busy, onAnswer: text => onAnswer(text) })
+  const dismissControl = useDismissControl({
+    id: item.id,
+    kind: 'awaiting',
+    busy,
+    onAnswer: async text => {
+      const ok = await onAnswer(text)
+      if (ok) setExpanded(false)
+      return ok
+    },
+  })
   // T0942: nothing is reset after sending; the shown default is pinned first, so it stays once the row is
   // marked sent (the 推薦 default no longer applies then)
   const sendLine = async (line: string) => {
@@ -453,7 +489,8 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
       setChoice(pinned)
       if (pinnedChecks) setChecks(new Set(pinnedChecks))
     }
-    await onAnswer(line, { choice: pinned, checks: pinnedChecks, other, otherText, free })
+    const ok = await onAnswer(line, { choice: pinned, checks: pinnedChecks, other, otherText, free })
+    if (ok) setExpanded(false)
   }
   const submit = async (answer: string) => {
     if (!answer.trim()) return
@@ -513,14 +550,81 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
       {dismiss && dismissControl.button}
     </div>
   )
+  const sentDisplay = sent ? formatRowSentText(sent.text, item.options) : undefined
+  const sentTime = sent ? formatSentClock(sent.at) : undefined
+  const live = status && status.status !== 'sent' && status.status !== 'held' ? status : undefined
+  const collapsed = !!sent && !expanded && !chooser
+  const entryClass = [
+    'inbox-item',
+    'inbox-entry',
+    sent ? `inbox-entry-sent inbox-entry-${sent.status}` : '',
+    collapsed ? 'inbox-entry-collapsed' : '',
+  ].filter(Boolean).join(' ')
+
+  if (collapsed && sent) {
+    const note = t(sent.status === 'held' ? 'inbox.answer.held' : 'inbox.answer.sent')
+    return (
+      <li className={entryClass} data-inbox-awaiting={item.id} data-inbox-collapsed="true">
+        <div className="inbox-entry-head">
+          <span className="inbox-item-id">{shownId}</span>
+          {item.workorder && <InboxRefTag value={item.workorder} links={links} />}
+          <span className={`inbox-sent-pill inbox-sent-pill-${sent.status}`} data-inbox-sent-pill={item.id}>
+            {t(sent.status === 'held' ? 'inbox.answer.heldPill' : 'inbox.answer.sentPill', { time: sentTime })}
+          </span>
+        </div>
+        <div className="inbox-entry-summary inbox-entry-summary-clamped" data-inbox-summary={item.id} title={item.summary}>
+          <InboxRefText text={item.summary} links={links} />
+        </div>
+        <StatusLine status={live} />
+        <div className="inbox-sent-collapsed-row">
+          <div
+            className={`inbox-sent-inline inbox-sent-${sent.status}`}
+            data-inbox-sent={item.id}
+            data-inbox-sent-status={sent.status}
+            {...(live ? {} : { 'data-inbox-answer-status': sent.status })}
+            title={`${sent.text} — ${note}`}
+          >
+            {t('inbox.answer.sentAnswer', { text: sentDisplay })}
+          </div>
+          <button
+            type="button"
+            className="inbox-btn inbox-sent-toggle"
+            data-inbox-sent-toggle={item.id}
+            aria-expanded={false}
+            onClick={() => setExpanded(true)}
+          >
+            {t('inbox.answer.editResend')}
+          </button>
+        </div>
+        {sent.status === 'held' && sent.hold && <HeldAnswerReason hold={sent.hold} id={item.id} />}
+      </li>
+    )
+  }
+
   return (
-    <li className="inbox-item inbox-entry" data-inbox-awaiting={item.id}>
+    <li className={entryClass} data-inbox-awaiting={item.id}>
       <div className="inbox-entry-head">
         {dismiss && <DismissCheck id={item.id} idPrefix={idPrefix} checked={checked} onCheck={onCheck} />}
         <span className="inbox-item-id">{shownId}</span>
         {item.workorder && <InboxRefTag value={item.workorder} links={links} />}
         {item.source && <span className="inbox-item-tag" title={item.source}>{sourceKey ? t(sourceKey) : item.source}</span>}
         {item.kind && <span className="inbox-item-tag">{item.kind}</span>}
+        {sent && (
+          <span className="inbox-entry-head-right">
+            <span className={`inbox-sent-pill inbox-sent-pill-${sent.status}`} data-inbox-sent-pill={item.id}>
+              {t(sent.status === 'held' ? 'inbox.answer.heldPill' : 'inbox.answer.sentPill', { time: sentTime })}
+            </span>
+            <button
+              type="button"
+              className="inbox-btn inbox-sent-toggle"
+              data-inbox-sent-toggle={item.id}
+              aria-expanded={true}
+              onClick={() => setExpanded(false)}
+            >
+              {t('inbox.answer.collapseSent')}
+            </button>
+          </span>
+        )}
       </div>
       {/* T0929: the summary is its own full-width block below the head line */}
       <div className="inbox-entry-summary" data-inbox-summary={item.id}><InboxRefText text={item.summary} links={links} /></div>
@@ -624,9 +728,9 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
           {t('inbox.paused', { orders: item.waitingOrders.join(', ') })}
         </div>
       )}
-      {item.createdAt && <div className="inbox-muted inbox-entry-time">{formatCtTime(item.createdAt)}</div>}
       {chooser}
-      <AnswerStatus status={status} sent={sent} id={item.id} />
+      <AnswerStatus status={status} sent={sent} id={item.id} displayText={sentDisplay} />
+      {item.createdAt && <div className="inbox-muted inbox-entry-time">{formatCtTime(item.createdAt)}</div>}
     </li>
   )
 }
@@ -651,9 +755,16 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
   const [failing, setFailing] = useState(false)
   const [note, setNote] = useState('')
   const [copied, setCopied] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const kindKey = userActionKindLabelKey(item.kind)
+  const shownId = displayInboxId(item.id, idPrefix)
   const busy = status?.status === 'sending'
-  const dismissControl = useDismissControl({ id: item.id, kind: 'action', busy, onAnswer })
+  const sendAction = async (text: string) => {
+    const ok = await onAnswer(text)
+    if (ok) setExpanded(false)
+    return ok
+  }
+  const dismissControl = useDismissControl({ id: item.id, kind: 'action', busy, onAnswer: sendAction })
   const sole = soleFileRef(item.command)
   const commandFile = sole ? links.get(fileRefKey(sole)) : undefined
   const copy = async () => {
@@ -664,13 +775,80 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
       window.setTimeout(() => setCopied(false), 1500)
     } catch { /* clipboard refused: nothing copied */ }
   }
+  const sentDisplay = sent ? formatRowSentText(sent.text) : undefined
+  const sentTime = sent ? formatSentClock(sent.at) : undefined
+  const live = status && status.status !== 'sent' && status.status !== 'held' ? status : undefined
+  const collapsed = !!sent && !expanded && !chooser
+  const entryClass = [
+    'inbox-item',
+    'inbox-entry',
+    sent ? `inbox-entry-sent inbox-entry-${sent.status}` : '',
+    collapsed ? 'inbox-entry-collapsed' : '',
+  ].filter(Boolean).join(' ')
+
+  if (collapsed && sent) {
+    const sentNote = t(sent.status === 'held' ? 'inbox.answer.held' : 'inbox.answer.sent')
+    return (
+      <li className={entryClass} data-inbox-action={item.id} data-inbox-collapsed="true">
+        <div className="inbox-entry-head">
+          <span className="inbox-item-id">{shownId}</span>
+          {item.ref && <InboxRefTag value={item.ref} links={links} />}
+          <span className={`inbox-sent-pill inbox-sent-pill-${sent.status}`} data-inbox-sent-pill={item.id}>
+            {t(sent.status === 'held' ? 'inbox.answer.heldPill' : 'inbox.answer.sentPill', { time: sentTime })}
+          </span>
+        </div>
+        <div className="inbox-entry-summary inbox-entry-summary-clamped" data-inbox-summary={item.id} title={item.title}>
+          <InboxRefText text={item.title} links={links} />
+        </div>
+        <StatusLine status={live} />
+        <div className="inbox-sent-collapsed-row">
+          <div
+            className={`inbox-sent-inline inbox-sent-${sent.status}`}
+            data-inbox-sent={item.id}
+            data-inbox-sent-status={sent.status}
+            {...(live ? {} : { 'data-inbox-answer-status': sent.status })}
+            title={`${sent.text} — ${sentNote}`}
+          >
+            {t('inbox.answer.sentAnswer', { text: sentDisplay })}
+          </div>
+          <button
+            type="button"
+            className="inbox-btn inbox-sent-toggle"
+            data-inbox-sent-toggle={item.id}
+            aria-expanded={false}
+            onClick={() => setExpanded(true)}
+          >
+            {t('inbox.answer.editResend')}
+          </button>
+        </div>
+        {sent.status === 'held' && sent.hold && <HeldAnswerReason hold={sent.hold} id={item.id} />}
+      </li>
+    )
+  }
+
   return (
-    <li className="inbox-item inbox-entry" data-inbox-action={item.id}>
+    <li className={entryClass} data-inbox-action={item.id}>
       <div className="inbox-entry-head">
         {dismiss && <DismissCheck id={item.id} idPrefix={idPrefix} checked={checked} onCheck={onCheck} />}
-        <span className="inbox-item-id">{displayInboxId(item.id, idPrefix)}</span>
+        <span className="inbox-item-id">{shownId}</span>
         {item.ref && <InboxRefTag value={item.ref} links={links} />}
         {item.kind && <span className="inbox-item-tag" title={item.kind}>{kindKey ? t(kindKey) : item.kind}</span>}
+        {sent && (
+          <span className="inbox-entry-head-right">
+            <span className={`inbox-sent-pill inbox-sent-pill-${sent.status}`} data-inbox-sent-pill={item.id}>
+              {t(sent.status === 'held' ? 'inbox.answer.heldPill' : 'inbox.answer.sentPill', { time: sentTime })}
+            </span>
+            <button
+              type="button"
+              className="inbox-btn inbox-sent-toggle"
+              data-inbox-sent-toggle={item.id}
+              aria-expanded={true}
+              onClick={() => setExpanded(false)}
+            >
+              {t('inbox.answer.collapseSent')}
+            </button>
+          </span>
+        )}
       </div>
       {/* T0929: the title is its own full-width block below the head line */}
       <div className="inbox-entry-summary" data-inbox-summary={item.id}><InboxRefText text={item.title} links={links} /></div>
@@ -695,7 +873,7 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
           </div>
         ))}
       <div className="inbox-actions-row inbox-entry-buttons" data-inbox-entry-buttons={item.id}>
-        <button className="inbox-btn primary" disabled={busy} data-inbox-done={item.id} onClick={() => void onAnswer(actionAnswerText(item.id, 'done'))}>
+        <button className="inbox-btn primary" disabled={busy} data-inbox-done={item.id} onClick={() => void sendAction(actionAnswerText(item.id, 'done'))}>
           {t('inbox.action.done')}
         </button>
         <button className="inbox-btn" disabled={busy} onClick={() => setFailing(v => !v)}>{t('inbox.action.failed')}</button>
@@ -718,7 +896,7 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
             disabled={busy}
             data-inbox-fail-send={item.id}
             onClick={async () => {
-              if (await onAnswer(actionAnswerText(item.id, 'failed', note))) {
+              if (await sendAction(actionAnswerText(item.id, 'failed', note))) {
                 setFailing(false)
                 setNote('')
               }
@@ -728,9 +906,9 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
           </button>
         </div>
       )}
-      {item.createdAt && <div className="inbox-muted inbox-entry-time">{formatCtTime(item.createdAt)}</div>}
       {chooser}
-      <AnswerStatus status={status} sent={sent} id={item.id} />
+      <AnswerStatus status={status} sent={sent} id={item.id} displayText={sentDisplay} />
+      {item.createdAt && <div className="inbox-muted inbox-entry-time">{formatCtTime(item.createdAt)}</div>}
     </li>
   )
 }
@@ -772,7 +950,7 @@ export function AwaitingList({ items, skipped, targets, dismiss = false, folder 
           chooser={chooserFor(BATCH_KEY)}
         />
       )}
-      <ul className="inbox-list">
+      <ul className="inbox-list inbox-entry-list">
         {listed.map(item => (
           <AwaitingRow
             key={item.id}
@@ -832,7 +1010,7 @@ export function ActionList({ items, skipped, targets, dismiss = false, folder = 
           chooser={chooserFor(BATCH_KEY)}
         />
       )}
-      <ul className="inbox-list">
+      <ul className="inbox-list inbox-entry-list">
         {listed.map(item => (
           <ActionRow
             key={item.id}

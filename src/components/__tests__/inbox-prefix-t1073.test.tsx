@@ -133,8 +133,10 @@ describe('CT example with id_prefix "XX"', () => {
     const sent = getInboxSentMap(WS_DIR)
     expect([...sent.keys()].sort()).toEqual(['A-3', 'U-48', 'U-49'])
     expect(sent.get('U-48')!.text).toBe('U-48：A')
-    expect(q('[data-inbox-sent="U-48"]')!.textContent).toContain('U-48：A')
+    expect(q('[data-inbox-sent="U-48"]')!.textContent).toContain('A ')
+    expect(q('[data-inbox-sent="U-48"]')!.textContent).not.toContain('U-48')
     expect(q('[data-inbox-sent="U-48"]')!.textContent).not.toContain('XX-')
+    expect(q('[data-inbox-sent="U-48"]')!.getAttribute('title')).toContain('U-48：A')
   })
 
   it('the batch confirmation lists XX-U-n, the line sent is short', async () => {

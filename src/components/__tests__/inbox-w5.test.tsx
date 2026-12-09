@@ -200,6 +200,7 @@ describe('🙋 待你執行 / ⏰ 到期提醒 / 最近已結', () => {
     fireEvent.click(row.querySelector('[data-inbox-done="A-2"]')!)
     await flush()
     expect(answer).toHaveBeenLastCalledWith(t1.id, 'A-2：完成')
+    fireEvent.click(row.querySelector('[data-inbox-sent-toggle="A-2"]')!)
     fireEvent.click(Array.from(row.querySelectorAll('button')).find(b => b.textContent === en.inbox.action.failed)!)
     fireEvent.change(row.querySelector('input.inbox-free-input')!, { target: { value: 'installer error' } })
     fireEvent.click(row.querySelector('[data-inbox-fail-send="A-2"]')!)
