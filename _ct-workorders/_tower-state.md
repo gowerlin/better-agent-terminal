@@ -2,10 +2,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.8.1"
+ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-09T16:17:09+08:00"
-session: "2026-12-09 11:32 第一百五十六 session：使用者自行分析日誌的回報文件、macOS GPU 軟體繪圖回報"
+updated_at: "2026-12-09T18:33:37+08:00"
+session: "2026-12-09 18:33 第一百五十七 session 開工"
 next_ids:
   workorder: "T1086"
   decision: "D802"
@@ -35,6 +35,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🚀 **第一百五十七 session 開工**（2026-12-09 18:33 (UTC+8)，CT v6.9.0；塔台 session `f0daa560-dfda-4faf-8bea-e143a22ca011`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2`；熱區無進行中工單、無待你決定 / 待你執行；BUG-269 OPEN（等外部實測）；PLAN-067 上次清查 12-03（未滿 7 天，12-10 到期）；`main` 領先 `origin/main` 1 個 commit（`608d72b4`，未 push）。
+>
 > 🚀 **第一百五十六 session 開工**（2026-12-09 11:32 (UTC+8)，CT v6.8.1；塔台 session `02f4a0bc-aad9-47e9-83bc-7baedab1f4fe`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天，12-10 到期）。
 >
 > 🚀 **第一百五十五 session 開工**（2026-12-09 07:13 (UTC+8)，CT v6.8.0；塔台 session `2015f825-eb67-4321-b4f9-8f8c137d14d0`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2-pre.9`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-03（未滿 7 天，12-10 到期）。
