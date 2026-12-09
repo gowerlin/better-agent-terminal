@@ -666,6 +666,16 @@
 
 ---
 
+### D802 2026-12-09 18:36 — 使用者指示：push `main`、刪除已合併的 `ct/*` / `ct-merge/*` 分支
+
+- **來源**：第一百五十七 session 開工後使用者指示（兩項皆同意）。
+- **push 前檢查**：`.private/` 對照表的 9 組檢查樣式對追蹤檔 0 筆；要推的 commit 新增行掃金鑰樣式（`sk-ant-`、`ghp_`、`github_pat_`、`AKIA`、`AIza`、`PRIVATE KEY`、`batcap.` 權杖）0 筆。
+- **push**：`main` `1c3f2c7d..14dc26c4`（`608d72b4` D801、`14dc26c4` 開工記錄），之後 `main` = `origin/main`。
+- **刪除分支**（`git branch -d`，皆已是 `main` 的祖先、遠端沒有）：`ct/T1074`～`ct/T1076`、`ct/T1078`～`ct/T1081`、`ct-merge/T1074`、`ct-merge/T1075`、`ct-merge/T1078`、`ct-merge/T1081`，共 11 個。
+- **保留**：`ct/T0885`（Rust 評估，D307 保留不合併，worktree 仍在）、`ct/T0886`（node-pty Worker 研究，未合併，D521）；`.ct-integration` worktree（detached）不動。
+
+---
+
 ### D801 2026-12-09 16:16 — 收 CT 塔台的 agy 沙箱代理測試（CT D1169 / T0655）：安裝版 helper 預設不被擋，結束待觀察
 
 - **來源**：BMad-Guide 塔台跨 session 訊息（資訊性、不需回覆）。agy 1.5.27＋安裝版 BAT 0.8.2：不帶 `--sandbox` 時安裝版 helper 沒被擋（helper 自己回 `set-role: USAGE`）；帶 `--sandbox` 時沙箱裡連 node 都不能執行。`bat-scripts.log` 12-01～12-02 有 6 筆 `agent: antigravity` 的 `--set-role`，全部 `result OK`、`agentMenu ok`，用的都是安裝版目錄。

@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-09T18:33:37+08:00"
-session: "2026-12-09 18:33 第一百五十七 session 開工"
+updated_at: "2026-12-09T18:36:43+08:00"
+session: "2026-12-09 18:33 第一百五十七 session：push main、刪除已合併 ct 分支（D802）"
 next_ids:
   workorder: "T1086"
-  decision: "D802"
+  decision: "D803"
   bug: "BUG-270"
   plan: "PLAN-075"
   user: "U-172"
@@ -16,7 +16,7 @@ next_ids:
 todo:
   - "T1085 DONE（D798，`4dcbbc2d`）：`docs/log-self-check.md`＋issue 範本 `log-analysis-report.yml`＋README 連結；U-170 / U-171：A，改寫未推送歷史後 push（D799 / D800）"
   - "BUG-269（OPEN，medium，D797）：macOS 預設 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成退回軟體繪圖；等外部測試者半天實測與 GitHub issue，再決定改預設或設定頁加開關；回報者外部測試者A"
-  - "自動驗收批次（D776～D791，已結）：BUG-248 / 259～265 / 268 CLOSED；PLAN-038 / 043 / 052 / 058 / 064 / 065 / 073 DONE；BUG-266 / 267 隨 `v0.8.2` 正式版發佈 CLOSED（D793）；已合併的 `ct/T1074`～`ct/T1081`、`ct-merge/T1074`～`ct-merge/T1081` 分支保留，刪除要問使用者"
+  - "自動驗收批次（D776～D791，已結）：BUG-248 / 259～265 / 268 CLOSED；PLAN-038 / 043 / 052 / 058 / 064 / 065 / 073 DONE；BUG-266 / 267 隨 `v0.8.2` 正式版發佈 CLOSED（D793）；已合併的 `ct/*`、`ct-merge/*` 分支 11 個已刪除（D802）"
   - "CT 6.8.0 agy 長形題號協作測試（T1081）PASS、CT HANDOVER RESOLVED（CT D1158），CT 6.8.1 已發布（CT D1162，BAT 不需動作）；agy 沙箱擋 `--set-role` 已由 CT 代理測試結案（D801：安裝版預設不擋，`--sandbox` 塔台不支援）；`%LOCALAPPDATA%/ct681-accept/` 由 CT 等使用者同意後清理"
   - "觀察（T1076，只記錄）：linux-acceptance ubuntu-24.04 t0797 L1 PARTIAL（`--no-sandbox` 來自命令列，runner kernel `7.0.0-1018-aws`）；`e2e/v071-pre2-acceptance.spec.ts` 版本寫死 `0.7.1-pre.2`"
   - "低優先候選（未開單，第一百五十一 session 從已結的 todo 條目收斂）：wsl-keepalive 收到 `0x40010004` 後仍排 30 s 重啟計時（T1050）；`[notify-hold] held` text / enter 行 `workorder=` 來源不一致；`verify-server-bundle.js` tarball 抽查清單補 `_bat-connect-retry.mjs` / `bat-hook.mjs`（T1044）；塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）；W6 spec 加「升級後畫面有塔台宣告」斷言（T1025 後續）；T1017 限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁縮圖照舊；Windows 分頁 shell 結束後附著程序持續輸出時晚顯示已結束（D656）；`headless-blocked-state-e2e` / `docker-bundle-volume` 負載下逾時觀察；CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020；`ct-accept-act.mjs` 對非作用中分頁先切換或報錯；面板「▶ 執行」新派工在接回後塔台分頁未重送 `pty:create` 時可能判 `no-tower`（T1078 觀察）；agy 上游候選：全螢幕無可點 Jump to bottom、一般模式 resize 整段重印、ask_question Esc = Skip"
@@ -116,7 +116,7 @@ reminders:
 1. `v0.8.2` 已發佈；下一個預覽版線 `0.8.3-pre.N`（發前確認）
 2. PLAN-067 週清查 2026-12-10 到期（開工提示，使用者同意才派）
 3. 候選（未開單）見 `todo`：面板「▶ 執行」接回後可能判 `no-tower`（T1078 觀察）、PLAN-043 Phase 3 延後
-4. 已合併的 `ct/*` / `ct-merge/*` 分支待使用者同意刪除
+4. ~~已合併的 `ct/*` / `ct-merge/*` 分支待使用者同意刪除~~ → 已刪 11 個（D802）；`ct/T0885` / `ct/T0886` 保留
 
 ### ⚠️ 鐵則
 - **所有 `gh` 指令必須帶 `-R gowerlin/better-agent-terminal`**（L122）
