@@ -23,6 +23,9 @@ affects_files:
   - electron/remote/__tests__/remote-profile-error.test.ts
   - electron/__tests__/ui-language-dialogs.test.ts
   - e2e/t1121-acceptance-pre3.spec.ts
+  - src/locales/en.json
+  - src/locales/zh-TW.json
+  - src/locales/zh-CN.json
   - _ct-workorders/T1123-fix-bug277-legacy-profile-failure-detail.md
 renew_count: 0
 worker_question_timeout: 30
