@@ -4,11 +4,12 @@ schema_kind: workorder
 id: T1101
 title: "批次合併 T1088 / T1097 / T1098 / T1099 / T1095 / T1096 / T1100 → main（模式 ②，T1098 與 T1100 在 CLAUDE.md、electron/main.ts 有衝突）"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: "BUG-269 / 270 / 272 / 273、PR #35～#38、#40"
 created_at: "2026-12-10T20:28:41+08:00"
-updated_at: "2026-12-10T20:28:41+08:00"
+updated_at: "2026-12-10T20:30:41+08:00"
+started_at: "2026-12-10T20:30:41+08:00"
 kind: merge
 merges:
   - T1088
@@ -102,7 +103,7 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1101
 - **任務名稱**：批次合併 T1088 / T1097 / T1098 / T1099 / T1095 / T1096 / T1100 → main
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **合併模式**：② 衝突解決（D824：`main` 已在各分支的 base 之後前進產品檔，直接合併判準第 1 條不成立；一次合併、跑一次完整驗收，比照 T1077）
 - **整合 worktree**：`D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal`
 - **base_main_sha**：`37de464835542e580a6d40ec4caff15d9d283383`
