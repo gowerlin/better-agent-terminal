@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1123
 title: "修正 BUG-277：沒有釘選指紋的舊式遠端 profile 失敗時，對話框說明寫出真正原因（沒有連線、需重新配對）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-11T02:30:26+08:00"
-updated_at: "2026-12-11T02:30:26+08:00"
+started_at: "2026-12-11T02:31:55+08:00"
+updated_at: "2026-12-11T02:31:55+08:00"
 depends_on: []
 related:
   - "BUG-277；U-207：A、B（D889）；T1121 回報區〈遭遇問題〉2 與 E4 對話框原文"
