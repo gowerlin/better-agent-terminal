@@ -13,6 +13,7 @@ import { getInboxStateLists, useInboxFiles, useInboxStoreVersion, useRecentlyClo
 import { towerStateBatContract } from '../../lib/ct-tower-overview'
 import { useInboxMenuHint } from './useInboxMenuHint'
 import { dueReminders, inboxMenuInfo, type AwaitingItem, type DueReminder, type InboxFeature, type InboxMenuInfo, type UserAction } from '../../lib/tower-inbox'
+import type { DeliverableCategoryRule, DeliverableSpec, DeliverableWorkorderInput } from '../../lib/ct-deliverables'
 import {
   inboxAnswerTargets,
   panelTowerTerminalIds,
@@ -85,6 +86,14 @@ export interface InboxModel extends InboxVerdictModel {
   reminders: DueReminder[]
   /** T0908: items skipped as malformed, per list. */
   skipped: { awaiting: number; actions: number; reminders: number }
+  /** Deliverables declared in `_tower-state.md` (only when `inbox_features` includes `deliverables`). */
+  stateDeliverables: readonly DeliverableSpec[]
+  /** Skipped malformed deliverable entries in `_tower-state.md`. */
+  stateDeliverablesSkipped: number
+  /** Active workorders with declared `deliverables[]`. */
+  deliverableWorkorders: readonly DeliverableWorkorderInput[]
+  /** Project / global deliverable category rules (`_tower-config.yaml`). */
+  deliverableCategoryRules: readonly DeliverableCategoryRule[]
   /** PLAN-069 / T0922: the known CT `inbox_features` (`dismiss` → the 放棄 / 略過 controls). */
   features: InboxFeature[]
   /**
@@ -152,6 +161,10 @@ export function useInboxModel(
   const actions = lists?.actions ?? []
   const reminders = dueReminders(lists?.reminders ?? [], Date.now())
   const skipped = lists?.skipped ?? { awaiting: 0, actions: 0, reminders: 0 }
+  const stateDeliverables = lists?.deliverables ?? []
+  const stateDeliverablesSkipped = lists?.deliverablesSkipped ?? 0
+  const deliverableWorkorders = files.deliverableWorkorders ?? []
+  const deliverableCategoryRules = files.deliverableCategoryRules ?? []
   const features = lists?.features ?? []
   const idPrefix = lists?.idPrefix
   const recentlyClosed = useRecentlyClosed(folder)
@@ -175,7 +188,9 @@ export function useInboxModel(
   const badge = !loading && applies ? inboxTabBadge(verdictModel.verdict, actionCount) : null
   return {
     ...verdictModel, files, loading, applies, workerItems, pendingBugs, counts, todo,
-    awaiting, actions, reminders, skipped, features, menu, menuHintIds, idPrefix, userInbox, recentlyClosed, answerTargets, actionCount, badge,
+    awaiting, actions, reminders, skipped, stateDeliverables, stateDeliverablesSkipped,
+    deliverableWorkorders, deliverableCategoryRules,
+    features, menu, menuHintIds, idPrefix, userInbox, recentlyClosed, answerTargets, actionCount, badge,
   }
 }
 

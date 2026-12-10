@@ -439,6 +439,8 @@ export interface AppSettings {
   linuxFontHintDismissed?: boolean;          // 預設 false
   // T1056（D705）：OSC 8 連結底線樣式與深淺；讀取唯一經 normalizeLinkUnderlineSettings（src/lib/terminal-link-underline.ts）
   terminalLinkUnderline?: TerminalLinkUnderlineSettings;  // 沒有 = { style: 'default' }（xterm 原樣）
+  // 產出文件：是否在待辦面板（user_actions / reminders）與產出文件卡片間顯示雙向檔案關聯（預設 false）
+  inboxDeliverableActionLinks?: boolean;
 }
 
 // T1056：OSC 8 連結底線。`default` = xterm 原樣（虛線、文字色，不安裝任何 patch）

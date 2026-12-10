@@ -26,6 +26,8 @@
  * `title` / `command` / an answer.
  */
 
+import { parseDeliverableSpecs, type DeliverableSpec } from './ct-deliverables'
+
 // ─── Times ──────────────────────────────────────────────────────────────────
 
 const CT_TIME = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?\s*(Z|[+-]\d{2}:?\d{2})?)?$/
@@ -178,6 +180,10 @@ export interface UserAction {
   kind?: string
   /** Copy only — 🔴 BAT never runs it. */
   command?: string
+  /** Optional deliverable linkage (matches a deliverable `series`). */
+  deliverable?: string
+  /** Optional workspace-relative file path linked to this action. */
+  file?: string
   createdAt?: string
 }
 
@@ -185,6 +191,10 @@ export interface Reminder {
   id: string
   title: string
   ref?: string
+  /** Optional deliverable linkage (matches a deliverable `series`). */
+  deliverable?: string
+  /** Optional workspace-relative file path linked to this reminder. */
+  file?: string
   lastAt?: string
   dueAt: string
   /** `dueAt` as ms epoch. */
@@ -215,6 +225,10 @@ export interface TowerInboxLists {
    * `inbox_features: prefix` and a valid top-level `id_prefix`. Ids themselves stay short.
    */
   idPrefix?: string
+  /** Opt-in (`inbox_features: deliverables`): Tower-authored deliverables declared in `_tower-state.md`. */
+  deliverables?: DeliverableSpec[]
+  /** Skipped malformed entries in `_tower-state.md`'s `deliverables` list. */
+  deliverablesSkipped?: number
   nextUser?: string
   nextAction?: string
 }
@@ -256,6 +270,14 @@ export function parseInboxFeatures(raw: unknown): InboxFeature[] {
 }
 
 // ─── The Tower's open native menu (T0968, CT 6.4.0-pre.1 `menu_open`) ────────
+
+/** Opt-in `inbox_features` value for `_tower-state.md` `deliverables[]` (kept apart from fixed `INBOX_FEATURES`). */
+export const INBOX_DELIVERABLES_FEATURE = 'deliverables'
+
+/** Whether `inbox_features` lists `deliverables`. */
+export function hasInboxDeliverablesFeature(raw: unknown): boolean {
+  return Array.isArray(raw) && raw.some(value => typeof value === 'string' && value.trim() === INBOX_DELIVERABLES_FEATURE)
+}
 
 /** T0968: the `inbox_features` value of CT 6.4.0 (kept apart from `INBOX_FEATURES`, whose list is fixed). */
 export const INBOX_MENU_FEATURE = 'menu'
@@ -530,6 +552,10 @@ export function parseTowerInboxLists(frontmatter: unknown): TowerInboxLists {
         ? item.command
         : undefined
       if (command) entry.command = command
+      const deliverable = text(item.deliverable)
+      if (deliverable) entry.deliverable = deliverable
+      const file = text(item.file)
+      if (file) entry.file = file
       const createdAt = text(item.created_at)
       if (createdAt) entry.createdAt = createdAt
       actions.push(entry)
@@ -550,6 +576,10 @@ export function parseTowerInboxLists(frontmatter: unknown): TowerInboxLists {
       const entry: Reminder = { id, title, dueAt, due }
       const ref = text(item.ref)
       if (ref) entry.ref = ref
+      const deliverable = text(item.deliverable)
+      if (deliverable) entry.deliverable = deliverable
+      const file = text(item.file)
+      if (file) entry.file = file
       const lastAt = text(item.last_at)
       if (lastAt) entry.lastAt = lastAt
       reminders.push(entry)
@@ -572,6 +602,11 @@ export function parseTowerInboxLists(frontmatter: unknown): TowerInboxLists {
       if (menuOpen) lists.menuOpen = menuOpen
       else lists.menuOpenInvalid = true
     }
+  }
+  if (hasInboxDeliverablesFeature(fm.inbox_features) && Object.prototype.hasOwnProperty.call(fm, 'deliverables')) {
+    const parsedDeliv = parseDeliverableSpecs(fm.deliverables)
+    if (parsedDeliv.items.length > 0) lists.deliverables = parsedDeliv.items
+    if (parsedDeliv.skipped > 0) lists.deliverablesSkipped = parsedDeliv.skipped
   }
   // T1073 (CT 6.8.0): display only — the ids above stay short; no prefix = shown as before
   const idPrefix = inboxIdPrefix(fm)

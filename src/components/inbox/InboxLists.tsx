@@ -92,6 +92,7 @@ import { sendInboxAnswer, type InboxAnswerOutcome } from '../../lib/inbox-answer
 import { InboxRefTag, InboxRefText, RefLink } from './InboxRefText'
 import { commandFileRefs, itemFileRefs, useInboxFileRefs, type InboxRefLinks } from './useInboxFileRefs'
 import { fileRefKey, soleFileRef } from '../../lib/inbox-file-refs'
+import { resolveLinkedDeliverable, type DeliverableGroup } from '../../lib/ct-deliverables'
 import { openFileInFilesTab } from '../../state/openFileInFilesTab'
 import { useNotifyHold, useNotifyHoldReason } from '../../stores/notify-hold-store'
 import { notifyHoldReasonKey } from '../TerminalThumbnail'
@@ -786,7 +787,7 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
   )
 }
 
-function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links, idPrefix }: {
+function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links, idPrefix, linkedDeliverable }: {
   item: UserAction
   /** T1073: the project prefix the id is shown with (`XX-A-3`); answers stay short. */
   idPrefix?: string
@@ -801,6 +802,8 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
   dismiss: boolean
   checked: boolean
   onCheck: (id: string, checked: boolean) => void
+  /** Optional linked deliverable file (shown only when `settings.inboxDeliverableActionLinks` is enabled). */
+  linkedDeliverable?: DeliverableGroup | null
 }) {
   const { t } = useTranslation()
   const [failing, setFailing] = useState(false)
@@ -849,6 +852,18 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
       </div>
       {/* T0929: the title is its own full-width block below the head line */}
       <div className="inbox-entry-summary" data-inbox-summary={item.id}><InboxRefText text={item.title} links={links} /></div>
+      {linkedDeliverable && (
+        <div className="inbox-linked-deliverable" data-inbox-linked-deliverable={item.id}>
+          <button
+            type="button"
+            className="inbox-deliv-link-chip file"
+            title={linkedDeliverable.latest.relPath}
+            onClick={() => openFileInFilesTab(linkedDeliverable.latest.absPath)}
+          >
+            📎 {linkedDeliverable.latest.name}
+          </button>
+        </div>
+      )}
       {item.command && (commandFile
         ? (
           // T0936: the command is one existing file → a link and「開啟」(never「複製指令」, never run)
@@ -972,7 +987,7 @@ export function AwaitingList({ items, skipped, targets, dismiss = false, folder 
 }
 
 /** The `user_actions` part of `🙋 待你執行`. */
-export function ActionList({ items, skipped, targets, dismiss = false, folder = null, menu, idPrefix }: {
+export function ActionList({ items, skipped, targets, dismiss = false, folder = null, menu, idPrefix, deliverables = [], showDeliverableLinks = false }: {
   items: UserAction[]
   /** T1073 (CT 6.8.0): as `AwaitingList` (`XX-A-3`). */
   idPrefix?: string
@@ -984,6 +999,9 @@ export function ActionList({ items, skipped, targets, dismiss = false, folder = 
   dismiss?: boolean
   /** T0930: the workspace root the file references resolve against; none → plain text. */
   folder?: string | null
+  /** Optional deliverable groups for showing linked file chips when `showDeliverableLinks` is enabled. */
+  deliverables?: readonly DeliverableGroup[]
+  showDeliverableLinks?: boolean
 }) {
   const sender = useAnswerSender(targets, folder ?? '', menu)
   const sentMap = useInboxSentMap(folder ?? '')
@@ -1021,6 +1039,7 @@ export function ActionList({ items, skipped, targets, dismiss = false, folder = 
             onCheck={batch.onCheck}
             links={links}
             idPrefix={idPrefix}
+            linkedDeliverable={showDeliverableLinks ? resolveLinkedDeliverable(item, deliverables, folder) : null}
           />
         ))}
       </ul>
@@ -1031,11 +1050,13 @@ export function ActionList({ items, skipped, targets, dismiss = false, folder = 
 }
 
 /** The `⏰ 到期提醒` list. */
-export function ReminderList({ items, skipped, folder = null }: {
+export function ReminderList({ items, skipped, folder = null, deliverables = [], showDeliverableLinks = false }: {
   items: DueReminder[]
   skipped: number
   /** T0930: the workspace root the file references resolve against; none → plain text. */
   folder?: string | null
+  deliverables?: readonly DeliverableGroup[]
+  showDeliverableLinks?: boolean
 }) {
   const { t } = useTranslation()
   const listed = items.slice(0, INBOX_LIST_RENDER_MAX)
@@ -1047,12 +1068,24 @@ export function ReminderList({ items, skipped, folder = null }: {
           const when = item.days > 0
             ? t('inbox.remind.overdue', { count: item.days })
             : item.days === 0 ? t('inbox.remind.today') : t('inbox.remind.dueIn', { count: -item.days })
+          const linkedDeliverable = showDeliverableLinks ? resolveLinkedDeliverable(item, deliverables, folder) : null
           return (
             <li key={item.id} className="inbox-item" data-inbox-reminder={item.id}>
               {item.ref && <InboxRefTag value={item.ref} links={links} />}
               <span className="inbox-item-text" title={formatCtTime(item.dueAt)}>
                 <InboxRefText text={item.title} links={links} /> · {when}{item.lastAt ? ` ${t('inbox.remind.last', { at: formatCtTime(item.lastAt) })}` : ''}
               </span>
+              {linkedDeliverable && (
+                <button
+                  type="button"
+                  className="inbox-deliv-link-chip file"
+                  data-inbox-linked-deliverable={item.id}
+                  title={linkedDeliverable.latest.relPath}
+                  onClick={() => openFileInFilesTab(linkedDeliverable.latest.absPath)}
+                >
+                  📎 {linkedDeliverable.latest.name}
+                </button>
+              )}
             </li>
           )
         })}

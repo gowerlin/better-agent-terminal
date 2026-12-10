@@ -296,6 +296,9 @@
     "usageLimitContinueDelay": "Delay after the reset (minutes)",
     "usageLimitContinueDelayHint": "0–60, default 2, so the limit has actually lifted.",
     "batMcpTitle": "BAT MCP",
+    "inboxDeliverablesTitle": "Inbox Deliverables",
+    "inboxDeliverableActionLinks": "Show file links between Deliverables and Actions / Reminders",
+    "inboxDeliverableActionLinksHint": "Off by default to keep Inbox concise. When enabled, items declaring deliverable/file show clickable file chips and backlinks on deliverable cards.",
     "batMcpEnabled": "BAT MCP (lets the agent in a tab query BAT)",
     "headlessLoginShellPathTitle": "BAT server PATH",
     "headlessLoginShellPath": "Use the login shell's PATH for the BAT server",
@@ -851,6 +854,7 @@
     "tab": {
       "sprint": "Overview",
       "orders": "Orders",
+      "deliverables": "Deliverables",
       "kanban": "Kanban",
       "epics": "Epics",
       "workflow": "Workflow",
@@ -1927,6 +1931,7 @@
       "unread": "{{count}} unread",
       "total": "{{count}} cards",
       "markAllRead": "Mark all read",
+      "onlyFiles": "📎 Files ({{count}})",
       "clear": "Clear",
       "clearTooltip": "Clear the unpinned cards (pinned ones stay)",
       "pin": "Pin",
@@ -2260,5 +2265,56 @@
     "copied": "Copied",
     "dontShowAgain": "Don't show again",
     "close": "Close"
+  },
+  "deliverables": {
+    "inbox": {
+      "title": "📦 Deliverables",
+      "viewAll": "All ({{count}}) →"
+    },
+    "unreadCount": "{{count}} unread",
+    "unreadOnly": "Unread",
+    "markAllSeen": "Mark all seen",
+    "noUnread": "No unread deliverables",
+    "emptyShort": "No deliverables yet",
+    "emptyTitle": "No deliverables declared yet",
+    "emptyHint": "Declare deliverables in work order frontmatter or _tower-state.md (with inbox_features: deliverables) to see them indexed here.",
+    "noMatches": "No deliverables match the current filter",
+    "searchPlaceholder": "Search filename, path, category, work order, or summary…",
+    "uncategorized": "Uncategorized",
+    "latest": "Latest",
+    "openOldVersion": "Open older",
+    "openWorkorder": "Open work order {{id}}",
+    "versionHistoryCount": "{{count}} versions",
+    "inPlaceNote": "In-place updates share one file path; older snapshots are tracked by work order history.",
+    "oldVersionLabel": "earlier",
+    "oldVersionBanner": "Viewing older version ({{version}}) — latest is {{latest}}",
+    "switchToLatest": "Switch to latest",
+    "binaryPreviewHint": "Binary document cannot be previewed inline as text.",
+    "openWithSystem": "Open with system app",
+    "openFolder": "Open folder",
+    "mode": {
+      "inPlace": "In-place · {{count}} updates",
+      "multiFile": "{{count}} versions"
+    },
+    "viewMode": {
+      "label": "Deliverables view mode",
+      "time": "By time",
+      "category": "By category"
+    },
+    "action": {
+      "preview": "Preview",
+      "openExternal": "Open externally",
+      "openExternalShort": "Open",
+      "openFolder": "Folder",
+      "markSeen": "Mark as seen",
+      "markUnread": "Mark as unread"
+    },
+    "pager": {
+      "total": "{{count}} total",
+      "prev": "Previous page",
+      "next": "Next page",
+      "perPage": "Items per page",
+      "size": "{{count}} / page"
+    }
   }
 }

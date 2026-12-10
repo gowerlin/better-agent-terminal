@@ -61,12 +61,21 @@ const TABLE_SEPARATOR = /^(?=[^|]*\|)(?=[^-]*-)[\s|:-]+$/
 const HEADING_MARK = /^#{1,6}(?:\s+|$)/
 const HEADING_CLOSE = /\s+#+$/
 
+/** Strip display-only Markdown link & bold syntax for a cleaner single-line collapsed preview. */
+function cleanPreviewInline(line: string): string {
+  return line
+    .replace(/\[([^\]\n]+)\]\((?:file:\/\/\/|https?:\/\/|[^\s)\n]+\.[A-Za-z0-9]{1,10}(?:#[^)\n]*)?)[^)\n]*\)/g, '$1')
+    .replace(/\*\*([^*\n]+)\*\*/g, '$1')
+}
+
 /** The words of a line outside a code block, or '' for a structure line (thematic break, table separator, empty heading). */
 function previewWords(line: string): string {
   const trimmed = line.trim()
   if (trimmed === '' || THEMATIC_BREAK.test(trimmed) || TABLE_SEPARATOR.test(trimmed)) return ''
-  if (!HEADING_MARK.test(trimmed)) return trimmed
-  return trimmed.replace(HEADING_MARK, '').replace(HEADING_CLOSE, '').trim()
+  const raw = HEADING_MARK.test(trimmed)
+    ? trimmed.replace(HEADING_MARK, '').replace(HEADING_CLOSE, '').trim()
+    : trimmed
+  return cleanPreviewInline(raw)
 }
 
 /**

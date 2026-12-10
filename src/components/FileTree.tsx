@@ -6,7 +6,8 @@ import { useIsRemoteWindow } from '../hooks/useIsRemoteWindow'
 import { copyRemotePath } from '../lib/client-paths'
 import { HighlightedCode } from './PathLinker'
 import { ResizeHandle } from './ResizeHandle'
-import { consumePendingReveal } from '../state/fileTreeRevealBus'
+import { consumePendingOldVersion, consumePendingReveal, type OldVersionRevealNotice } from '../state/fileTreeRevealBus'
+import { canOpenExternally, openDeliverableExternally, openDeliverableFolder } from '../lib/deliverable-open'
 import { FileTreeNode } from './FileTreeNode'
 import { MarkdownPreview } from './FileTreeMarkdown'
 import type { FileEntry } from '../types/file'
@@ -27,10 +28,28 @@ const FILE_TOO_LARGE = 'File too large'
  * moment) keeps what is shown; only a file switch or the manual ↻ (`manualRefreshKey`) shows
  * the error. A file that grew over the size limit is not a transient failure and shows it.
  */
-function FilePreview({ filePath, fileName, refreshKey, manualRefreshKey }: Readonly<{ filePath: string; fileName: string; refreshKey: number; manualRefreshKey: number }>) {
+function FilePreview({
+  filePath,
+  fileName,
+  refreshKey,
+  manualRefreshKey,
+  isRemoteWindow,
+  oldVersion,
+  onSwitchToLatest,
+}: Readonly<{
+  filePath: string
+  fileName: string
+  refreshKey: number
+  manualRefreshKey: number
+  isRemoteWindow: boolean
+  oldVersion: OldVersionRevealNotice | null
+  onSwitchToLatest?: (latestPath: string) => void
+}>) {
+  const { t } = useTranslation()
   const [content, setContent] = useState<string | null>(null)
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [binaryUnsupported, setBinaryUnsupported] = useState(false)
   const [loading, setLoading] = useState(true)
   const [viewMode, setViewMode] = useState<'source' | 'rendered'>('rendered')
   const loadedPathRef = useRef<string | null>(null)
@@ -52,6 +71,7 @@ function FilePreview({ filePath, fileName, refreshKey, manualRefreshKey }: Reado
       setContent(null)
       setImageUrl(null)
       setError(null)
+      setBinaryUnsupported(false)
       setLoading(true)
     }
 
@@ -99,39 +119,103 @@ function FilePreview({ filePath, fileName, refreshKey, manualRefreshKey }: Reado
       setError(null)
       setLoading(false)
     } else {
-      setError('Preview not available for this file type')
+      setBinaryUnsupported(true)
       setLoading(false)
     }
 
     return () => { cancelled = true }
   }, [filePath, fileName, refreshKey, manualRefreshKey])
 
-  if (loading) return <div className="file-preview-status">Loading...</div>
-  if (error) return <div className="file-preview-status">{error}</div>
+  const oldVersionBanner = oldVersion && toPathKey(oldVersion.openedPath) === toPathKey(filePath) ? (
+    <div className="file-preview-old-version" data-old-version-banner="true" role="status">
+      <span>
+        {t('deliverables.oldVersionBanner', {
+          version: oldVersion.versionLabel || oldVersion.workorder || t('deliverables.oldVersionLabel'),
+          latest: oldVersion.latestName,
+        })}
+      </span>
+      {onSwitchToLatest && (
+        <button
+          type="button"
+          className="file-preview-old-version-btn"
+          data-switch-latest="true"
+          onClick={() => onSwitchToLatest(oldVersion.latestPath)}
+        >
+          {t('deliverables.switchToLatest')}
+        </button>
+      )}
+    </div>
+  ) : null
+
+  if (loading) return <>{oldVersionBanner}<div className="file-preview-status">Loading...</div></>
+  if (error) return <>{oldVersionBanner}<div className="file-preview-status">{error}</div></>
+
+  if (binaryUnsupported) {
+    const canExternal = !isRemoteWindow && canOpenExternally(fileName)
+    return (
+      <>
+        {oldVersionBanner}
+        <div className="file-preview-binary" data-file-preview-binary="true">
+          <div className="file-preview-binary-icon">{getFileIcon(fileName)}</div>
+          <div className="file-preview-binary-name">{fileName}</div>
+          <div className="file-preview-binary-hint">{t('deliverables.binaryPreviewHint')}</div>
+          {!isRemoteWindow && (
+            <div className="file-preview-binary-actions">
+              {canExternal && (
+                <button
+                  type="button"
+                  className="inbox-btn primary"
+                  data-open-external="true"
+                  onClick={() => openDeliverableExternally(filePath, isRemoteWindow)}
+                >
+                  {t('deliverables.openWithSystem')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="inbox-btn"
+                data-open-folder="true"
+                onClick={() => openDeliverableFolder(filePath, isRemoteWindow)}
+              >
+                {t('deliverables.openFolder')}
+              </button>
+            </div>
+          )}
+        </div>
+      </>
+    )
+  }
 
   if (imageUrl) {
     return (
-      <div className="file-preview-image">
-        <img src={imageUrl} alt={fileName} />
-      </div>
+      <>
+        {oldVersionBanner}
+        <div className="file-preview-image">
+          <img src={imageUrl} alt={fileName} />
+        </div>
+      </>
     )
   }
 
   if (canPreview(fileName) === 'pdf') {
     return (
-      <div className="file-preview-pdf">
-        <iframe
-          src={`file://${filePath}`}
-          style={{ width: '100%', height: '100%', border: 'none' }}
-          title={`PDF Preview: ${fileName}`}
-        />
-      </div>
+      <>
+        {oldVersionBanner}
+        <div className="file-preview-pdf">
+          <iframe
+            src={`file://${filePath}`}
+            style={{ width: '100%', height: '100%', border: 'none' }}
+            title={`PDF Preview: ${fileName}`}
+          />
+        </div>
+      </>
     )
   }
 
   if (content !== null) {
     return (
       <>
+        {oldVersionBanner}
         {isMarkdown && (
           <div className="file-preview-mode-bar">
             <button className={`git-diff-mode-btn${viewMode === 'rendered' ? ' active' : ''}`} onClick={() => setViewMode('rendered')}>Preview</button>
@@ -157,6 +241,7 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedFile, setSelectedFile] = useState<FileEntry | null>(null)
+  const [oldVersionNotice, setOldVersionNotice] = useState<OldVersionRevealNotice | null>(null)
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set())
   const restoredRef = useRef(false)
   // T0209 (CONCERN-3): tracks whether an explicit source (bus reveal or user click) has
@@ -306,6 +391,7 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
 
   const handleSelect = useCallback((entry: FileEntry) => {
     setSelectedFile(entry)
+    setOldVersionNotice(null)
     bootstrapConsumedRef.current = true
     localStorage.setItem(`file-tree-selected:${rootPath}`, JSON.stringify({ path: entry.path, name: entry.name }))
   }, [rootPath])
@@ -349,7 +435,8 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
   // Listen for external file-tree-reveal events (e.g. from Control Tower)
   useEffect(() => {
     const handler = (e: Event) => {
-      const { path: filePath } = (e as CustomEvent).detail as { path: string }
+      const { path: filePath, oldVersion } = (e as CustomEvent).detail as { path: string; oldVersion?: OldVersionRevealNotice | null }
+      setOldVersionNotice(oldVersion ?? null)
       expandToPath(filePath)
     }
     window.addEventListener('file-tree-reveal', handler)
@@ -359,7 +446,11 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
   // BUG-048 现象 1 fix: replay pending reveal that was buffered before FileTree mounted.
   useEffect(() => {
     const pending = consumePendingReveal()
-    if (pending) expandToPath(pending)
+    const pendingOld = consumePendingOldVersion()
+    if (pending) {
+      setOldVersionNotice(pendingOld)
+      expandToPath(pending)
+    }
     // Intentionally run once per FileTree instance.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -476,7 +567,18 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
               <button className="file-tree-refresh-btn" onClick={handleRefresh} title="Refresh">↻</button>
             </div>
             <div className="file-preview-body" ref={previewBodyRef}>
-              <FilePreview filePath={selectedFile.path} fileName={selectedFile.name} refreshKey={refreshKey} manualRefreshKey={manualRefreshKey} />
+              <FilePreview
+                filePath={selectedFile.path}
+                fileName={selectedFile.name}
+                refreshKey={refreshKey}
+                manualRefreshKey={manualRefreshKey}
+                isRemoteWindow={isRemoteWindow}
+                oldVersion={oldVersionNotice}
+                onSwitchToLatest={latestPath => {
+                  setOldVersionNotice(null)
+                  expandToPath(latestPath)
+                }}
+              />
             </div>
           </>
         ) : (

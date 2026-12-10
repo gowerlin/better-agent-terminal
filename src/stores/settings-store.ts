@@ -577,6 +577,12 @@ class SettingsStore {
     this.save()
   }
 
+  setInboxDeliverableActionLinks(enabled: boolean): void {
+    this.settings = { ...this.settings, inboxDeliverableActionLinks: enabled }
+    this.notify()
+    this.save()
+  }
+
   // Get the actual CSS font-family string based on settings
   getFontFamilyString(): string {
     if (this.settings.fontFamily === 'custom' && this.settings.customFontFamily) {

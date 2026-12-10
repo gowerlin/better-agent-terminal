@@ -295,6 +295,9 @@
     "usageLimitContinueDelay": "重置后延迟（分钟）",
     "usageLimitContinueDelayHint": "0–60，默认 2，确保限制已实际解除。",
     "batMcpTitle": "BAT MCP",
+    "inboxDeliverablesTitle": "待办产出文件",
+    "inboxDeliverableActionLinks": "显示产出文件与待办执行／到期提醒之间的文件关联",
+    "inboxDeliverableActionLinksHint": "默认关闭以保持待办面板精简。开启后，声明 deliverable／file 的待办项目会显示文件按钮，产出文件卡片也会显示反向关联标签。",
     "batMcpEnabled": "BAT MCP（让标签页内的 agent 查询 BAT）",
     "headlessLoginShellPathTitle": "BAT 服务器 PATH",
     "headlessLoginShellPath": "BAT 服务器使用登录 shell 的 PATH",
@@ -850,6 +853,7 @@
     "tab": {
       "sprint": "总览",
       "orders": "工单",
+      "deliverables": "产出",
       "kanban": "看板",
       "epics": "史诗",
       "workflow": "工作流程",
@@ -1926,6 +1930,7 @@
       "unread": "{{count}} 未读",
       "total": "{{count}} 张",
       "markAllRead": "全部已读",
+      "onlyFiles": "📎 仅含文件 ({{count}})",
       "clear": "清除",
       "clearTooltip": "清除未置顶的卡片（置顶的保留）",
       "pin": "置顶",
@@ -2259,5 +2264,56 @@
     "copied": "已复制",
     "dontShowAgain": "不再提示",
     "close": "关闭"
+  },
+  "deliverables": {
+    "inbox": {
+      "title": "📦 产出文件",
+      "viewAll": "全部 ({{count}}) →"
+    },
+    "unreadCount": "{{count}} 未阅",
+    "unreadOnly": "仅未阅",
+    "markAllSeen": "全部已阅",
+    "noUnread": "没有未阅的产出文件",
+    "emptyShort": "暂无产出文件",
+    "emptyTitle": "暂无已声明的产出文件",
+    "emptyHint": "在工单 frontmatter 或 _tower-state.md（配合 inbox_features: deliverables）声明 deliverables 后，便会在此建立索引。",
+    "noMatches": "没有符合筛选条件的产出文件",
+    "searchPlaceholder": "搜索文件名、路径、分类、工单或摘要…",
+    "uncategorized": "未分类",
+    "latest": "最新",
+    "openOldVersion": "打开旧版",
+    "openWorkorder": "打开工单 {{id}}",
+    "versionHistoryCount": "{{count}} 版",
+    "inPlaceNote": "原地覆盖共用同一文件路径；历史记录列出每次更新的工单。",
+    "oldVersionLabel": "旧版",
+    "oldVersionBanner": "正在查看旧版（{{version}}）— 最新版为 {{latest}}",
+    "switchToLatest": "切换至最新版",
+    "binaryPreviewHint": "此二进制文件无法直接以纯文本预览。",
+    "openWithSystem": "以系统应用打开",
+    "openFolder": "打开所在文件夹",
+    "mode": {
+      "inPlace": "原地更新 · {{count}} 次",
+      "multiFile": "共 {{count}} 版"
+    },
+    "viewMode": {
+      "label": "产出文件视图模式",
+      "time": "按时间",
+      "category": "按分类分组"
+    },
+    "action": {
+      "preview": "预览",
+      "openExternal": "外部打开",
+      "openExternalShort": "打开",
+      "openFolder": "文件夹",
+      "markSeen": "标为已阅",
+      "markUnread": "标为未阅"
+    },
+    "pager": {
+      "total": "共 {{count}} 项",
+      "prev": "上一页",
+      "next": "下一页",
+      "perPage": "每页条数",
+      "size": "{{count}} 条/页"
+    }
   }
 }

@@ -1265,6 +1265,21 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
           </div>
           {/* T1064 (T1053): Tower auto new conversation — off by default */}
           <TowerNewConversationSettingsSection settings={settings} />
+          {/* Deliverables ↔ user_actions / reminders linkage — off by default */}
+          <div className="settings-section inbox-deliverable-links-settings">
+            <h3>{t('settings.inboxDeliverablesTitle')}</h3>
+            <div className="settings-group checkbox-group">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={settings.inboxDeliverableActionLinks === true}
+                  onChange={e => settingsStore.setInboxDeliverableActionLinks(e.target.checked)}
+                />
+                {t('settings.inboxDeliverableActionLinks')}
+              </label>
+              <p className="settings-hint">{t('settings.inboxDeliverableActionLinksHint')}</p>
+            </div>
+          </div>
           {/* PLAN-047 M1 / T0584: `bat` MCP server for claude / codex tabs — on by default */}
           <div className="settings-section bat-mcp-settings">
             <h3>{t('settings.batMcpTitle')}</h3>

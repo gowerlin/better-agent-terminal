@@ -10,14 +10,17 @@
  * picker and the hint (P-1 / P-2 / P-3) are shown. Read-only: data comes from `InboxDataSource` (the
  * Control Tower panel's pipeline) and the existing renderer stores; nothing is written anywhere.
  */
-import { useCallback, useState } from 'react'
+import { useCallback, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useInboxModel } from './inbox/useInboxModel'
 import { InboxSection } from './inbox/InboxSection'
+import { InboxDeliverablesSection } from './inbox/InboxDeliverablesSection'
 import { TowerCardsSection, type TowerCardsSource } from './inbox/TowerCardsSection'
 import { InboxHooksHint } from './inbox/InboxHooksHint'
 import { loadInboxFiles } from './inbox/InboxDataSource'
 import { ActionList, AwaitingList, RecentlyClosedList, ReminderList } from './inbox/InboxLists'
+import { useDeliverables } from '../hooks/useDeliverables'
+import { settingsStore } from '../stores/settings-store'
 import { requestControlTowerTab, setInboxFiles, setSelectedInboxTower } from '../stores/inbox-store'
 import { workspaceStore } from '../stores/workspace-store'
 import { OPEN_INTERRUPTED_AGENTS_EVENT } from '../stores/interrupted-agents-store'
@@ -62,9 +65,23 @@ function focusTerminal(id: string): void {
   window.dispatchEvent(new CustomEvent('workspace-switch-tab', { detail: { tab: 'terminal' } }))
 }
 
+const subscribeSettings = (listener: () => void) => settingsStore.subscribe(listener)
+const getShowDeliverableActionLinks = () => settingsStore.getSettings().inboxDeliverableActionLinks === true
+
 export function InboxPanel({ workspaceId, workspaceFolderPath }: Readonly<InboxPanelProps>) {
   const { t } = useTranslation()
   const model = useInboxModel(workspaceId, workspaceFolderPath)
+  const showDeliverableActionLinks = useSyncExternalStore(
+    subscribeSettings,
+    getShowDeliverableActionLinks,
+    getShowDeliverableActionLinks,
+  )
+  const deliverables = useDeliverables({
+    folder: workspaceFolderPath,
+    workorders: model.deliverableWorkorders,
+    stateDeliverables: model.stateDeliverables,
+    categoryRules: model.deliverableCategoryRules,
+  })
   const [folded, setFolded] = useState(loadFolded)
   const [openTodos, setOpenTodos] = useState<Set<number>>(() => new Set())
 
@@ -188,7 +205,19 @@ export function InboxPanel({ workspaceId, workspaceFolderPath }: Readonly<InboxP
         {!inboxOff && awaiting.length === 0 && skippedLine(model.skipped.awaiting)}
 
         <InboxSection id="act" title={t('inbox.section.act')} count={actions.length + model.pendingBugs.length} folded={folded.act} onToggle={toggle}>
-          {actions.length > 0 && <ActionList items={actions} skipped={model.skipped.actions} targets={model.answerTargets} dismiss={dismiss} folder={workspaceFolderPath} menu={model.menu} idPrefix={model.idPrefix} />}
+          {actions.length > 0 && (
+            <ActionList
+              items={actions}
+              skipped={model.skipped.actions}
+              targets={model.answerTargets}
+              dismiss={dismiss}
+              folder={workspaceFolderPath}
+              menu={model.menu}
+              idPrefix={model.idPrefix}
+              deliverables={deliverables.groups}
+              showDeliverableLinks={showDeliverableActionLinks}
+            />
+          )}
           <ul className="inbox-list">
             {model.pendingBugs.map(bug => (
               <li key={bug.id} className="inbox-item" data-inbox-bug={bug.id}>
@@ -207,7 +236,13 @@ export function InboxPanel({ workspaceId, workspaceFolderPath }: Readonly<InboxP
         <RecentlyClosedList items={model.recentlyClosed} idPrefix={model.idPrefix} />
 
         <InboxSection id="remind" title={t('inbox.section.remind')} count={model.reminders.length} folded={folded.remind} onToggle={toggle}>
-          <ReminderList items={model.reminders} skipped={model.skipped.reminders} folder={workspaceFolderPath} />
+          <ReminderList
+            items={model.reminders}
+            skipped={model.skipped.reminders}
+            folder={workspaceFolderPath}
+            deliverables={deliverables.groups}
+            showDeliverableLinks={showDeliverableActionLinks}
+          />
         </InboxSection>
         {model.reminders.length === 0 && skippedLine(model.skipped.reminders)}
 
@@ -227,6 +262,21 @@ export function InboxPanel({ workspaceId, workspaceFolderPath }: Readonly<InboxP
             ))}
           </ul>
         </InboxSection>
+
+        <InboxDeliverablesSection
+          folder={workspaceFolderPath}
+          groups={deliverables.groups}
+          skipped={deliverables.skipped + model.stateDeliverablesSkipped}
+          unreadCount={deliverables.unreadCount}
+          isUnread={deliverables.isUnread}
+          onMarkSeen={deliverables.markSeen}
+          onMarkUnread={deliverables.markUnread}
+          onMarkAllSeen={deliverables.markAllSeen}
+          actions={actions}
+          reminders={model.reminders}
+          showActionLinks={showDeliverableActionLinks}
+          idPrefix={model.idPrefix}
+        />
 
         <TowerCardsSection sources={cardSources} codex={codexTower} folded={folded.messages} onToggle={toggle} folder={workspaceFolderPath} />
 

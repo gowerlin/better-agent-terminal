@@ -23,6 +23,10 @@ import { useTranslation } from 'react-i18next'
 import { InboxSection } from './InboxSection'
 import { InboxRefText } from './InboxRefText'
 import { itemFileRefs, useInboxFileRefs } from './useInboxFileRefs'
+import { useIsRemoteWindow } from '../../hooks/useIsRemoteWindow'
+import { openFileInFilesTab } from '../../state/openFileInFilesTab'
+import { isBinaryDocument, openDeliverableExternally, pathBasename } from '../../lib/deliverable-open'
+import { CT_DIR, fileRefKey, type FileRef, type ResolvedRef } from '../../lib/inbox-file-refs'
 import { getTowerCards, useTowerCardsVersion } from '../../stores/tower-cards-store'
 import type { InboxSectionId } from '../../lib/inbox-model'
 import {
@@ -57,9 +61,11 @@ export interface TowerCardsSectionProps {
 
 export function TowerCardsSection({ sources, codex, folded, onToggle, folder = null }: Readonly<TowerCardsSectionProps>) {
   const { t } = useTranslation()
+  const isRemoteWindow = useIsRemoteWindow()
   useTowerCardsVersion()
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   const [full, setFull] = useState<Set<string>>(() => new Set())
+  const [onlyFiles, setOnlyFiles] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
   const entries = codex ? [] : sources.map(source => ({ ...source, entry: getTowerCards(source.terminalId) }))
@@ -68,17 +74,51 @@ export function TowerCardsSection({ sources, codex, folded, onToggle, folder = n
   const tooOld = !codex && cards.length === 0 && entries.some(source => showsClaudeTooOldHint(source.entry))
 
   // T0934: what each card shows outside its toggle button — a collapsed card's highlighted lines, an
-  // open card's lines (the folded head or the whole text) — and only those references are checked.
+  // open card's lines (the folded head or the whole text) — plus non-CT-internal `kind: 'path'` refs
+  // from the card's folded head (or full text once expanded) so collapsed rows can show a `📎 N` badge
+  // and filter by「僅含檔案」without looking up CT ids (`D370`, `T####`) or lines past the fold.
   const shown = new Map(cards.map(card => {
-    if (!open.has(card.id)) return [card.id, { highlights: towerCardHighlights(card.text), folded: false, lines: [] as TowerCardLine[] }] as const
     const fold = towerCardFold(card.text)
-    const body = fold.folded && !full.has(card.id) ? fold.head : card.text
-    return [card.id, { highlights: [] as string[], folded: fold.folded, lines: towerCardLines(body) }] as const
+    const headOrFull = fold.folded && !full.has(card.id) ? fold.head : card.text
+    const headPathRefs: FileRef[] = itemFileRefs([], [headOrFull]).filter(
+      ref => ref.kind === 'path' && !ref.path.startsWith(`${CT_DIR}/`) && !ref.path.includes(`/${CT_DIR}/`),
+    )
+    if (!open.has(card.id)) {
+      return [card.id, { highlights: towerCardHighlights(card.text), folded: false, lines: [] as TowerCardLine[], headPathRefs }] as const
+    }
+    return [card.id, { highlights: [] as string[], folded: fold.folded, lines: towerCardLines(headOrFull), headPathRefs }] as const
   }))
   const links = useInboxFileRefs(
     folder,
-    [...shown.values()].flatMap(part => itemFileRefs([], [...part.highlights, ...part.lines.map(line => line.text)])),
+    [...shown.values()].flatMap(part => [
+      ...itemFileRefs([], [...part.highlights, ...part.lines.map(line => line.text)]),
+      ...part.headPathRefs,
+    ]),
   )
+
+  const attachmentsOf = (cardId: string): ResolvedRef[] => {
+    const part = shown.get(cardId)
+    if (!part) return []
+    const out: ResolvedRef[] = []
+    const seen = new Set<string>()
+    for (const ref of part.headPathRefs) {
+      const target = links.get(fileRefKey(ref))
+      if (!target || target.rel.startsWith(`${CT_DIR}/`) || seen.has(target.rel)) continue
+      seen.add(target.rel)
+      out.push(target)
+    }
+    return out
+  }
+  const attachmentsByCard = new Map(cards.map(card => [card.id, attachmentsOf(card.id)]))
+  const cardsWithFilesCount = cards.filter(card => (attachmentsByCard.get(card.id)?.length ?? 0) > 0).length
+  const visibleCards = onlyFiles
+    ? cards.filter(card => (attachmentsByCard.get(card.id)?.length ?? 0) > 0)
+    : cards
+
+  const openAttachment = (target: ResolvedRef) => {
+    if (!isRemoteWindow && isBinaryDocument(target.abs) && openDeliverableExternally(target.abs, isRemoteWindow)) return
+    openFileInFilesTab(target.abs)
+  }
 
   const api = window.electronAPI?.towerCards
   const report = (result: TowerCardsOpResult | undefined) => {
@@ -117,6 +157,17 @@ export function TowerCardsSection({ sources, codex, folded, onToggle, folder = n
 
   const actions = cards.length > 0 ? (
     <>
+      {folder && cardsWithFilesCount > 0 && (
+        <button
+          type="button"
+          className={`inbox-filter-pill${onlyFiles ? ' active' : ''}`}
+          data-tower-cards-only-files="true"
+          aria-pressed={onlyFiles}
+          onClick={() => setOnlyFiles(v => !v)}
+        >
+          {t('inbox.cards.onlyFiles', { count: cardsWithFilesCount })}
+        </button>
+      )}
       <button
         type="button"
         className="inbox-link"
@@ -149,10 +200,11 @@ export function TowerCardsSection({ sources, codex, folded, onToggle, folder = n
     >
       {message && <div className="inbox-muted tower-cards-message" role="status">{message}</div>}
       <ul className="inbox-list tower-cards">
-        {cards.map(card => {
+        {visibleCards.map(card => {
           const isOpen = open.has(card.id)
           const showFull = full.has(card.id)
           const part = shown.get(card.id)!
+          const attachments = attachmentsByCard.get(card.id) ?? []
           return (
             <li
               key={card.id}
@@ -169,6 +221,11 @@ export function TowerCardsSection({ sources, codex, folded, onToggle, folder = n
                   {card.sourceTitle && <span className="tower-card-source" title={t('inbox.cards.source', { title: card.sourceTitle })}>{card.sourceTitle}</span>}
                   {!isOpen && <span className="tower-card-preview">{towerCardPreview(card.text)}</span>}
                 </button>
+                {attachments.length > 0 && (
+                  <span className="tower-card-attach-badge" data-tower-card-attachments={attachments.length} title={attachments.map(a => a.rel).join('\n')}>
+                    📎 {attachments.length}
+                  </span>
+                )}
                 <button
                   type="button"
                   className={`tower-card-pin${card.pinned ? ' active' : ''}`}
@@ -179,6 +236,25 @@ export function TowerCardsSection({ sources, codex, folded, onToggle, folder = n
                   📌
                 </button>
               </div>
+              {!isOpen && onlyFiles && attachments.length > 0 && (
+                <div className="tower-card-attach-chips" data-tower-card-chips={card.id}>
+                  {attachments.slice(0, 3).map(target => (
+                    <button
+                      key={target.rel}
+                      type="button"
+                      className="inbox-file-chip"
+                      title={target.rel}
+                      data-tower-card-chip={target.rel}
+                      onClick={() => openAttachment(target)}
+                    >
+                      {pathBasename(target.rel)}
+                    </button>
+                  ))}
+                  {attachments.length > 3 && (
+                    <span className="inbox-muted-inline">+{attachments.length - 3}</span>
+                  )}
+                </div>
+              )}
               {!isOpen && part.highlights.map((line, i) => (
                 <div key={i} className="tower-card-line highlight" data-tower-card-highlight="true"><InboxRefText text={line} links={links} /></div>
               ))}

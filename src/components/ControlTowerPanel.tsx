@@ -19,6 +19,7 @@ import { CtToast, useCtToast } from './CtToast'
 import { BugTrackerView } from './BugTrackerView'
 import { BacklogView } from './BacklogView'
 import { DecisionsView } from './DecisionsView'
+import { ControlTowerDeliverablesView } from './ControlTowerDeliverablesView'
 import { openFileInFilesTab } from '../state/openFileInFilesTab'
 import { type BugEntry, parseBugTracker, parseBugFile } from '../types/bug-tracker'
 import { type BacklogEntry, parseBacklog, parsePlanFile, extractPriorityFromPlanContent } from '../types/backlog'
@@ -30,12 +31,15 @@ import { TowerOverview, type TowerStateLoad, type ProjectConfigLoad, type Config
 import { parseTowerState, towerStateBatContract, towerStateSummaryLog, type SummaryErrorLogState } from '../lib/ct-tower-overview'
 import { unsupportedRemoteChannel } from '../lib/remote-unsupported'
 import { acquireDirWatch } from '../stores/ct-dir-watch'
-import { OPEN_CONTROL_TOWER_TAB_EVENT, requestOpenInbox, takeControlTowerTabRequest, type ControlTowerTabRequest } from '../stores/inbox-store'
+import { OPEN_CONTROL_TOWER_TAB_EVENT, requestOpenInbox, takeControlTowerTabRequest, takeDeliverablesCategoryRequest, type ControlTowerTabRequest } from '../stores/inbox-store'
 import { useInboxVerdict } from './inbox/useInboxModel'
 import { CtFrontmatterTable } from './CtFrontmatterTable'
 import { ctItemTooltip } from '../lib/ct-frontmatter-summary'
+import { parseDeliverableCategoriesYaml, type DeliverableSpec, type DeliverableWorkorderInput } from '../lib/ct-deliverables'
+import { parseTowerInboxLists } from '../lib/tower-inbox'
+import { useDeliverables } from '../hooks/useDeliverables'
 
-type CtTab = 'sprint' | 'orders' | 'kanban' | 'workflow' | 'bugs' | 'backlog' | 'decisions'
+type CtTab = 'sprint' | 'orders' | 'deliverables' | 'kanban' | 'workflow' | 'bugs' | 'backlog' | 'decisions'
 
 interface ControlTowerPanelProps {
   isVisible: boolean
@@ -184,6 +188,11 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   const [bmadEpics, setBmadEpics] = useState<BmadEpic[]>([])
   const [showArchivedOrders, setShowArchivedOrders] = useState(false)
   const [archivedOrders, setArchivedOrders] = useState<WorkOrder[]>([])
+  const [showArchivedDeliverables, setShowArchivedDeliverables] = useState(false)
+  const [stateDeliverables, setStateDeliverables] = useState<DeliverableSpec[]>([])
+  const [stateDeliverablesSkipped, setStateDeliverablesSkipped] = useState(0)
+  const [requestedDeliverableCategory, setRequestedDeliverableCategory] = useState<string | null>(null)
+  const [deliverablesRefreshKey, setDeliverablesRefreshKey] = useState(0)
   const [showArchivedBugs, setShowArchivedBugs] = useState(false)
   const [archivedBugs, setArchivedBugs] = useState<BugEntry[]>([])
   const [showArchivedBacklog, setShowArchivedBacklog] = useState(false)
@@ -525,8 +534,13 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     ])
 
     let nextState: TowerStateLoad
+    let nextStateDeliverables: DeliverableSpec[] = []
+    let nextStateDeliverablesSkipped = 0
     if (stateResult.content != null) {
       const parsed = parseTowerState(stateResult.content)
+      const parsedLists = parseTowerInboxLists(stateResult.content)
+      nextStateDeliverables = parsedLists?.deliverables ?? []
+      nextStateDeliverablesSkipped = parsedLists?.deliverablesSkipped ?? 0
       const logged = summaryErrorLogRef.current
       const { next, line } = towerStateSummaryLog(logged.get(ctDirPath) ?? null, stateResult.content, parsed)
       if (next) logged.set(ctDirPath, next)
@@ -554,6 +568,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
 
     if (isStale(folder)) return
     setTowerState(nextState)
+    setStateDeliverables(nextStateDeliverables)
+    setStateDeliverablesSkipped(nextStateDeliverablesSkipped)
     setProjectConfig(nextConfig)
   }, [ctDirPath, workspaceFolderPath, isStale])
 
@@ -692,6 +708,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     loadBmadWorkflow()
     loadEpics()
     loadTowerOverview()
+    setDeliverablesRefreshKey(k => k + 1)
   }, [loadWorkOrders, loadSprintStatus, loadBugs, loadBacklog, loadDecisions, loadBmadWorkflow, loadEpics, loadTowerOverview])
 
   // Force-refresh: destroy + recreate watcher, then re-read all data from disk.
@@ -706,10 +723,10 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     // Re-read all data fresh from disk
     reloadAll()
     loadConfigSources()
-    if (showArchivedOrders) loadArchivedOrders()
+    if (showArchivedOrders || showArchivedDeliverables) loadArchivedOrders()
     if (showArchivedBugs) loadArchivedBugs()
     if (showArchivedBacklog) loadArchivedBacklog()
-  }, [ctDirPath, bmadOutputPath, reloadAll, loadConfigSources, showArchivedOrders, loadArchivedOrders, showArchivedBugs, loadArchivedBugs, showArchivedBacklog, loadArchivedBacklog])
+  }, [ctDirPath, bmadOutputPath, reloadAll, loadConfigSources, showArchivedOrders, showArchivedDeliverables, loadArchivedOrders, showArchivedBugs, loadArchivedBugs, showArchivedBacklog, loadArchivedBacklog])
 
   // Initial load
   useEffect(() => {
@@ -720,6 +737,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   // T0701: a workspace switch drops the previous workspace's overview inputs
   useEffect(() => {
     setTowerState(null)
+    setStateDeliverables([])
+    setStateDeliverablesSkipped(0)
     setProjectConfig(null)
     setConfigSources(null)
     setConfigEditUnsupported(false)
@@ -749,8 +768,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     }
   }, [workspaceFolderPath, configEditUnsupported, t, addToast, loadConfigSources, loadTowerOverview])
 
-  // T0701: re-read the out-of-workspace config layers each time the overview becomes visible
-  const overviewVisible = isVisible && activeTab === 'sprint' && !!ctDirPath
+  // T0701: re-read the out-of-workspace config layers each time the overview or deliverables tab becomes visible
+  const overviewVisible = isVisible && (activeTab === 'sprint' || activeTab === 'deliverables') && !!ctDirPath
   useEffect(() => {
     if (overviewVisible) loadConfigSources()
   }, [overviewVisible, loadConfigSources])
@@ -803,24 +822,29 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     }
   }, [isVisible, ctDirPath, bmadOutputPath, workspaceFolderPath, reloadAll, loadBmadWorkflow, loadEpics])
 
-  // PLAN-068 W4 / T0906: the Inbox asked for a sub-tab (BUG to accept → Bugs, counts → Bugs / Backlog / Work orders)
+  // PLAN-068 W4 / T0906: the Inbox asked for a sub-tab (BUG to accept → Bugs, counts → Bugs / Backlog / Work orders, deliverables → Deliverables)
   useEffect(() => {
-    const show = (tab: ControlTowerTabRequest | null) => { if (tab) setActiveTab(tab) }
-    show(takeControlTowerTabRequest())
-    const onRequest = () => show(takeControlTowerTabRequest())
-    window.addEventListener(OPEN_CONTROL_TOWER_TAB_EVENT, onRequest)
-    return () => window.removeEventListener(OPEN_CONTROL_TOWER_TAB_EVENT, onRequest)
+    const consume = () => {
+      const tab: ControlTowerTabRequest | null = takeControlTowerTabRequest()
+      const cat = takeDeliverablesCategoryRequest()
+      if (tab) setActiveTab(tab)
+      if (cat !== null) setRequestedDeliverableCategory(cat)
+    }
+    consume()
+    window.addEventListener(OPEN_CONTROL_TOWER_TAB_EVENT, consume)
+    return () => window.removeEventListener(OPEN_CONTROL_TOWER_TAB_EVENT, consume)
   }, [])
 
-  // Load/clear archived orders when toggle changes
+  // Load/clear archived orders when either Orders or Deliverables archive toggle changes
+  const needsArchivedOrders = showArchivedOrders || showArchivedDeliverables
   useEffect(() => {
-    if (showArchivedOrders) {
+    if (needsArchivedOrders) {
       loadArchivedOrders()
     } else {
       setArchivedOrders([])
       setArchivedOrderReadErrors({})
     }
-  }, [showArchivedOrders, loadArchivedOrders])
+  }, [needsArchivedOrders, loadArchivedOrders])
 
   useEffect(() => {
     if (showArchivedBugs) {
@@ -845,6 +869,43 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   const displayOrders = filterStatus === 'all'
     ? allOrders
     : allOrders.filter(o => o.status === filterStatus)
+
+  // Option B: Deliverables inputs & reactive groups
+  const deliverableCategoryRules = useMemo(() => {
+    if (projectConfig?.status === 'loaded') {
+      const proj = parseDeliverableCategoriesYaml(projectConfig.content)
+      if (proj.length > 0) return proj
+    }
+    if (configSources?.status === 'ok' && configSources.sources.global.status === 'found') {
+      return parseDeliverableCategoriesYaml(configSources.sources.global.content)
+    }
+    return []
+  }, [projectConfig, configSources])
+
+  const deliverableWorkorders = useMemo<DeliverableWorkorderInput[]>(() => {
+    const src = showArchivedDeliverables ? [...workOrders, ...archivedOrders] : workOrders
+    const out: DeliverableWorkorderInput[] = []
+    for (const wo of src) {
+      if (!wo.deliverables?.length) continue
+      out.push({
+        id: wo.id,
+        filename: wo.filename,
+        completedAt: wo.completedAt,
+        createdAt: wo.createdAt,
+        archived: wo.isArchived,
+        deliverables: wo.deliverables,
+      })
+    }
+    return out
+  }, [workOrders, archivedOrders, showArchivedDeliverables])
+
+  const deliverables = useDeliverables({
+    folder: workspaceFolderPath,
+    workorders: deliverableWorkorders,
+    stateDeliverables,
+    categoryRules: deliverableCategoryRules,
+    refreshKey: deliverablesRefreshKey,
+  })
 
   const activeCount = workOrders.filter(o => o.status === 'IN_PROGRESS' || o.status === 'URGENT').length
   const pendingCount = workOrders.filter(o => o.status === 'PENDING').length
@@ -919,6 +980,18 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
           onClick={() => setActiveTab('orders')}
         >
           {t('controlTower.tab.orders')}
+        </button>
+        <button
+          className={`ct-tab${activeTab === 'deliverables' ? ' active' : ''}`}
+          data-ct-tab="deliverables"
+          onClick={() => setActiveTab('deliverables')}
+        >
+          {t('controlTower.tab.deliverables')}
+          {deliverables.unreadCount > 0 && (
+            <span className="ct-tab-badge" data-ct-deliverables-unread={deliverables.unreadCount}>
+              {deliverables.unreadCount}
+            </span>
+          )}
         </button>
         <button
           className={`ct-tab${activeTab === 'kanban' ? ' active' : ''}`}
@@ -1101,6 +1174,25 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
             </div>
           ))}
         </div>
+      </div>
+
+      <div className="ct-tab-content" style={{ display: activeTab === 'deliverables' ? undefined : 'none' }}>
+        <ControlTowerDeliverablesView
+          folder={workspaceFolderPath}
+          groups={deliverables.groups}
+          orderedCategories={deliverables.orderedCategories}
+          skipped={deliverables.skipped + stateDeliverablesSkipped}
+          loading={loading}
+          unreadCount={deliverables.unreadCount}
+          isUnread={deliverables.isUnread}
+          onMarkSeen={deliverables.markSeen}
+          onMarkUnread={deliverables.markUnread}
+          onMarkAllSeen={deliverables.markAllSeen}
+          showArchived={showArchivedDeliverables}
+          onShowArchivedChange={setShowArchivedDeliverables}
+          requestedCategory={requestedDeliverableCategory}
+          onClearRequestedCategory={() => setRequestedDeliverableCategory(null)}
+        />
       </div>
 
       <div className="ct-tab-content" style={{ display: activeTab === 'kanban' ? undefined : 'none' }}>

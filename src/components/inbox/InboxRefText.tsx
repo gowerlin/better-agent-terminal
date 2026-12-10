@@ -34,10 +34,13 @@ export function InboxRefText({ text, links }: { text: string; links: InboxRefLin
   return (
     <>
       {splitFileRefs(text).map((part, index) => {
-        const target = part.kind === 'ref' ? links.get(fileRefKey(part.ref)) : undefined
-        return target
-          ? <RefLink key={index} text={part.text} target={target} className="inbox-file-link" />
-          : part.text
+        if (part.kind === 'ref') {
+          const target = links.get(fileRefKey(part.ref))
+          if (target) {
+            return <RefLink key={index} text={part.displayText ?? part.text} target={target} className="inbox-file-link" />
+          }
+        }
+        return part.text
       })}
     </>
   )

@@ -14,6 +14,7 @@ import { getTowerContract, useTowerContractVersion } from '../../stores/tower-co
 import { acquireDirWatch } from '../../stores/ct-dir-watch'
 import { setInboxFiles, setInboxStateOnly, type InboxFiles, type InboxStateLoad } from '../../stores/inbox-store'
 import { effectiveUserInbox, parseTowerConfigYaml, parseTowerState, parseTowerStateInbox, towerStateBatContract, workOrderPhase } from '../../lib/ct-tower-overview'
+import { parseDeliverableCategoriesYaml, type DeliverableCategoryRule, type DeliverableWorkorderInput } from '../../lib/ct-deliverables'
 import { parseBugTracker } from '../../types/bug-tracker'
 import { parseBacklog } from '../../types/backlog'
 import { isWorkOrderFile, parseWorkOrder, type WorkOrderStatus } from '../../types/control-tower'
@@ -39,17 +40,22 @@ async function readOptional(path: string): Promise<Read> {
  * remote window gets its bat-server's). Read once per data source mount and on ↻, not on every
  * `_ct-workorders/` change. Memory only.
  */
-const globalConfigCache = new Map<string, ReadonlyMap<string, string> | null>()
+const globalConfigCache = new Map<string, { layer: ReadonlyMap<string, string> | null; categoryRules: DeliverableCategoryRule[] }>()
 
-async function globalConfigLayer(folder: string, reload: boolean): Promise<ReadonlyMap<string, string> | null> {
-  if (!reload && globalConfigCache.has(folder)) return globalConfigCache.get(folder) ?? null
+async function globalConfigInfo(folder: string, reload: boolean): Promise<{ layer: ReadonlyMap<string, string> | null; categoryRules: DeliverableCategoryRule[] }> {
+  if (!reload && globalConfigCache.has(folder)) return globalConfigCache.get(folder)!
   let layer: ReadonlyMap<string, string> | null = null
+  let categoryRules: DeliverableCategoryRule[] = []
   try {
     const sources = await window.electronAPI.ctConfig?.readSources?.()
-    if (sources?.global?.status === 'found') layer = parseTowerConfigYaml(sources.global.content).values
+    if (sources?.global?.status === 'found') {
+      layer = parseTowerConfigYaml(sources.global.content).values
+      categoryRules = parseDeliverableCategoriesYaml(sources.global.content)
+    }
   } catch { /* an older bat-server: the default */ }
-  globalConfigCache.set(folder, layer)
-  return layer
+  const info = { layer, categoryRules }
+  globalConfigCache.set(folder, info)
+  return info
 }
 
 /** One full read of the folder's CT files. Never throws. `reloadGlobal`: read the global config layer again. */
@@ -64,14 +70,17 @@ export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: bool
   if (!Array.isArray(entries)) entries = []
   const readErrors: string[] = []
 
-  const [stateRead, bugRead, backlogRead, configRead, globalLayer] = await Promise.all([
+  const [stateRead, bugRead, backlogRead, configRead, globalInfo] = await Promise.all([
     readOptional(`${ctDir}/_tower-state.md`),
     readOptional(`${ctDir}/_bug-tracker.md`),
     readOptional(`${ctDir}/_backlog.md`),
     readOptional(`${ctDir}/_tower-config.yaml`),
-    globalConfigLayer(folder, opts.reloadGlobal === true),
+    globalConfigInfo(folder, opts.reloadGlobal === true),
   ])
   const projectLayer = configRead.kind === 'loaded' ? parseTowerConfigYaml(configRead.content).values : null
+  const projectCategoryRules = configRead.kind === 'loaded' ? parseDeliverableCategoriesYaml(configRead.content) : []
+  const deliverableCategoryRules = projectCategoryRules.length > 0 ? projectCategoryRules : globalInfo.categoryRules
+  const globalLayer = globalInfo.layer
   let state: InboxStateLoad
   let lists: InboxFiles['lists'] = null
   if (stateRead.kind === 'loaded') {
@@ -86,6 +95,7 @@ export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: bool
   // Status of each work order, deduplicated by id like the panel (a status-less report never hides it)
   const byId = new Map<string, WorkOrderStatus>()
   const waiting = new Map<string, string>()
+  const deliverableWorkorders: DeliverableWorkorderInput[] = []
   for (const file of entries) {
     if (file.isDirectory || !isWorkOrderFile(file.name)) continue
     const read = await readOptional(file.path)
@@ -96,6 +106,15 @@ export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: bool
     if (known === undefined || (known === 'UNKNOWN' && order.status !== 'UNKNOWN')) byId.set(order.id, order.status)
     // T0908: an open work order paused on a decision (`waiting_user`)
     if (order.waitingUser && workOrderPhase(order.status) !== 'closed') waiting.set(order.id, order.waitingUser)
+    if (order.deliverables && order.deliverables.length > 0) {
+      deliverableWorkorders.push({
+        id: order.id,
+        filename: order.filename,
+        completedAt: order.completedAt,
+        createdAt: order.createdAt,
+        deliverables: order.deliverables,
+      })
+    }
   }
 
   return {
@@ -108,6 +127,8 @@ export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: bool
     lists,
     waitingOrders: [...waiting].map(([orderId, userId]) => ({ orderId, userId })),
     userInbox: effectiveUserInbox(projectLayer, globalLayer),
+    deliverableWorkorders,
+    deliverableCategoryRules,
   }
 }
 

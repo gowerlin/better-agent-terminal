@@ -16,6 +16,7 @@ import type { BacklogEntry } from '../types/backlog'
 import type { WorkOrderStatus } from '../types/control-tower'
 import type { TowerStateParse } from '../lib/ct-tower-overview'
 import type { TowerInboxLists } from '../lib/tower-inbox'
+import type { DeliverableCategoryRule, DeliverableWorkorderInput } from '../lib/ct-deliverables'
 import { nextRecentlyClosed, type RecentlyClosed } from '../lib/inbox-model'
 import { pruneInboxSent, resetInboxSentStore } from './inbox-sent-store'
 
@@ -44,6 +45,10 @@ export interface InboxFiles {
   waitingOrders?: Array<{ orderId: string; userId: string }>
   /** T0908: CT `user_inbox` (project `_tower-config.yaml`, then the global layer); absent = `on`. */
   userInbox?: 'on' | 'off'
+  /** Work orders in `_ct-workorders/` that declare `deliverables[]`. */
+  deliverableWorkorders?: DeliverableWorkorderInput[]
+  /** Project/global `deliverable_categories` from `_tower-config.yaml`. */
+  deliverableCategoryRules?: DeliverableCategoryRule[]
 }
 
 export const EMPTY_INBOX_FILES: InboxFiles = Object.freeze({
@@ -162,9 +167,10 @@ export const OPEN_DOCK_PANEL_EVENT = 'bat:open-dock-panel'
 /** Window event: a mounted Control Tower panel switches to `detail.tab`. */
 export const OPEN_CONTROL_TOWER_TAB_EVENT = 'bat:open-control-tower-tab'
 
-export type ControlTowerTabRequest = 'bugs' | 'backlog' | 'orders'
+export type ControlTowerTabRequest = 'bugs' | 'backlog' | 'orders' | 'deliverables'
 
 let pendingControlTowerTab: ControlTowerTabRequest | null = null
+let pendingDeliverablesCategory: string | null = null
 
 /** Show the Inbox tab (R6:「在待辦分頁查看」). */
 export function requestOpenInbox(): void {
@@ -172,10 +178,13 @@ export function requestOpenInbox(): void {
 }
 
 /** Show the Control Tower panel on `tab`; a panel not mounted yet takes it when it mounts. */
-export function requestControlTowerTab(tab: ControlTowerTabRequest): void {
+export function requestControlTowerTab(tab: ControlTowerTabRequest, opts?: { category?: string | null }): void {
   pendingControlTowerTab = tab
+  pendingDeliverablesCategory = tab === 'deliverables' ? (opts?.category ?? null) : null
   window.dispatchEvent(new CustomEvent(OPEN_DOCK_PANEL_EVENT, { detail: { panel: 'control-tower' } }))
-  window.dispatchEvent(new CustomEvent(OPEN_CONTROL_TOWER_TAB_EVENT, { detail: { tab } }))
+  window.dispatchEvent(new CustomEvent(OPEN_CONTROL_TOWER_TAB_EVENT, {
+    detail: opts?.category ? { tab, category: opts.category } : { tab },
+  }))
 }
 
 /** The Control Tower panel takes the request once (on mount, or when the event arrives). */
@@ -185,6 +194,13 @@ export function takeControlTowerTabRequest(): ControlTowerTabRequest | null {
   return tab
 }
 
+/** Take any pending category pre-filter requested when jumping to the Deliverables tab. */
+export function takeDeliverablesCategoryRequest(): string | null {
+  const cat = pendingDeliverablesCategory
+  pendingDeliverablesCategory = null
+  return cat
+}
+
 /** Tests only. */
 export function resetInboxStore(): void {
   files.clear()
@@ -192,6 +208,7 @@ export function resetInboxStore(): void {
   stateOnly.clear()
   selectedTowers.clear()
   pendingControlTowerTab = null
+  pendingDeliverablesCategory = null
   resetInboxSentStore()
   notify()
 }

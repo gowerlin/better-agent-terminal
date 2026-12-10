@@ -19,6 +19,7 @@ import {
   type ParseWarning,
   type CtWorkorderFrontmatterV1,
 } from '../utils/ct-frontmatter'
+import { parseDeliverableSpecs, type DeliverableSpec } from '../lib/ct-deliverables'
 
 export type WorkOrderStatus =
   | 'PENDING'
@@ -54,6 +55,8 @@ export interface WorkOrder {
    * this work order waits for. Set only when present and well-formed.
    */
   waitingUser?: string
+  /** Optional frontmatter `deliverables[]`: human-facing output files produced by this work order. */
+  deliverables?: DeliverableSpec[]
   /**
    * T0998: the parsed YAML frontmatter object (path A only), for the card's frontmatter table
    * (`frontmatterSummaryRows`, `src/lib/ct-frontmatter-summary.ts`). Absent for legacy files and for
@@ -137,6 +140,8 @@ export function parseWorkOrder(filename: string, content: string): WorkOrder {
       const drift = aliasOnly ? null : detectStatusDrift(fm.status, bodyStatus)
       if (drift) warnings.push(drift)
 
+      const parsedDeliverables = parseDeliverableSpecs((fm as { deliverables?: unknown }).deliverables)
+
       return {
         id: fm.id || filenameToId(filename),
         filename,
@@ -152,6 +157,7 @@ export function parseWorkOrder(filename: string, content: string): WorkOrder {
         parseWarnings: warnings.length > 0 ? warnings : undefined,
         frontmatter: fm as unknown as Record<string, unknown>,
         ...waitingUserField((fm as { waiting_user?: unknown }).waiting_user),
+        ...(parsedDeliverables.items.length > 0 ? { deliverables: parsedDeliverables.items } : {}),
       }
     }
 

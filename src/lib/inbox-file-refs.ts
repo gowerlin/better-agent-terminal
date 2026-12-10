@@ -32,7 +32,7 @@ export type FileRef =
 
 export type TextPart =
   | { kind: 'text'; text: string }
-  | { kind: 'ref'; text: string; ref: FileRef }
+  | { kind: 'ref'; text: string; displayText?: string; ref: FileRef }
 
 /** One place a reference's file may be, in the order to try. */
 export type RefLookup =
@@ -118,7 +118,11 @@ function wholeRef(content: string): FileRef | null {
 
 const URL_START = /^[A-Za-z][A-Za-z0-9+.-]+:/
 const URL_SOURCE = String.raw`[A-Za-z][A-Za-z0-9+.\-]+:\/\/[^\s\`]*`
-const PATH_SOURCE = String.raw`(?:[A-Za-z]:)?[\w.\-@~]*(?:[\/\\][\w.\-@~]+)+`
+// ASCII-led paths may contain non-ASCII (e.g. CJK) segments after the first slash so
+// `docs/中文/盤點表.xlsx` and `D:/Projects/專案/a.md` match without swallowing preceding Chinese text
+// in `請看docs/a/b.md` or turning bare `看 文件/說明.md` into a path.
+const PATH_SEG_TAIL = String.raw`[^\s\/\\\`'"()\[\]{}<>,;，。、；：「」『』（）【】！？]+`
+const PATH_SOURCE = String.raw`(?:(?:[A-Za-z]:|[\w.\-@~]+)(?:[\/\\]${PATH_SEG_TAIL})+|\/[\w.\-@~]+(?:\/${PATH_SEG_TAIL})+)`
 const ID_SOURCE = ID_SOURCES.map(([, source]) => source).join('|')
 /**
  * T0935: a word with a dot, for a file name; tried after the id so `T0275-x.md` stays the id it was.
@@ -170,22 +174,68 @@ function splitBare(text: string, parts: TextPart[]): void {
 }
 
 /**
+ * Parse the target of a Markdown link `[label](target)` into a `FileRef`:
+ * - `file:///D:/...` or `file:///home/...`: UTF-8 decoded, `#L…` / `:line` stripped; `resolveRefPath`
+ *   still enforces that the target lives inside the workspace root.
+ * - Relative/workspace path with an extension (or CT id): same `wholeRef` rules.
+ * - Any other URL scheme (`http:`, `https:`, `mailto:`, …): null.
+ */
+function markdownLinkRef(rawTarget: string): FileRef | null {
+  let target = rawTarget.trim()
+  if (!target) return null
+  if (/^file:\/\//i.test(target)) {
+    let rest = target.slice('file://'.length)
+    // Reject UNC (`file://host/share/...`): local file URLs start with `/` (from `file:///...`)
+    if (!rest.startsWith('/')) return null
+    rest = rest.replace(/#[^#]*$/, '')
+    try {
+      rest = decodeURIComponent(rest)
+    } catch {
+      return null
+    }
+    // Windows `file:///D:/path` → `D:/path`; POSIX `file:///home/u/path` stays `/home/u/path`
+    if (/^\/[A-Za-z]:[\\/]/.test(rest)) rest = rest.slice(1)
+    const path = asPath(rest, true)
+    return path ? { kind: 'path', path } : null
+  }
+  if (URL_START.test(target)) return null
+  target = target.replace(/#[^#]*$/, '')
+  try {
+    target = decodeURIComponent(target)
+  } catch { /* keep literal */ }
+  const id = parseCtId(target)
+  if (id) return { kind: 'id', ...id }
+  const path = asPath(target, true) ?? asName(target, true)
+  return path ? { kind: 'path', path } : null
+}
+
+/**
  * `text` as text and reference parts, concatenating back to `text` exactly (the summary is never
- * changed). Backtick spans that are one reference link their content; the backticks stay text.
+ * changed). Backtick spans that are one reference link their content (backticks stay text);
+ * Markdown links `[label](file:///...)` / `[label](path)` link with `displayText: label` while
+ * preserving `part.text` for exact round-tripping.
  */
 export function splitFileRefs(text: string): TextPart[] {
   const parts: TextPart[] = []
   if (!text) return parts
-  const ticks = /`([^`\n]+)`/g
+  const special = /`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\n]+)\)/g
   let at = 0
-  for (let m = ticks.exec(text); m; m = ticks.exec(text)) {
-    const ref = wholeRef(m[1])
-    if (!ref) continue
-    splitBare(text.slice(at, m.index), parts)
-    pushText(parts, '`')
-    parts.push({ kind: 'ref', text: m[1], ref })
-    pushText(parts, '`')
-    at = m.index + m[0].length
+  for (let m = special.exec(text); m; m = special.exec(text)) {
+    if (m[1] !== undefined) {
+      const ref = wholeRef(m[1])
+      if (!ref) continue
+      splitBare(text.slice(at, m.index), parts)
+      pushText(parts, '`')
+      parts.push({ kind: 'ref', text: m[1], ref })
+      pushText(parts, '`')
+      at = m.index + m[0].length
+    } else if (m[2] !== undefined && m[3] !== undefined) {
+      const ref = markdownLinkRef(m[3])
+      if (!ref) continue
+      splitBare(text.slice(at, m.index), parts)
+      parts.push({ kind: 'ref', text: m[0], displayText: m[2], ref })
+      at = m.index + m[0].length
+    }
   }
   splitBare(text.slice(at), parts)
   return parts

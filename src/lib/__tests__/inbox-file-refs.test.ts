@@ -273,3 +273,36 @@ describe('soleFileRef (T0936)', () => {
     expect(refLookups('/ws', soleFileRef('"../outside/a b.md"') ?? { kind: 'path', path: '../outside/a b.md' })).toEqual([])
   })
 })
+
+describe('splitFileRefs: Phase 1 CJK segments & Markdown links', () => {
+  it('recognizes CJK segments after an ASCII/drive prefix without breaking bare CJK paths', () => {
+    const t1 = '產出 docs/中文/盤點表.xlsx 已完成'
+    expect(refs(t1).map(p => p.ref)).toEqual([{ kind: 'path', path: 'docs/中文/盤點表.xlsx' }])
+    expect(joined(t1)).toBe(t1)
+
+    const t2 = '路徑 D:/Projects/測試專案/報表.pdf，請確認'
+    expect(refs(t2).map(p => p.ref)).toEqual([{ kind: 'path', path: 'D:/Projects/測試專案/報表.pdf' }])
+    expect(joined(t2)).toBe(t2)
+
+    // Existing invariant: bare CJK leading segment without backticks still does not match
+    expect(refs('看 文件/說明.md')).toEqual([])
+  })
+
+  it('parses Markdown [label](file:///...) with UTF-8 percent encoding and strips #fragment', () => {
+    const text = '詳見 [WBS 盤點表](file:///D:/Projects/%E5%B0%88%E6%A1%88/WBS%2012-10.xlsx#L10) 完成'
+    const found = refs(text)
+    expect(found).toHaveLength(1)
+    expect(found[0].displayText).toBe('WBS 盤點表')
+    expect(found[0].ref).toEqual({ kind: 'path', path: 'D:/Projects/專案/WBS 12-10.xlsx' })
+    expect(joined(text)).toBe(text)
+  })
+
+  it('parses Markdown relative path links [label](docs/a.md) and rejects UNC or http(s) URLs', () => {
+    const rel = '參考 [SA 規格](docs/sa/spec.md#sec-1) 與 [官網](https://example.com/a.md) 與 [UNC](file://host/share/a.md)'
+    const found = refs(rel)
+    expect(found).toHaveLength(1)
+    expect(found[0].displayText).toBe('SA 規格')
+    expect(found[0].ref).toEqual({ kind: 'path', path: 'docs/sa/spec.md' })
+    expect(joined(rel)).toBe(rel)
+  })
+})
