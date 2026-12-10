@@ -41,11 +41,11 @@ CT 已回覆（BMad-Guide `_reply-2026-11-02-bat-notify-hold-contract.md`，CT D
 
 ## 契約 2 的塔台（PLAN-068 W1＋W2 / T0904）
 
-宣告 BAT ↔ CT 契約 2 的塔台分頁（`towerContractStatus` `match`）另有三種保留：`draft`（輸入框有使用者還沒送出的文字，不設上限、5 分鐘提醒一次、「立即送出」）、`reading`（使用者在閱讀，最長 60 s，不擋回答）、原子送出（helper 文字到它的 Enter 之間，使用者輸入由 host 暫存後補寫），且 submit Enter 改走 `terminal.input('\r', false)`（B0）。上表 10 點對所有分頁照舊；版本不符或非塔台的分頁行為與 T0904 前相同。完整規則見 [tower-inbox.md](tower-inbox.md)。
+宣告 BAT ↔ CT 契約 2 的塔台分頁（`towerContractStatus` `match`）另有三種保留：`draft`（輸入框有使用者還沒送出的文字，不設上限、90 s 提醒一次（T1088 前 5 分鐘）、「立即送出」）、`reading`（使用者在閱讀，最長 60 s，不擋回答）、原子送出（helper 文字到它的 Enter 之間，使用者輸入由 host 暫存後補寫），且 submit Enter 改走 `terminal.input('\r', false)`（B0）。上表 10 點對所有分頁照舊；版本不符或非塔台的分頁行為與 T0904 前相同。完整規則見 [tower-inbox.md](tower-inbox.md)。
 
 T0940（BUG-227，D406）：`draft` 不再把「不進輸入框的按鍵」記成草稿——hook / osc 提示期間的單一按鍵不改變草稿狀態（不設、不清；貼上與多字元照舊），以及契約 2 塔台輸出中出現 claude 單鍵調查列（圖例比對，經 `onPtyOutput` 只讀）後剛好按一個有效鍵；判不出來照舊保留。規則、條件、殘留誤判見 [tower-inbox.md](tower-inbox.md)「不進輸入框的按鍵」。T0788 的保留（上表 10 點）不受影響。
 
-常數（同檔）：`NOTIFY_HOLD_READING_MAX_MS` 60 s、`NOTIFY_HOLD_DRAFT_REMIND_MS` 5 分鐘、`NOTIFY_HOLD_ATOMIC_MAX_MS` 1 s、`NOTIFY_HOLD_ANSWER_MAX_CHARS` 1,000、`NOTIFY_HOLD_SUBMIT_QUIET_MS` 300 ms、`NOTIFY_HOLD_SUBMIT_ENTER_GUARD_MS` 2 s（T0964）。
+常數（同檔）：`NOTIFY_HOLD_READING_MAX_MS` 60 s、`NOTIFY_HOLD_DRAFT_REMIND_MS` 90 s（T1088；只有 `draft` 有提醒）、`NOTIFY_HOLD_ATOMIC_MAX_MS` 1 s、`NOTIFY_HOLD_ANSWER_MAX_CHARS` 1,000、`NOTIFY_HOLD_SUBMIT_QUIET_MS` 300 ms、`NOTIFY_HOLD_SUBMIT_ENTER_GUARD_MS` 2 s（T0964）。
 
 T0965（BUG-236，U-59：A）：契約 2 塔台的 AskUserQuestion 選單開著時（`question`，或使用者輸入 / 滑鼠按下清掉 `question` 後選單仍開著），待辦分頁的回答不再打進選單：保留，等使用者沒在操作、輸出安靜後由 BAT 送一個 Esc（不算使用者輸入）關掉選單，PTY 有回應後才照既有路徑送文字；3 s 沒回應就留在待送、不送第二個 Esc。常數 `NOTIFY_HOLD_MENU_ESC_MAX_MS` 3 s、`NOTIFY_HOLD_MENU_INPUT_QUIET_MS` 2 s、`NOTIFY_HOLD_MENU_OUTPUT_QUIET_MS` 1 s（同檔）。🔴 只限回答：Worker 通知、`permission` / `elicitation` / `input`、其他分頁與上表 10 點不變。見 [tower-inbox.md](tower-inbox.md)「選單開著時的回答（T0965）」。
 
@@ -55,6 +55,12 @@ T0968（CT 6.4.0-pre.1 `menu_open`，D492）：
 - T0971 / BUG-237：待辦分頁的提示行「塔台正以選單詢問此題」問 host 的唯讀 `tower-inbox:menu-hint`（`NotifyHoldController.menuEscPreview`：上兩點的 Esc 條件去掉等待，同一個 `menuEscDecision`），只在回答會代按 Esc 時顯示；不改任何保留 / 送出 / Esc 規則與常數。
 - 細節、原因表、已知限制：[tower-inbox.md](tower-inbox.md)「選單交接：讀 CT 6.4.0 的 `menu_open`（T0968）」。
 - T1021 / BUG-250（T1021 Q-1：A）：**選單將開**——CT 已寫 `menu_open`、回合還在跑、選單紀錄還沒開始時，回答（只限回答）的 `U-n` 在 `menu.ids`、`opened_at` 對得上「現在開始的選單紀錄」（`menuEscDecision` 以現在時間判斷 = `esc`）→ 保留（對視窗顯示原因 `question`、畫面「已排入待送」，日誌 `[notify-hold] menu pending …`）。選單開了 → 上面的 Esc 流程；回合結束沒開選單、`opened_at` 超過 5 分鐘、「立即送出」→ 照一般條件送出（`menu pending ended … (<原因>)`）。🔴 Worker 通知、`permission` / `elicitation` / `input`、沒有 `menu` 資訊（CT ≤ 6.3.x）、`menuEscDecision`、`checkInboxAnswer`、常數都不變。見 [tower-inbox.md](tower-inbox.md)「選單將開：`menu_open` 已寫、選單還沒開（T1021）」。T1022：契約 2 的 agy 塔台同樣適用（回合 = agy 的 OSC `working` → `idle`，選單 = OSC `kind=question`），沒有 agy 專屬程式。
+
+T1088（BUG-270，U-174：A）：過時草稿讓 Worker 回報卡在待送（使用者 ↑ 看歷史後 ↓ 回來、或以 BAT 看不到的鍵清空輸入框）。
+- ↑ / ↓ 回原位恢復無草稿：從「沒有草稿」開始、只按 ↑ / ↓ 與中性鍵（游標、焦點 / 滑鼠回報、PageUp / PageDown）、↑ 次數 = ↓ 次數 → 沒有草稿（只在塔台回合確定沒在進行時；回合中 ↑ 會叫出排隊訊息）；回到原位後多按的 ↓ 也維持；其他鍵（打字、貼上、Backspace、Delete、Esc、C0、修飾鍵組合）照舊算草稿。實測依據與規則見 [tower-inbox.md](tower-inbox.md)「↑ / ↓ 瀏覽歷史回到原位（T1088）」。
+- 草稿提醒改 90 s，內文說明草稿怎麼判定（類別＋多久前）與「輸入框是空的就按 Enter 或立即送出」，點通知聚焦塔台分頁並打開縮圖的「📨 待送」。
+- 只加日誌的診斷：清除原因與草稿期間的按鍵類別統計、放行原因、Enter 後沒有 `user-prompt-submit` 的 `draft stale?`（下方「日誌」）。
+- 🔴 不做逾時自動放行（D228）；只影響契約 2 塔台，上表 10 點、T0940 / T0964 / T0972 / T0978 / T0965 / T0968 / T1021 不變。
 
 T0964（BUG-235）：閒置塔台的回答被 `draft` 擋住、要等使用者下一次送出才送達。原因查證、修正（claude `user-prompt-submit` 時清掉送出前的草稿，送出後打的字不清）、診斷日誌與相同回答去重，見 [tower-inbox.md](tower-inbox.md)「claude 取走輸入框時清掉草稿」。T0972（D503 ①）：啟動參數回合（`/control-tower`）的 `user-prompt-submit` 早於塔台宣告契約 2，清除改為所有分頁都做（條件不變；只有契約 2 塔台讀草稿、重新排程佇列），同一節「宣告契約前送出的回合」。T0978（D516）：啟動命令以 `/control-tower` 結尾的 PTY，第一個 `user-prompt-submit`（啟動參數回合）不套 2 s Enter 保護窗（`PtyManager.isLaunchPromptTurn`；300 ms 輸入窗、括號貼上與其他回合不變），同一節「啟動參數回合不套 2 s Enter 保護窗」。
 
@@ -85,7 +91,14 @@ T0964（BUG-235）：閒置塔台的回答被 `draft` 擋住、要等使用者�
 [notify-hold] draft cleared terminal=<分頁> (user-prompt-submit[; not a contract-2 Tower yet]; launch-prompt turn, Enter <ms> ms before not guarded)   ← T0978
 [agent-command] id=<分頁> launch command ends with the launch prompt (launch-prompt turn pending)   ← T0978
 [notify-hold] answer duplicate terminal=<塔台> source=answer holdId=<id> len=<n> (already held)
+[notify-hold] draft cleared terminal=<id 前 8 碼> cause=enter|ctrl-c|history draftAge=<s>s setBy=<設起草稿的類別> keys: <類別>×<次數> …   ← T1088
+[notify-hold] draft keys terminal=<id 前 8 碼> cause=hook draftAge=<s>s setBy=<類別> keys: …                                     ← T1088（hook 清除時另記；T0964 那行不變）
+[notify-hold] release terminal=<id 前 8 碼> held=<原因> release=draft-cleared(enter|ctrl-c|history|hook|other)|send-now|reading-ended|reading-limit|swap-ended|prompt-ended(<原因>) heldFor=<s>s count=<N>   ← T1088
+[notify-hold] draft stale? terminal=<id 前 8 碼> enter-without-submit draftAge=<s>s cause=<類別>[ turn=active|idle]                 ← T1088
+[notify-hold] reminder terminal=<塔台> reason=draft count=<N> waited=<s>s draftCause=<類別> draftAge=<s>s                          ← T0904，T1088 加欄位
 ```
+
+T1088 的四種行只記契約 2 塔台、只有類別 / 次數 / 秒數 / 分頁 id 前 8 碼，不記草稿與按鍵內容；`keys:` 的類別：`printable` / `tab` / `newline` / `enter` / `ctrl-c` / `esc` / `bs` / `c0` / `paste`（一次貼上算 1）/ `alt-key` / `mouse` / `ss3:<f>` / `csi:<final>` / `csi~:<n>` / `csi-cut`，最多列 16 種。`draft stale?` 只看 BAT hooks 為 `hook` 的塔台（codex / agy 沒有 submit hook），Enter 後 `NOTIFY_HOLD_SUBMIT_ENTER_GUARD_MS`（2 s）內沒有 `user-prompt-submit` 才記；`turn=active` 時 claude 可能是把訊息排隊（之後才 submit），該行不一定代表草稿過時。只記錄、不改行為。
 
 `dropped` 的原因：`pty-ended`、`server-recovery`、`write-failed:<reason>`、`no-receiver`（headless 沒有 client）、`held-full`。
 
@@ -93,7 +106,7 @@ T0964（BUG-235）：閒置塔台的回答被 `draft` 擋住、要等使用者�
 
 - `blockedDetection: none`（使用者關掉 hooks、非 claude / codex 分頁）照舊直接送出，Enter 仍可能作答對話框：BAT 無法判斷。
 - 保留以 `TerminalBlockedTracker` 的狀態為準。T0788 e2e 量到一次（60 次裡 1 次，假模型回得極快）：claude 的 hook 回報亂序，`permission-request` 先到、`user-prompt-submit` 後到，把 `blocked` 清掉，對話框其實還在 → 那次通知不會被保留（`--submit` 時 Enter 仍會作答）。這是 hook 回報的既有競態（BUG-197）。**T0790 已修**：hook 回報帶程序啟動時間 `at`，晚到、發生得比 `blocked` 早的清除事件不再清除（[blocked-state.md](blocked-state.md)「晚到的清除回報」）；e2e 拿掉 T0788 的「偵測到 `RACE` 就重跑」，改成直接斷言通知前 `blocked` 仍在，另記被保留的晚到回報（`lateReports`）。殘留：`at` 是 hook 的 node 程序啟動時間，兩個事件間隔小於 shell + node 啟動時間的差異時仍可能判斷錯（量不到發生率）。
-- ~~遠端 profile 視窗看不到待送清單~~：T0908（PLAN-068 W5）起 `terminal:notify-hold-*` 已加進 `PROXIED_CHANNELS` / `PROXIED_EVENTS`，遠端視窗看得到 bat-server 的「待送 N」、原因、取消、「立即送出」與 5 分鐘提醒。舊 bat-server 沒有 handler → 遠端視窗照舊看不到（不報錯）。
+- ~~遠端 profile 視窗看不到待送清單~~：T0908（PLAN-068 W5）起 `terminal:notify-hold-*` 已加進 `PROXIED_CHANNELS` / `PROXIED_EVENTS`，遠端視窗看得到 bat-server 的「待送 N」、原因、取消、「立即送出」與草稿提醒（T1088 起 90 s）。舊 bat-server 沒有 handler → 遠端視窗照舊看不到（不報錯）。
 - 送出時塔台若正在工作中（使用者答完後 claude 繼續原回合），文字會打進 claude 的輸入框、Enter 讓 claude 排隊 —— 與修正前塔台忙碌時收到通知相同。T1021 起例外：契約 2 塔台的待辦分頁回答，若 CT 已為該題寫了 `menu_open`、選單還沒開，會保留到選單開啟（代按 Esc）或回合結束（見 T1021 那一點）；其他回答與 Worker 通知照舊。
 - 文字送出後、Enter 送出前（250 ms）塔台若又進入 blocked：Enter 留著等下次答完，但已送出的文字可能被新對話框吞掉（與修正前同一個競態，窗口縮到 250 ms）。
 - CT 看不到「通知被保留、塔台還沒看到」（第 10 點未加 `--report-hold`）。

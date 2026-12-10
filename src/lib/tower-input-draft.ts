@@ -12,7 +12,9 @@
  *     and any other key sequence → draft
  *   - T1088 / BUG-270: ↑ / ↓ from "no draft" with only navigation-neutral keys in between, back to where
  *     the browsing began (↑ count = ↓ count) → no draft again (claude shows the empty box again; measured on
- *     2.1.331, classic and fullscreen). Anything else while browsing keeps it a draft, as before.
+ *     2.1.331, classic and fullscreen). Anything else while browsing keeps it a draft, as before. Only while
+ *     the agent is known to be idle (`trackDraft(..., { history: false })` otherwise: during a turn ↑ takes a
+ *     queued message into the box).
  *   - left alone (neither): a lone Esc (interrupts the agent, types nothing), other C0 controls and
  *     Backspace, ← / → / Home / End / Insert / Delete / PageUp / PageDown, focus and mouse reports,
  *     cursor position reports
@@ -104,9 +106,9 @@ interface DraftScan extends DraftState {
  * `c0` / `paste` (one per paste) / `alt-key` / `mouse` / `ss3:<f>` / `csi:<final>` / `csi~:<param>` /
  * `csi-cut`. Collecting them changes nothing else.
  */
-function scanDraft(prev: DraftState, data: string, kinds?: string[]): DraftScan {
+function scanDraft(prev: DraftState, data: string, kinds?: string[], allowHistory = true): DraftScan {
   let { draft, inPaste } = prev
-  let history = prev.history
+  let history = allowHistory ? prev.history : undefined
   let cause: DraftCause | null = null
   let clearedBy: DraftClearKey | null = null
   let i = 0
@@ -124,7 +126,7 @@ function scanDraft(prev: DraftState, data: string, kinds?: string[]): DraftScan 
   /** T1088: plain ↑ / ↓ (history in claude). */
   const arrow = (up: boolean, kind: () => DraftCause) => {
     if (up) {
-      if (history !== undefined || !draft) {
+      if (allowHistory && (history !== undefined || !draft)) {
         history = (history ?? 0) + 1
         apply('draft', kind, true)
       } else {
@@ -249,9 +251,12 @@ function scanDraft(prev: DraftState, data: string, kinds?: string[]): DraftScan 
 
 /**
  * The draft state after the user sent `data`. Pure; `prev` is not changed.
+ *
+ * T1088: `opts.history: false` = ↑ / ↓ never count as history browsing (a running turn: claude's ↑ in an
+ * empty box then edits a queued message, not history) — exactly the rules before T1088.
  */
-export function trackDraft(prev: DraftState, data: string): DraftState {
-  const { draft, inPaste, history } = scanDraft(prev, data)
+export function trackDraft(prev: DraftState, data: string, opts: { history?: boolean } = {}): DraftState {
+  const { draft, inPaste, history } = scanDraft(prev, data, undefined, opts.history !== false)
   return history !== undefined ? { draft, inPaste, history } : { draft, inPaste }
 }
 
@@ -259,9 +264,9 @@ export function trackDraft(prev: DraftState, data: string): DraftState {
  * T0964 / BUG-235 (diagnostics): when `trackDraft(prev, data)` turns "no draft" into "draft", the kind of
  * input that did it (`DraftCause`); otherwise null. Pure; for the log line only.
  */
-export function draftCause(prev: DraftState, data: string): DraftCause | null {
+export function draftCause(prev: DraftState, data: string, opts: { history?: boolean } = {}): DraftCause | null {
   if (prev.draft || typeof data !== 'string' || data.length === 0) return null
-  const scanned = scanDraft(prev, data)
+  const scanned = scanDraft(prev, data, undefined, opts.history !== false)
   return scanned.draft ? scanned.cause : null
 }
 
@@ -270,10 +275,10 @@ export function draftCause(prev: DraftState, data: string): DraftCause | null {
  * key, categories only: see `scanDraft`) and, when it turned a draft into "no draft", which key did it.
  * Pure; never the text.
  */
-export function draftKeyDiagnostics(prev: DraftState, data: string): { kinds: string[]; clearedBy: DraftClearKey | null } {
+export function draftKeyDiagnostics(prev: DraftState, data: string, opts: { history?: boolean } = {}): { kinds: string[]; clearedBy: DraftClearKey | null } {
   if (typeof data !== 'string' || data.length === 0) return { kinds: [], clearedBy: null }
   const kinds: string[] = []
-  const scanned = scanDraft(prev, data, kinds)
+  const scanned = scanDraft(prev, data, kinds, opts.history !== false)
   return { kinds, clearedBy: prev.draft && !scanned.draft ? scanned.clearedBy : null }
 }
 
@@ -315,8 +320,8 @@ export function isSingleKeyInput(data: string): boolean {
  * paste, several characters — the prompt may be stale and the user types into the input box) is
  * tracked by `trackDraft` as before.
  */
-export function trackDraftDuringPrompt(prev: DraftState, data: string): DraftState {
-  if (prev.inPaste || !isSingleKeyInput(data)) return trackDraft(prev, data)
+export function trackDraftDuringPrompt(prev: DraftState, data: string, opts: { history?: boolean } = {}): DraftState {
+  if (prev.inPaste || !isSingleKeyInput(data)) return trackDraft(prev, data, opts)
   return prev.history !== undefined ? { draft: prev.draft, inPaste: prev.inPaste, history: prev.history } : { draft: prev.draft, inPaste: prev.inPaste }
 }
 

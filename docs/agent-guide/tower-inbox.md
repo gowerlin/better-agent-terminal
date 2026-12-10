@@ -167,7 +167,7 @@
 | reason | 觸發（host） | 放行 | 上限 | 擋誰 |
 |---|---|---|---|---|
 | `permission` / `question` / `elicitation` / `input`（T0788） | hook / OSC `blocked` | 離開 blocked ＋安靜 1 s | 不設（D228） | helper 通知、回答；所有分頁 |
-| `draft` | S1：最後一次 Enter / Ctrl+C 之後有其他使用者輸入 | 使用者 Enter / Ctrl+C ＋安靜 1 s；或「立即送出」 | 不設；保留滿 5 分鐘發一次系統通知 | helper 通知、回答 |
+| `draft` | S1：最後一次 Enter / Ctrl+C 之後有其他使用者輸入 | 使用者 Enter / Ctrl+C（T1088：或 ↑ / ↓ 瀏覽歷史回到原位）＋安靜 1 s；或「立即送出」 | 不設；保留滿 90 s（T1088 前 5 分鐘）發一次系統通知 | helper 通知、回答 |
 | `reading` | renderer 回報（proxied `terminal:reading-state`） | 回報 `false`（renderer 已含停手 10 s；alt buffer 往上捲改等按鍵 / 點擊 / 捲回，見〈閱讀信號〉）＋安靜 1 s | 每個佇列 60 s（`NOTIFY_HOLD_READING_MAX_MS`），到時照送 | 只擋 helper 通知；🔴 不擋回答 |
 | `queued` | 前面還有保留項目，或原子窗口開著 | 前一則送完 | — | — |
 
@@ -181,9 +181,39 @@
 |---|---|
 | `\r`（bracketed paste 外）、Ctrl+C `\x03` | 清除草稿 |
 | 可列印字元、Tab、`\n`、bracketed paste（含其中的 `\r`）、Alt＋鍵（含 Alt+Enter）、↑ / ↓、CSI u 鍵、不認得的序列 | 有草稿 |
+| T1088：從沒有草稿開始只按 ↑ / ↓ 與中性鍵、↑ 次數 = ↓ 次數 | 沒有草稿（下一節） |
 | 單獨 Esc、←/→/Home/End/Insert/Delete/PageUp/PageDown、focus 回報、滑鼠回報、游標位置回報、Backspace 與其他 C0 | 不變 |
 
-已知誤判：游標移動後刪光、`/` 選單選完、Tab 補完到空字串都還算有草稿 → 「📨 待送」顯示「你在輸入」＋「立即送出」，5 分鐘提醒一次。所有分頁都追蹤（便宜、不改行為），只有契約 2 塔台用來保留。
+已知誤判：游標移動後刪光、`/` 選單選完、Tab 補完到空字串、Esc Esc / Ctrl+U 清空都還算有草稿 → 「📨 待送」顯示「你在輸入」＋「立即送出」，90 s 提醒一次（T1088）。所有分頁都追蹤（便宜、不改行為），只有契約 2 塔台用來保留。
+
+#### ↑ / ↓ 瀏覽歷史回到原位（T1088 / BUG-270，U-174：A）
+
+現象（T1086）：使用者在空白輸入框按 ↑ 看上一則、再 ↓ 回到空白，BAT 仍判有草稿，Worker 回報卡到 5 分鐘提醒、使用者按 Enter（輸入框是空的，沒有 `user-prompt-submit`）才放行。12-03 起 6 次 `draft` 保留中 2 次是這種過時草稿。
+
+實測（claude 2.1.331 內嵌版，一般模式 `CLAUDE_CODE_NO_FLICKER=0` 與全螢幕 `=1` 各一次；隔離：暫存 cwd、暫存 `CLAUDE_CONFIG_DIR`＋合成歷史檔、假 API key、不送 prompt、Ctrl+C 結束，以真 xterm 讀畫面）：
+
+| 操作（從空白輸入框） | 一般 / 全螢幕 |
+|---|---|
+| ↑ → ↓ | 叫出最近一則 → 回到空白（佔位提示字） |
+| ↑ ↑ ↑（只有 2 則歷史）→ ↓ ↓ | 第三個 ↑ 不動；第二個 ↓ 已回到空白 |
+| 多行歷史：↑ → ↓；↑ ↑ → ↓ ↓ | ↓ 先在該則的行間移動，最後回到空白 |
+| 最底再按 ↓ | 不變（空白） |
+| 打字 `zq` → ↑ → ↓ | 還原成 `zq`（本來就有草稿，BAT 照舊算草稿） |
+| ↑ → 打字 → ↓ | 回到空白（claude 丟掉改動；BAT 保守，仍算草稿） |
+
+規則（唯一實作 `scanDraft` 的 `history`，`src/lib/tower-input-draft.ts`；`DraftState.history` 只在瀏覽中存在）：
+- 從「沒有草稿」開始的 ↑（`CSI A` / `SS3 A`，不帶參數）→ 有草稿、深度 +1；瀏覽中 ↑ 再 +1、↓ −1（不低於 0）；深度回到 0 → 沒有草稿（日誌 `draft cleared … cause=history`），之後多按的 ↓ 仍是沒有草稿。
+- 中性鍵不影響瀏覽：← / → / Home / End（CSI、SS3、`CSI 1/4/7/8 ~`）、PageUp / PageDown、焦點回報、游標位置回報、滑鼠回報。
+- 其他鍵結束瀏覽、照舊判斷：打字、貼上、Tab、Alt＋鍵、Backspace、Delete、Insert、單獨 Esc、C0（Ctrl+U 等）、修飾鍵的方向鍵（`CSI 1;2A`）；Enter / Ctrl+C 照舊清除。
+- 只在塔台回合確定沒在進行（`PtyManager.isAgentTurnActive` 為 false）時套用：回合中 claude 在空白輸入框按 ↑ 是把排隊訊息叫進輸入框編輯（不是歷史），判斷不出（舊 PtyManager）也一樣，都照 T1088 前的規則（`trackDraft(prev, data, { history: false })`）。
+- 沒先按 ↑ 的單獨 ↓、原本就有草稿時的 ↑ / ↓：照舊算草稿。提示期間的單一按鍵照 T0940 案 A 不改變狀態（瀏覽深度也保留）。
+- 安全方向：↑ 在最舊一則不動、↓ 在最底不動，BAT 計的深度永遠 ≥ 實際深度；計數回到 0 時實際一定在最底（＝開始瀏覽時的空白輸入框）。
+- 未涵蓋：Esc Esc / Ctrl+U 清空（T1086 修正方向第 2 項，未實作）；claude 改變歷史鍵行為時重跑上表。
+
+#### 診斷日誌與草稿提醒（T1088）
+
+- 只加日誌（不改保留 / 送出）：`draft cleared … cause=enter|ctrl-c|history`（含草稿存在多久、設起的類別、期間的按鍵類別×次數）、hook 清除時另一行 `draft keys … cause=hook`（T0964 的行不變）、`release … release=<原因>`、Enter 清掉 hook 塔台的草稿後 2 s 內沒有 `user-prompt-submit` 的 `draft stale? … enter-without-submit`。格式見 [notify-hold.md](notify-hold.md)「日誌」。只記契約 2 塔台、只有類別 / 次數 / 秒數 / 分頁 id 前 8 碼。
+- 草稿提醒 `NOTIFY_HOLD_DRAFT_REMIND_MS` = 90 s（只有 `draft` 有提醒）；事件 `terminal:notify-hold-reminder` 多選用欄位 `waitedMs` / `draftCause` / `draftAgeMs`（都由 host 量，視窗不拿自己的時鐘比 `heldSince`）。🔴 不做逾時自動放行（D228）。
 
 #### claude 取走輸入框時清掉草稿（T0964 / BUG-235）
 
@@ -261,7 +291,7 @@ host：`setReading(id, reporter, reading)`，`reporter` = `conn:<connectionId>` 
 
 - `terminal:notify-hold-changed` 多 `reason`（只有契約 2 塔台；其他分頁的事件與 T0788 相同，沒有這個欄位）、項目多 `kind: 'answer'`。renderer `notify-hold-store` 以 `useNotifyHoldReason` / `sendNowNotifyHold` 提供給縮圖；「待辦」分頁的 👷 Worker 等你以 `useNotifyHoldVersion` 跟著重畫。
 - 縮圖選單顯示原因（你在輸入 / 你在閱讀 / 等你回答對話框 / 排隊）；原因是 `draft` / `reading` 時有「立即送出」（本機 IPC `terminal:notify-hold-send-now`，`sendNow`）：該分頁所有項目（依序）不再受 `draft` / `reading` 擋；🔴 prompt 仍擋（Enter 會作答，BUG-196）。有草稿時立即送出的文字會接在草稿後面一起送出（使用者自己的選擇，tooltip 說明）。
-- 5 分鐘提醒：主行程送 `terminal:notify-hold-reminder`（本機視窗），持有該分頁的視窗（`TerminalPanel`）以系統通知（Web `Notification`）顯示一次。
+- 草稿提醒（T1088 起 90 s，之前 5 分鐘）：主行程送 `terminal:notify-hold-reminder`（本機視窗），持有該分頁的視窗（`TerminalPanel`）以系統通知（Web `Notification`）顯示一次。T1088：標題帶實際等待時間（「塔台有 N 則通知等了 1 分 30 秒」）、內文說明草稿怎麼判定（「BAT 依 3 分 28 秒前的 ↑ 鍵判斷塔台輸入框有字…輸入框若是空的，按 Enter 或在「📨 待送」按「立即送出」即可」），舊 host 沒有欄位時用通用文字；文字唯一實作 `notifyHoldReminderText`（`src/lib/notify-hold-reminder.ts`）。點通知：聚焦視窗、切到該分頁的工作區與分頁，再以 renderer 內的 DOM 事件 `bat:open-notify-hold-list`（只帶分頁 id，🔴 不是 IPC）請該縮圖在 📨 標記處打開「📨 待送」；縮圖不在畫面上就只聚焦。
 
 ### 日誌
 
@@ -283,7 +313,7 @@ host：`setReading(id, reporter, reading)`，`reporter` = `conn:<connectionId>` 
 
 ### 已知限制
 
-- 遠端 profile 視窗：保留與 `draft` / `reading` 在 bat-server 上照樣生效（`terminal:reading-state` 是 proxied channel）；「📨 待送」清單、原因、「立即送出」、5 分鐘提醒也在遠端視窗（見「契約 v2 清單與回答」節〈「📨 待送」在遠端視窗〉），bat-server 比 T0908 舊時看不到。
+- 遠端 profile 視窗：保留與 `draft` / `reading` 在 bat-server 上照樣生效（`terminal:reading-state` 是 proxied channel）；「📨 待送」清單、原因、「立即送出」、草稿提醒（T1088 起 90 s）也在遠端視窗（見「契約 v2 清單與回答」節〈「📨 待送」在遠端視窗〉），bat-server 比 T0908 舊時看不到。
 - fullscreen claude：BAT 看不到 claude 內部捲動，只看滾輪 / PageUp 事件。T0917（BUG-221）起 alt buffer 往上捲後維持閱讀中，到按鍵 / 點擊 / 分頁切走 / 捲回（近似）/ 60 s 上限；「捲回」以滾輪量累計判斷，claude 實際捲多少 BAT 不知道（見〈閱讀信號〉）。
 - S1 是推估（見上表）；codex 的 Ctrl+C / Enter / Shift+Enter 行為待實機（T0902 T-5）。T0940 的單鍵規則與殘留誤判見〈不進輸入框的按鍵〉。
 - `reading` 60 s 是從「閱讀開始擋住這個佇列」起算，到時再加安靜 1 s。
@@ -291,7 +321,7 @@ host：`setReading(id, reporter, reading)`，`reporter` = `conn:<connectionId>` 
 
 ### 驗證
 
-- 單元：`src/lib/__tests__/tower-input-draft.test.ts`、`tower-reading-state.test.ts`、`tower-submit-enter.test.ts`（真 xterm＋TerminalPanel source guard）；`electron/__tests__/notify-hold-contract-tower.test.ts`（版本閘門、draft、reading、原子送出、回答、立即送出、提醒、日誌）、`notify-hold-contract-handlers.test.ts`（共用 handler＋真 PtyManager）；`src/components/__tests__/notify-hold-reason-menu.test.tsx`（原因、立即送出、三語系）。T0788 既有 `notify-hold.test.ts` / `notify-hold-ask-held-full.test.ts` 不改、全綠。T0940：`src/lib/__tests__/tower-input-draft-single-key.test.ts`（單鍵判斷、案 A、圖例比對與 T0939 實錄改寫的最小樣本、scanner、回答條件）、`electron/__tests__/notify-hold-single-key.test.ts`（經 `pty:write` handler：調查列按鍵後回答立即送出、< 1 s / 無效鍵 / 有草稿 / 其他寫入後 / 版本不符照舊保留、提示期間單鍵不設草稿、Enter 不清既有草稿、貼上與多字元仍設草稿）。
+- 單元：`src/lib/__tests__/tower-input-draft.test.ts`、`tower-reading-state.test.ts`、`tower-submit-enter.test.ts`（真 xterm＋TerminalPanel source guard）；`electron/__tests__/notify-hold-contract-tower.test.ts`（版本閘門、draft、reading、原子送出、回答、立即送出、提醒、日誌）、`notify-hold-contract-handlers.test.ts`（共用 handler＋真 PtyManager）；`src/components/__tests__/notify-hold-reason-menu.test.tsx`（原因、立即送出、三語系）。T0788 既有 `notify-hold.test.ts` / `notify-hold-ask-held-full.test.ts` 不改、全綠。T0940：`src/lib/__tests__/tower-input-draft-single-key.test.ts`（單鍵判斷、案 A、圖例比對與 T0939 實錄改寫的最小樣本、scanner、回答條件）、`electron/__tests__/notify-hold-single-key.test.ts`（經 `pty:write` handler：調查列按鍵後回答立即送出、< 1 s / 無效鍵 / 有草稿 / 其他寫入後 / 版本不符照舊保留、提示期間單鍵不設草稿、Enter 不清既有草稿、貼上與多字元仍設草稿）。 T1088：`src/lib/__tests__/tower-input-draft.test.ts` 的 T1088 兩段（↑ / ↓ 回原位、按鍵類別 / 清除原因）、`electron/__tests__/notify-hold-draft-diagnostics-t1088.test.ts`（清除 / 按鍵 / 放行日誌、`enter-without-submit`、↑↓ 放行、90 s 提醒與事件欄位、不含內容、非塔台不記）、`src/lib/__tests__/notify-hold-reminder.test.ts`（提醒文字、三語系、類別對照、打開待送事件）。
 - e2e（隔離實例，假 TUI，不需登入）：`e2e/t0904-tower-notify-protection.spec.ts`（`e2e/fixtures/fake-line-editor.mjs`、`notify-job-runner.mjs`）：① 未宣告塔台 #23 重現、② 契約 2 草稿分開送出、③ 窗口內打字 / Enter、④ 閱讀 60 s 上限＋viewport 不動（B0）、⑤ 停手 10 s 放行、⑥ 全螢幕（alt screen＋滑鼠追蹤）往上捲停 15 s 仍保留、按鍵後送出，⑥b 捲回後 10 s 放行（T0917）。需先 `npx vite build`。
 - 待實機（T0902）：T-1 / T-2（真 claude 塔台的 #23 與捲動）、T-3（fullscreen＋Auto-scroll）、T-5（codex 輸入框）、T-7（WSL 塔台的 `draft` / `reading`）、T-8（舊 CT＋新 BAT 保護停用）。
 

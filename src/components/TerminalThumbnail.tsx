@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, memo } from 'react'
+import { useEffect, useState, useCallback, useRef, memo } from 'react'
 import { createPortal } from 'react-dom'
 import { useMenuPosition } from '../hooks/useMenuPosition'
 import { useTranslation } from 'react-i18next'
@@ -27,6 +27,7 @@ import { workspaceStore } from '../stores/workspace-store'
 import { useHooksStatus } from '../stores/hooks-status-store'
 import { hooksStatusHint, showsHooksBadge } from '../lib/hooks-status'
 import { NOTIFY_HOLD_SKIPPABLE_REASONS, type NotifyHoldItem, type NotifyHoldReason } from '../types/notify-hold'
+import { OPEN_NOTIFY_HOLD_LIST_EVENT, openNotifyHoldListTarget } from '../lib/notify-hold-reminder'
 import { useTowerNewConversation } from '../stores/tower-new-conversation-store'
 import { TowerNewConversationThumbnailMark, TowerNewConversationThumbnailOverlay } from './TowerNewConversationThumbnailOverlay'
 
@@ -342,6 +343,21 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
     if (holdMenu && heldNotifications.length === 0) setHoldMenu(null)
   }, [holdMenu, heldNotifications.length])
 
+  // T1088 / BUG-270: a click on the draft reminder (TerminalPanel, this window) opens this tab's list at its
+  // 📨 badge. Not on screen (no badge, or a hidden thumbnail) → nothing opens.
+  const holdBadgeRef = useRef<HTMLSpanElement | null>(null)
+  useEffect(() => {
+    const open = (event: Event) => {
+      if (openNotifyHoldListTarget((event as CustomEvent).detail) !== terminal.id) return
+      const rect = holdBadgeRef.current?.getBoundingClientRect()
+      if (!rect || (rect.width === 0 && rect.height === 0)) return
+      setCtxMenu(null)
+      setHoldMenu({ x: Math.round(rect.left), y: Math.round(rect.bottom) })
+    }
+    window.addEventListener(OPEN_NOTIFY_HOLD_LIST_EVENT, open)
+    return () => window.removeEventListener(OPEN_NOTIFY_HOLD_LIST_EVENT, open)
+  }, [terminal.id])
+
   // Close context menu on outside click
   useEffect(() => {
     if (!ctxMenu) return
@@ -438,6 +454,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
           )}
           {heldNotifications.length > 0 && (
             <span
+              ref={holdBadgeRef}
               className="notify-hold-badge"
               title={holdReason
                 ? `${t('notifyHold.title', { count: heldNotifications.length })}\n${t(notifyHoldReasonKey(holdReason))}`

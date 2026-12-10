@@ -683,26 +683,29 @@ export class NotifyHoldController {
       const prev = this.drafts.get(id) ?? NO_DRAFT
       const now = this.now()
       const survey = this.singleKey.take(id, now)
+      // T1088: ↑ / ↓ count as history browsing only while the agent is known to be idle — during a turn
+      // claude's ↑ in an empty box takes a queued message into the input box (not history)
+      const track = { history: this.deps.getPtyManager()?.isAgentTurnActive?.(id) === false }
       let next: DraftState
       if (opts.duringPrompt) {
-        next = trackDraftDuringPrompt(prev, data)
+        next = trackDraftDuringPrompt(prev, data, track)
       } else if (survey && answersSingleKeyPrompt(survey, prev, data, now)) {
         next = prev
         this.deps.logger.log(`[notify-hold] single-key prompt answered terminal=${id} legend=${survey.legend} (no draft)`)
       } else {
-        next = trackDraft(prev, data)
+        next = trackDraft(prev, data, track)
       }
       if (next.draft || next.inPaste || next.history !== undefined) this.drafts.set(id, next) // T1088: + browsing history
       else this.drafts.delete(id)
       const at = this.monotonicNow()
       // T0964 / BUG-235 (diagnostics): what made the draft — a kind and a length, never the text
       if (!prev.draft && next.draft) {
-        const cause = draftCause(prev, data) ?? 'unknown'
+        const cause = draftCause(prev, data, track) ?? 'unknown'
         this.deps.logger.log(`[notify-hold] draft set terminal=${id} cause=${cause} bytes=${data.length}${opts.duringPrompt ? ' (during prompt)' : ''}`)
         this.draftInfo.set(id, { cause, setAt: at, keys: new Map() }) // T1088
         this.lastDraftClear.delete(id)
       } else if (prev.draft) {
-        this.noteDraftKeys(id, prev, data, next, at) // T1088 / BUG-270 (diagnostics only)
+        this.noteDraftKeys(id, prev, data, next, at, track.history) // T1088 / BUG-270 (diagnostics only)
       }
       this.lastInputAt.set(id, at)
       this.lastTouchAt.set(id, at) // T0965
@@ -974,9 +977,9 @@ export class NotifyHoldController {
    * A write while tab `id` had a draft: count its key kinds; when `trackDraft` cleared the draft with
    * Enter / Ctrl+C, log it (contract-2 Towers) and, for an Enter in a hook Tower, wait for its submit.
    */
-  private noteDraftKeys(id: string, prev: DraftState, data: string, next: DraftState, at: number): void {
+  private noteDraftKeys(id: string, prev: DraftState, data: string, next: DraftState, at: number, history: boolean): void {
     const info = this.draftInfo.get(id)
-    const { kinds, clearedBy } = draftKeyDiagnostics(prev, data)
+    const { kinds, clearedBy } = draftKeyDiagnostics(prev, data, { history })
     if (info) for (const kind of kinds) info.keys.set(kind, (info.keys.get(kind) ?? 0) + 1)
     if (next.draft || !clearedBy) return
     this.endDraftInfo(id, clearedBy, at)
