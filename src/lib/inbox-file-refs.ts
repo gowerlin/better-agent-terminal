@@ -360,9 +360,17 @@ function trimRoot(root: string): string {
   return root.replace(/\\/g, '/').replace(/\/+$/, '')
 }
 
-/** `root` + `/` + `rel` (the root keeps its own spelling, as the Control Tower panel's paths do). */
+/**
+ * `root` + separator + `rel`; the root keeps its own spelling. BUG-276 / T1120: a Windows drive root
+ * written with `\` (`D:\ws`) gets `\` for the relative part too (`D:\ws\docs\a.xlsx`), so the path
+ * sent to `shell:open-path` (and shown in its confirm dialog / log) uses one separator. Other roots
+ * (POSIX, remote, `D:/ws`, UNC `\\host\share`) are joined with `/` as before. Callers compare paths
+ * through `toPathKey` / the root-relative `rel`, so the separator does not change any key.
+ */
 export function joinRoot(root: string, rel: string): string {
-  return `${root.replace(/[\\/]+$/, '')}/${rel}`
+  const base = root.replace(/[\\/]+$/, '')
+  if (/^[A-Za-z]:\\/.test(root)) return `${base}\\${rel.replace(/\//g, '\\')}`
+  return `${base}/${rel}`
 }
 
 /**
