@@ -6,7 +6,7 @@ title: "每週日誌清查：每週檢查一次 BAT 日誌、程序記憶體與�
 status: IN_PROGRESS
 priority: medium
 created_at: "2026-11-25T01:11:21+08:00"
-updated_at: "2026-12-10T19:52:21+08:00"
+updated_at: "2026-12-11T01:22:59+08:00"
 review_interval_days: 7
 last_review_at: "2026-12-10T19:51:28+08:00"
 last_review_workorder: T1087
@@ -49,6 +49,10 @@ T0892（2026-11-25）第一次檢查 `v0.8.0-pre.1` 的日誌，就找到 BUG-21
 | 產出 | 回報區〈調查結論〉＋〈改善計畫〉：每個問題的建議（開 BUG / 開 PLAN / 再觀察 / 補日誌），依影響排序 |
 | 唯讀 | 只寫自己的工單檔；不干擾使用者正在用的 BAT；隱私規則同 T0892（不貼權杖、env、PTY 內容、對話、家目錄、真名） |
 | 派工 | 不需 worktree 隔離；`--mode yolo --no-interactive` |
+
+### 下次清查加查（一次性，查完從這裡刪掉）
+
+- **`[notify-hold] reminder clicked … front=`**（A-43 略過改觀察，D876，2026-12-11）：`v0.8.3-pre.2` 起使用者實際點草稿提醒系統通知的紀錄。列出每筆 `front=` 值與次數；`restored` / `focused` 正常，`disabled` 只應在 Settings 關閉該開關時出現；點擊後沒有這一行、或 `front=` 是其他值（例如失敗）→ 列為問題。一週內沒有點過就寫「無資料」，留到下一次。
 
 ### 收單後（塔台）
 

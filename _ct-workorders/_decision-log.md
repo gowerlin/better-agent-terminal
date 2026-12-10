@@ -666,6 +666,35 @@
 
 ---
 
+### D877 2026-12-11 01:23 — CT 6.10.0 正式版通知（CT D1192）：同步產出文件範例 fixture → T1117
+
+- **來源**：CT 塔台（`BMad-Guide · Tower`）跨 session 通知：`ct-v6.10.0` 正式版 2026-12-11 01:12 發布；條文改成 BAT 實際讀法；請 BAT 同步範例 fixture（`workorder-deliverables-shorthand.md` 試算表那筆加 `series: "wbs-inventory"`、新增 `workorder-deliverables-dotname.md`）。README 對照表已於 D870 改成正式版號，不需再動。
+- **核對**：BAT 副本 `src/types/__tests__/fixtures/ct-deliverables-v6100/` 只有 shorthand 不同、沒有 dotname。
+- **處置（塔台裁示，範圍內維護）**：開 T1117（逐位元同步 fixture、調整測試、`docs/agent-guide/deliverables.md` 改 CT 6.10.0 與已定稿差異），yolo＋worktree 派工；回覆 CT 已收到。
+
+---
+
+### D876 2026-12-11 01:23 — A-43：略過，改由週清查觀察 `front=` 日誌
+
+- **使用者回答**：「A-43：略過 安排後續觀察 Log」。
+- **處置**：A-43 移除；PLAN-067 加〈下次清查加查〉：12-17 清查列出實際點提醒的 `[notify-hold] reminder clicked … front=` 值與次數，沒資料就留到下一次。
+
+---
+
+### D875 2026-12-11 01:22 — U-201：A、B、C，開 BUG-274 / 275 / 276
+
+- **使用者回答**：「A 280px 標題直排、B 巨集確認框是英文、C 開檔路徑斜線混用」（選單複選）。
+- **處置**：開 BUG-274（待辦分頁 280px 區塊標題直排，low）、BUG-275（沒存語言設定時開檔確認對話框是英文，low；同一套做法還有執行檔確認、遠端 profile 失敗對話框）、BUG-276（`shell:open-path` 路徑混用 `\` 與 `/`，low）；`_bug-tracker.md` Open 1 → 4。是否開修正單交 U-202。
+
+---
+
+### D874 2026-12-11 01:22 — U-200：A，T1115 / T1116 驗收 spec 合併進 `main`
+
+- **使用者回答**：「A 合併兩個 spec」。
+- **處置**：塔台在 `ct/T1116` 把 A3 兩個 soft 斷言改成依 T1110 設計（收合預覽保留 `` `inline-code` `` 與開頭 `- `）`c08bd721`；安裝版重跑 `1 passed (37.0s)`。`main` 以 `--no-ff` 合併 `ct/T1115`（`c0fb7393`）、`ct/T1116`（`4365cbe8`），只多兩個 spec 檔。兩個 worktree 已移除（乾淨），分支 `ct/T1115` / `ct/T1116` 保留待使用者授權刪除。
+
+---
+
 ### D873 2026-12-11 01:19 — T1116 收單：pre.2 驗收 B，T1113 / T1108 PASS、T1110 依設計 PASS（A3 工單寫法過嚴）
 
 - **結果**：安裝版 `0.8.3-pre.2` 隔離實例，`ct/T1116` `445a7b3c`（只新增 `e2e/t1116-acceptance-pre2-b.spec.ts`），各跑 2 次。T1113 D1～D7 PASS（含覆寫復亮、系列 🕒2 與舊版橫幅、歸檔、格式錯誤一行、已閱跨重開）；T1108 L1 / L2 PASS（中文路徑段、路徑後接中文停在副檔名、兩種 Markdown 連結、壞連結保留原文）；T1110 A1 / A2 / A4 PASS。
