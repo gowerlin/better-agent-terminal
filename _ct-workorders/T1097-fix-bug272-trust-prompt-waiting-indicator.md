@@ -4,7 +4,7 @@ schema_kind: workorder
 id: T1097
 title: "修 BUG-272：claude 分頁停在「信任這個資料夾？」提示時，在縮圖與工作區列表醒目標示「等待使用者」，別的工作區也看得到；另記日誌、補文件"
 type: bugfix
-status: FIXED
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: M

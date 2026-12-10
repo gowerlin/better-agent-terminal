@@ -666,6 +666,23 @@
 
 ---
 
+### D832 2026-12-10 20:28 — 批次合併工單 T1101（7 個分支，模式 ②）
+
+- **分支**：`ct/T1088` `e7dc3ffd`、`ct/T1097` `5f33d6a9`、`ct/T1098` `f23a9a32`、`ct/T1099` `c94b9458`、`ct/T1095` `05695c51`、`ct/T1096` `b0b158cd`、`ct/T1100` `bb2d5820`；`base_main_sha` `37de4648`。
+- **試算**（`git merge-tree` 串接暫時 commit，只寫物件庫）：依 T1088 → T1097 → T1098 → T1099 → T1095 → T1096 乾淨；T1100 與 T1098 在 `CLAUDE.md`（Logging 節相鄰行）與 `electron/main.ts`（`gpu-status-log` import 附近與 Skia / 接線段）衝突 → 排在最後，工單寫明兩邊都保留的解法。
+- **驗收**：一次完整驗收（typecheck ×2、`test:unit`、`vite build`、e2e t0787）＋各單新測試單跑；已知偶發（`shared-conout`、`headless-terminal` 5 s）單跑通過即記錄。ff 前斷點 E 交使用者。
+
+---
+
+### D831 2026-12-10 20:28 — T1097 收單 DONE：BUG-272 FIXED（`5f33d6a9`）
+
+- **結果**（Worker session `4f09e424`）：`ClaudeTrustPromptWatcher`（BAT 寫入 claude 啟動命令後 5 分鐘、第一個 hook 前；同時認出兩個提示字串才算，常數附 claude 版本）→ attention 推送 `blockedReason: 'trust'`（優先序在 hook / osc 之後、tower 之前），renderer `isWaitingReason` 接上「等待使用者」⚠️，其他工作區與 detached 都看得到；T1057 Worker／塔台提示不為它響。查詢回傳（`terminal:get-state` / `list` / `wait`）、`TerminalBlockedTracker` 的 reason 值域、`--wait-started` 都不變（source guard）。驗證：typecheck 0 / 0、`test:unit` 11,017 passed / 617 檔、`vite build` exit 0。沒有實機驗證（列入發版後待驗收）。
+- **偏離（塔台接受）**：`electron/main.ts`、`electron/remote/headless-entry.ts` 各多一行接線（超出 `affects_files`，比照 T0694 接法、有 source guard）；為配合既有 recovery source guard 調整 `claudeTrust.clearAll()` 位置（`5f33d6a9`）。Worker 把工單寫成 FIXED，塔台改 DONE（L177）。
+- **後續候選**：契約 2 塔台本身停在信任提示時，Worker 的 `--submit` Enter 會替使用者回答（預設「No, exit」）——評估 notify-hold 是否也保留 `trust`（低：塔台通常開在已信任的 repo）。
+- **處置**：BUG-272 → FIXED；`--close-worker T1097 --worktree keep` exit 0；進批次合併 T1101。
+
+---
+
 ### D830 2026-12-10 20:24 — T1098 收單 DONE：BUG-269 FIXED（`f23a9a32`）
 
 - **結果**（Worker session `511f3b80`）：macOS 依 env `BAT_SKIA_GRAPHITE`（`0` 停用 / `1` 不停用）→ 設定 `disableSkiaGraphite`（Settings 進階，只在本機 macOS 視窗顯示，遠端 profile 視窗不顯示——它的設定寫在遠端主機，本機讀不到）→ 預設不停用；Windows / Linux 不變。啟動時在 `main.ts` 本體以 bootstrap 匯出的 `resolvedUserData` 同步讀 `settings.json` 單一鍵：不在 import 期、不呼叫 `app.getPath('userData')`、白名單不動，與 `logger.readSettings` 先例一致——塔台接受。仍只有一個 `disable-features`；日誌帶 `source=`。驗證：typecheck 0 / 0、`vite build` exit 0、`test:unit` 第一輪全綠、`f23a9a32` 重跑 `headless-terminal.test.ts` 一個 5 s 逾時、單跑兩次通過（偶發，列觀察）。
