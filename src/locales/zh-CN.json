@@ -299,6 +299,9 @@
     "headlessLoginShellPathTitle": "BAT 服务器 PATH",
     "headlessLoginShellPath": "BAT 服务器使用登录 shell 的 PATH",
     "headlessLoginShellPathHint": "默认开启。这台主机的 BAT 服务器启动时，会从登录 shell 读取 PATH（与终端标签页读同一组 rc 文件），让服务器进程和它启动的程序（Claude 面板的工具与 MCP、系统的 claude、codex）找得到 ~/.local/bin、nvm、Homebrew 里的工具。登录 shell 失败或超过 3 秒时，服务器沿用原本的 PATH。重新启动 BAT 服务器后生效。终端标签页照旧自己读 rc 文件。",
+    "skiaGraphiteTitle": "Skia Graphite（macOS）",
+    "disableSkiaGraphite": "停用 Skia Graphite（macOS，重开 BAT 生效）",
+    "disableSkiaGraphiteHint": "默认关闭。只有在 GPU 进程反复崩溃（日志出现 `[CRASH] child-process-gone type=GPU`、终端空白或闪烁）时才开启：BAT 会以 --disable-skia-graphite 启动，改用 Ganesh 绘图。没有崩溃时开启它，可能让 GPU 合成退回软件绘图、GPU 进程持续忙碌。环境变量 BAT_SKIA_GRAPHITE=0 / 1 优先于这个设置。",
     "batMcpEnabledHint": "默认开启。BAT 启动的 Claude CLI 与 Codex CLI 标签页（新建、还原、重启的标签页与塔台派工）会挂上只读的“bat”MCP server：agent 可以查询自己是哪个标签页、列出 Worker、读取 Worker 的输出并等待它们。更改后启动的标签页才会应用。自定义参数已带 --mcp-config（Claude）或已定义 mcp_servers.bat（Codex）时不添加；原样执行的命令也不添加。Claude CLI 标签页另会挂上 hooks，在 claude 等你回答（权限确认、提问、MCP 对话框：“blocked”状态）时通知 BAT；自定义参数已带 --settings 时不加。"
   },
   "sidebar": {

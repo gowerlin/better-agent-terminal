@@ -123,7 +123,7 @@ import {
 import { getConnectionInfo } from './remote/tunnel-manager'
 import { closeAllSshWizardTunnels, registerSshSetupHandlers } from './remote/ssh-setup-handlers'
 import { logger, type LogLevel } from './logger'
-import { createGpuStatusLog, decideSkiaGraphite, formatSkiaGraphiteDecision, GPU_BASELINE_FALLBACK_MS, summarizeGpuInfo } from './gpu-status-log'
+import { createGpuStatusLog, decideSkiaGraphite, formatSkiaGraphiteDecision, GPU_BASELINE_FALLBACK_MS, readSkiaGraphiteSetting, summarizeGpuInfo } from './gpu-status-log'
 import { takeLinuxSandboxStart } from './linux-sandbox-fallback'
 import { describeMigrationReport } from './userdata-migration'
 import { isServerRunning, readPidFile, readPortFile, readTokenFile, removePidFile, removePortFile, removeTokenFile } from './terminal-server/pid-manager'
@@ -193,10 +193,12 @@ app.commandLine.appendSwitch('disable-gpu-shader-disk-cache')
 // causes Chromium to block the renderer for 4+ seconds on Windows during I/O recovery.
 app.commandLine.appendSwitch('disable-features', 'ServiceWorker')
 
-// T0669 / BUG-164: macOS — Skia Graphite's CHECK (kOutOfOrderRecording) kills the GPU process in
-// Electron 41; use Ganesh instead. Its own switch: a second `disable-features` would replace the
-// one above. `BAT_SKIA_GRAPHITE=1` keeps Graphite; Windows / Linux get no switch.
-const skiaGraphite = decideSkiaGraphite(process.platform, process.env)
+// T0669 / BUG-164 → T1098 / BUG-269: macOS keeps Skia Graphite by default (disabling it made GPU
+// compositing fall back to software on Electron 45, issue #39). `BAT_SKIA_GRAPHITE=0` / `1` decides
+// first, then Settings `disableSkiaGraphite` (read synchronously from the userData
+// app-paths-bootstrap fixed; takes effect after a restart). Its own switch: a second
+// `disable-features` would replace the one above. Windows / Linux get no switch.
+const skiaGraphite = decideSkiaGraphite(process.platform, process.env, () => readSkiaGraphiteSetting(resolvedUserData))
 if (skiaGraphite.disable) app.commandLine.appendSwitch('disable-skia-graphite')
 logger.log(formatSkiaGraphiteDecision(skiaGraphite, process.platform))
 

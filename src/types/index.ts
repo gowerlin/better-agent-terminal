@@ -433,6 +433,8 @@ export interface AppSettings {
   batMcpEnabled?: boolean;                   // 預設 true（只有 false 才關閉）
   // PLAN-057 / T0755（D206）：headless bat-server 啟動時以登入 shell 取得 PATH（electron/remote/headless-login-path.ts 讀 <dataDir>/settings.json，啟動時讀一次）
   headlessLoginShellPath?: boolean;          // 預設 true（只有 false 才關閉）；只在遠端視窗（Linux / macOS 主機）顯示
+  // T1098 / BUG-269：macOS 停用 Skia Graphite（`--disable-skia-graphite`）；main.ts 啟動時同步讀 settings.json（electron/gpu-status-log.ts readSkiaGraphiteSetting），重開 BAT 生效；env BAT_SKIA_GRAPHITE=0 / 1 優先
+  disableSkiaGraphite?: boolean;             // 預設 false（只有 true 才停用）；只在本機 macOS 視窗顯示
   // PLAN-064 / T0827：Linux 缺中文 / emoji 字型提示的「不再提示」（src/components/LinuxFontHint.tsx）
   linuxFontHintDismissed?: boolean;          // 預設 false
   // T1056（D705）：OSC 8 連結底線樣式與深淺；讀取唯一經 normalizeLinkUnderlineSettings（src/lib/terminal-link-underline.ts）
