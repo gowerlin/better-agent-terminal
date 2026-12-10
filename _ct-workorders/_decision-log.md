@@ -666,6 +666,14 @@
 
 ---
 
+### D852 2026-12-10 23:08 — U-190：A、U-191：A → PR #41 參考實作 T1108 / T1109 派工、T1110 待前兩張合併
+
+- **使用者回答**（選單）：U-190：A（Markdown 連結只顯示說明文字、`title` 顯示路徑，改 T0930「文字不變」）；U-191：A（主行程開檔確認加入含巨集 Office 副檔名，影響所有開檔路徑）。
+- **開單**：T1108（檔案參考中文路徑段＋Markdown 連結，修「路徑後接中文」回歸）、T1109（檔案預覽「以系統程式開啟」＋「開啟所在資料夾」、主行程巨集 Office 確認）、T1110（塔台訊息 📎，`depends_on` T1108 / T1109：同改 `inbox-file-refs.ts` 與三語檔）。皆 worktree 隔離、commit 註明參考 PR #41。`affects_files` 與 T1107 在 CLAUDE.md / `docs/agent-guide/` 重疊（不同小節），合併時依序處理。
+- **CT**：CT 塔台回覆已收到 HANDOVER（CT D1180，評估方式交 CT 使用者 U-71；初步：狀態檔 `deliverables[]` 與熱檔大小預算衝突需上限 / 清理、工單欄位是否受 `inbox_features` 控制、`series` 由誰決定、與 adapter `delivery` 層 / 〈產出摘要〉分工；若做屬 CT 6.10.0）。並請 BAT 送 T1106 結論 → 已以跨 session 訊息送出。
+
+---
+
 ### D851 2026-12-10 23:06 — T1106 收單：PR #41 ①②③ 改寫後採用、④～⑦ 等 CT；兩個取捨交使用者（U-190 / U-191）
 
 - **結論**（`a34ba559`）：PR head `69c7b1cf` typecheck 0 / 0、`test:unit` 11175 passed（main 11158）、vite build OK；沒有改 `electron/**`，系統開檔沿用既有 `shell:open-path`（主行程 `handleOpenPath` 才是安全界線，helper / proxied 呼叫不到）。
