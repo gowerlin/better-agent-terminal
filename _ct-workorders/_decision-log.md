@@ -666,6 +666,15 @@
 
 ---
 
+### D836 2026-12-10 20:41 — T1101 收單 DONE：7 個分支在 `ct-merge/T1101` 合併、驗收全綠，ff 前斷點 E 交 U-184
+
+- **結果**（Worker session `550f7d6b`）：依序 T1088 `599f85a2` → T1097 `32a38209` → T1098 `0e92fb9a` → T1099 `1ef55161` → T1095 `a4edf08d` → T1096 `65b1b366` → T1100 `3fffa3e7`；塔台以 `git log --first-parent` 核對每個 merge 的 parent1 = 前一個、parent2 = 各分支 `validated_sha`（第 1 個 parent1 = `base_main_sha` `37de4648`）。衝突只在 #7：`CLAUDE.md`（Logging 節：T1098 的 `[gpu]` 新句子＋T1100 新增一行）、`electron/main.ts`（兩個 import 都留）、`docs/agent-guide/logging.md`（Q-1，相鄰插入，兩邊都留）。範圍外檔案無（57 個變更檔都在 `affects_files`）。
+- **驗收**（`3fffa3e7`）：typecheck 0 / 0；`test:unit` 11,151 passed / 626 檔，無失敗；`vite build` exit 0；8 個新測試檔單跑 102 passed；e2e t0787 2 passed（隔離實例）。
+- **SHA 比對**：①～③ 成立；`main` 之後只多 `_ct-workorders/**` → ff 前在 `ct-merge/T1101` 再合一次 `main`（第 5 步）。`--close-worker T1101` exit 0。
+- **待決**：塔台 `on`（非 yolo）→ 斷點 E，U-184。之後 T1102（PR #34）再派合併工單。
+
+---
+
 ### D835 2026-12-10 20:40 — T1102 收單 DONE（PR #34 參考實作：已送出自動收合）；T1101 合併後接著合併
 
 - **結果**（`d25bdf94`、`9c877946`，Worker session `2fb87a93`）：⏸ / 🙋 已送出（`sent` / `held`）的列收合成精簡狀態卡片（膠囊「✓ 已送出 · 時間」/「✓ 已排入待送」、「回答：…」、「修改 / 重送 ▾」），卡片視覺與三語系字串照 PR。三點補強：收合卡片在 `dismiss` 時保留批次勾選框；選項文字只在「選了該選項」時代換（以既有 `selection.other` 判斷，store 不加欄位）；展開後標記照 T0942 顯示整行（前綴下短形）。展開狀態以「展開時的那筆紀錄」判斷，任何新送出（含塔台選擇列、批次行）都會收合。送出路徑、`checkInboxAnswer`、IPC、`menu_open`、已送出紀錄 key、既有 `data-inbox-*`、`HeldAnswerReason`、只用文字節點全部不變；D412 / T1073 的文件、CLAUDE.md 一句與 7 個測試檔照新行為改。驗證（`9c877946`）：typecheck 0、`test:unit` 10,993 passed / 614 檔、`vite build` exit 0。
