@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T23:13:49+08:00"
+updated_at: "2026-12-10T23:14:35+08:00"
 session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動化實機驗收 T1104 / T1105 全 PASS（D845～D847）；BUG-270 / 272 CLOSED；等 U-188 合併、U-189 點通知前景"
 next_ids:
   workorder: "T1111"
-  decision: "D854"
+  decision: "D855"
   bug: "BUG-274"
   plan: "PLAN-075"
   user: "U-193"
@@ -34,15 +34,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844），`-pre.N` 最多到 pre.9"
-awaiting_user:
-  - id: "U-192"
-    workorder: "T1107"
-    kind: "decision"
-    source: "tower-question"
-    summary: "T1107（點提醒把視窗拉到前面）已在整合 worktree 合併好，要快轉進 main 嗎；這批 T1108～T1110 之後怎麼合併"
-    options: ["A 合併 T1107；T1108～T1110 符合直接合併判準時塔台直接合併、事後回報（推薦）", "B 只合併 T1107，之後每張再問", "C 暫不合併"]
-    recommended: "A"
-    created_at: "2026-12-10T23:13:49+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
