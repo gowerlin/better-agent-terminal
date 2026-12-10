@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1115
 title: "v0.8.3-pre.2 自動驗收 A：點草稿提醒把視窗拉到前面與設定開關（T1107 / T1112）、檔案預覽以系統程式開啟與含巨集 Office 確認（T1109）"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-11T01:07:11+08:00"
+started_at: "2026-12-11T01:09:09+08:00"
+updated_at: "2026-12-11T01:09:09+08:00"
 depends_on: []
 related:
   - "使用者指示（U-198：A，D871，2026-12-11）：v0.8.3-pre.2 新畫面比照 T1104 / T1105 安排安裝版自動驗收"
