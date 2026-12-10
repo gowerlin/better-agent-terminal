@@ -10,8 +10,20 @@
  * - A codex Tower has no cards (D158): the section shows one fixed line instead (§4).
  * - G7: a contract-2 Tower whose `Stop` reports carry no message and that has no card → its claude is
  *   too old (`last_assistant_message` since claude 2.1.47, T0905).
+ * - T1110 (ref. PR #41): 📎 attachments (found path references of the folded head, outside
+ *   `_ct-workorders/`), checked after the shown references within `INBOX_FILE_REF_MAX`; the collapsed
+ *   preview drops Markdown link / `**bold**` syntax (a string change only).
  */
 import type { TowerCard, TowerCardsEntry } from '../types/tower-cards'
+import {
+  CT_DIR,
+  INBOX_FILE_REF_MAX,
+  fileRefKey,
+  fileRefsOf,
+  splitFileRefs,
+  type FileRef,
+  type ResolvedRef,
+} from './inbox-file-refs'
 
 /** claude first sends `last_assistant_message` in its `Stop` hook input in this version (T0905). */
 export const TOWER_CARDS_MIN_CLAUDE_VERSION = '2.1.47'
@@ -61,19 +73,30 @@ const TABLE_SEPARATOR = /^(?=[^|]*\|)(?=[^-]*-)[\s|:-]+$/
 const HEADING_MARK = /^#{1,6}(?:\s+|$)/
 const HEADING_CLOSE = /\s+#+$/
 
+// T1110 (ref. PR #41): inline Markdown dropped from the collapsed preview — a link `[label](target)` keeps
+// its label, `**bold**` its words. Only the preview string changes; the card text never does.
+const MARKDOWN_LINK = /\[([^\]\n]+)\]\(([^)\s]+)\)/g
+const BOLD = /\*\*([^*\n]+)\*\*/g
+
+/** `line` without the Markdown link / bold syntax (a preview string only, never rendered as Markdown). */
+export function stripPreviewInline(line: string): string {
+  return line.replace(MARKDOWN_LINK, '$1').replace(BOLD, '$1')
+}
+
 /** The words of a line outside a code block, or '' for a structure line (thematic break, table separator, empty heading). */
 function previewWords(line: string): string {
   const trimmed = line.trim()
   if (trimmed === '' || THEMATIC_BREAK.test(trimmed) || TABLE_SEPARATOR.test(trimmed)) return ''
-  if (!HEADING_MARK.test(trimmed)) return trimmed
-  return trimmed.replace(HEADING_MARK, '').replace(HEADING_CLOSE, '').trim()
+  const words = HEADING_MARK.test(trimmed) ? trimmed.replace(HEADING_MARK, '').replace(HEADING_CLOSE, '').trim() : trimmed
+  return stripPreviewInline(words).trim()
 }
 
 /**
  * A collapsed card's one line, cut to `TOWER_CARD_PREVIEW_CHARS` (BUG-225):
  * the first line with words outside code blocks (fence lines, thematic breaks and table separator rows
- * skipped, a heading's `#` marks dropped; list / quote markers kept); else the first non-empty line inside
- * a code block; else (only structure lines) the first non-empty line as it is.
+ * skipped, a heading's `#` marks dropped; list / quote markers kept; T1110: Markdown links shown as their
+ * label, `**bold**` as its words); else the first non-empty line inside a code block (as written); else
+ * (only structure lines) the first non-empty line as it is.
  */
 export function towerCardPreview(text: string): string {
   const lines = text.split(/\r?\n/)
@@ -108,6 +131,74 @@ export function towerCardFold(text: string): { folded: boolean; head: string } {
   let head = lines.slice(0, TOWER_CARD_FOLD_LINES).join('\n')
   if (head.length > TOWER_CARD_FOLD_CHARS) head = [...head].slice(0, TOWER_CARD_FOLD_CHARS).join('')
   return { folded: true, head }
+}
+
+/**
+ * T1110 (ref. PR #41): the text whose path references are a card's 📎 attachments — the folded head
+ * (`towerCardFold`), or the whole text once「顯示全部」is on (`full`). Lines past the fold are never checked
+ * until shown (T0934).
+ */
+export function towerCardAttachmentText(text: string, full: boolean): string {
+  const fold = towerCardFold(text)
+  return fold.folded && !full ? fold.head : text
+}
+
+/** Whether a written path / root-relative path is inside `_ct-workorders/` (CT records are not attachments). */
+function inCtDir(path: string): boolean {
+  return path.startsWith(`${CT_DIR}/`) || path.includes(`/${CT_DIR}/`)
+}
+
+/**
+ * T1110: the candidate 📎 attachments in `text` — path references (`kind: 'path'`, file names included)
+ * not written under `_ct-workorders/`, in order, without duplicates. CT ids (`T####`, `D###`) are never
+ * attachments. Whether one exists (and stays inside the workspace) is decided by the existence check.
+ */
+export function towerCardAttachmentRefs(text: string): FileRef[] {
+  return fileRefsOf(splitFileRefs(text)).filter(ref => ref.kind === 'path' && !inCtDir(ref.path))
+}
+
+/**
+ * T1110: the references the「💬 塔台訊息」section checks, at most `INBOX_FILE_REF_MAX`, deduplicated by
+ * `fileRefKey`: 🔴 the shown ones first (highlighted lines, open cards' lines — T0934's links), then the
+ * 📎 candidates. An attachment candidate never takes the place of a reference shown as text; past the
+ * cap the remaining candidates are not checked (and so not counted).
+ */
+export function towerCardRefsToCheck(shown: readonly FileRef[], attachments: readonly FileRef[]): FileRef[] {
+  const seen = new Set<string>()
+  const out: FileRef[] = []
+  for (const ref of [...shown, ...attachments]) {
+    if (out.length >= INBOX_FILE_REF_MAX) break
+    const key = fileRefKey(ref)
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(ref)
+  }
+  return out
+}
+
+/**
+ * T1110: a card's 📎 attachments — its candidates that the existence check found (`found` by
+ * `fileRefKey`) outside `_ct-workorders/`, one per root-relative path. 🔴 The count is what was actually
+ * found: a candidate not checked (past the cap), missing, or outside the workspace is not counted.
+ */
+export function towerCardAttachments(candidates: readonly FileRef[], found: ReadonlyMap<string, ResolvedRef>): ResolvedRef[] {
+  const seen = new Set<string>()
+  const out: ResolvedRef[] = []
+  for (const ref of candidates) {
+    const target = found.get(fileRefKey(ref))
+    if (!target || inCtDir(target.rel) || seen.has(target.rel)) continue
+    seen.add(target.rel)
+    out.push(target)
+  }
+  return out
+}
+
+/** T1110: file chips shown under a collapsed card while「僅含檔案」is on (the rest as `+N`). */
+export const TOWER_CARD_CHIPS_MAX = 3
+
+/** T1110: a chip's label — the file name of a root-relative path. */
+export function attachmentName(rel: string): string {
+  return rel.split('/').pop() || rel
 }
 
 /** A card with the tab it came from (merged panel Towers show where each card is from). */

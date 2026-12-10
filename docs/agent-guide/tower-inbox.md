@@ -418,7 +418,7 @@ host：`setReading(id, reporter, reading)`，`reporter` = `conn:<connectionId>` 
 
 | 內容 | 位置 |
 |---|---|
-| 顯示用純函式（排序、加亮、預覽、摺疊、合併來源、codex 判斷、G7、縮圖數字） | `src/lib/tower-card-view.ts` |
+| 顯示用純函式（排序、加亮、預覽、摺疊、合併來源、codex 判斷、G7、縮圖數字；T1110 的 📎 候選 / 上限排序 / 計數、預覽去 Markdown 語法） | `src/lib/tower-card-view.ts` |
 | 面板塔台定義 | `src/lib/inbox-model.ts`：`CLAUDE_PANEL_PRESETS`、`workspaceHasPanelTowers`、`panelTowerTerminalIds`（回答目標選擇共用） |
 | 面板塔台同步 | `src/stores/panel-tower-store.ts`（`createPanelTowerSync`、`isPanelTowerHere`）、`src/components/inbox/PanelTowerSync.tsx`（`decidePanelTowers`；App 的主視窗與 detached 視窗各掛一個） |
 | 「💬」區 | `src/components/inbox/TowerCardsSection.tsx`（`InboxPanel` 依選中的塔台給來源）；`InboxSection` 多 `countLabel` / `actions` / `note` |
@@ -437,10 +437,21 @@ host：`setReading(id, reporter, reading)`，`reporter` = `conn:<connectionId>` 
 
 - 排序：釘選的在最上面，各自新 → 舊。
 - 卡片收合時：● 未讀、📌、時間（`HH:MM`，host 時鐘）、第一行預覽（120 字），下方列出加亮行；展開 = 已讀（`tower-cards:mark-read` 該張），顯示全文，超過 24 行或 2,400 字先顯示開頭＋「顯示全部」。host 截斷過（`truncated`）的卡片顯示「（內容過長，已截斷）」。
-- 收合預覽的取行規則（BUG-225 / T0931，`towerCardPreview`）：取程式碼區塊外第一個有字的行，略過程式碼圍欄（```` ``` ```` / `~~~`，可帶 info string；收尾圍欄須同字元且不短於開頭）、分隔線（`---` / `***` / `___`）、表格分隔列（`|---|`），標題去掉 `#` 記號（清單 / 引用記號保留）；整則只有程式碼區塊 → 區塊內第一個非空行；全部都是結構行 → 原本的第一個非空行（不回傳空字串）。截斷規則（120 字＋`…`）不變。
+- 收合預覽的取行規則（BUG-225 / T0931，`towerCardPreview`）：取程式碼區塊外第一個有字的行，略過程式碼圍欄（```` ``` ```` / `~~~`，可帶 info string；收尾圍欄須同字元且不短於開頭）、分隔線（`---` / `***` / `___`）、表格分隔列（`|---|`），標題去掉 `#` 記號（清單 / 引用記號保留）；整則只有程式碼區塊 → 區塊內第一個非空行；全部都是結構行 → 原本的第一個非空行（不回傳空字串）。截斷規則（120 字＋`…`）不變。T1110：取到的行再去掉行內 Markdown 語法（`stripPreviewInline`）——`[說明](目標)` 只留「說明」（任何目標都一樣）、`**粗體**` 只留字；只改預覽字串，卡片內文不變，預覽仍是 toggle 按鈕內的純文字；程式碼區塊內的備用行照原文。
 - 📌 釘選 / 取消釘選；第 11 張時 host 回 `PIN_LIMIT`，區內顯示「最多只能釘選 10 張」。
 - 區標題：有未讀時「N 未讀」，否則「N 張」；按鈕「全部已讀」（每個來源 `mark-read` 全部）、「清除」（每個來源 `clear`，只清未釘選）。沒有卡片時區塊只留「（無）」一行。
 - G7：選中的塔台送過沒有訊息的 `stop`（`stopsWithoutMessage > 0`）而且沒有任何卡片 → 「claude 版本太舊（需要 2.1.47 以上）」一行（`inbox.cards.claudeTooOld`，三語系）；有卡片後消失。
+
+### 📎 附件與「僅含檔案」（T1110，參考 PR #41）
+
+- **用途**：「💬」區最多 30 則，要找帶檔案的那則不容易。卡片收合列（toggle 按鈕之後、📌 之前）顯示 `📎 N`；區標題的按鈕列多「📎 僅含檔案 (N)」，開啟後只列出 `📎` 的卡片，收合的卡片下方列出檔案 chip（前 3 個顯示檔名，其餘 `+N`，`title` 列出路徑）。
+- **什麼算附件**（`towerCardAttachmentRefs` / `towerCardAttachments`，`src/lib/tower-card-view.ts`）：卡片 head（`towerCardFold` 的開頭；按「顯示全部」後是全文，被摺掉的部分在顯示前不查，同 T0934）中的路徑參照與檔名（`kind: 'path'`，含 Markdown 連結的目標），經存在檢查**確實找到**、在工作區內、解析後不在 `_ct-workorders/` 之下，同一檔只算一次。CT 編號（`T####`、`D###`…）、寫成 `_ct-workorders/…` 的路徑一開始就不列為候選（不占檢查名額）；不存在、URL、`..`、工作區外一律不算。
+- 🔴 **參照數上限：可見參照優先**（`towerCardRefsToCheck`）：全區合計仍是 `INBOX_FILE_REF_MAX` = 40 個（去重）。先排顯示出來的參照（收合卡的加亮行、展開卡顯示中的行，依卡片順序：釘選、較新的先，即 T0934 原本會查的全部），再依卡片順序補上各卡的 📎 候選，到 40 為止。📎 候選絕不擠掉原本會連結的行；同一參照已在可見部分的，留在可見的位置。PR #41 把每張卡的 head 路徑接在該卡可見參照之後、逐卡交錯排入，後面卡片的加亮行會被前面卡片的 head 路徑擠出上限——本實作不採用。
+- 🔴 **超過上限時 📎 計數以實際確認存在的為準**：排在 40 之後的候選不檢查，所以不計入 `📎 N`、也不出現 chip（卡片可能少算或不顯示 📎）；可見的參照已占滿 40 時，只有出現在可見行中的檔才會計入。展開 / 收合、「顯示全部」或卡片增減讓參照集合改變時才重新檢查（`useInboxFileRefs`，T0980 的 `_ct-workorders/` 變更也會重查）。
+- 「僅含檔案」只是畫面篩選：區標題的「N 未讀」/「N 張」、縮圖 `💬N`、待辦分頁標題數字都照全部卡片算（標題數字本來就不含未讀）；開關篩選不改已讀 / 釘選。有任一張卡有 📎、或篩選已開啟時才顯示按鈕（開著時計數變 0 也留著，才能關掉）；篩選後沒有卡片時顯示一行「沒有卡片提到工作區內的檔案」。沒有工作區根目錄（`folder`）時不顯示按鈕、不篩選。狀態只在元件內（不持久化）。
+- chip 是 `RefLink`（`.inbox-file-chip`）：點了經 `openFileInFilesTab` 在「檔案」頁籤開啟並在檔案樹選取（與 T0930 / T0934 相同），`stopPropagation`、不在 toggle 按鈕內，不切換展開、不改已讀 / 釘選。`📎 N`（`.tower-card-attach-badge`，`aria-label` = `inbox.cards.attachments`）是文字、不是按鈕。
+- 🔴 不變：卡片內容只以 React 文字節點顯示；收合摘要在 toggle `<button>` 內維持純文字（沒有任何互動元素）；不新增 IPC / 事件、不輪詢、不記日誌。字串 `inbox.cards.onlyFiles` / `onlyFilesTooltip` / `attachments` / `moreAttachments` / `noFiles`（三語系）。
+- 驗證：`src/lib/__tests__/tower-card-attachments-t1110.test.ts`（候選、head / 全文、上限排序、計數只算找到的、預覽去格式）、`src/components/__tests__/inbox-tower-card-attachments-t1110.test.tsx`（`📎 N` 與 tooltip、預覽無語法且按鈕內無元素、篩選開關與 chip、chip 點擊、未讀數與標題數字不變、4 張長加亮行 = 40 個可見參照時全部可連結且 📎 候選不檢查、低於上限時候選排在可見之後並計入）。以 PR #41 的交錯排序替換後，上限的兩個畫面測試會失敗（T1110 回報區記錄）。
 
 ### 面板塔台的判定與同步
 
@@ -463,7 +474,7 @@ host：`setReading(id, reporter, reading)`，`reporter` = `conn:<connectionId>` 
 ### 驗證
 
 - 單元：`src/lib/__tests__/tower-card-view.test.ts`（加亮、預覽、摺疊、排序、合併、G7、codex、縮圖數字、面板塔台定義每一列）、`src/stores/__tests__/panel-tower-store.test.ts`（第一次送出、只送改變、忘記、重連重送、失敗只記一次、`decidePanelTowers`）、`electron/__tests__/tower-cards.test.ts`「T0909: set-panel-tower …」（helper 拒絕、開 / 關、關閉清卡、參數錯誤）。
-- 畫面：`src/components/__tests__/inbox-tower-cards.test.tsx`（排序與未讀、展開 = 已讀、釘選上限、全部已讀 / 清除、純文字（HTML 不解譯）、加亮、摺疊與截斷標記、codex 說明（preset 與 `--agent`）、G7、版本不符時沒有區塊、面板塔台合併與來源標籤、待辦標題數字不含未讀、縮圖 `💬N` 只給相符塔台與面板塔台）。
+- 畫面：`src/components/__tests__/inbox-tower-cards.test.tsx`（排序與未讀、展開 = 已讀、釘選上限、全部已讀 / 清除、純文字（HTML 不解譯）、加亮、摺疊與截斷標記、codex 說明（preset 與 `--agent`）、G7、版本不符時沒有區塊、面板塔台合併與來源標籤、待辦標題數字不含未讀、縮圖 `💬N` 只給相符塔台與面板塔台）。T1110 的 📎 / 「僅含檔案」：`src/components/__tests__/inbox-tower-card-attachments-t1110.test.tsx`（見〈📎 附件與「僅含檔案」〉）。
 - 實機：W8 整合驗收（T0913，隔離實例）。
 
 ## 契約 v2 清單與回答（W5 / T0908）
@@ -893,7 +904,7 @@ CT 6.2.0 起暫停時（`interactive-prompts: on`）先寫 `awaiting_user` 再�
 - **範圍**：「💬 塔台訊息」卡片中**按鈕以外**的文字：收合時的加亮行（`towerCardHighlights`）、展開後的內文（`towerCardLines`：摺疊時是 `towerCardFold` 的 head，按「顯示全部」後是全文）。辨識、存在檢查、顯示、開檔都沿用上面的同一套（`splitFileRefs`、`useInboxFileRefs`、`InboxRefText`、`openFileInFilesTab`），規則（只連工作區內存在的檔、URL / `..` / UNC / `~` 一律不連、文字逐字不變）完全相同。
 - 🔴 **收合時的一行摘要（`.tower-card-preview`）沒有連結**：它在卡片的展開 / 收合按鈕 `.tower-card-toggle`（`<button>`）裡面，`<button>` 內不可再放 `<button>`，所以維持純文字；摘要取行（`towerCardPreview`，T0931）不變。
 - 🔴 點連結不切換卡片展開狀態、不改已讀 / 釘選（`RefLink` 的 `stopPropagation`，連結也不在 toggle 按鈕內）；卡片仍只用 React 文字節點與元素組成。
-- 存在檢查只查目前顯示的部分：收合的卡只查加亮行、展開的卡查顯示中的行（摺疊時不查被摺掉的部分），所有卡片合計去重後最多 `INBOX_FILE_REF_MAX` = 40 個（依卡片排列順序：釘選、較新的先）。展開 / 收合、「顯示全部」改變參照集合時才重新檢查。
+- 存在檢查先查目前顯示的部分：收合的卡查加亮行、展開的卡查顯示中的行（摺疊時不查被摺掉的部分），依卡片排列順序（釘選、較新的先）。T1110 起再補查各卡 head 中的路徑參照（📎 候選，不含 CT 編號與 `_ct-workorders/` 路徑，見〈📎 附件與「僅含檔案」（T1110，參考 PR #41）〉），🔴 一律排在所有顯示中的參照之後（`towerCardRefsToCheck`），所以顯示的行能連結的範圍與 T0934 相同；被摺掉的部分仍不查。所有卡片合計去重後最多 `INBOX_FILE_REF_MAX` = 40 個。展開 / 收合、「顯示全部」改變參照集合時才重新檢查。
 - 工作區根目錄由 `InboxPanel` 以 `folder={workspaceFolderPath}` 傳給 `TowerCardsSection`（與三個清單相同）；沒有 → 全部純文字、不檢查。連結在卡片行內保留 `pre-wrap`（`.tower-card-line .inbox-file-link`）。
 - 驗證：`src/components/__tests__/inbox-tower-card-file-refs-t0934.test.tsx`（收合卡的加亮行可連結、toggle 按鈕內沒有任何互動元素、展開卡內文的存在 / 不存在 / 工作區外 / URL、點擊送出兩個事件且卡片展開 / 已讀 / 釘選不變、摺疊卡只查 head、沒有根目錄時不檢查）。
 
