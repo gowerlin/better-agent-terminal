@@ -4,6 +4,17 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.3-pre.3] — 2026-12-11
+
+### Fixed
+- 待辦分頁窄側欄（約 280px）時區塊標題保持一行，右側按鈕放不下時換到下一行靠右；整行放不下才 `…` 截斷並有 `title` 全文（BUG-274，T1118）。
+- 主行程對話框（執行檔 / 含巨集 Office 開檔確認、離開確認、遠端 profile 失敗）在沒存過 `language` 時與介面同語言（唯一實作 `resolveUiLanguage`，`src/lib/ui-language.ts`；沒存語言 = `zh-TW`）（BUG-275，T1119）。
+- Windows 根目錄（`X:\`）的開檔路徑統一以 `\` 組合（`joinRoot`），「📦 產出」與待辦分頁連結送給 `shell:open-path` 的路徑不再混用 `\` 與 `/`；POSIX / 遠端 / UNC 不變，已閱紀錄不受影響（BUG-276，T1120）。
+
+### Changed
+- 產出文件範例 fixture 與 `docs/agent-guide/deliverables.md` 同步 Control Tower 6.10.0 正式版（shorthand 範例加 `series`、新增 dotname 範例；讀法不變）（T1117）。
+- 新增 `v0.8.3-pre.2` 安裝版驗收 e2e：`e2e/t1115-acceptance-pre2-a.spec.ts`（點提醒拉到前面與設定、檔案預覽開檔與含巨集確認）、`e2e/t1116-acceptance-pre2-b.spec.ts`（📎、產出文件兩畫面、檔案參考）（T1115 / T1116）。
+
 ## [0.8.3-pre.2] — 2026-12-11
 
 ### Added

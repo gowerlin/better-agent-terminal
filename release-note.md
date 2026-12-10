@@ -2,6 +2,36 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.3-pre.3（2026-12-11）
+
+版號 0.8.3-pre.3，接續 `v0.8.3-pre.2`。
+
+## 修正
+
+- 待辦分頁放在窄的側欄（約 280px）時，「💬 塔台訊息」「📦 產出文件」等區塊標題不再被右側按鈕擠成一字一行；標題保持一行，按鈕放不下時換到下一行（BUG-274）。
+- 開啟含巨集的 Office 檔或執行檔前的確認對話框、離開確認、遠端連線失敗對話框，在沒有改過介面語言時也和介面使用同一種語言（原本會顯示英文）（BUG-275）。
+- 在 Windows 上從「📦 產出」頁籤、待辦分頁連結開啟檔案或所在資料夾時，送出的路徑統一使用 `\`，不再混用 `\` 與 `/`（BUG-276）。
+
+## 更新
+
+- 「📦 產出文件」對應 Control Tower 6.10.0 正式版（範例與說明同步定稿內容；讀法不變）。
+
+## 待驗收
+
+- BUG-274 / 275 / 276：本版修正，安裝後以日常使用確認。
+- BUG-269（macOS 預設不再停用 Skia Graphite）：請 macOS 使用者確認 GPU 程序不再持續高 CPU，需要時設定 → 進階可改回停用。
+- BUG-271（Windows 關機後被中斷的 agent 分頁保留 claude session）：關機重開後若「被中斷的 agent 分頁」能一鍵恢復原本的對話即為通過，日誌每週清查時也會確認。
+
+## 已知事項
+
+- 「📦 產出文件」需要 Control Tower 6.10.0 以上的 Worker 寫入工單 `deliverables[]`；舊工單沒有這個欄位時畫面不變。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- 在塔台用 Esc Esc 或 Ctrl+U 清空輸入框，仍可能讓 Worker 回報被保留；按 Enter 或在「📨 待送」按「立即送出」即可。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.3-pre.2...v0.8.3-pre.3
+
 ## v0.8.3-pre.2（2026-12-11）
 
 版號 0.8.3-pre.2，接續 `v0.8.3-pre.1`。
