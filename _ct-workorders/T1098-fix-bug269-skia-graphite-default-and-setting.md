@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1098
 title: "修 BUG-269：macOS 預設不再停用 Skia Graphite，保留 `BAT_SKIA_GRAPHITE=0` 反向逃生口，並在設定頁加開關（重開 BAT 生效）"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P1
 sizing: M
 isolation: worktree
 created_at: "2026-12-10T20:10:48+08:00"
-updated_at: "2026-12-10T20:10:48+08:00"
+started_at: "2026-12-10T20:14:31+08:00"
+updated_at: "2026-12-10T20:14:31+08:00"
 depends_on: []
 related:
   - "BUG-269；issue #39（回報者同機開 / 關對照）；T1093 回報區〈issue #39〉5（處置建議、要改的檔、風險與緩解）——動工前先讀；U-180：C（D821）：改預設＋設定頁開關都做"
