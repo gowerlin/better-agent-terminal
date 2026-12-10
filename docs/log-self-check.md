@@ -100,8 +100,11 @@
   `[gpu] feature status (no gpu-info-update yet): …` 可能是程式剛啟動時的暫時值，單獨這一行不能判定退回軟體繪圖。
   `[gpu] crash #N this session` 代表 GPU 程序崩潰，後面跟著 `feature status at crash:` 與 `changes since last logged:`；
   Chromium 在 GPU 反覆崩潰後會整個退回軟體繪圖。
-- 每次啟動有一行 `[gpu] skia graphite: …`：macOS 預設是 `disabled (darwin default, --disable-skia-graphite; …)`；
-  設了 `BAT_SKIA_GRAPHITE=1` 是 `not disabled (BAT_SKIA_GRAPHITE=1)`；其他平台是 `not disabled (platform=…)`。
+- 每次啟動有一行 `[gpu] skia graphite: …`，括號內的 `source=` 說明是誰決定的：
+  macOS 預設是 `not disabled (source=default; …)`；在 Settings → 進階勾選「停用 Skia Graphite」後是
+  `disabled (source=setting, disableSkiaGraphite=true, --disable-skia-graphite)`；設了環境變數時是
+  `… (source=env, BAT_SKIA_GRAPHITE=0 …)` 或 `… (source=env, BAT_SKIA_GRAPHITE=1)`（環境變數優先於設定）；其他平台是 `not disabled (platform=…)`。
+  0.8.2 以前的版本 macOS 預設停用，那時的字串是 `disabled (darwin default, --disable-skia-graphite; …)`。
 - `[heartbeat] late pong` 只是終端伺服器回應較慢，單獨出現不算問題。
   `[heartbeat] … — server dead`、`[PtyManager] Terminal Server died — attempting recovery`、
   `[PtyManager] Terminal Server recovery complete` 才代表終端伺服器被判定死亡並重建（分頁會重開）；
@@ -181,6 +184,7 @@
 ## 六、範例：macOS CPU 偏高
 
 > 以下是報告中「重點發現」的寫法示範，內容是假設的，不是真實的回報。
+> 情境是 0.8.2 以前的版本（macOS 預設停用 Skia Graphite）；之後的版本預設不停用，日誌改帶 `source=`，見〈日誌格式說明〉的 `[gpu] skia graphite` 一點。
 
 1. **GPU 合成退回軟體繪圖，GPU 程序持續高 CPU** — 判斷：可能有問題
    - 模組標籤：`[gpu]`；每次啟動都出現；時間：2026-12-08 09:12 起
@@ -193,4 +197,5 @@
    - 可能的原因（推測）：macOS 預設停用 Skia Graphite 的參數，在目前的 Electron 版本讓整個 GPU 加速停用。
    - 建議實驗：結束 BAT 後在終端機執行
      `BAT_SKIA_GRAPHITE=1 /Applications/BetterAgentTerminal.app/Contents/MacOS/BetterAgentTerminal`，
-     確認日誌出現 `skia graphite: not disabled (BAT_SKIA_GRAPHITE=1)`，再比較 CPU。
+     確認日誌出現 `skia graphite: not disabled (…BAT_SKIA_GRAPHITE=1)`，再比較 CPU。
+     （新版本預設已不停用；若日誌是 `disabled (source=setting, …)`，到 Settings → 進階取消勾選後重開即可。）
