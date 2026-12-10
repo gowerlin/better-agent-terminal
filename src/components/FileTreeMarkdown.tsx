@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import hljs from 'highlight.js/lib/core'
 import { marked } from 'marked'
@@ -130,7 +130,7 @@ export function MarkdownPreview({ content }: Readonly<{ content: string }>) {
   const elkNoteRef = useRef(elkNote)
   elkNoteRef.current = elkNote
   // Sanitized via DOMPurify in renderMarkdown — safe to inject.
-  const html = renderMarkdown(content)
+  const html = useMemo(() => renderMarkdown(content), [content])
 
   useEffect(() => {
     if (containerRef.current) {
