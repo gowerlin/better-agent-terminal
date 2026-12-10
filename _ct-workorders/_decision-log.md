@@ -666,6 +666,38 @@
 
 ---
 
+### D814 2026-12-10 20:03 — U-177：A，T1091 ff 進 `main`；T1089 之後走模式 ② 合併工單
+
+- **T1091**：U-177：A → 合併期間 `main` 只多 `_ct-workorders/**` 記帳 commit（收單 SHA 比對第 5 步）→ 在 `ct-merge/T1091` 再 `merge --no-ff main` 後 `--ff-only`（結果見本條後補）。
+- **T1089**：T1091 進 `main` 後，`main` 相對 T1089 的 base 多了產品檔（CLAUDE.md、scripts、docs），直接合併判準第 1 條不再成立 → 依 merge-workorder 派模式 ② 合併工單（重跑驗收），ff 前同樣斷點 E。
+
+---
+
+### D813 2026-12-10 20:03 — T1089 收單 DONE：BUG-271 FIXED（`b42d0317`）
+
+- **結果**（Worker session `63011615`）：根因成立（recovery 的 `clearAll` 先清 id，兩個結束紀錄的 `collect` 讀 `entries()` 只剩名稱；真 PtyManager 測試重現）。修法：共用 `collectEndedTerminals()`，`ClaudeSessionPersistence.endRecordEntries()` 對 null 的執行中 claude 分頁補 `InterruptedAgentsStore` 的 id（現值優先、agy 不補），日誌 `from-interrupted=<n>`；`PtyManager.getLastServerDeath()` ＋ `recoveryBeforeSessionEnd`（5 s、單調時鐘）在 `[session-end]` 多一行說明關機造成。ERROR 行字串與判死條件不變；「`session-end` 後停用死亡偵測」評估為不做（holder 比 `session-end` 早 20～40 ms 死，擋不到）。
+- **驗證**：`typecheck:electron` 0；`test:unit` 10,981 passed / 614 檔（新增 9 項，含 recovery 順序 source guard）；`vite build` exit 0；不變式逐條確認。Worker 把工單寫成 FIXED，塔台改 DONE（BUG 是 FIXED，L177）。
+- **塔台核對**：`--worktree-status` 五條判準在 T1091 ff 前成立（`outOfScopeFiles` []、`conflicts` []、`dirty` []）；`--close-worker T1089 --worktree keep` exit 0。
+- **處置**：BUG-271 → FIXED；實機驗收列 A-41（Windows 關機後被中斷分頁有 session）。範圍外觀察（agy 分頁 id 在安裝程式結束紀錄被當成 claude id、關機 recovery 後 agy id 不補）列 todo 候選。
+
+---
+
+### D812 2026-12-10 20:03 — T1088 Q-1（結構化提問）塔台答 A：任務 4 擴大到必要的檔
+
+- **提問**：點草稿提醒通知要打開「📨 待送」，清單是 `TerminalThumbnail` 內的 popover，需改 `affects_files` 以外的檔（`TerminalThumbnail.tsx` 監聽 window 事件、新檔 `src/lib/notify-hold-reminder.ts`＋測試，以及已改的 `types/notify-hold.ts`、`path-aware-channels.ts` 說明字串、`notify-hold-contract-tower.test.ts`、`electron.d.ts` 註解）。
+- **判斷**：任務 4 本來就要求這個行為，屬範圍內的實作細節（斷點 C，塔台直接裁決）。`--answer --choice 1` exit 0。
+- **條件**：window 事件只在本 renderer、不新增 IPC / helper / proxied channel、只帶分頁 id；只有持有分頁的視窗反應；新檔只放純函式；回報區列出所有超出 `affects_files` 的檔與理由。
+
+---
+
+### D811 2026-12-10 20:01 — T1091 收單 DONE＋模式 ① 合併準備（`ct-merge/T1091` `9bea48d2`），ff 前斷點 E 交 U-177
+
+- **結果**（`ea38d382`，Worker session `64db3f89`）：**前提更正**——T1044 起重試就有日誌（helper 經 `onRetry` / `onDone` 寫 `connect-retry` 與 `connect-retry-end`），T1087〈改善計畫〉5 只看了 `_bat-connect-retry.mjs` 檔頭而誤判；T1087 期間 0 筆代表重試沒被觸發。本單補 `connect-retry-end` 的 `retries` 欄位、`connected` 也帶被拒錯誤碼、第一次就連上不寫的端到端測試、docs / CLAUDE.md 一句。保留逐次的 `connect-retry` 行（t1074 e2e 依賴；只在重試時出現），與工單「只寫一筆」的差異塔台接受。`npm run test:unit` 10,973 passed / 613 檔；只改 scripts 與文件，typecheck 不適用。
+- **合併**：`--worktree-status` 五條判準全成立（`main` 只在 `_ct-workorders/**` 前進、`validated_sha` = head、`outOfScopeFiles` []、`conflicts` []、`dirty` []、主 checkout 髒檔與 `changedFiles` 不重疊）→ 模式 ①。整合 worktree `ct-merge/T1091`：`base_main_sha` `868b667b`，merge `9bea48d2`（parent1 `868b667b`、parent2 `ea38d382`），產品檔與 `ea38d382` 相同。`--close-worker T1091 --worktree keep` exit 0。
+- **待決**：塔台 `auto-session: on`（非 yolo）→ 斷點 E，ff 交 U-177。T1087〈改善計畫〉5 的結論更正為「已有日誌，本期未觸發」。
+
+---
+
 ### D810 2026-12-10 20:00 — T1092 收單 DONE：BAT 記憶體每小時取樣已排程到 2026-12-17
 
 - **結果**（`5c414c5d`，Worker session `784f760b`）：`%LOCALAPPDATA%\BAT-mem-sampling\sample.ps1` 只讀 `Win32_Process` 欄位（命令列只在記憶體取 `--type=` 分類，不寫出），每次追加一列到 `samples.csv`；目前使用者的排程工作 `BAT-mem-sampling`（Interactive、Limited、每小時、錯過略過、`EndBoundary` 2026-12-17 23:59）。手動觸發 `LastTaskResult = 0`，第一列：主行程 Private 119.7 MB（與 T1042 同量級）、`bat_total_priv_mb` 969.9。

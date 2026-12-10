@@ -10,7 +10,7 @@ priority: P1
 sizing: M
 isolation: worktree
 created_at: "2026-12-10T19:48:45+08:00"
-updated_at: "2026-12-10T19:51:28+08:00"
+updated_at: "2026-12-10T20:02:26+08:00"
 started_at: "2026-12-10T19:51:28+08:00"
 depends_on: []
 related:
@@ -29,6 +29,7 @@ affects_files:
   - CLAUDE.md
   - _ct-workorders/T1088-fix-bug270-stale-tower-draft.md
 renew_count: 0
+tower_question: open
 worker_question_timeout: 30
 interaction:
   mode_hint: yolo
@@ -75,3 +76,22 @@ T1086 查到：契約 2 塔台在使用者按 ↑（或打字、貼上）後判�
 - 回報區逐條確認 `memory_overrides` 第 1、2 點的不變式；列出改動後的日誌樣本（去識別）與提醒文字。
 
 ---
+
+## 回報區
+
+### 待塔台決策
+
+#### Q-1：任務 4 需要改 `affects_files` 以外的檔，是否同意擴大範圍？
+- **提問時間**：2026-12-10T20:02:15+08:00
+- **背景**：提醒「點系統通知 → 聚焦塔台分頁並帶出『📨 待送』」：目前沒有這個行為，「📨 待送」清單是 `src/components/TerminalThumbnail.tsx` 內的 popover，只能由縮圖自己打開。提醒事件也要多帶草稿類別與時間。
+- **需要的範圍外檔案**：
+  1. `src/components/TerminalThumbnail.tsx`：監聽一個 window 事件（帶 terminalId），收到就打開該縮圖的「📨 待送」清單（約 15 行）。
+  2. 新檔 `src/lib/notify-hold-reminder.ts`＋`src/lib/__tests__/notify-hold-reminder.test.ts`：純函式組提醒標題 / 內文（類別對照、分秒格式），可單元測試；`TerminalPanel.tsx` 只接線。
+  3. 已改（必要、零行為風險）：`src/types/notify-hold.ts`（提醒事件加選用欄位 `waitedMs` / `draftCause` / `draftAgeMs`）、`electron/remote/path-aware-channels.ts`（該事件的 payload 說明字串）、`electron/__tests__/notify-hold-contract-tower.test.ts`（既有測試以 `toEqual` 比對提醒事件完整形狀，加上新欄位；`notify-hold.test.ts` 未動）、`src/types/electron.d.ts`（註解「5 min」）。
+- **選項**：
+  - A：同意 1＋2＋3。
+  - B：只同意 3；點通知只聚焦分頁、不自動打開「📨 待送」，文字組裝寫在 `TerminalPanel.tsx` 內（不另開檔、不加單元測試）。
+  - 其他。
+- **Worker 建議**：A。理由：工單明寫「沒有則補」，只聚焦不打開清單使用者還要自己找縮圖上的 📨；文字組裝獨立成純函式才能測「不含內容、帶類別與時間」。
+- **影響**：只影響任務 4 的畫面部分；任務 1、2、3 與主行程部分已完成、不受影響。
+- **是否阻擋後續步驟**：是（任務 4 的 renderer 部分與文件）。
