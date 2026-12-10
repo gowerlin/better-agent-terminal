@@ -17,6 +17,7 @@ import { effectiveUserInbox, parseTowerConfigYaml, parseTowerState, parseTowerSt
 import { parseBugTracker } from '../../types/bug-tracker'
 import { parseBacklog } from '../../types/backlog'
 import { isWorkOrderFile, parseWorkOrder, type WorkOrderStatus } from '../../types/control-tower'
+import type { DeliverableOrder } from '../../lib/ct-deliverables'
 
 type Read = { kind: 'loaded'; content: string } | { kind: 'missing' } | { kind: 'error'; error: string }
 
@@ -86,6 +87,8 @@ export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: bool
   // Status of each work order, deduplicated by id like the panel (a status-less report never hides it)
   const byId = new Map<string, WorkOrderStatus>()
   const waiting = new Map<string, string>()
+  // PLAN-075 / T1113: frontmatter `deliverables` (parsed only; the files are checked by the section)
+  const deliverableOrders: DeliverableOrder[] = []
   for (const file of entries) {
     if (file.isDirectory || !isWorkOrderFile(file.name)) continue
     const read = await readOptional(file.path)
@@ -96,6 +99,16 @@ export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: bool
     if (known === undefined || (known === 'UNKNOWN' && order.status !== 'UNKNOWN')) byId.set(order.id, order.status)
     // T0908: an open work order paused on a decision (`waiting_user`)
     if (order.waitingUser && workOrderPhase(order.status) !== 'closed') waiting.set(order.id, order.waitingUser)
+    if (order.deliverables || order.deliverablesSkipped) {
+      deliverableOrders.push({
+        id: order.id,
+        filename: order.filename,
+        completedAt: order.completedAt,
+        createdAt: order.createdAt,
+        deliverables: order.deliverables ?? [],
+        skipped: order.deliverablesSkipped,
+      })
+    }
   }
 
   return {
@@ -108,6 +121,7 @@ export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: bool
     lists,
     waitingOrders: [...waiting].map(([orderId, userId]) => ({ orderId, userId })),
     userInbox: effectiveUserInbox(projectLayer, globalLayer),
+    deliverableOrders,
   }
 }
 

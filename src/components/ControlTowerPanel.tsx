@@ -19,6 +19,8 @@ import { CtToast, useCtToast } from './CtToast'
 import { BugTrackerView } from './BugTrackerView'
 import { BacklogView } from './BacklogView'
 import { DecisionsView } from './DecisionsView'
+import { ControlTowerDeliverablesView } from './ControlTowerDeliverablesView'
+import type { DeliverableOrder } from '../lib/ct-deliverables'
 import { openFileInFilesTab } from '../state/openFileInFilesTab'
 import { type BugEntry, parseBugTracker, parseBugFile } from '../types/bug-tracker'
 import { type BacklogEntry, parseBacklog, parsePlanFile, extractPriorityFromPlanContent } from '../types/backlog'
@@ -30,12 +32,12 @@ import { TowerOverview, type TowerStateLoad, type ProjectConfigLoad, type Config
 import { parseTowerState, towerStateBatContract, towerStateSummaryLog, type SummaryErrorLogState } from '../lib/ct-tower-overview'
 import { unsupportedRemoteChannel } from '../lib/remote-unsupported'
 import { acquireDirWatch } from '../stores/ct-dir-watch'
-import { OPEN_CONTROL_TOWER_TAB_EVENT, requestOpenInbox, takeControlTowerTabRequest, type ControlTowerTabRequest } from '../stores/inbox-store'
+import { OPEN_CONTROL_TOWER_TAB_EVENT, requestOpenInbox, takeControlTowerTabRequest, takeDeliverablesCategoryRequest, type ControlTowerTabRequest } from '../stores/inbox-store'
 import { useInboxVerdict } from './inbox/useInboxModel'
 import { CtFrontmatterTable } from './CtFrontmatterTable'
 import { ctItemTooltip } from '../lib/ct-frontmatter-summary'
 
-type CtTab = 'sprint' | 'orders' | 'kanban' | 'workflow' | 'bugs' | 'backlog' | 'decisions'
+type CtTab = 'sprint' | 'orders' | 'deliverables' | 'kanban' | 'workflow' | 'bugs' | 'backlog' | 'decisions'
 
 interface ControlTowerPanelProps {
   isVisible: boolean
@@ -184,6 +186,9 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   const [bmadEpics, setBmadEpics] = useState<BmadEpic[]>([])
   const [showArchivedOrders, setShowArchivedOrders] = useState(false)
   const [archivedOrders, setArchivedOrders] = useState<WorkOrder[]>([])
+  // PLAN-075 / T1113: the「📦 產出」tab's own「含歸檔」(shares the archived work order load) and a category asked for from the Inbox
+  const [showArchivedDeliverables, setShowArchivedDeliverables] = useState(false)
+  const [requestedDeliverableCategory, setRequestedDeliverableCategory] = useState<string | null>(null)
   const [showArchivedBugs, setShowArchivedBugs] = useState(false)
   const [archivedBugs, setArchivedBugs] = useState<BugEntry[]>([])
   const [showArchivedBacklog, setShowArchivedBacklog] = useState(false)
@@ -706,10 +711,10 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     // Re-read all data fresh from disk
     reloadAll()
     loadConfigSources()
-    if (showArchivedOrders) loadArchivedOrders()
+    if (showArchivedOrders || showArchivedDeliverables) loadArchivedOrders()
     if (showArchivedBugs) loadArchivedBugs()
     if (showArchivedBacklog) loadArchivedBacklog()
-  }, [ctDirPath, bmadOutputPath, reloadAll, loadConfigSources, showArchivedOrders, loadArchivedOrders, showArchivedBugs, loadArchivedBugs, showArchivedBacklog, loadArchivedBacklog])
+  }, [ctDirPath, bmadOutputPath, reloadAll, loadConfigSources, showArchivedOrders, showArchivedDeliverables, loadArchivedOrders, showArchivedBugs, loadArchivedBugs, showArchivedBacklog, loadArchivedBacklog])
 
   // Initial load
   useEffect(() => {
@@ -805,22 +810,28 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
 
   // PLAN-068 W4 / T0906: the Inbox asked for a sub-tab (BUG to accept → Bugs, counts → Bugs / Backlog / Work orders)
   useEffect(() => {
-    const show = (tab: ControlTowerTabRequest | null) => { if (tab) setActiveTab(tab) }
+    // T1113: a request for「📦 產出」may carry a category (a category chip in the Inbox)
+    const show = (tab: ControlTowerTabRequest | null) => {
+      const category = takeDeliverablesCategoryRequest()
+      if (tab) setActiveTab(tab)
+      if (tab === 'deliverables' && category !== null) setRequestedDeliverableCategory(category)
+    }
     show(takeControlTowerTabRequest())
     const onRequest = () => show(takeControlTowerTabRequest())
     window.addEventListener(OPEN_CONTROL_TOWER_TAB_EVENT, onRequest)
     return () => window.removeEventListener(OPEN_CONTROL_TOWER_TAB_EVENT, onRequest)
   }, [])
 
-  // Load/clear archived orders when toggle changes
+  // Load/clear archived orders when toggle changes (T1113: either the Orders or the「📦 產出」toggle)
+  const needsArchivedOrders = showArchivedOrders || showArchivedDeliverables
   useEffect(() => {
-    if (showArchivedOrders) {
+    if (needsArchivedOrders) {
       loadArchivedOrders()
     } else {
       setArchivedOrders([])
       setArchivedOrderReadErrors({})
     }
-  }, [showArchivedOrders, loadArchivedOrders])
+  }, [needsArchivedOrders, loadArchivedOrders])
 
   useEffect(() => {
     if (showArchivedBugs) {
@@ -842,6 +853,23 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
 
   // Combined active + archived orders, then apply status filter (consistent with BugTrackerView/BacklogView)
   const allOrders = showArchivedOrders ? [...workOrders, ...archivedOrders] : workOrders
+
+  // PLAN-075 / T1113: the work orders whose frontmatter has `deliverables` (archived ones with the tab's own toggle)
+  const deliverableOrders = useMemo<DeliverableOrder[]>(() => {
+    const source = showArchivedDeliverables ? [...workOrders, ...archivedOrders] : workOrders
+    return source
+      .filter(order => order.deliverables || order.deliverablesSkipped)
+      .map(order => ({
+        id: order.id,
+        filename: order.filename,
+        completedAt: order.completedAt,
+        createdAt: order.createdAt,
+        archived: order.isArchived === true,
+        deliverables: order.deliverables ?? [],
+        skipped: order.deliverablesSkipped,
+      }))
+  }, [workOrders, archivedOrders, showArchivedDeliverables])
+  const takeRequestedDeliverableCategory = useCallback(() => setRequestedDeliverableCategory(null), [])
   const displayOrders = filterStatus === 'all'
     ? allOrders
     : allOrders.filter(o => o.status === filterStatus)
@@ -919,6 +947,13 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
           onClick={() => setActiveTab('orders')}
         >
           {t('controlTower.tab.orders')}
+        </button>
+        <button
+          className={`ct-tab${activeTab === 'deliverables' ? ' active' : ''}`}
+          data-ct-tab="deliverables"
+          onClick={() => setActiveTab('deliverables')}
+        >
+          {t('controlTower.tab.deliverables')}
         </button>
         <button
           className={`ct-tab${activeTab === 'kanban' ? ' active' : ''}`}
@@ -1102,6 +1137,22 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
           ))}
         </div>
       </div>
+
+      {/* PLAN-075 / T1113: mounted only while shown — its fs:stat pass runs only then */}
+      {activeTab === 'deliverables' && workspaceFolderPath && (
+        <div className="ct-tab-content">
+          <ControlTowerDeliverablesView
+            folder={workspaceFolderPath}
+            orders={deliverableOrders}
+            refresh={deliverableOrders}
+            loading={loading}
+            showArchived={showArchivedDeliverables}
+            onShowArchivedChange={setShowArchivedDeliverables}
+            requestedCategory={requestedDeliverableCategory}
+            onRequestedCategoryTaken={takeRequestedDeliverableCategory}
+          />
+        </div>
+      )}
 
       <div className="ct-tab-content" style={{ display: activeTab === 'kanban' ? undefined : 'none' }}>
         <BmadEpicsView epics={bmadEpics} loading={loading} ctDirPath={ctDirPath} readErrors={readErrorTexts(epicsReadError)} />
