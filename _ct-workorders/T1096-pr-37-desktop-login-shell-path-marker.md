@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1096
 title: "參考外部 PR #37 自行實作：macOS 桌面版登入 shell PATH 探測加隨機標記，規則對齊 headless（T0755）"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 isolation: worktree
 created_at: "2026-12-10T20:08:52+08:00"
-updated_at: "2026-12-10T20:08:52+08:00"
+updated_at: "2026-12-10T20:10:42+08:00"
+started_at: "2026-12-10T20:10:42+08:00"
 depends_on: []
 related:
   - "T1093 回報區 PR #37 一節（兩個回歸風險、與 headless 規則不一致、bootstrap import 白名單限制）——動工前先讀；U-176：A（D809），D817"
