@@ -666,6 +666,13 @@
 
 ---
 
+### D881 2026-12-11 01:35 — T1118 收單：BUG-274 FIXED，併入 `main`
+
+- **結果**：`ct/T1118` `74dd1e53`（`src/styles/inbox.css` 區塊標題列 `flex-wrap`、標題依內容寬度一行、按鈕放不下時換行靠右；兩個區塊元件加 `title`；t1116 spec 相加「標題一行 / 500px 按鈕同一行」斷言）。typecheck 0、vite build、相關元件測試 318 全過；source build t1116 `1 passed`、t1105 `2 passed`；500px 與工作區分頁截圖位元相同。D846 的 `»` 凸出屬另一元件，未動。
+- **處置**：工單 FIXED → DONE（L177）；依 U-203：A `--no-ff` 併入 `main` `9f885f0b`；BUG-274 FIXED（下一個預覽版驗收）；`--close-worker T1118 --delay-ms 10000 --worktree keep` exit 0；session 快照已寫；worktree 在分頁關閉後與 T1119 / T1120 一起移除。
+
+---
+
 ### D880 2026-12-11 01:29 — U-203：A，本批 T1117～T1120 收單通過即由塔台直接合併
 
 - **使用者回答**：「A 通過就直接合併」。範圍：T1117～T1120；衝突或驗收沒過時停下來問。不含 push、發版、刪分支。

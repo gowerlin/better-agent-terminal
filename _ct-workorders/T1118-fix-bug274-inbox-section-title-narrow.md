@@ -4,14 +4,14 @@ schema_kind: workorder
 id: T1118
 title: "BUG-274 修正：待辦分頁窄側欄（約 280px）時區塊標題維持一行，右側按鈕不再把標題擠成直排"
 type: bugfix
-status: FIXED
+status: DONE
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-11T01:25:18+08:00"
 started_at: "2026-12-11T01:27:05+08:00"
-updated_at: "2026-12-11T01:34:42+08:00"
+updated_at: "2026-12-11T01:35:05+08:00"
 completed_at: "2026-12-11T01:34:42+08:00"
 session_ids:
   - "b1296794-7291-4e52-ba70-5497c92934ba"
@@ -150,3 +150,7 @@ T1116（`v0.8.3-pre.2` 安裝版自動驗收）看到：右側欄 280px 時「�
 ### 互動紀錄
 
 - 無（yolo，沒有提問；執行中沒有塔台補充段落）。
+
+### 塔台收尾補記
+
+- 2026-12-11 01:35：Worker 回報 FIXED 是 BUG 狀態，工單本身完成 → 改 `DONE`（L177）。塔台依 U-203：A 以 `--no-ff` 併入 `main` `9f885f0b`（D881），BUG-274 FIXED 待下一個預覽版驗收；`_bug-tracker.md` 已同步。
