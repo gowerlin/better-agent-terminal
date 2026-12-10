@@ -337,6 +337,13 @@ class SettingsStore {
     this.save()
   }
 
+  /** T1112: absent = on (T1107); read at the reminder's click (src/lib/profile-window-front.ts `isNotifyHoldReminderBringToFront`). */
+  setNotifyHoldReminderBringToFront(enabled: boolean): void {
+    this.settings = { ...this.settings, notifyHoldReminderBringToFront: enabled }
+    this.notify()
+    this.save()
+  }
+
   /** T1057: Worker / Tower alerts, effective (src/lib/worker-alerts.ts; absent / malformed = off). */
   getWorkerAlerts(): WorkerAlertSettings {
     return normalizeWorkerAlertSettings(this.settings.workerAlerts)

@@ -31,7 +31,7 @@ import { getTowerContract, useTowerContract } from '../stores/tower-contract-sto
 import { submitEnterWithoutFocus, towerSubmitEnterPath } from '../lib/tower-submit-enter'
 import { TowerReadingTracker, isModifierOnlyKey, wheelRows } from '../lib/tower-reading-state'
 import { OPEN_NOTIFY_HOLD_LIST_EVENT, notifyHoldReminderText } from '../lib/notify-hold-reminder'
-import { requestOwnWindowFront, type OwnWindowFrontResult } from '../lib/profile-window-front'
+import { isNotifyHoldReminderBringToFront, reminderWindowFront, type ReminderWindowFrontResult } from '../lib/profile-window-front'
 import { registerTerminalScreen } from '../lib/terminal-screen-preview'
 import { attachTerminalStickToBottom, type TerminalStickToBottom } from '../lib/terminal-stick-to-bottom'
 import '@xterm/xterm/css/xterm.css'
@@ -1461,9 +1461,11 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
         notification.onclick = () => {
           // T1107 (U-189: A): main restores / shows / focuses this window (a background or minimized window
           // too); an older preload or a failed IPC falls back to window.focus(). Then the steps below, as before.
-          void requestOwnWindowFront(window.electronAPI.app?.bringSelfToFront, () => window.focus()).then((front) => onReminderClick(front))
+          // T1112: Settings → Notifications can turn that off (read at click time) → only window.focus(), front=disabled.
+          const bringToFront = isNotifyHoldReminderBringToFront(settingsStore.getSettings())
+          void reminderWindowFront(bringToFront, window.electronAPI.app?.bringSelfToFront, () => window.focus()).then((front) => onReminderClick(front))
         }
-        const onReminderClick = (front: OwnWindowFrontResult) => {
+        const onReminderClick = (front: ReminderWindowFrontResult) => {
           try {
             const state = workspaceStore.getState()
             const terminal = state.terminals.find(tm => tm.id === terminalId)
