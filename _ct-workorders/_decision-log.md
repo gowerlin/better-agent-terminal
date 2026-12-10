@@ -666,6 +666,14 @@
 
 ---
 
+### D857 2026-12-10 23:36 — T1111 收單：T1108 ＋ T1109 ff 進 main `117cb7a3`；T1110 派工
+
+- **T1111**（模式 ②，無衝突、無範圍外檔案）：`ct-merge/T1108` merge `fd48de7d`（parent1 `e857f1d0` = base_main、parent2 `a9e601a3` = T1108 validated）→ `5cc11611`（parent1 `fd48de7d`、parent2 `c62e6084` = T1109 validated）；在 `5cc11611` 上 typecheck 0 / 0、`test:unit` 11304 passed（無逾時）、vite build OK、e2e t1104 BUG-270 PASS。
+- **SHA 比對五步**：① base_main `e857f1d0` ② heads 相符 ③ parents 相符 ⑤ `main` 期間只在 `_ct-workorders/**` 前進 → 整合分支再 `--no-ff` 併入 `main` → ④ ff `main` = `117cb7a3`，產品樹與 `5cc11611` 相同（U-192：A 授權，不 push）。整合 worktree 已 detach；`.bat-worktrees/…/T1108`、`T1109` 乾淨、已 remove；`ct/T1108`、`ct/T1109`、`ct-merge/T1108` 保留。`--close-worker T1111 --delay-ms 10000` exit 0。
+- **T1110**：依賴已滿足，從 `main` 派工（worktree 隔離）。
+
+---
+
 ### D856 2026-12-10 23:29 — CT 回覆 PR #41 契約：部分採納（CT 6.10.0 只納入工單 `deliverables[]`）→ 開 PLAN-075（BAT 讀取端）
 
 - **CT 回覆**（BMad-Guide `_ct-workorders/_reply-2026-12-10-pr41-deliverables-contract.md`，ACCEPTED，CT D1184 / U-72：A）：採納工單 frontmatter 選用 `deliverables[]`、Worker 收尾寫入、自檢（皆修改後）；狀態檔版＋`inbox_features: deliverables`、`deliverable_categories` 延後；`user_actions` / `reminders` 的 `deliverable` / `file` 不採納。不加旗標（比照工單 `waiting_user`），`bat_contract` 2、`summary_version` 1 不變。與 T1106 唯一差異：`path` 允許 `_ct-workorders/research/**`。格式：每單 ≤ 20 筆、`path` ≤ 500、`summary` ≤ 300（BAT 超長截斷）、`series` `^[a-z0-9][a-z0-9-]{0,79}$` 由塔台指定、不收 `category` 別名。時程：CT PLAN-031 P1 T0661（6.10.0-pre.1 條文＋範例工單）今天派工，完成後通知 BAT → BAT P2 讀取端 → P3 聯合驗收 → P4 正式版。

@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T23:29:12+08:00"
+updated_at: "2026-12-10T23:36:33+08:00"
 session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動驗收全 PASS、BUG-270 / 272 CLOSED；T1107 進 main；PR #41 參考實作 T1108 / T1109 DONE → 合併工單 T1111；CT 定案工單 `deliverables[]` → PLAN-075"
 next_ids:
   workorder: "T1112"
-  decision: "D857"
+  decision: "D858"
   bug: "BUG-274"
   plan: "PLAN-076"
   user: "U-193"
