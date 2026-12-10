@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T22:35:25+08:00"
-session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動化實機驗收 T1104 / T1105 派工（D845，A-42）"
+updated_at: "2026-12-10T22:50:21+08:00"
+session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動化實機驗收 T1104 / T1105 派工（D845，A-42）；T1105 PASS（D846）"
 next_ids:
   workorder: "T1106"
-  decision: "D846"
+  decision: "D847"
   bug: "BUG-274"
   plan: "PLAN-075"
   user: "U-188"
   action: "A-43"
 todo:
-  - "`v0.8.3-pre.1` 自動化實機驗收（D845）：T1104（BUG-270 點草稿提醒、BUG-272 信任提示 ⚠️）、T1105（T1102 已送出卡片版面、PR #35 snippet 停靠側欄）派工中，worktree 隔離、受測安裝版；收單後依結論處理 A-42 與 BUG-270 / 272 結案"
+  - "`v0.8.3-pre.1` 自動化實機驗收（D845）：T1105 DONE PASS（已送出卡片、snippet 停靠側欄，D846；`ct/T1105` `31e878f4` 等與 T1104 一起合併）；T1104（BUG-270 點草稿提醒、BUG-272 信任提示 ⚠️）執行中；收單後依結論處理 A-42 與 BUG-270 / 272 結案。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
   - "BUG-270 FIXED（T1088 `e7dc3ffd`，D828）：等批次合併；發版後實機點一次草稿提醒通知；Esc Esc / Ctrl+U 清空的過時草稿未做（看 `draft stale?` 日誌發生率再決定）"
   - "BUG-271 FIXED（T1089 `b42d0317`，D813）：T1091 已進 main `6271eefa`，T1089 經合併工單 T1094 在 `ct-merge/T1089` `1222c8d7` 合併、驗收全綠（D818），U-179：A ff 進 main `4e7bd99f`（D820）；A-41 使用者略過（D815），改由發版後的週清查看日誌驗收。範圍外候選：agy 分頁 id 在安裝程式結束紀錄被當成 claude id、關機 recovery 後 agy id 不補"
   - "T1087 週清查 DONE（D807，PLAN-067 下次 12-17）→ U-175：A、B、C、D（D808）：BUG-271 修正 T1089 DONE、BUG-272 研究 T1090 DONE（D816）→ U-178 自由回答：UI 醒目提示 → T1097 DONE、BUG-272 FIXED（D831；候選：契約 2 塔台停在信任提示時 notify-hold 是否也保留 trust）、重試日誌 T1091 DONE（D811，前提更正：T1044 起就有日誌；U-177：A ff 進 main，D814）；記憶體取樣 T1092 DONE（D810，排程 `BAT-mem-sampling` 每小時到 12-17，CSV 在 `%LOCALAPPDATA%/BAT-mem-sampling/`；12-17 清查單讀完後移除排程與目錄，指令見 T1092）；CLAUDE.md 可能三單撞檔，合併時依序"
