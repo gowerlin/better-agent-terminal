@@ -55,6 +55,18 @@ export interface NotifyHoldReminderEvent {
   /** ms epoch the first item began to wait. */
   heldSince: number
   reason: 'draft'
+  /**
+   * T1088 / BUG-270: how long the first item has waited (ms, measured on the host — a window never compares
+   * `heldSince` with its own clock). Absent: an older host.
+   */
+  waitedMs?: number
+  /**
+   * T1088: the kind of input that made BAT judge the input box has text (`DraftCause`, src/lib/tower-input-draft.ts:
+   * `printable` / `paste` / `csi:A` …; never the text). Absent: an older host, or unknown.
+   */
+  draftCause?: string
+  /** T1088: how long ago that input came (ms, measured on the host). Absent with `draftCause`. */
+  draftAgeMs?: number
 }
 
 /**

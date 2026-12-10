@@ -43,7 +43,13 @@
  *   - `draft`: the user's unsent text in the input box (S1, src/lib/tower-input-draft.ts, fed by
  *     `onUserInput`) holds helper notifications and answers. Released by the user's Enter / Ctrl+C and
  *     `NOTIFY_HOLD_QUIET_MS` quiet, or「立即送出」(`sendNow`). No time limit; after
- *     `NOTIFY_HOLD_DRAFT_REMIND_MS` the windows are told once (`emitReminder`, a system notification).
+ *     `NOTIFY_HOLD_DRAFT_REMIND_MS` the windows are told once (`emitReminder`, a system notification;
+ *     T1088: with the kind of input that set the draft and how long ago, never the text).
+ *   - T1088 / BUG-270 (diagnostics only, nothing held or sent differently): `draft cleared … cause=enter|ctrl-c`
+ *     with the key kinds counted while the draft was set, `draft keys … cause=hook` after a hook clear,
+ *     `release … release=<why>` when a contract-2 Tower's queue stops being held, and `draft stale? …
+ *     enter-without-submit` when an Enter cleared a hook Tower's draft and no `user-prompt-submit` followed
+ *     within `NOTIFY_HOLD_SUBMIT_ENTER_GUARD_MS` (the input box was most likely empty: a stale draft).
  *   - `reading`: the window reports the user reads the tab (`setReading`, proxied
  *     `terminal:reading-state`); holds helper notifications only (🔴 never an answer), at most
  *     `NOTIFY_HOLD_READING_MAX_MS` per queue.
@@ -124,8 +130,11 @@ import {
   SingleKeyPromptScanner,
   answersSingleKeyPrompt,
   draftCause,
+  draftKeyDiagnostics,
+  formatDraftKeyCounts,
   trackDraft,
   trackDraftDuringPrompt,
+  type DraftClearKey,
   type DraftState,
 } from '../src/lib/tower-input-draft'
 import type { BlockedDetection, BlockedState } from './terminal-blocked-state'
@@ -141,8 +150,12 @@ export const NOTIFY_HOLD_PAIR_WINDOW_MS = 2_000
 export const NOTIFY_HOLD_ENTER_DELAY_MS = 250
 /** T0904: `reading` delays a queue at most this long (then it is sent while the user still reads). */
 export const NOTIFY_HOLD_READING_MAX_MS = 60_000
-/** T0904: a queue held by `draft` this long → the windows are told once (a system notification). */
-export const NOTIFY_HOLD_DRAFT_REMIND_MS = 5 * 60_000
+/**
+ * T0904: a queue held by `draft` this long → the windows are told once (a system notification). T1088 /
+ * BUG-270: 90 s (was 5 min) — a stale draft (the user emptied the input box in a way BAT cannot see) held a
+ * Worker report until the reminder. Only `draft` has a reminder (`reading` has its own limit).
+ */
+export const NOTIFY_HOLD_DRAFT_REMIND_MS = 90_000
 /** T0904: the user's input is kept at most this long after a notification's text, waiting for its Enter. */
 export const NOTIFY_HOLD_ATOMIC_MAX_MS = 1_000
 /** T0904: an inbox answer (W5) is one line of at most this many characters. */
@@ -329,6 +342,8 @@ interface TargetQueue {
   /** T1021: the answer held for a menu about to open (logged once), and the timer of its `opened_at` limit. */
   menuPendingLogged: string | null
   menuPendingTimer: unknown
+  /** T1088: the last reason that held this contract-2 Tower's head (for the `release` log line), or null. */
+  heldBy: NotifyHoldReason | null
 }
 
 /** T0965 / BUG-236: BAT's Esc to the AskUserQuestion menu, for answer `holdId`. */
@@ -401,6 +416,15 @@ export class NotifyHoldController {
    */
   private readonly swapHolds = new Map<string, { releasable: boolean }>()
   private swapReleaseListener: ((id: string) => void) | null = null
+  /**
+   * T1088 / BUG-270 (diagnostics only): per tab with a draft, the kind of input that set it, when
+   * (`monotonicNow`) and the key kinds counted since (categories and counts, never the text).
+   */
+  private readonly draftInfo = new Map<string, { cause: string; setAt: number; keys: Map<string, number> }>()
+  /** T1088: per tab, what last cleared its draft (the `release` log line). */
+  private readonly lastDraftClear = new Map<string, DraftClearKey | 'hook'>()
+  /** T1088: per hook Tower, an Enter that cleared its draft and waits for its `user-prompt-submit`. */
+  private readonly staleChecks = new Map<string, unknown>()
   private seq = 0
   private disposed = false
   private readonly now: () => number
@@ -668,13 +692,18 @@ export class NotifyHoldController {
       } else {
         next = trackDraft(prev, data)
       }
-      if (next.draft || next.inPaste) this.drafts.set(id, next)
+      if (next.draft || next.inPaste || next.history !== undefined) this.drafts.set(id, next) // T1088: + browsing history
       else this.drafts.delete(id)
+      const at = this.monotonicNow()
       // T0964 / BUG-235 (diagnostics): what made the draft — a kind and a length, never the text
       if (!prev.draft && next.draft) {
-        this.deps.logger.log(`[notify-hold] draft set terminal=${id} cause=${draftCause(prev, data) ?? 'unknown'} bytes=${data.length}${opts.duringPrompt ? ' (during prompt)' : ''}`)
+        const cause = draftCause(prev, data) ?? 'unknown'
+        this.deps.logger.log(`[notify-hold] draft set terminal=${id} cause=${cause} bytes=${data.length}${opts.duringPrompt ? ' (during prompt)' : ''}`)
+        this.draftInfo.set(id, { cause, setAt: at, keys: new Map() }) // T1088
+        this.lastDraftClear.delete(id)
+      } else if (prev.draft) {
+        this.noteDraftKeys(id, prev, data, next, at) // T1088 / BUG-270 (diagnostics only)
       }
-      const at = this.monotonicNow()
       this.lastInputAt.set(id, at)
       this.lastTouchAt.set(id, at) // T0965
       if (!prev.inPaste && data.includes('\r')) this.lastEnterAt.set(id, at)
@@ -709,6 +738,7 @@ export class NotifyHoldController {
    */
   onPromptSubmitted(id: string): void {
     if (this.disposed || typeof id !== 'string') return
+    this.endStaleCheck(id) // T1088: the Enter that cleared the draft was a submit after all
     const state = this.drafts.get(id)
     if (!state?.draft || state.inPaste) return
     const now = this.monotonicNow()
@@ -725,6 +755,7 @@ export class NotifyHoldController {
     const tower = this.isContractTower(id)
     const enterNote = launchTurn && sinceEnter < NOTIFY_HOLD_SUBMIT_ENTER_GUARD_MS ? `; launch-prompt turn, Enter ${Math.round(sinceEnter)} ms before not guarded` : ''
     this.deps.logger.log(`[notify-hold] draft cleared terminal=${id} (user-prompt-submit${tower ? '' : '; not a contract-2 Tower yet'}${enterNote})`)
+    this.endDraftInfo(id, 'hook', now) // T1088 (a separate line: the one above stays as it was)
     if (tower && this.queues.has(id)) this.schedule(id)
   }
 
@@ -893,6 +924,7 @@ export class NotifyHoldController {
       queue.quietTimer = null
     }
     if (!queue.sending && this.headHold(id) === null) {
+      this.noteRelease(id, queue, null) // T1088 (log only)
       this.emitChangedEvent(id)
       void this.send(id, queue)
     } else {
@@ -921,6 +953,10 @@ export class NotifyHoldController {
     }
     this.atomics.clear()
     this.drafts.clear()
+    this.draftInfo.clear() // T1088
+    this.lastDraftClear.clear()
+    for (const timer of this.staleChecks.values()) this.clearTimer(timer)
+    this.staleChecks.clear()
     this.lastInputAt.clear() // T0964
     this.lastEnterAt.clear()
     this.lastTouchAt.clear() // T0965
@@ -931,6 +967,84 @@ export class NotifyHoldController {
   }
 
   // ── internals ──
+
+  // ── T1088 / BUG-270: draft diagnostics (logs only; nothing is held, sent or cleared differently) ──
+
+  /**
+   * A write while tab `id` had a draft: count its key kinds; when `trackDraft` cleared the draft with
+   * Enter / Ctrl+C, log it (contract-2 Towers) and, for an Enter in a hook Tower, wait for its submit.
+   */
+  private noteDraftKeys(id: string, prev: DraftState, data: string, next: DraftState, at: number): void {
+    const info = this.draftInfo.get(id)
+    const { kinds, clearedBy } = draftKeyDiagnostics(prev, data)
+    if (info) for (const kind of kinds) info.keys.set(kind, (info.keys.get(kind) ?? 0) + 1)
+    if (next.draft || !clearedBy) return
+    this.endDraftInfo(id, clearedBy, at)
+    if (clearedBy === 'enter') this.startStaleCheck(id, info, at)
+  }
+
+  /** The draft of tab `id` is gone (`cause`): one log line with its age and key counts (contract-2 Towers). */
+  private endDraftInfo(id: string, cause: DraftClearKey | 'hook', at: number): void {
+    const info = this.draftInfo.get(id)
+    this.draftInfo.delete(id)
+    this.lastDraftClear.set(id, cause)
+    if (!this.isContractTower(id)) return
+    const age = info ? `${Math.round((at - info.setAt) / 1000)}s` : '?'
+    const keys = info ? formatDraftKeyCounts(info.keys) : '?'
+    // the hook clear keeps its own `draft cleared … (user-prompt-submit)` line (T0964); this one is extra
+    const head = cause === 'hook' ? 'draft keys' : 'draft cleared'
+    this.deps.logger.log(`[notify-hold] ${head} terminal=${shortId(id)} cause=${cause} draftAge=${age} setBy=${info?.cause ?? 'unknown'} keys: ${keys}`)
+  }
+
+  /**
+   * An Enter cleared a hook Tower's draft: claude submits a non-empty input box and fires
+   * `user-prompt-submit` (~0.1 s, T1086); none within `NOTIFY_HOLD_SUBMIT_ENTER_GUARD_MS` → the box was most
+   * likely empty, the draft stale. Logged only.
+   */
+  private startStaleCheck(id: string, info: { cause: string; setAt: number } | undefined, at: number): void {
+    this.endStaleCheck(id)
+    const pm = this.deps.getPtyManager()
+    if (!pm || !this.isContractTower(id) || pm.getBlockedDetection(id) !== 'hook') return
+    const turn = pm.isAgentTurnActive ? ` turn=${pm.isAgentTurnActive(id) ? 'active' : 'idle'}` : ''
+    const age = info ? `${Math.round((at - info.setAt) / 1000)}s` : '?'
+    const timer = this.setTimer(() => {
+      if (this.staleChecks.get(id) !== timer) return
+      this.staleChecks.delete(id)
+      if (this.disposed) return
+      this.deps.logger.log(`[notify-hold] draft stale? terminal=${shortId(id)} enter-without-submit draftAge=${age} cause=${info?.cause ?? 'unknown'}${turn}`)
+    }, NOTIFY_HOLD_SUBMIT_ENTER_GUARD_MS)
+    this.staleChecks.set(id, timer)
+  }
+
+  private endStaleCheck(id: string): void {
+    const timer = this.staleChecks.get(id)
+    if (timer === undefined) return
+    this.staleChecks.delete(id)
+    this.clearTimer(timer)
+  }
+
+  /**
+   * T1088: a contract-2 Tower's head is held (`reason`) or no longer held (null): when a hold ends, one line
+   * saying why it ended. Logs only.
+   */
+  private noteRelease(id: string, queue: TargetQueue, reason: NotifyHoldReason | null): void {
+    if (reason !== null) {
+      if (reason !== 'queued' && this.isContractTower(id)) queue.heldBy = reason
+      return
+    }
+    const held = queue.heldBy
+    if (held === null) return
+    queue.heldBy = null
+    const head = queue.items[0]
+    let why: string
+    if (head?.forced) why = 'send-now'
+    else if (held === 'draft') why = `draft-cleared(${this.lastDraftClear.get(id) ?? 'other'})`
+    else if (held === 'reading') why = this.readingCapped(queue) ? 'reading-limit' : 'reading-ended'
+    else if (held === 'new-conversation') why = 'swap-ended'
+    else why = `prompt-ended(${held})`
+    const heldFor = head ? ` heldFor=${Math.round((this.now() - head.heldAt) / 1000)}s` : ''
+    this.deps.logger.log(`[notify-hold] release terminal=${shortId(id)} held=${held} release=${why}${heldFor} count=${queue.items.length}`)
+  }
 
   /** T0904: tab `id` is a Tower that declared the BAT ↔ CT contract this BAT speaks (W0). */
   private isContractTower(id: string): boolean {
@@ -1025,6 +1139,7 @@ export class NotifyHoldController {
         menuSkipLogged: null,
         menuPendingLogged: null,
         menuPendingTimer: null,
+        heldBy: null,
       }
       this.queues.set(id, queue)
     }
@@ -1136,6 +1251,7 @@ export class NotifyHoldController {
     if (!queue || queue.items.length === 0 || this.disposed) return
     this.markMenuSeen(id, queue) // T1021 (before headHold: an answer that saw the menu never waits for one again)
     const reason = this.headHold(id)
+    this.noteRelease(id, queue, reason) // T1088 (log only)
     this.noteHold(id, queue, reason)
     this.noteMenuPending(id, queue) // T1021
     if (this.shownReason(id, reason) !== queue.lastReason) this.emitChangedEvent(id)
@@ -1175,9 +1291,21 @@ export class NotifyHoldController {
         if (this.queues.get(id) !== queue || queue.reminded) return
         if (this.headHold(id) !== 'draft') return // armed again the next time `draft` holds it
         queue.reminded = true
-        this.deps.logger.log(`[notify-hold] reminder terminal=${id} reason=draft count=${queue.items.length}`)
+        // T1088 / BUG-270: how the draft was judged (its kind and age; never the text) and how long it waited
+        const since = queue.items[0]?.heldAt ?? heldSince
+        const info = this.draftInfo.get(id)
+        const draftAgeMs = info ? Math.max(0, Math.round(this.monotonicNow() - info.setAt)) : undefined
+        const waitedMs = Math.max(0, this.now() - since)
+        this.deps.logger.log(`[notify-hold] reminder terminal=${id} reason=draft count=${queue.items.length} waited=${Math.round(waitedMs / 1000)}s draftCause=${info?.cause ?? 'unknown'} draftAge=${draftAgeMs === undefined ? '?' : `${Math.round(draftAgeMs / 1000)}s`}`)
         try {
-          this.deps.emitReminder?.({ terminalId: id, count: queue.items.length, heldSince: queue.items[0]?.heldAt ?? heldSince, reason: 'draft' })
+          this.deps.emitReminder?.({
+            terminalId: id,
+            count: queue.items.length,
+            heldSince: since,
+            reason: 'draft',
+            waitedMs,
+            ...(info ? { draftCause: info.cause, draftAgeMs } : {}),
+          })
         } catch (e) {
           this.deps.logger.log(`[notify-hold] emitReminder failed terminal=${id}: ${e instanceof Error ? e.message : String(e)}`)
         }
@@ -1450,6 +1578,9 @@ export class NotifyHoldController {
   /** The PTY is gone: its draft, readers and atomic window too (nothing kept is written). */
   private forgetTab(id: string): void {
     this.drafts.delete(id)
+    this.draftInfo.delete(id) // T1088
+    this.lastDraftClear.delete(id)
+    this.endStaleCheck(id)
     this.lastInputAt.delete(id) // T0964
     this.lastEnterAt.delete(id)
     this.lastTouchAt.delete(id) // T0965
@@ -1513,6 +1644,11 @@ export class NotifyHoldController {
     if (this.deps.clearTimer) this.deps.clearTimer(handle)
     else clearTimeout(handle as ReturnType<typeof setTimeout>)
   }
+}
+
+/** T1088: a tab id in the new diagnostics lines — its first 8 characters. */
+function shortId(id: string): string {
+  return id.slice(0, 8)
 }
 
 function workorderOf(source: unknown): string | undefined {
