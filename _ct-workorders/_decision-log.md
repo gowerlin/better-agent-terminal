@@ -669,7 +669,7 @@
 ### D882 2026-12-11 01:37 — T1120 收單：BUG-276 FIXED，併入 `main`
 
 - **結果**：`ct/T1120` `848693b1`。唯一修正點 `joinRoot`（`src/lib/inbox-file-refs.ts`）：根目錄是 `X:\` 形式時以 `\` 接相對段並把 `/` 換成 `\`；POSIX、`D:/…`、UNC 不變。已閱 key 是相對路徑算的 `pathKey`，不受影響。單元測試全套 11373 通過、typecheck 0、vite build；source build t1116 `1 passed`（D2 記錄器路徑分隔符一致）、t1115 `2 passed`。
-- **合併**：依 U-203：A `--no-ff` 併入 `main` `eebb8665`；`docs/agent-guide/deliverables.md`、`ct-deliverables.test.ts`、`t1116` spec 與 T1117 / T1118 同檔，自動合併無衝突；合併結果在 T1120 worktree 驗證：相關 3 檔 81 / 81、typecheck 0、t1116 spec 重跑中（結果補在下一條）。
+- **合併**：依 U-203：A `--no-ff` 併入 `main` `eebb8665`；`docs/agent-guide/deliverables.md`、`ct-deliverables.test.ts`、`t1116` spec 與 T1117 / T1118 同檔，自動合併無衝突；合併結果在 T1120 worktree 驗證：相關 3 檔 81 / 81、typecheck 0、合併後 source build 的 t1116 spec `1 passed (36.0s)`（含 T1118 與 T1120 兩邊相加的斷言）。T1118 / T1120 worktree 已移除，分支保留。
 - **觀察（低優先候選，未開單）**：指揮塔其他頁（Backlog / BugTracker / Decisions / BmadWorkflow / ControlTowerPanel）以 `${ctDirPath}/${…}` 內聯組路徑，Windows 上同樣混用，但只開 `.md`，不走 `shell:open-path`。
 - **處置**：工單 FIXED → DONE；BUG-276 FIXED（下一個預覽版驗收）；`--close-worker T1120 --delay-ms 10000 --worktree keep` exit 0；session 快照已寫。
 
