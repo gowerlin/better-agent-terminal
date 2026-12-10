@@ -666,6 +666,15 @@
 
 ---
 
+### D884 2026-12-11 01:41 — U-204：A，push `main` 並發 `0.8.3-pre.3`
+
+- **使用者回答**：「U-204：A」（選單以 Esc 關閉後在終端回答；U-205 仍待決）。
+- **push 前檢查**：`.private/` 對照表的檢查樣式（追蹤檔）全部 0 筆、commit 訊息 0 筆；`origin/main..main` 的 diff 掃 `sk-ant-` / `ghp_` / `github_pat_` / `AKIA` / `AIza` / `PRIVATE KEY` / `batcap.` 權杖 0 筆。
+- **版號**：`v0.8.3-pre.1` / `pre.2` 之後 → `0.8.3-pre.3`（主線 `v0.x`，顯式指定）。本版沒改安裝程式路徑 → 不需 NSIS 重裝驗收。
+- **內容**：BUG-274（T1118）、BUG-275（T1119）、BUG-276（T1120）修正；產出文件範例同步 CT 6.10.0（T1117）；`v0.8.3-pre.2` 安裝版驗收 spec（T1115 / T1116）。
+
+---
+
 ### D883 2026-12-11 01:39 — T1119 收單：BUG-275 FIXED，併入 `main`；本批 T1117～T1120 全部合併
 
 - **結果**：`ct/T1119` `8da6ed3f`。查明 renderer 沒存語言時不看系統語系，而是 settings 預設 `zh-TW`（`language` 空值 / 非字串 → `en`）；主行程改用同規則的唯一實作 `resolveUiLanguage`（`src/lib/ui-language.ts`，主行程經 `readUiLanguageSync()`），3 個呼叫點（遠端 profile 失敗、離開確認、執行檔 / 含巨集 Office 確認）全改；按鈕、`defaultId` / `cancelId`、是否詢問都不變。renderer 兩檔不在範圍，以 source guard 測試釘住一致；CLAUDE.md 新增 2 行小節。單元測試全套 11388 通過、兩個 typecheck 0、vite build；source build t1115 T1109 `1 passed`（對話框 options 為繁中，取消 / 開啟次數不變）。
