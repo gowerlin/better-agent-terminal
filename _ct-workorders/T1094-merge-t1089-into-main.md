@@ -4,11 +4,12 @@ schema_kind: workorder
 id: T1094
 title: "合併 T1089（BUG-271 關機結束紀錄補 claude session id）→ main"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: "BUG-271"
 created_at: "2026-12-10T20:05:20+08:00"
-updated_at: "2026-12-10T20:05:20+08:00"
+updated_at: "2026-12-10T20:05:46+08:00"
+started_at: "2026-12-10T20:05:46+08:00"
 kind: merge
 merges:
   - T1089
@@ -44,7 +45,7 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1094
 - **任務名稱**：合併 T1089 → main
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **合併模式**：② 衝突解決（D814：T1091 先進 `main`，`main` 相對 T1089 的 base 多了產品檔，直接合併判準第 1 條不成立）
 - **整合 worktree**：`D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal`
 - **base_main_sha**：`6271eefa5f17f3164976faac131a11723efb7402`
