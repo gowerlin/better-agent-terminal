@@ -13,7 +13,7 @@
  *   only) / Open Folder (local only) / `🕒` version history drawer / seen toggle.
  * - Opening an older version passes `oldVersion` notice to `FileTree` preview banner.
  */
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { DeliverableGroup, DeliverableVersionItem } from '../lib/ct-deliverables'
 import {
@@ -28,6 +28,18 @@ import { openFileInFilesTab } from '../state/openFileInFilesTab'
 import { useIsRemoteWindow } from '../hooks/useIsRemoteWindow'
 
 type ViewMode = 'time' | 'category'
+
+const PAGE_SIZES = [20, 50, 100] as const
+type PageSize = (typeof PAGE_SIZES)[number]
+const PAGE_SIZE_STORAGE_KEY = 'bat-ct-deliverables-page-size'
+
+function loadPageSize(): PageSize {
+  try {
+    const raw = Number(localStorage.getItem(PAGE_SIZE_STORAGE_KEY))
+    if (raw === 50 || raw === 100) return raw
+  } catch { /* preference */ }
+  return 20
+}
 
 function formatSize(bytes?: number): string {
   if (bytes == null || bytes < 0) return ''
@@ -95,6 +107,12 @@ export function ControlTowerDeliverablesView({
   const [viewMode, setViewMode] = useState<ViewMode>('time')
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [openHistoryKey, setOpenHistoryKey] = useState<string | null>(null)
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(() => new Set())
+  const [groupOpenOverrides, setGroupOpenOverrides] = useState<Record<string, boolean>>({})
+  const [pageSize, setPageSize] = useState<PageSize>(loadPageSize)
+  const [page, setPage] = useState(1)
+  const [groupPages, setGroupPages] = useState<Record<string, number>>({})
+  const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (requestedCategory) {
@@ -102,6 +120,17 @@ export function ControlTowerDeliverablesView({
       onClearRequestedCategory?.()
     }
   }, [requestedCategory, onClearRequestedCategory])
+
+  // Reset pagination whenever filters, mode, or workspace change
+  useEffect(() => {
+    setPage(1)
+    setGroupPages({})
+  }, [folder, query, selectedCategory, unreadOnly, showArchived, viewMode])
+
+  // Reset per-group open overrides when query, selected category, or workspace changes
+  useEffect(() => {
+    setGroupOpenOverrides({})
+  }, [folder, query, selectedCategory])
 
   // Reset invalid selectedCategory if workspace changed and category no longer exists
   useEffect(() => {
@@ -159,20 +188,84 @@ export function ControlTowerDeliverablesView({
     const order = selectedCategory
       ? [selectedCategory]
       : [...orderedCategories, ...(hasUncategorized ? [UNCATEGORIZED_KEY] : [])]
-    const sections: Array<{ key: string; label: string; items: DeliverableGroup[] }> = []
+    const sections: Array<{ key: string; label: string; items: DeliverableGroup[]; unread: number }> = []
     for (const cat of order) {
       const items = filteredGroups.filter(g =>
         cat === UNCATEGORIZED_KEY ? g.categories.length === 0 : g.categories.includes(cat),
       )
       if (items.length === 0) continue
+      let unread = 0
+      for (const item of items) {
+        if (isUnread(item)) unread++
+      }
       sections.push({
         key: cat,
         label: cat === UNCATEGORIZED_KEY ? t('deliverables.uncategorized') : cat,
         items,
+        unread,
       })
     }
     return sections
-  }, [viewMode, selectedCategory, orderedCategories, hasUncategorized, filteredGroups, t])
+  }, [viewMode, selectedCategory, orderedCategories, hasUncategorized, filteredGroups, isUnread, t])
+
+  // Pagination for flat chronological ("time") view
+  const totalPages = Math.max(1, Math.ceil(filteredGroups.length / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const pageStartIdx = (safePage - 1) * pageSize
+  const pagedGroups = useMemo(
+    () => (viewMode === 'time' ? filteredGroups.slice(pageStartIdx, pageStartIdx + pageSize) : []),
+    [viewMode, filteredGroups, pageStartIdx, pageSize],
+  )
+
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
+  const changePage = (next: number) => {
+    const clamped = Math.max(1, Math.min(totalPages, next))
+    setPage(clamped)
+    if (listRef.current) listRef.current.scrollTop = 0
+  }
+
+  const changePageSize = (next: PageSize) => {
+    setPageSize(next)
+    setPage(1)
+    setGroupPages({})
+    try { localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(next)) } catch { /* preference */ }
+    if (listRef.current) listRef.current.scrollTop = 0
+  }
+
+  const toggleCardExpanded = (cardKey: string) => {
+    setExpandedCards(prev => {
+      const next = new Set(prev)
+      if (next.has(cardKey)) next.delete(cardKey)
+      else next.add(cardKey)
+      return next
+    })
+  }
+
+  const autoOpenGroups = selectedCategory !== null || query.trim().length > 0 || categorySections.length === 1
+  const isGroupOpen = (secKey: string) => (
+    secKey in groupOpenOverrides ? groupOpenOverrides[secKey] : autoOpenGroups
+  )
+
+  const toggleGroupOpen = (secKey: string) => {
+    setGroupOpenOverrides(prev => {
+      const currentlyOpen = secKey in prev ? prev[secKey] : autoOpenGroups
+      return { ...prev, [secKey]: !currentlyOpen }
+    })
+  }
+
+  const setAllGroupsOpen = (open: boolean) => {
+    const next: Record<string, boolean> = {}
+    for (const sec of categorySections) next[sec.key] = open
+    setGroupOpenOverrides(next)
+  }
+
+  const changeGroupPage = (secKey: string, next: number, maxPages: number) => {
+    const clamped = Math.max(1, Math.min(maxPages, next))
+    setGroupPages(prev => ({ ...prev, [secKey]: clamped }))
+  }
 
   const openLatestInFiles = (group: DeliverableGroup) => {
     onMarkSeen(group)
@@ -205,16 +298,19 @@ export function ControlTowerDeliverablesView({
     const badge = deliverableFileBadge(latest.name)
     const canExternal = !isRemoteWindow && canOpenExternally(latest.absPath)
     const cardKey = `${sectionPrefix}${group.groupKey}`
+    const detailsOpen = expandedCards.has(cardKey)
     const historyOpen = openHistoryKey === cardKey
     const sizeText = formatSize(latest.size)
     const timeText = formatTime(latest)
+    const nameTitle = latest.summary ? `${latest.relPath}\n${latest.summary}` : latest.relPath
 
     return (
       <div
         key={cardKey}
-        className={`ct-deliv-card${unread ? ' unread' : ''}${latest.archived ? ' ct-archived-item' : ''}`}
+        className={`ct-deliv-card${detailsOpen ? ' expanded' : ' compact'}${unread ? ' unread' : ''}${latest.archived ? ' ct-archived-item' : ''}`}
         data-ct-deliverable={group.groupKey}
         data-ct-deliverable-unread={unread ? 'true' : 'false'}
+        data-ct-deliv-expanded={detailsOpen ? 'true' : 'false'}
       >
         <div className="ct-deliv-card-head">
           <span className={`inbox-deliv-dot${unread ? ' on' : ''}`} aria-hidden="true" />
@@ -222,7 +318,7 @@ export function ControlTowerDeliverablesView({
           <button
             type="button"
             className="ct-deliv-name"
-            title={latest.relPath}
+            title={nameTitle}
             onClick={() => (canExternal && isBinaryDocument(latest.absPath) ? openLatestExternal(group) : openLatestInFiles(group))}
           >
             {latest.name}
@@ -244,35 +340,6 @@ export function ControlTowerDeliverablesView({
           >
             {unread ? '✓' : '↺'}
           </button>
-        </div>
-
-        <div className="ct-deliv-path" title={latest.relPath}>{latest.relPath}</div>
-
-        {latest.summary && <div className="ct-deliv-summary">{latest.summary}</div>}
-
-        <div className="ct-deliv-meta">
-          {latest.workorder && (
-            <button
-              type="button"
-              className="inbox-deliv-wo"
-              disabled={!latest.workorderFilename}
-              onClick={() => openWorkorderFile(folder, latest)}
-            >
-              {latest.workorder}
-            </button>
-          )}
-          {group.categories.map(cat => (
-            <button
-              key={cat}
-              type="button"
-              className={`inbox-deliv-cat${selectedCategory === cat ? ' active' : ''}`}
-              onClick={() => setSelectedCategory(prev => (prev === cat ? null : cat))}
-            >
-              {cat}
-            </button>
-          ))}
-          {sizeText && <span className="ct-deliv-meta-text">{sizeText}</span>}
-          {timeText && <span className="ct-deliv-meta-text">{timeText}</span>}
         </div>
 
         <div className="ct-deliv-actions">
@@ -310,7 +377,50 @@ export function ControlTowerDeliverablesView({
               🕒 {t('deliverables.versionHistoryCount', { count: group.versions.length })}
             </button>
           )}
+          <button
+            type="button"
+            className={`ct-deliv-expand-btn${detailsOpen ? ' active' : ''}`}
+            aria-expanded={detailsOpen}
+            data-ct-deliv-expand-toggle={group.groupKey}
+            onClick={() => toggleCardExpanded(cardKey)}
+          >
+            <span className="ct-deliv-expand-caret" aria-hidden="true">{detailsOpen ? '▾' : '▸'}</span>
+            {detailsOpen ? t('deliverables.action.collapseDetails') : t('deliverables.action.details')}
+          </button>
         </div>
+
+        {detailsOpen && (
+          <div className="ct-deliv-details" data-ct-deliv-details={group.groupKey}>
+            <div className="ct-deliv-path" title={latest.relPath}>{latest.relPath}</div>
+
+            {latest.summary && <div className="ct-deliv-summary">{latest.summary}</div>}
+
+            <div className="ct-deliv-meta">
+              {latest.workorder && (
+                <button
+                  type="button"
+                  className="inbox-deliv-wo"
+                  disabled={!latest.workorderFilename}
+                  onClick={() => openWorkorderFile(folder, latest)}
+                >
+                  {latest.workorder}
+                </button>
+              )}
+              {group.categories.map(cat => (
+                <button
+                  key={cat}
+                  type="button"
+                  className={`inbox-deliv-cat${selectedCategory === cat ? ' active' : ''}`}
+                  onClick={() => setSelectedCategory(prev => (prev === cat ? null : cat))}
+                >
+                  {cat}
+                </button>
+              ))}
+              {sizeText && <span className="ct-deliv-meta-text">{sizeText}</span>}
+              {timeText && <span className="ct-deliv-meta-text">{timeText}</span>}
+            </div>
+          </div>
+        )}
 
         {historyOpen && group.versions.length > 1 && (
           <div className="inbox-deliv-history" data-ct-deliv-history={group.groupKey}>
@@ -464,7 +574,7 @@ export function ControlTowerDeliverablesView({
       )}
 
       {/* Content */}
-      <div className="ct-deliv-list">
+      <div className="ct-deliv-list" ref={listRef}>
         {loading && groups.length === 0 && <div className="ct-loading">{t('controlTower.loading')}</div>}
 
         {!loading && groups.length === 0 && (
@@ -481,22 +591,208 @@ export function ControlTowerDeliverablesView({
           </div>
         )}
 
-        {viewMode === 'time' && filteredGroups.map(g => renderCard(g))}
+        {viewMode === 'time' && pagedGroups.map(g => renderCard(g))}
 
-        {viewMode === 'category' && categorySections.map(sec => (
-          <div key={sec.key} className="ct-deliv-cat-group" data-ct-deliv-group={sec.key}>
-            <div className="ct-deliv-cat-group-title">
-              <span>📁 {sec.label}</span>
-              <span className="ct-deliv-cat-group-count">{sec.items.length}</span>
-            </div>
-            {sec.items.map(g => renderCard(g, `${sec.key}::`))}
+        {viewMode === 'category' && categorySections.length > 1 && (
+          <div className="ct-deliv-groups-bar">
+            <button
+              type="button"
+              className="inbox-link"
+              data-ct-deliv-groups-expand-all=""
+              onClick={() => setAllGroupsOpen(true)}
+            >
+              {t('deliverables.groups.expandAll')}
+            </button>
+            <span className="ct-deliv-groups-sep" aria-hidden="true">·</span>
+            <button
+              type="button"
+              className="inbox-link"
+              data-ct-deliv-groups-collapse-all=""
+              onClick={() => setAllGroupsOpen(false)}
+            >
+              {t('deliverables.groups.collapseAll')}
+            </button>
           </div>
-        ))}
+        )}
+
+        {viewMode === 'category' && categorySections.map(sec => {
+          const open = isGroupOpen(sec.key)
+          const secTotalPages = Math.max(1, Math.ceil(sec.items.length / pageSize))
+          const secPage = Math.min(groupPages[sec.key] ?? 1, secTotalPages)
+          const secStart = (secPage - 1) * pageSize
+          const secItems = open ? sec.items.slice(secStart, secStart + pageSize) : []
+          return (
+            <div
+              key={sec.key}
+              className={`ct-deliv-cat-group${open ? ' open' : ' collapsed'}`}
+              data-ct-deliv-group={sec.key}
+              data-ct-deliv-group-open={open ? 'true' : 'false'}
+            >
+              <button
+                type="button"
+                className="ct-deliv-cat-group-title"
+                aria-expanded={open}
+                data-ct-deliv-group-toggle={sec.key}
+                onClick={() => toggleGroupOpen(sec.key)}
+              >
+                <span className="ct-deliv-cat-group-label">
+                  <span className="ct-deliv-cat-group-caret" aria-hidden="true">{open ? '▾' : '▸'}</span>
+                  <span>📁 {sec.label}</span>
+                </span>
+                <span className="ct-deliv-cat-group-counts">
+                  {sec.unread > 0 && (
+                    <span className="ct-deliv-cat-group-unread">
+                      <span className="ct-deliv-cat-dot" aria-hidden="true" />
+                      {t('deliverables.unreadCount', { count: sec.unread })}
+                    </span>
+                  )}
+                  <span className="ct-deliv-cat-group-count">{sec.items.length}</span>
+                </span>
+              </button>
+
+              {open && (
+                <div className="ct-deliv-cat-group-body">
+                  {secItems.map(g => renderCard(g, `${sec.key}::`))}
+                  {secTotalPages > 1 && (
+                    <div className="ct-deliv-group-pager" data-ct-deliv-group-pager={sec.key}>
+                      <span className="ct-deliv-pager-info">
+                        {t('deliverables.pager.range', {
+                          start: secStart + 1,
+                          end: secStart + secItems.length,
+                          total: sec.items.length,
+                        })}
+                      </span>
+                      <div className="ct-deliv-pager-controls">
+                        <button
+                          type="button"
+                          className="inbox-btn ct-deliv-page-btn"
+                          disabled={secPage <= 1}
+                          aria-label={t('deliverables.pager.first')}
+                          onClick={() => changeGroupPage(sec.key, 1, secTotalPages)}
+                        >
+                          «
+                        </button>
+                        <button
+                          type="button"
+                          className="inbox-btn ct-deliv-page-btn"
+                          disabled={secPage <= 1}
+                          aria-label={t('deliverables.pager.prev')}
+                          onClick={() => changeGroupPage(sec.key, secPage - 1, secTotalPages)}
+                        >
+                          ‹
+                        </button>
+                        <span className="ct-deliv-page-num" data-ct-deliv-group-page={`${secPage}/${secTotalPages}`}>
+                          {secPage} / {secTotalPages}
+                        </span>
+                        <button
+                          type="button"
+                          className="inbox-btn ct-deliv-page-btn"
+                          disabled={secPage >= secTotalPages}
+                          aria-label={t('deliverables.pager.next')}
+                          onClick={() => changeGroupPage(sec.key, secPage + 1, secTotalPages)}
+                        >
+                          ›
+                        </button>
+                        <button
+                          type="button"
+                          className="inbox-btn ct-deliv-page-btn"
+                          disabled={secPage >= secTotalPages}
+                          aria-label={t('deliverables.pager.last')}
+                          onClick={() => changeGroupPage(sec.key, secTotalPages, secTotalPages)}
+                        >
+                          »
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )
+        })}
 
         {skipped > 0 && (
           <div className="ct-deliv-skipped">{t('inbox.skipped', { count: skipped })}</div>
         )}
       </div>
+
+      {/* Pinned pagination / page-size footer */}
+      {filteredGroups.length > 0 && (
+        <div className="ct-deliv-pager" data-ct-deliv-pager="">
+          <span className="ct-deliv-pager-info">
+            {viewMode === 'time'
+              ? t('deliverables.pager.range', {
+                  start: pageStartIdx + 1,
+                  end: pageStartIdx + pagedGroups.length,
+                  total: filteredGroups.length,
+                })
+              : t('deliverables.pager.total', { count: filteredGroups.length })}
+          </span>
+          <div className="ct-deliv-pager-controls">
+            {viewMode === 'time' && totalPages > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="inbox-btn ct-deliv-page-btn"
+                  disabled={safePage <= 1}
+                  aria-label={t('deliverables.pager.first')}
+                  data-ct-deliv-page-first=""
+                  onClick={() => changePage(1)}
+                >
+                  «
+                </button>
+                <button
+                  type="button"
+                  className="inbox-btn ct-deliv-page-btn"
+                  disabled={safePage <= 1}
+                  aria-label={t('deliverables.pager.prev')}
+                  data-ct-deliv-page-prev=""
+                  onClick={() => changePage(safePage - 1)}
+                >
+                  ‹
+                </button>
+                <span className="ct-deliv-page-num" data-ct-deliv-page={`${safePage}/${totalPages}`}>
+                  {safePage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  className="inbox-btn ct-deliv-page-btn"
+                  disabled={safePage >= totalPages}
+                  aria-label={t('deliverables.pager.next')}
+                  data-ct-deliv-page-next=""
+                  onClick={() => changePage(safePage + 1)}
+                >
+                  ›
+                </button>
+                <button
+                  type="button"
+                  className="inbox-btn ct-deliv-page-btn"
+                  disabled={safePage >= totalPages}
+                  aria-label={t('deliverables.pager.last')}
+                  data-ct-deliv-page-last=""
+                  onClick={() => changePage(totalPages)}
+                >
+                  »
+                </button>
+              </>
+            )}
+            <select
+              className="ct-deliv-pagesize"
+              aria-label={t('deliverables.pager.perPage')}
+              data-ct-deliv-pagesize=""
+              value={pageSize}
+              onChange={e => {
+                const n = Number(e.target.value)
+                changePageSize(n === 50 ? 50 : n === 100 ? 100 : 20)
+              }}
+            >
+              {PAGE_SIZES.map(sz => (
+                <option key={sz} value={sz}>{t('deliverables.pager.size', { count: sz })}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

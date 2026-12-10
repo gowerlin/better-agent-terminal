@@ -2585,17 +2585,22 @@
   padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .ct-deliv-card {
   border: 1px solid var(--border-color);
   border-radius: 6px;
-  padding: 8px 10px;
+  padding: 7px 10px;
   background: var(--bg-secondary);
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+.ct-deliv-card.compact {
+  padding: 6px 9px;
+  gap: 4px;
 }
 
 .ct-deliv-card.unread {
@@ -2639,6 +2644,15 @@
   background: var(--hover-bg);
 }
 
+.ct-deliv-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-color);
+}
+
 .ct-deliv-path {
   font-size: 11px;
   font-family: var(--font-mono, monospace);
@@ -2672,7 +2686,48 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 2px;
+  margin-top: 1px;
+}
+
+.ct-deliv-expand-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  font-size: 11px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ct-deliv-expand-btn:hover,
+.ct-deliv-expand-btn.active {
+  color: var(--text-primary);
+  background: var(--hover-bg);
+  border-color: var(--border-color);
+}
+
+.ct-deliv-expand-caret {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.ct-deliv-groups-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 0 2px 2px;
+  font-size: 11px;
+}
+
+.ct-deliv-groups-sep {
+  color: var(--text-secondary);
+  opacity: 0.6;
 }
 
 .ct-deliv-cat-group {
@@ -2682,19 +2737,133 @@
 }
 
 .ct-deliv-cat-group-title {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-primary);
-  padding: 4px 2px 2px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.ct-deliv-cat-group-title:hover {
+  background: var(--hover-bg);
+  border-color: var(--accent-color, #4a9eff);
+}
+
+.ct-deliv-cat-group-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ct-deliv-cat-group-caret {
+  display: inline-block;
+  width: 10px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.ct-deliv-cat-group-counts {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ct-deliv-cat-group-unread {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--accent-color, #4a9eff);
+  font-variant-numeric: tabular-nums;
 }
 
 .ct-deliv-cat-group-count {
   font-size: 11px;
   color: var(--text-secondary);
+  padding: 1px 6px;
+  border-radius: 8px;
+  background: var(--hover-bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-deliv-cat-group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 8px;
+  border-left: 2px solid var(--border-color);
+  margin-left: 6px;
+}
+
+.ct-deliv-group-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 2px 2px;
+  font-size: 11px;
+}
+
+.ct-deliv-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.ct-deliv-pager-info {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ct-deliv-pager-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ct-deliv-page-btn {
+  padding: 1px 6px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.ct-deliv-page-num {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  padding: 0 2px;
+}
+
+.ct-deliv-pagesize {
+  font-size: 11px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  margin-left: 4px;
 }
 
 .ct-deliv-empty {

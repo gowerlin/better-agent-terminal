@@ -2307,12 +2307,21 @@
       "openExternalShort": "Open",
       "openFolder": "Folder",
       "markSeen": "Mark as seen",
-      "markUnread": "Mark as unread"
+      "markUnread": "Mark as unread",
+      "details": "Details",
+      "collapseDetails": "Collapse"
+    },
+    "groups": {
+      "expandAll": "Expand all",
+      "collapseAll": "Collapse all"
     },
     "pager": {
       "total": "{{count}} total",
+      "range": "{{start}}–{{end}} of {{total}}",
+      "first": "First page",
       "prev": "Previous page",
       "next": "Next page",
+      "last": "Last page",
       "perPage": "Items per page",
       "size": "{{count}} / page"
     }

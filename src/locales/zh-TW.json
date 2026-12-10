@@ -2306,12 +2306,21 @@
       "openExternalShort": "開啟",
       "openFolder": "資料夾",
       "markSeen": "標為已閱",
-      "markUnread": "標為未閱"
+      "markUnread": "標為未閱",
+      "details": "詳情",
+      "collapseDetails": "收合"
+    },
+    "groups": {
+      "expandAll": "全部展開",
+      "collapseAll": "全部收合"
     },
     "pager": {
       "total": "共 {{count}} 項",
+      "range": "{{start}}–{{end}} / 共 {{total}} 項",
+      "first": "第一頁",
       "prev": "上一頁",
       "next": "下一頁",
+      "last": "最後一頁",
       "perPage": "每頁筆數",
       "size": "{{count}} 筆/頁"
     }

@@ -2306,12 +2306,21 @@
       "openExternalShort": "打开",
       "openFolder": "文件夹",
       "markSeen": "标为已阅",
-      "markUnread": "标为未阅"
+      "markUnread": "标为未阅",
+      "details": "详情",
+      "collapseDetails": "收起"
+    },
+    "groups": {
+      "expandAll": "全部展开",
+      "collapseAll": "全部收起"
     },
     "pager": {
       "total": "共 {{count}} 项",
+      "range": "{{start}}–{{end}} / 共 {{total}} 项",
+      "first": "第一页",
       "prev": "上一页",
       "next": "下一页",
+      "last": "最后一页",
       "perPage": "每页条数",
       "size": "{{count}} 条/页"
     }

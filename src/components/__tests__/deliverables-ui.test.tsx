@@ -285,6 +285,136 @@ describe('Option B: ControlTowerDeliverablesView', () => {
     fireEvent.click(container.querySelector('[data-ct-deliv-archived]')!)
     expect(onArchive).toHaveBeenCalledWith(true)
   })
+
+  it('renders cards collapsed by default and toggles details on demand', () => {
+    const built = buildDeliverableGroups({
+      folder: WS_DIR,
+      categoryRules: [{ name: 'SA', paths: ['docs/sa/**'] }],
+      workorders: [
+        {
+          id: 'T0901',
+          filename: 'T0901.md',
+          completedAt: '2026-12-10 10:00',
+          deliverables: [
+            { path: 'docs/sa/SA-spec.docx', summary: 'Detailed architecture spec', categories: ['SA'] },
+          ],
+        },
+      ],
+      stats: new Map([[toPathKey('docs/sa/SA-spec.docx'), { size: 4096, mtimeMs: 2000 }]]),
+    })
+
+    const { container } = render(
+      <ControlTowerDeliverablesView
+        folder={WS_DIR}
+        groups={built.groups}
+        orderedCategories={built.orderedCategories}
+        skipped={0}
+        loading={false}
+        unreadCount={1}
+        isUnread={() => true}
+        onMarkSeen={vi.fn()}
+        onMarkUnread={vi.fn()}
+        onMarkAllSeen={vi.fn()}
+        showArchived={false}
+        onShowArchivedChange={vi.fn()}
+      />,
+    )
+
+    const card = container.querySelector('[data-ct-deliverable]')!
+    expect(card.getAttribute('data-ct-deliv-expanded')).toBe('false')
+    expect(container.querySelector('[data-ct-deliv-details]')).toBeNull()
+    expect(card.textContent).toContain('SA-spec.docx')
+    expect(card.textContent).not.toContain('Detailed architecture spec')
+
+    // Expand details
+    fireEvent.click(container.querySelector('[data-ct-deliv-expand-toggle]')!)
+    expect(card.getAttribute('data-ct-deliv-expanded')).toBe('true')
+    const details = container.querySelector('[data-ct-deliv-details]')!
+    expect(details).not.toBeNull()
+    expect(details.textContent).toContain('docs/sa/SA-spec.docx')
+    expect(details.textContent).toContain('Detailed architecture spec')
+    expect(details.textContent).toContain('T0901')
+
+    // Collapse again
+    fireEvent.click(container.querySelector('[data-ct-deliv-expand-toggle]')!)
+    expect(card.getAttribute('data-ct-deliv-expanded')).toBe('false')
+    expect(container.querySelector('[data-ct-deliv-details]')).toBeNull()
+  })
+
+  it('paginates large lists in time mode and supports collapsible paginated category groups', () => {
+    const deliverables = Array.from({ length: 55 }, (_, i) => {
+      const idx = String(i + 1).padStart(3, '0')
+      const cat = i < 30 ? 'SPEC' : 'QA'
+      return {
+        path: `docs/${cat.toLowerCase()}/doc-${idx}.md`,
+        summary: `Summary ${idx}`,
+        categories: [cat],
+      }
+    })
+    const stats = new Map(
+      deliverables.map((d, i) => [toPathKey(d.path), { size: 1024 + i, mtimeMs: 100_000 - i }]),
+    )
+    const built = buildDeliverableGroups({
+      folder: WS_DIR,
+      categoryRules: [{ name: 'SPEC' }, { name: 'QA' }],
+      workorders: [{ id: 'T1000', filename: 'T1000.md', completedAt: '2026-12-10 12:00', deliverables }],
+      stats,
+    })
+
+    const { container } = render(
+      <ControlTowerDeliverablesView
+        folder={WS_DIR}
+        groups={built.groups}
+        orderedCategories={built.orderedCategories}
+        skipped={0}
+        loading={false}
+        unreadCount={55}
+        isUnread={() => true}
+        onMarkSeen={vi.fn()}
+        onMarkUnread={vi.fn()}
+        onMarkAllSeen={vi.fn()}
+        showArchived={false}
+        onShowArchivedChange={vi.fn()}
+      />,
+    )
+
+    // Default 20/page → 55 items = 3 pages (20, 20, 15)
+    expect(container.querySelectorAll('[data-ct-deliverable]').length).toBe(20)
+    expect(container.querySelector('[data-ct-deliv-page]')?.getAttribute('data-ct-deliv-page')).toBe('1/3')
+
+    // Go to last page → 15 items
+    fireEvent.click(container.querySelector('[data-ct-deliv-page-last]')!)
+    expect(container.querySelector('[data-ct-deliv-page]')?.getAttribute('data-ct-deliv-page')).toBe('3/3')
+    expect(container.querySelectorAll('[data-ct-deliverable]').length).toBe(15)
+
+    // Change page size to 50 → resets to page 1/2 with 50 items
+    fireEvent.change(container.querySelector('[data-ct-deliv-pagesize]')!, { target: { value: '50' } })
+    expect(container.querySelector('[data-ct-deliv-page]')?.getAttribute('data-ct-deliv-page')).toBe('1/2')
+    expect(container.querySelectorAll('[data-ct-deliverable]').length).toBe(50)
+
+    // Reset page size to 20 and switch to category grouping
+    fireEvent.change(container.querySelector('[data-ct-deliv-pagesize]')!, { target: { value: '20' } })
+    fireEvent.click(container.querySelector('[data-ct-deliv-mode="category"]')!)
+
+    // Multi-category mode defaults collapsed so user sees category overview first
+    expect(container.querySelector('[data-ct-deliv-group="SPEC"]')?.getAttribute('data-ct-deliv-group-open')).toBe('false')
+    expect(container.querySelector('[data-ct-deliv-group="QA"]')?.getAttribute('data-ct-deliv-group-open')).toBe('false')
+    expect(container.querySelectorAll('[data-ct-deliverable]').length).toBe(0)
+
+    // Expand SPEC (30 items) → paginated to 20 items with inline group pager 1/2
+    fireEvent.click(container.querySelector('[data-ct-deliv-group-toggle="SPEC"]')!)
+    expect(container.querySelector('[data-ct-deliv-group="SPEC"]')?.getAttribute('data-ct-deliv-group-open')).toBe('true')
+    expect(container.querySelectorAll('[data-ct-deliverable]').length).toBe(20)
+    expect(container.querySelector('[data-ct-deliv-group-pager="SPEC"] [data-ct-deliv-group-page]')?.getAttribute('data-ct-deliv-group-page')).toBe('1/2')
+
+    // Expand all / collapse all controls
+    fireEvent.click(container.querySelector('[data-ct-deliv-groups-expand-all]')!)
+    expect(container.querySelector('[data-ct-deliv-group="QA"]')?.getAttribute('data-ct-deliv-group-open')).toBe('true')
+    expect(container.querySelectorAll('[data-ct-deliverable]').length).toBe(40)
+
+    fireEvent.click(container.querySelector('[data-ct-deliv-groups-collapse-all]')!)
+    expect(container.querySelectorAll('[data-ct-deliverable]').length).toBe(0)
+  })
 })
 
 describe('Phase 1: TowerCardsSection attachment filter & FileTree binary/old-version UX', () => {
