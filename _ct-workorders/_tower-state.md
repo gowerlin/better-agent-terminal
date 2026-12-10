@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T22:58:37+08:00"
+updated_at: "2026-12-10T23:00:35+08:00"
 session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動化實機驗收 T1104 / T1105 全 PASS（D845～D847）；BUG-270 / 272 CLOSED；等 U-188 合併、U-189 點通知前景"
 next_ids:
-  workorder: "T1107"
-  decision: "D850"
+  workorder: "T1108"
+  decision: "D851"
   bug: "BUG-274"
   plan: "PLAN-075"
   user: "U-190"
   action: "A-43"
 todo:
   - "GitHub PR #41（產出文件視圖、檔案參考中文路徑、系統開檔、CT 契約建議）：評估單 T1106 派工中（D849）；CT 契約部分已寫 HANDOVER `_handover-2026-12-10-pr41-deliverables-contract.md`（CT 塔台未在執行，請使用者轉交，待 CT `_reply`）；照 T1093 前例，兩邊結論回來後決定參考實作 / 留言關閉"
-  - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；兩個 spec 已合併進 `main` `71bea9c2`（U-188：A，D848，未 push；`ct/T1104`、`ct/T1105`、`ct-merge/T1104`、`ct-merge/T1105` 保留待同意刪除）；點真的通知時視窗前景 / 還原等 U-189。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
+  - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；兩個 spec 已合併進 `main` `71bea9c2`（U-188：A，D848，未 push；`ct/T1104`、`ct/T1105`、`ct-merge/T1104`、`ct-merge/T1105` 保留待同意刪除）；點通知時視窗前景 / 還原 → U-189：A → T1107 派工中（D850，進 0.8.3-pre.2）。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
   - "BUG-270 CLOSED（D847）延後項：Esc Esc / Ctrl+U 清空的過時草稿未做（看 `draft stale?` 日誌發生率再決定）"
   - "BUG-271 FIXED（T1089 `b42d0317`，D813）：T1091 已進 main `6271eefa`，T1089 經合併工單 T1094 在 `ct-merge/T1089` `1222c8d7` 合併、驗收全綠（D818），U-179：A ff 進 main `4e7bd99f`（D820）；A-41 使用者略過（D815），改由發版後的週清查看日誌驗收。範圍外候選：agy 分頁 id 在安裝程式結束紀錄被當成 claude id、關機 recovery 後 agy id 不補"
   - "T1087 週清查 DONE（D807，PLAN-067 下次 12-17）→ U-175：A、B、C、D（D808）：BUG-271 修正 T1089 DONE、BUG-272 研究 T1090 DONE（D816）→ U-178 自由回答：UI 醒目提示 → T1097 DONE、BUG-272 FIXED（D831；候選：契約 2 塔台停在信任提示時 notify-hold 是否也保留 trust）、重試日誌 T1091 DONE（D811，前提更正：T1044 起就有日誌；U-177：A ff 進 main，D814）；記憶體取樣 T1092 DONE（D810，排程 `BAT-mem-sampling` 每小時到 12-17，CSV 在 `%LOCALAPPDATA%/BAT-mem-sampling/`；12-17 清查單讀完後移除排程與目錄，指令見 T1092）；CLAUDE.md 可能三單撞檔，合併時依序"
@@ -34,15 +34,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844），`-pre.N` 最多到 pre.9"
-awaiting_user:
-  - id: "U-189"
-    workorder: "T1104"
-    kind: "decision"
-    source: "tower-question"
-    summary: "點草稿提醒通知時，背景 / 最小化的 BAT 視窗可能不會到前景（只呼叫 window.focus()，自動測試無法驗證真通知），怎麼處理"
-    options: ["A 開小單：點通知時由主行程還原並聚焦視窗，進 0.8.3-pre.2（推薦）", "B 你先實機點一次真的通知再決定", "C 不處理"]
-    recommended: "A"
-    created_at: "2026-12-10T22:56:42+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
