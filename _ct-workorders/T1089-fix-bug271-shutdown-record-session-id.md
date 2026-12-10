@@ -4,7 +4,7 @@ schema_kind: workorder
 id: T1089
 title: "修 BUG-271：關機時 Terminal Server 先死，結束紀錄仍要帶 claude session id；關機造成的 recovery 不記成當機 ERROR"
 type: bugfix
-status: FIXED
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: S
