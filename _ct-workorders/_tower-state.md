@@ -43,7 +43,7 @@ awaiting_user:
     kind: "decision"
     source: "tower-question"
     summary: "T1121 的兩個觀察要怎麼處理（可複選）：① `t1116` spec 寫死版號 `0.8.3-pre.2`，下一版一定紅字 ② 沒有釘選指紋的舊式遠端 profile 失敗時，說明寫「可以連到…但憑證或權杖遭拒」，但其實根本沒連線"
-    options: ["A 開小工單：驗收 spec 的版號改讀安裝版 `resources/package.json`", "B 開 BUG（low）：修正舊式 profile 失敗說明的文字", "C 都只記候選，不開單"]
+    options: ["A 開小工單：驗收 spec 的版號改讀安裝版 `resources/package.json`", "B 開 BUG（low）：修正舊式 profile 失敗說明的文字"]
     multi: true
     recommended: "A、B"
 reminders:
