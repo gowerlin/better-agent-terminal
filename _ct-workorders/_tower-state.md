@@ -11,7 +11,7 @@ next_ids:
   decision: "D803"
   bug: "BUG-270"
   plan: "PLAN-075"
-  user: "U-172"
+  user: "U-174"
   action: "A-41"
 todo:
   - "T1085 DONE（D798，`4dcbbc2d`）：`docs/log-self-check.md`＋issue 範本 `log-analysis-report.yml`＋README 連結；U-170 / U-171：A，改寫未推送歷史後 push（D799 / D800）"
@@ -26,6 +26,28 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版已發佈（2026-12-09，D793，Latest）；下一個預覽版線 `0.8.3-pre.N`（發前確認，`-pre.N` 最多到 pre.9）"
+awaiting_user:
+  - id: "U-172"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "Worker 通知卡在塔台待送（BAT 判定塔台輸入框有未送出的草稿），要按 Enter 才放行：怎麼追查？"
+    options:
+      - "A 開 BUG-270＋研究工單，從 debug log 的 notify-hold 草稿原因找根因（推薦）"
+      - "B 併進本週 PLAN-067 日誌清查工單一起查"
+      - "C 先不查，下次發生時記下時間再說"
+    recommended: "A"
+    created_at: "2026-12-10T19:39:39+08:00"
+  - id: "U-173"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "PLAN-067 每週日誌清查今天到期（上次 12-03 T1042 系列），要開這週的清查工單嗎？"
+    options:
+      - "A 開清查工單（推薦）"
+      - "B 本 session 略過"
+    recommended: "A"
+    created_at: "2026-12-10T19:39:39+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
