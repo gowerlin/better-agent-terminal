@@ -142,6 +142,11 @@
 - 焦點（T0776 / BUG-194）：Dialog 開啟時焦點不在 Dialog 內（例：自動開啟時還在 xterm）→ 聚焦遮罩（`tabIndex={-1}`），`autoFocus` 的元素不搶；關閉時焦點回到開啟前的元素（仍在 DOM、且焦點還在 Dialog 內或 `<body>`）。唯一實作 `takeDialogFocus` / `restoreDialogFocus`（`modal-stack.ts`），由 `ModalOverlay` 呼叫；🔴 不在各 Dialog 另寫、不改成 capture 階段攔截 Esc。
 - 完整清單、Esc 規則細節、驗證清單：[docs/agent-guide/dialog-close-and-escape.md](docs/agent-guide/dialog-close-and-escape.md)
 
+## 主行程對話框的語言（BUG-275 / T1119）
+
+- 主行程沒有 i18next；對話框 / 通知文字（執行檔與含巨集 Office 開檔確認、離開確認、遠端 profile 失敗）的語言一律經 `readUiLanguageSync()`（`electron/main.ts`）→ `resolveUiLanguage`（`src/lib/ui-language.ts`，純函式）。renderer 的 `settings-store` 預設語言與 `App.tsx` 的 `language || 'en'` 由同一個測試釘住，改任一邊要兩邊一起改。
+- 規則 = 介面實際顯示的語言：settings.json 沒有 / 讀不到 / 沒有 `language` 鍵 → `zh-TW`；空值 / 非字串 → `en`；其他照存的值。🔴 不看系統語系、不在主行程直接讀 `readPersistedSettingsSync()?.language`（source guard：`src/lib/__tests__/ui-language.test.ts`）。
+
 ## 終端分頁右鍵選單與滑鼠追蹤（T0568 / BUG-142）
 
 - 分頁內程式開了滑鼠追蹤（`terminal.modes.mouseTrackingMode` 為 `x10` / `vt200` / `drag` / `any`）時不開 BAT 的 複製 / 貼上 選單；Shift + 右鍵一律開。判斷唯一實作 `shouldShowTerminalContextMenu`（`src/lib/terminal-context-menu.ts`）。

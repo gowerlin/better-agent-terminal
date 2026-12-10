@@ -626,7 +626,7 @@ describe('main.ts lifecycle wiring (T0464 source guard)', () => {
     const load = mainSection('async function loadProfileSnapshotDetailed(', 'function showRemoteProfileFailureDialog(')
     const limit = load.slice(load.indexOf("case 'limit':"), load.indexOf("case 'aborted':"))
     expect(limit).toMatch(/reason: 'limit'[^\n]*limit: outcome\.cap/)
-    expect(mainSection('function showRemoteProfileFailureDialog(', 'async function pickFallbackProfileId(')).toMatch(/describeRemoteProfileFailure\(failure, \{ lang: readPersistedSettingsSync\(\)\?\.language, idleGraceMs: IDLE_GRACE_MS \}\)/)
+    expect(mainSection('function showRemoteProfileFailureDialog(', 'async function pickFallbackProfileId(')).toMatch(/describeRemoteProfileFailure\(failure, \{ lang: readUiLanguageSync\(\), idleGraceMs: IDLE_GRACE_MS \}\)/) // BUG-275 / T1119: UI language
     expect(mainSection('const restoreFromSnapshot = async', '// Track remote-unreachable failures')).toMatch(/limit: result\.limit/)
     expect(mainSection('const openProfileWindows = async', "ipcMain.handle('app:open-new-instance'")).toMatch(/result\.reason === 'limit' \? 'remote-limit' : 'remote-unreachable'/)
     // The renderer matches the same literal.

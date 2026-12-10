@@ -48,6 +48,7 @@ import { NOTIFY_HOLD_CHANGED_CHANNEL, NOTIFY_HOLD_REMINDER_CHANNEL, NotifyHoldCo
 import { registerTowerNewConversationHandlers, TowerNewConversationController } from './tower-new-conversation'
 import { normalizeTowerAutoNewConversationConfig } from '../src/types/tower-new-conversation'
 import { normalizeUsageLimitConfig } from '../src/lib/usage-limit'
+import { resolveUiLanguage } from '../src/lib/ui-language'
 import { bringSenderWindowToFront, bringWindowToFront, planDeletedProfileWindows } from '../src/lib/profile-window-front'
 import { DETACHED_WAITING_MAX_ID, sanitizeDetachedWaitingReport } from '../src/lib/terminal-attention'
 import { trayWindowLabels } from '../src/lib/tray-window-labels'
@@ -1168,6 +1169,12 @@ function readPersistedSettingsSync(): PersistedSettings | null {
   }
 }
 
+// BUG-275 / T1119: main-process dialogs (main has no i18next) use the language the UI shows,
+// including when settings.json has no `language` yet (rule: src/lib/ui-language.ts).
+function readUiLanguageSync(): string {
+  return resolveUiLanguage(readPersistedSettingsSync())
+}
+
 function readLoggingConfigSync(): { loggingEnabled: boolean; logLevel: LogLevel } {
   const parsed = readPersistedSettingsSync()
   return {
@@ -2231,7 +2238,7 @@ async function loadProfileSnapshotDetailed(profileId: string): Promise<SnapshotL
 
 function showRemoteProfileFailureDialog(failure: RemoteProfileFailure): void {
   // T0464 / T0491: every reason follows the UI language (main has no i18next).
-  const { title, message, detail, ok } = describeRemoteProfileFailure(failure, { lang: readPersistedSettingsSync()?.language, idleGraceMs: IDLE_GRACE_MS })
+  const { title, message, detail, ok } = describeRemoteProfileFailure(failure, { lang: readUiLanguageSync(), idleGraceMs: IDLE_GRACE_MS })
   dialog.showMessageBox({
     type: 'warning',
     title,
@@ -3041,7 +3048,7 @@ app.on('before-quit', async (e) => {
         logger.log('[installer-quit] quit without confirmation (stopTerminalServer=true)')
       }
     } else try {
-      const lang = readPersistedSettingsSync()?.language
+      const lang = readUiLanguageSync()
       const s = getQuitDialogStrings(lang)
       const parent = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
       const result = parent
@@ -3899,7 +3906,7 @@ function registerLocalHandlers() {
     }
   }
   const confirmExecutableFor = (sender: Electron.WebContents) => async (filePath: string) => {
-    const options = buildExecutableConfirmDialog(filePath, process.platform, readPersistedSettingsSync()?.language)
+    const options = buildExecutableConfirmDialog(filePath, process.platform, readUiLanguageSync())
     const parentWin = BrowserWindow.fromWebContents(sender)
     const result = parentWin ? await dialog.showMessageBox(parentWin, options) : await dialog.showMessageBox(options)
     return result.response === EXECUTABLE_CONFIRM_OPEN_INDEX

@@ -161,7 +161,7 @@ function fillPlaceholders(template: string, values: Record<string, string | numb
 }
 
 /**
- * `lang` (persisted settings `language`) picks the dialog language for every reason
+ * `lang` (the UI language, `resolveUiLanguage` in src/lib/ui-language.ts; BUG-275) picks the dialog language for every reason
  * (T0464 `limit`, T0491 the others); the original error text is appended verbatim.
  * `idleGraceMs` is the registry's idle grace, named in the `limit` detail.
  */

@@ -799,6 +799,9 @@ test('T1115 T1109: file preview card (open with system app / containing folder),
       dialogsSeen.push(...c.dialogs)
       expect(c.dialogs.length, 'one confirm').toBe(1)
       expect(c.dialogs[0].detail ?? '').toContain('b.xlsm')
+      // BUG-275 / T1119: main's dialog is in the UI's language, also with no `language` in settings.json
+      expect(c.dialogs[0].title, 'confirm title in the UI language').toBe(t('openMacroOfficeConfirm.title'))
+      expect(c.dialogs[0].buttons, 'confirm buttons in the UI language').toEqual([t('openMacroOfficeConfirm.cancel'), t('openMacroOfficeConfirm.open')])
       expect(c.openPath, 'cancel → not opened').toEqual([])
       await setMode('open')
       const o = await delta(() => ipcOpen(abs('b.xlsm')))
