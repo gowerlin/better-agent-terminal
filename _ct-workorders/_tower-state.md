@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T19:48:45+08:00"
-session: "2026-12-10 19:39 第一百五十八 session：T1086 DONE（BUG-270 原因：過時草稿，D805）、週清查 T1087 進行中"
+updated_at: "2026-12-10T19:50:27+08:00"
+session: "2026-12-10 19:39 第一百五十八 session：BUG-270 修正 T1088 派工（U-174：A，D806）、週清查 T1087 進行中"
 next_ids:
-  workorder: "T1088"
-  decision: "D806"
+  workorder: "T1089"
+  decision: "D807"
   bug: "BUG-271"
   plan: "PLAN-075"
   user: "U-175"
   action: "A-41"
 todo:
-  - "BUG-270（OPEN，medium）：T1086 DONE（D805）找到原因（↑ 等鍵設起草稿、輸入框被清空 BAT 看不到）；修正範圍待 U-174；T1087（PLAN-067 第 3 次週清查，D804）進行中"
+  - "BUG-270（FIXING，medium）：T1086 DONE（D805）找到原因（↑ 等鍵設起草稿、輸入框被清空 BAT 看不到）；U-174：A → 修正單 T1088（worktree `ct/T1088`，D806）派工中；T1087（PLAN-067 第 3 次週清查，D804）進行中"
   - "T1085 DONE（D798，`4dcbbc2d`）：`docs/log-self-check.md`＋issue 範本 `log-analysis-report.yml`＋README 連結；U-170 / U-171：A，改寫未推送歷史後 push（D799 / D800）"
   - "BUG-269（OPEN，medium，D797）：macOS 預設 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成退回軟體繪圖；等外部測試者半天實測與 GitHub issue，再決定改預設或設定頁加開關；回報者外部測試者A"
   - "自動驗收批次（D776～D791，已結）：BUG-248 / 259～265 / 268 CLOSED；PLAN-038 / 043 / 052 / 058 / 064 / 065 / 073 DONE；BUG-266 / 267 隨 `v0.8.2` 正式版發佈 CLOSED（D793）；已合併的 `ct/*`、`ct-merge/*` 分支 11 個已刪除（D802）"
@@ -27,18 +27,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版已發佈（2026-12-09，D793，Latest）；下一個預覽版線 `0.8.3-pre.N`（發前確認，`-pre.N` 最多到 pre.9）"
-awaiting_user:
-  - id: "U-174"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "BUG-270（過時草稿讓 Worker 通知卡在塔台待送）修正範圍？"
-    options:
-      - "A 一張修正單：補日誌＋事後偵測、提醒提前並說明來源與立即送出、先實測 claude 再做 ↑↓ 回原位恢復無草稿（推薦）"
-      - "B 只補日誌與事後偵測，累積數據再決定"
-      - "C A 再加 Esc Esc 清草稿（回合中不套用）"
-    recommended: "A"
-    created_at: "2026-12-10T19:48:45+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
