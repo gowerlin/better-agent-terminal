@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1105
 title: "v0.8.3-pre.1 自動驗收 B：待辦分頁已送出卡片版面（T1102）、snippet 面板停靠側欄（PR #35 / T1095）"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-10T22:35:25+08:00"
-updated_at: "2026-12-10T22:35:25+08:00"
+started_at: "2026-12-10T22:36:56+08:00"
+updated_at: "2026-12-10T22:36:56+08:00"
 depends_on: []
 related:
   - "使用者指示（D845，2026-12-10）：v0.8.3-pre.1 已安裝，安排自動化實機驗收（A-42）"
