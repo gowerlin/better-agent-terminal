@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1109
 title: "參考 PR #41 自行實作 ②：檔案預覽非文字檔「以系統程式開啟」＋「開啟所在資料夾」；主行程開檔確認加入含巨集 Office 檔（U-191：A）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-10T23:08:01+08:00"
-updated_at: "2026-12-10T23:08:01+08:00"
+started_at: "2026-12-10T23:09:33+08:00"
+updated_at: "2026-12-10T23:09:33+08:00"
 depends_on: []
 related:
   - "T1106 評估（D851）功能塊 ②、〈不變式與安全檢查〉第 8～13 點；U-191：A（D852）"
