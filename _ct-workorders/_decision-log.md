@@ -678,7 +678,7 @@
 - **使用者指示**：「評估/處理 PR #41」。
 - **PR 概況**：外部貢獻、2 commits、33 檔、+4659 / −78、MERGEABLE、已 rebase 到 `285620ee`；BAT 端含 `shell.openPath` 系統開檔（安全敏感）、待辦分頁與指揮塔新區塊、`localStorage` 已閱、新設定；另附 CT 契約擴充建議（`deliverables[]`、`inbox_features: deliverables`、`deliverable_categories`、`ct-exec` / `check-frontmatter.py`）。
 - **處置**：照 T1093 前例先開唯讀研究單 T1106（功能塊拆解、不變式與安全檢查、CT 契約評估與交接草稿、PR head 驗證、採用建議與拆單、留言草稿）；不直接合併外部 PR、不對 GitHub 寫入；CT 端是否轉交等評估後由使用者決定。
-- **追加（使用者 22:59「協調 CT 塔台參與」）**：同時把 PR 的 CT 契約建議交 CT 塔台（`BMad-Guide · Tower`）評估，BAT 端 T1106 並行；兩邊結論回來後一起定採用範圍與 PR 回覆。HANDOVER 檔 `_handover-2026-12-10-pr41-deliverables-contract.md`；ListAgents 與 `bat_list_terminals scope=towers` 都找不到 `BMad-Guide · Tower`（未在執行）→ 請使用者轉交。
+- **追加（使用者 22:59「協調 CT 塔台參與」）**：同時把 PR 的 CT 契約建議交 CT 塔台（`BMad-Guide · Tower`）評估，BAT 端 T1106 並行；兩邊結論回來後一起定採用範圍與 PR 回覆。HANDOVER 檔 `_handover-2026-12-10-pr41-deliverables-contract.md`；ListAgents 與 `bat_list_terminals scope=towers` 都找不到 `BMad-Guide · Tower`（未在執行）→ 請使用者轉交。23:06 使用者開了 CT 塔台後，以跨 session 訊息送 `BMad-Guide · Tower`（`[752f47]`）成功（已進收件匣），等 CT `_reply`。
 
 ---
 
