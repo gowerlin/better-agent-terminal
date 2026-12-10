@@ -4,10 +4,10 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T03:19:02+08:00"
-session: "2026-12-11 02:15 第一百六十一 session（CT 6.10.0）：開工；上一 session（第一百六十）發佈 `v0.8.3-pre.3`（D886），BUG-274～276 待驗收；選 1 → T1121 安裝版驗收 PASS，BUG-274～276 CLOSED（D887）；U-206：A `ct/T1121` 併入 `main` `971d57de`（D888）；U-207：A、B → T1122 spec 版號、BUG-277 → T1123（D889）；T1122 DONE（D890），T1123 DONE、BUG-277 FIXED、併入 `main` `d57ac553`（D892）；`v0.8.3-pre.4` 已發佈（D893 / D895，BUG-277 待驗收）；決策日誌收斂 D621～D860 → 約 207 KB、索引補齊（D894）；U-208：A T1122 併入 `main` `cb81f964`，T1123 通過即直接合併（D891）"
+updated_at: "2026-12-11T03:19:46+08:00"
+session: "2026-12-11 02:15 第一百六十一 session（CT 6.10.0）：開工；上一 session（第一百六十）發佈 `v0.8.3-pre.3`（D886），BUG-274～276 待驗收；選 1 → T1121 安裝版驗收 PASS，BUG-274～276 CLOSED（D887）；U-206：A `ct/T1121` 併入 `main` `971d57de`（D888）；U-207：A、B → T1122 spec 版號、BUG-277 → T1123（D889）；T1122 DONE（D890），T1123 DONE、BUG-277 FIXED、併入 `main` `d57ac553`（D892）；`v0.8.3-pre.4` 已發佈（D893 / D895）；使用者已安裝 pre.4 → T1124 安裝版驗收 BUG-277（派工中）；決策日誌收斂 D621～D860 → 約 207 KB、索引補齊（D894）；U-208：A T1122 併入 `main` `cb81f964`，T1123 通過即直接合併（D891）"
 next_ids:
-  workorder: "T1124"
+  workorder: "T1125"
   decision: "D896"
   bug: "BUG-278"
   plan: "PLAN-076"
