@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-11T01:37:34+08:00",
+ "generated_at": "2026-12-11T01:39:48+08:00",
  "generator": {
   "script": "ct-session-stats.py",
   "version": "0.2.0"
@@ -1828,6 +1828,91 @@
     "2.1.339"
    ],
    "workorder": "T1118"
+  },
+  {
+   "agents_invoked": {},
+   "attribution": {
+    "conflict": false,
+    "source": "frontmatter",
+    "sources": {
+     "frontmatter": 1
+    }
+   },
+   "by_mcp_server": {},
+   "by_tool": {
+    "Bash": 51,
+    "Edit": 7,
+    "Grep": 4,
+    "Read": 4,
+    "Write": 2
+   },
+   "counts": {
+    "api_requests": 66,
+    "failures": 0,
+    "same_file_read_ge3": 0,
+    "subagent_files": 0,
+    "tool_calls": 68
+   },
+   "end": "2026-12-10T17:39:21Z",
+   "est_usd": 5.2227,
+   "failures_by_tool": {},
+   "renews": 0,
+   "sessions": 1,
+   "skills_invoked": {
+    "ct-exec": 1
+   },
+   "start": "2026-12-10T17:27:04Z",
+   "stuck": {
+    "max_consecutive_failures": 0,
+    "max_failures_in_10_calls": 0,
+    "near_repeat_fail_pairs_j50": 0,
+    "repeat_fail_groups_norm": 0
+   },
+   "stuck_signal": false,
+   "subagent_tokens": {
+    "cache_read": 0,
+    "cache_write": 0,
+    "cache_write_1h": 0,
+    "cache_write_5m": 0,
+    "input": 0,
+    "output": 0
+   },
+   "tokens": {
+    "cache_read": 13522890,
+    "cache_write": 221177,
+    "cache_write_1h": 221177,
+    "cache_write_5m": 0,
+    "input": 132,
+    "output": 37409
+   },
+   "top_tools": [
+    [
+     "Bash",
+     51
+    ],
+    [
+     "Edit",
+     7
+    ],
+    [
+     "Grep",
+     4
+    ],
+    [
+     "Read",
+     4
+    ],
+    [
+     "Write",
+     2
+    ]
+   ],
+   "type": "bugfix",
+   "unpriced_tokens": 0,
+   "versions": [
+    "2.1.339"
+   ],
+   "workorder": "T1119"
   },
   {
    "agents_invoked": {},
