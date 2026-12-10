@@ -501,6 +501,7 @@
 - 🔴 hook 規則（T0590）不變：只有 `stop` / `session-start` 多帶 `origin` / `set`，其他事件逐字不變；同一 PTY 收過 `injected` 後 `plugin` 回報回 `duplicate`。`tower-cards:*`（含 `set-panel-tower`）與事件 `tower-cards:changed`（只有數字）不進 `HELPER_CHANNEL_ROLES`，handler 另拒 `ctx.helper`。
 - 面板塔台：工作區 `_tower-state.md` `bat_contract` = 2 且沒有已宣告塔台分頁 → 該工作區所有 Claude Agent 面板；唯一實作 `workspaceHasPanelTowers` / `panelTowerTerminalIds`（`src/lib/inbox-model.ts`），同步 `createPanelTowerSync`（`src/stores/panel-tower-store.ts`）。
 - 唯一實作：host `electron/tower-cards.ts`（`TowerCardStore`、`registerTowerCardHandlers`，本機與 headless 共用）、`ReportHookDeps.onStop`（`electron/terminal-blocked-state.ts`）、renderer `src/stores/tower-cards-store.ts`（`createTowerCardsSync`，`App.tsx` 每視窗一次）、顯示 `src/lib/tower-card-view.ts`、`src/components/inbox/TowerCardsSection.tsx`。
+- 📎 附件與「僅含檔案」篩選（T1110，參考 PR #41）：🔴 顯示中的參照先排、📎 候選後補，合計 ≤ `INBOX_FILE_REF_MAX`，📎 不得擠掉原本會連結的行；唯一實作 `towerCardRefsToCheck` / `towerCardAttachments`（`src/lib/tower-card-view.ts`），chip 一律經 `openFileInFilesTab`，見 docs「📎 附件與「僅含檔案」」。
 - 完整規則、上限、channel 形狀、claude 版號查證、已知限制、驗證清單：[docs/agent-guide/tower-inbox.md](docs/agent-guide/tower-inbox.md)「回合訊息卡：資料層」「回合訊息卡：UI 與面板塔台」
 
 ## BAT hooks 狀態與 `bat-hooks` plugin（PLAN-068 W9 / T0910）
