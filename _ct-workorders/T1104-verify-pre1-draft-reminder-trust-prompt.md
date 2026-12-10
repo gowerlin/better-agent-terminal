@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1104
 title: "v0.8.3-pre.1 自動驗收 A：BUG-270 點草稿提醒通知、BUG-272 claude 停在信任提示時顯示 ⚠️"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-10T22:35:25+08:00"
-updated_at: "2026-12-10T22:35:25+08:00"
+started_at: "2026-12-10T22:37:11+08:00"
+updated_at: "2026-12-10T22:37:11+08:00"
 depends_on: []
 related:
   - "使用者指示（D845，2026-12-10）：v0.8.3-pre.1 已安裝，安排自動化實機驗收（A-42）"
