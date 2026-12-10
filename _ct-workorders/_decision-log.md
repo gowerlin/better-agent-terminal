@@ -666,6 +666,15 @@
 
 ---
 
+### D882 2026-12-11 01:37 — T1120 收單：BUG-276 FIXED，併入 `main`
+
+- **結果**：`ct/T1120` `848693b1`。唯一修正點 `joinRoot`（`src/lib/inbox-file-refs.ts`）：根目錄是 `X:\` 形式時以 `\` 接相對段並把 `/` 換成 `\`；POSIX、`D:/…`、UNC 不變。已閱 key 是相對路徑算的 `pathKey`，不受影響。單元測試全套 11373 通過、typecheck 0、vite build；source build t1116 `1 passed`（D2 記錄器路徑分隔符一致）、t1115 `2 passed`。
+- **合併**：依 U-203：A `--no-ff` 併入 `main` `eebb8665`；`docs/agent-guide/deliverables.md`、`ct-deliverables.test.ts`、`t1116` spec 與 T1117 / T1118 同檔，自動合併無衝突；合併結果在 T1120 worktree 驗證：相關 3 檔 81 / 81、typecheck 0、t1116 spec 重跑中（結果補在下一條）。
+- **觀察（低優先候選，未開單）**：指揮塔其他頁（Backlog / BugTracker / Decisions / BmadWorkflow / ControlTowerPanel）以 `${ctDirPath}/${…}` 內聯組路徑，Windows 上同樣混用，但只開 `.md`，不走 `shell:open-path`。
+- **處置**：工單 FIXED → DONE；BUG-276 FIXED（下一個預覽版驗收）；`--close-worker T1120 --delay-ms 10000 --worktree keep` exit 0；session 快照已寫。
+
+---
+
 ### D881 2026-12-11 01:35 — T1118 收單：BUG-274 FIXED，併入 `main`
 
 - **結果**：`ct/T1118` `74dd1e53`（`src/styles/inbox.css` 區塊標題列 `flex-wrap`、標題依內容寬度一行、按鈕放不下時換行靠右；兩個區塊元件加 `title`；t1116 spec 相加「標題一行 / 500px 按鈕同一行」斷言）。typecheck 0、vite build、相關元件測試 318 全過；source build t1116 `1 passed`、t1105 `2 passed`；500px 與工作區分頁截圖位元相同。D846 的 `»` 凸出屬另一元件，未動。

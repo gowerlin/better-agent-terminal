@@ -4,7 +4,7 @@ schema_kind: workorder
 id: T1120
 title: "BUG-276 修正：送給 `shell:open-path` 的路徑在 Windows 統一分隔符（指揮塔「📦 產出」開檔與其他 renderer 呼叫端）"
 type: bugfix
-status: FIXED
+status: DONE
 repo: better-agent-terminal
 priority: P3
 sizing: S
@@ -155,3 +155,7 @@ T1116 驗收時，指揮塔「📦 產出」的「以系統程式開啟」「開
 
 - 第一次以 `python -c` 改 BUG-276 時，雙引號內的反引號被 bash 展開，表格「狀態」欄少了 commit 片段；隨即以 Edit 補正並確認內容。
 - 一次 `vite build` 的日誌誤寫到 worktree 上層目錄（`.bat-worktrees/better-agent-terminal/T1120-build.log`），已刪除。
+
+### 塔台收尾補記
+
+- 2026-12-11 01:37：Worker 回報 FIXED 是 BUG 狀態，工單本身完成 → 改 `DONE`（L177）。依 U-203：A 以 `--no-ff` 併入 `main` `eebb8665`（與 T1117 / T1118 同檔自動合併、無衝突）；合併結果在本單 worktree 驗證：`inbox-file-refs` / `ct-deliverables` / `deliverables-t1113` 81 / 81、typecheck 0（D882）。BUG-276 FIXED 待下一個預覽版驗收；〈觀察〉1（指揮塔其他頁內聯組路徑）列為低優先候選。
