@@ -670,7 +670,7 @@
 
 - **結果**：`ct/T1119` `8da6ed3f`。查明 renderer 沒存語言時不看系統語系，而是 settings 預設 `zh-TW`（`language` 空值 / 非字串 → `en`）；主行程改用同規則的唯一實作 `resolveUiLanguage`（`src/lib/ui-language.ts`，主行程經 `readUiLanguageSync()`），3 個呼叫點（遠端 profile 失敗、離開確認、執行檔 / 含巨集 Office 確認）全改；按鈕、`defaultId` / `cancelId`、是否詢問都不變。renderer 兩檔不在範圍，以 source guard 測試釘住一致；CLAUDE.md 新增 2 行小節。單元測試全套 11388 通過、兩個 typecheck 0、vite build；source build t1115 T1109 `1 passed`（對話框 options 為繁中，取消 / 開啟次數不變）。
 - **BUG-275 前提更正**：BUG 單寫「介面依系統語系」不精確，實際是 settings 預設 `zh-TW`；英文系統沒存語言時介面與對話框也都是繁中（現在一致）。要不要改成依系統語系是另一個題目，未開單。
-- **合併**：依 U-203：A `--no-ff` 併入 `main` `be1dda7c`，無衝突；合併結果在 T1119 worktree 驗證：相關 4 檔 134 / 134、`typecheck` 0、`typecheck:electron` 0；完整單元測試背景執行中（結果補在下一條或 D884）。
+- **合併**：依 U-203：A `--no-ff` 併入 `main` `be1dda7c`，無衝突；合併結果在 T1119 worktree 驗證：相關 4 檔 134 / 134、`typecheck` 0、`typecheck:electron` 0；合併後 `main`（`be1dda7c`）完整單元測試 638 檔通過 / 2 skipped、11392 passed / 44 skipped。T1119 worktree 已移除。
 - **處置**：BUG-275 FIXED（下一個預覽版驗收）；`--close-worker T1119 --delay-ms 10000 --worktree keep` exit 0；session 快照已寫。本批 T1117～T1120 全部 DONE、併入 `main`；分支 `ct/T1115`～`ct/T1120` 保留待授權刪除。
 
 ---

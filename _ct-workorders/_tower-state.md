@@ -4,14 +4,14 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T01:39:48+08:00"
+updated_at: "2026-12-11T01:40:58+08:00"
 session: "2026-12-11 01:03 第一百六十 session（CT 6.10.0）：PLAN-075 DONE（D870）；pre.2 自動驗收 T1115 / T1116 全 PASS、spec 併入 main（D871～D874）；開 BUG-274～276（D875）；A-43 略過改週清查（D876）；CT 6.10.0 fixture 同步 T1117 DONE（D877 / D879）；BUG-274～276 修正 T1118～T1120 進行中（D878）；U-203：A 本批通過即直接合併，T1117 已併入 main（D880）；T1118 DONE、BUG-274 FIXED、併入 main（D881）；T1120 DONE、BUG-276 FIXED、併入 main（D882）；T1119 DONE、BUG-275 FIXED、併入 main，本批全部合併（D883）"
 next_ids:
   workorder: "T1121"
   decision: "D884"
   bug: "BUG-277"
   plan: "PLAN-076"
-  user: "U-204"
+  user: "U-206"
   action: "A-44"
 todo:
   - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版已裝 → PLAN-075 DONE、README 對照表改正式版號（U-199：A，D870）；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
@@ -30,6 +30,23 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844）、`pre.2`（2026-12-11，D866），`-pre.N` 最多到 pre.9。`pre.2` 新畫面自動驗收：U-198：A → T1115 / T1116 DONE 全 PASS（D872 / D873），spec 已併入 `main` `4365cbe8`（U-200：A，D874；分支 `ct/T1115` / `ct/T1116` 保留待授權刪除）；觀察開 BUG-274 / 275 / 276（U-201，D875）→ U-202：A 修正：T1118 DONE、BUG-274 FIXED、併入 `main` `9f885f0b`（D881）；T1120 DONE、BUG-276 FIXED、併入 `main` `eebb8665`（D882；候選：指揮塔其他頁內聯組路徑）；T1119 DONE、BUG-275 FIXED、併入 `main` `be1dda7c`（D883；renderer 沒存語言 = settings 預設 zh-TW，不看系統語系）；本批全部合併，分支 `ct/T1115`～`ct/T1120` 保留待授權刪除；CT 6.10.0 fixture 同步 T1117 DONE、併入 `main` `6aa42785`（D879 / D880）；U-203：A 本批 T1118～T1120 收單通過即直接合併，衝突或驗收沒過才問；A-43 略過，改由 12-17 週清查看 `front=` 日誌（D876）"
+awaiting_user:
+  - id: "U-204"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "本批（BUG-274 / 275 / 276 修正、CT 6.10.0 範例同步、pre.2 驗收 spec）已併入 main、完整單元測試通過：要 push 並發 0.8.3-pre.3 嗎"
+    options: ["A push 並發 0.8.3-pre.3（推薦）", "B 只 push，不發版", "C 都先不要"]
+    recommended: "A"
+    created_at: "2026-12-11T01:40:58+08:00"
+  - id: "U-205"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "已合併的分支 ct/T1115～ct/T1120（6 條，worktree 都已移除）要刪除嗎"
+    options: ["A 刪除（推薦）", "B 先保留"]
+    recommended: "A"
+    created_at: "2026-12-11T01:40:58+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -113,7 +130,7 @@ reminders:
 - **`v0.8.2` 正式版**（D793）
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-1. 本批 T1117～T1120 已全部合併（D883）→ push＋發 `0.8.3-pre.3`（待使用者決定）
+1. U-204（push＋發 `0.8.3-pre.3`）、U-205（刪分支 `ct/T1115`～`ct/T1120`）
 2. PLAN-067 週清查 2026-12-17（開工提示；讀 `BAT-mem-sampling` CSV 後移除排程；BUG-271 看日誌驗收；`test:unit` 負載逾時本 session 4 次）
 3. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
 
