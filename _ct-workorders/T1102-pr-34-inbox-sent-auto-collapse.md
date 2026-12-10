@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1102
 title: "參考外部 PR #34（`6693cd7b`）自行實作：待辦分頁已送出項目自動收合為精簡狀態卡片＋卡片視覺；修訂 D412（T0942）與 T1073 的已送出顯示"
 type: improvement
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-10T20:30:51+08:00"
-updated_at: "2026-12-10T20:30:51+08:00"
+started_at: "2026-12-10T20:31:42+08:00"
+updated_at: "2026-12-10T20:31:42+08:00"
 depends_on: []
 related:
   - "U-182：使用者在外部討論選 PR #34 作者畫的方案 C（送出後自動收合，D826）；PR #34 目前的唯一 commit `6693cd7b` 就是方案 C 的實作（D833 更正 D826 的「等改版」）"
