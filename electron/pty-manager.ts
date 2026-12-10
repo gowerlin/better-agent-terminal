@@ -2681,12 +2681,17 @@ export class PtyManager implements CloseWorkerPtyManager {
     }, PtyManager.HEARTBEAT_INTERVAL_MS)
   }
 
-  /** T0704: a pong; one that ends a run of late ticks is logged. */
+  /**
+   * T0704: a pong; one that ends a run of late ticks is logged. T1100 / BUG-273: the line also carries the
+   * monotonic ms since the previous pong (logging only; the miss counting and recovery rules are unchanged).
+   */
   private handlePong(): void {
     const missed = this.missedPongs
-    this.lastPongAt = this.watchdog.now()
+    const now = this.watchdog.now()
+    const sincePrevious = Math.round(now - this.lastPongAt)
+    this.lastPongAt = now
     this.missedPongs = 0
-    if (missed > 0) logger.log(`[heartbeat] late pong arrived after ${missed} late tick(s)`)
+    if (missed > 0) logger.log(`[heartbeat] late pong arrived after ${missed} late tick(s), ${sincePrevious}ms since the previous pong`)
   }
 
   /**

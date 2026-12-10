@@ -125,6 +125,7 @@ import { getConnectionInfo } from './remote/tunnel-manager'
 import { closeAllSshWizardTunnels, registerSshSetupHandlers } from './remote/ssh-setup-handlers'
 import { logger, type LogLevel } from './logger'
 import { createGpuStatusLog, decideSkiaGraphite, formatSkiaGraphiteDecision, GPU_BASELINE_FALLBACK_MS, readSkiaGraphiteSetting, summarizeGpuInfo } from './gpu-status-log'
+import { startMainStallMonitor } from './main-stall-monitor'
 import { takeLinuxSandboxStart } from './linux-sandbox-fallback'
 import { describeMigrationReport } from './userdata-migration'
 import { isServerRunning, readPidFile, readPortFile, readTokenFile, removePidFile, removePortFile, removeTokenFile } from './terminal-server/pid-manager'
@@ -2309,6 +2310,9 @@ app.whenReady().then(async () => {
     info => logger.log(`[gpu] info: ${summarizeGpuInfo(info)}`),
     err => logger.warn(`[gpu] getGPUInfo('basic') failed: ${err instanceof Error ? err.message : String(err)}`),
   )
+
+  // T1100 / BUG-273: `[main-stall] ~<ms>ms` when the main event loop was blocked ≥ 2 s. Logging only, unref'd timer.
+  startMainStallMonitor({ warn: message => logger.warn(message) })
 
   app.on('render-process-gone', (_event, _webContents, details) => {
     logger.error(`[CRASH] render-process-gone reason=${details.reason} exitCode=${details.exitCode}`)
