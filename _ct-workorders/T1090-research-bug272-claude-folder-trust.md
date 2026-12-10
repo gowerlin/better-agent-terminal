@@ -5,6 +5,7 @@ id: T1090
 title: "研究：BUG-272 claude Worker 派到新資料夾停在信任提示——claude CLI 有沒有只對該次 cwd 生效的信任方式（唯讀）"
 type: research
 status: DONE
+waiting_user: "U-178"
 repo: better-agent-terminal
 project: maintenance
 priority: P3

@@ -666,6 +666,14 @@
 
 ---
 
+### D816 2026-12-10 20:07 — T1090 收單 DONE：claude 沒有單次信任方式，BUG-272 修法交 U-178
+
+- **結果**（`131e9c41`，唯讀研究，Worker session `74459bc5`；內嵌 2.1.331 與系統 2.1.339 實測一致）：信任只存在全域設定檔 `projects["<正斜線路徑>"].hasTrustDialogAccepted`；`--settings`、`--dangerously-skip-permissions` 都帶不進信任；只有未記載的內部 env（`CLAUDE_CODE_SANDBOXED`、`CLAUBBIT`）會跳過，但範圍是所有目錄且改其他行為。提示期間 claude 擋住所有 hooks，所以 `--wait-started` 回 `unconfirmed`。已信任 repo 的子目錄與 worktree（含 `.bat-worktrees`）不會提示。
+- **建議**：(b1) `LAUNCH_SUSPECT_PATTERNS` 加信任提示字串、只記日誌；(b3) 文件寫已知限制；(b2) `--wait-started` 帶提示要與 CT 協調格式；方案 5（BAT 看到提示代按 Yes，永久信任、需 Settings 預設關）只在使用者要全自動時再議。不採寫使用者 `~/.claude.json` 與內部 env。
+- **處置**：`--close-worker T1090` exit 0；BUG-272 維持 OPEN，修法交 U-178。給 CT 的備註（CT 驗收改用已信任 repo 的 worktree 可避開）待 U-178 後一併轉。
+
+---
+
 ### D815 2026-12-10 20:06 — A-41：略過（BUG-271 實機驗收），改由發版後的週清查看日誌
 
 - **回答**：A-41：略過；使用者附問「是指只剩塔台分頁沒在跑時關機，還是工單正在執行時？」（只是問題，照〈放棄／略過〉規則不當指示）。
