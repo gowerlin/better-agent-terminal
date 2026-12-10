@@ -1282,6 +1282,151 @@ export class LaunchSuspectWatcher {
   }
 }
 
+/**
+ * BUG-272 / T1097 (U-178, D819): claude's folder trust prompt, as claude 2.1.331 / 2.1.339 print it
+ * (T1090 measured): "Quick safety check: Is this a project you created or one you trust? … ❯ No, exit /
+ * Yes, I trust this folder". 🔴 When the claude CLI changes these strings, change this list and
+ * electron/__tests__/claude-trust-prompt.test.ts together (as src/lib/usage-limit.ts). Both must be in
+ * the output: one alone (a file that quotes one of them) is not the prompt.
+ */
+export const CLAUDE_TRUST_PROMPT_MARKERS: readonly string[] = ['Quick safety check', 'Yes, I trust this folder']
+/** The claude CLI versions the markers were taken from (T1090). */
+export const CLAUDE_TRUST_PROMPT_CLI_VERSIONS: readonly string[] = ['2.1.331', '2.1.339']
+/** The `pattern="…"` of the `[agent-command] launch-suspect` line (T1090 (b1)). */
+export const CLAUDE_TRUST_PROMPT_LABEL = 'claude folder trust'
+/**
+ * How long after a claude launch command the output is looked at: the prompt is claude's first screen,
+ * so a later redraw of a conversation that quotes the strings (this repo's own BUG-272 / T1090) is not
+ * read. A prompt found in time stays marked however long it waits.
+ */
+export const CLAUDE_TRUST_PROMPT_WATCH_MS = 5 * 60_000
+/** The raw output tail kept per watched PTY (the strings may be split across chunks and ANSI sequences). */
+export const CLAUDE_TRUST_PROMPT_MAX_CHARS = 16_384
+
+/** Output reduced for matching: no ANSI sequences, no whitespace (a renderer may move the cursor instead of printing a space), lower case. */
+function compactTrustText(text: string): string {
+  return text.replace(ANSI_SEQUENCE, '').replace(/\s+/g, '').toLowerCase()
+}
+
+const COMPACT_TRUST_MARKERS = CLAUDE_TRUST_PROMPT_MARKERS.map(compactTrustText)
+
+/** BUG-272: whether `output` (raw, ANSI included) shows claude's folder trust prompt (every marker). */
+export function hasClaudeTrustPrompt(output: string): boolean {
+  const compact = compactTrustText(output)
+  return COMPACT_TRUST_MARKERS.every(marker => compact.includes(marker))
+}
+
+export type ClaudeTrustClearCause = 'user input' | 'mouse press' | 'hook report' | 'the PTY ended' | 'Terminal Server recovery' | 'a new launch command'
+
+/**
+ * BUG-272 / T1097: a claude tab stopped at its folder trust prompt waits for the user, but claude holds
+ * every hook until the folder is trusted, so neither `blocked` nor `agentStarted` can say so. BAT reads
+ * the PTY output instead, and only for the renderer's "waits for the user" ⚠️ (the attention push,
+ * `reason: 'trust'`, electron/terminal-attention.ts).
+ *
+ *   arm      a claude launch command is written (`writeLaunchCommand` / `writeDispatchCommand`, claude tabs only)
+ *   mark     the output within `CLAUDE_TRUST_PROMPT_WATCH_MS` of it, outside an agent turn, shows every marker
+ *            → logs `[agent-command] launch-suspect terminal=<8> pattern="claude folder trust" after=<ms>ms`
+ *   clear    user input / a mouse press (the user answers; a redraw that still shows the prompt marks again),
+ *            any hook report (claude got past the prompt; the watch ends), the PTY ending, the recovery
+ *
+ * 🔴 Read only: never rewrites the output, never writes to the PTY, never answers the prompt. 🔴 Not part of
+ * `blocked` / `blockedReason` / `agentStarted` (the query answers are a CT contract, T0590 / T0600): a
+ * separate state, read by `PtyManager.getClaudeTrustPromptSince`. Logs carry the id's first 8 characters
+ * and the pattern name only — never output or paths. A PTY BAT did not launch claude into (reattached
+ * after BAT reopened, a recovery rebuild) is not watched; its replay is never read.
+ */
+export class ClaudeTrustPromptWatcher {
+  private readonly watches = new Map<string, { armedAt: number; tail: string; since: number | null }>()
+
+  constructor(
+    private readonly logger?: BlockedTrackerLogger,
+    private readonly onChange?: (id: string) => void,
+    private readonly now: () => number = () => Date.now(),
+  ) {}
+
+  /** A claude launch command was written into PTY `id`: watch its output from now on. */
+  arm(id: string): void {
+    const previous = this.watches.get(id)
+    this.watches.set(id, { armedAt: this.now(), tail: '', since: null })
+    if (previous?.since != null) this.changed(id, 'a new launch command')
+  }
+
+  /** PTY `id`'s output. `turnActive` is asked only while the output is watched (an agent turn's output is never the prompt). */
+  output(id: string, data: string, turnActive?: () => boolean): void {
+    const watch = this.watches.get(id)
+    if (!watch || watch.since !== null) return
+    const elapsed = this.now() - watch.armedAt
+    if (elapsed > CLAUDE_TRUST_PROMPT_WATCH_MS) {
+      this.watches.delete(id)
+      return
+    }
+    if (turnActive?.()) return
+    watch.tail = `${watch.tail}${data}`.slice(-CLAUDE_TRUST_PROMPT_MAX_CHARS)
+    if (!hasClaudeTrustPrompt(watch.tail)) return
+    watch.since = this.now()
+    watch.tail = ''
+    this.logger?.log(`[agent-command] launch-suspect terminal=${shortId(id)} pattern="${CLAUDE_TRUST_PROMPT_LABEL}" after=${elapsed}ms`)
+    this.onChange?.(id)
+  }
+
+  /** ms epoch PTY `id` was found at the trust prompt, or null. */
+  sinceOf(id: string): number | null {
+    return this.watches.get(id)?.since ?? null
+  }
+
+  isWatching(id: string): boolean {
+    return this.watches.has(id)
+  }
+
+  /** The user typed into / pressed the mouse in PTY `id`: the mark ends; the watch goes on (the prompt may still be there). */
+  clearForUser(id: string, cause: 'user input' | 'mouse press'): void {
+    const watch = this.watches.get(id)
+    if (!watch) return
+    watch.tail = ''
+    if (watch.since === null) return
+    watch.since = null
+    this.changed(id, cause)
+  }
+
+  /** A claude hook of PTY `id` reached BAT: claude is past the prompt. */
+  hookReported(id: string): void {
+    this.end(id, 'hook report')
+  }
+
+  /** PTY `id` ended (exit / kill, a ⏻ restart included). */
+  forget(id: string): void {
+    this.end(id, 'the PTY ended')
+  }
+
+  /** The Terminal Server recovery (the shells are new; no claude was launched into them). */
+  clearAll(cause: ClaudeTrustClearCause = 'Terminal Server recovery'): void {
+    const marked = [...this.watches].filter(([, watch]) => watch.since !== null).map(([id]) => id)
+    this.watches.clear()
+    for (const id of marked) this.changed(id, cause)
+  }
+
+  dispose(): void {
+    this.watches.clear()
+  }
+
+  private end(id: string, cause: ClaudeTrustClearCause): void {
+    const watch = this.watches.get(id)
+    if (!watch) return
+    this.watches.delete(id)
+    if (watch.since !== null) this.changed(id, cause)
+  }
+
+  private changed(id: string, cause: ClaudeTrustClearCause): void {
+    this.logger?.log(`[claude-trust] terminal=${shortId(id)} cleared (${cause})`)
+    this.onChange?.(id)
+  }
+}
+
+function shortId(id: string): string {
+  return id.slice(0, 8)
+}
+
 /** What `terminal:report-hook` needs from PtyManager (the class satisfies it). */
 export interface ReportHookPtyManager {
   isAlive(id: string): boolean

@@ -17,7 +17,7 @@ import type { CtMode } from './ct-mode'
 import type { TowerDeclaration } from './terminal-role'
 import type { CtWorktreeRecord } from './ct-worktree'
 import { workerLaunchCtEnv, workerLaunchPreset, type WorkerLaunch, type WorkerLaunchCtEnv, type WorkerLaunchRestoreResult } from './worker-launch-persistence'
-import { LaunchSuspectWatcher, TerminalBlockedTracker, type BlockedDetection, type BlockedState, type HookOrigin, type HookReportEvent, type HookReportResult } from './terminal-blocked-state'
+import { ClaudeTrustPromptWatcher, LaunchSuspectWatcher, TerminalBlockedTracker, type BlockedDetection, type BlockedState, type HookOrigin, type HookReportEvent, type HookReportResult } from './terminal-blocked-state'
 import { agyOscEnv, CodexStateScanner, hasAgyProgramStatus, lastProgramStatus, PROGRAM_STATUS_PROBE_REPLY, type AgyOscRecord } from '../src/lib/codex-terminal-state'
 import { AgyTurnMessageGate, decodeAgyTurnMessage } from '../src/lib/agy-turn-message'
 import { towerContractStatus } from '../src/lib/tower-contract'
@@ -565,6 +565,8 @@ export class PtyManager implements CloseWorkerPtyManager {
   )
   // T0600 option B: `[agent-command] launch-suspect` (log only)
   private launchSuspect = new LaunchSuspectWatcher(logger)
+  // BUG-272 / T1097: a claude tab at its folder trust prompt (hooks held by claude) → the attention push only
+  private claudeTrust = new ClaudeTrustPromptWatcher(logger, id => this.deps.onBlockedChange?.(id))
   // T0621: codex's OSC 7501 in the live output (read only) → `blockedTracker.observeCodexState`
   private codexStates = new CodexStateScanner()
   /** T0993 (U-87): one turn card per agy turn of a contract-2 agy Tower tab (a hash per tab, never the text). */
@@ -1109,6 +1111,7 @@ export class PtyManager implements CloseWorkerPtyManager {
     this.blockedTracker.clear(id, 'the PTY ended') // T0590: exit / kill (restart kills first)
     this.blockedTracker.clearStarted(id) // T0600
     this.launchSuspect.clear(id)
+    this.claudeTrust.forget(id) // T1097
     this.codexStates.clear(id) // T0621
     this.agyTurnMessages.clear(id) // T0993
     // T0910: the hook reports are gone with the process (a ⏻ restart's Tower sends its new status)
@@ -1134,6 +1137,7 @@ export class PtyManager implements CloseWorkerPtyManager {
   private enqueuePtyOutput(id: string, data: string) {
     this.lastOutputAt.set(id, Date.now())
     this.launchSuspect.output(id, data) // T0600 option B
+    this.claudeTrust.output(id, data, () => this.blockedTracker.isTurnActive(id)) // T1097: read only
     // T0621: read only — the data goes to the renderer unchanged. T0811: + claude's, and its probe
     // T0988: + agy's (`app=antigravity`), whose `blocked` carries a reason
     // T0993: an agy tab's records (the `agent-menu` line, the turn card); 🔴 the `done` message is read
@@ -1605,6 +1609,7 @@ export class PtyManager implements CloseWorkerPtyManager {
     if (!this.instances.has(id)) return
     this.lastUserInputAt.set(id, Date.now())
     this.blockedTracker.clearForUserInput(id, data) // T0590; T0621: not codex's `input`
+    this.claudeTrust.clearForUser(id, 'user input') // T1097
   }
 
   /**
@@ -1634,6 +1639,7 @@ export class PtyManager implements CloseWorkerPtyManager {
   noteMousePress(id: string): void {
     if (!this.instances.has(id)) return
     this.blockedTracker.clearForMousePress(id)
+    this.claudeTrust.clearForUser(id, 'mouse press') // T1097
   }
 
   // ── PLAN-047 M1b-1 / T0590: `blocked` (electron/terminal-blocked-state.ts) ──
@@ -1646,6 +1652,7 @@ export class PtyManager implements CloseWorkerPtyManager {
    */
   reportHookEvent(id: string, event: HookReportEvent, toolName?: string, sessionId?: string, agentId?: string, at?: bigint): { result: HookReportResult; state: BlockedState | null } | null {
     if (!this.instances.has(id)) return null
+    this.claudeTrust.hookReported(id) // T1097: claude runs its hooks only past the folder trust prompt
     const outcome = this.blockedTracker.report(id, event, toolName, sessionId, agentId, at)
     if (event === 'user-prompt-submit') {
       // T0978: the first submit after a launch command with a prompt is that prompt's turn; any later one is not
@@ -2332,6 +2339,7 @@ export class PtyManager implements CloseWorkerPtyManager {
     this.dispatchInputHolds.delete(id)
     this.write(id, command)
     if (this.instances.has(id)) this.launchSuspect.watch(id) // T0600 option B: a "command not found" right after it
+    this.armClaudeTrustWatch(id) // T1097
     this.writeHeldInput(id, held, 'input before the dispatch command')
   }
 
@@ -2382,7 +2390,22 @@ export class PtyManager implements CloseWorkerPtyManager {
       this.launchPromptTurns.delete(id)
     }
     this.write(id, command)
+    this.armClaudeTrustWatch(id) // T1097
     this.writeHeldInput(id, held, 'input before the launch command')
+  }
+
+  /** BUG-272 / T1097: a launch command went into claude tab `id` — watch for its folder trust prompt. */
+  private armClaudeTrustWatch(id: string): void {
+    if (this.instances.has(id) && this.getAgentKind(id) === 'claude') this.claudeTrust.arm(id)
+  }
+
+  /**
+   * BUG-272 / T1097: ms epoch running claude tab `id` was found at its folder trust prompt (claude holds its
+   * hooks there), or null. Read by the attention push only (`reason: 'trust'`); never part of `getBlockedState`
+   * / the query answers (CT contract).
+   */
+  getClaudeTrustPromptSince(id: string): number | null {
+    return this.instances.has(id) ? this.claudeTrust.sinceOf(id) : null
   }
 
   /**
@@ -2773,6 +2796,7 @@ export class PtyManager implements CloseWorkerPtyManager {
       this.blockedTracker.clearAll('Terminal Server recovery')
       this.codexStates.dispose()
       this.agyTurnMessages.dispose() // T0993
+      this.claudeTrust.clearAll() // T1097
       // T0910: no hook report survives; a declared Tower's status changes (and nobody waits on a dead one)
       for (const id of [...this.instances.keys()]) {
         this.wakeHookReportWaiters(id)
@@ -3006,6 +3030,7 @@ export class PtyManager implements CloseWorkerPtyManager {
       this.lastUserInputAt.clear()
       this.blockedTracker.dispose()
       this.launchSuspect.dispose()
+      this.claudeTrust.dispose() // T1097
       this.codexStates.dispose()
       this.agyTurnMessages.dispose() // T0993
       return

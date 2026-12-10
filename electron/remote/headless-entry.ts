@@ -761,6 +761,7 @@ export function createHeadlessTerminalQueryModule(opts: {
     attention = new TerminalAttentionNotifier({
       getBlockedState: id => opts.getPtyManager()?.getBlockedState(id) ?? null,
       isTurnActive: id => opts.getPtyManager()?.isAgentTurnActive(id) ?? false, // T0694
+      getClaudeTrustPromptSince: id => opts.getPtyManager()?.getClaudeTrustPromptSince(id) ?? null, // T1097 (BUG-272)
       getQuestionSummary: id => towerQuestions.summaryFor(id),
       emit: (channel, payload) => host.emit(channel, payload),
       logger: defaultLogger,

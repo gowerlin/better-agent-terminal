@@ -3346,6 +3346,7 @@ function registerProxiedHandlers() {
   terminalAttention = new TerminalAttentionNotifier({
     getBlockedState: id => ptyManager?.getBlockedState(id) ?? null,
     isTurnActive: id => ptyManager?.isAgentTurnActive(id) ?? false, // T0694
+    getClaudeTrustPromptSince: id => ptyManager?.getClaudeTrustPromptSince(id) ?? null, // T1097 (BUG-272)
     getQuestionSummary: id => towerQuestions.summaryFor(id),
     emit: terminalEmit,
     logger,
