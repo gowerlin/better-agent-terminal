@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-273
 title: "macOS 偶發 11～14 秒無回應（spindump `slow hid response`），卡住時各程序 CPU 不高，原因未明"
-status: FIXING
+status: OPEN
 severity: medium
 reproducibility: "低：issue #39 回報者一天內數次（12:59 約 14 s、14:38 約 12 s；17:03、16:09 較可能是整機變慢）；其他平台未見"
 created_at: "2026-12-10T20:10:48+08:00"
-updated_at: "2026-12-10T20:10:48+08:00"
+updated_at: "2026-12-10T20:24:18+08:00"
 impact:
   - macos
   - responsiveness
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（整個視窗停住十幾秒，原因未明） |
 | 可重現 | 低，條件未知 |
-| **狀態** | 🔧 FIXING（先做只記錄的診斷 T1100，有資料後再找根因，D823） |
+| **狀態** | 📂 OPEN（診斷日誌 T1100 `bb2d5820` 已完成，待合併發版後收集卡頓當下的資料，D829） |
 | 回報者 | issue #39 提出者 |
 
 ## 現象（回報者整理）
@@ -43,3 +43,4 @@ links:
 ## 處置
 
 - 2026-12-10 20:10 開單（U-183：A，D823）→ FIXING：診斷工單 T1100（只記錄、不改行為）；有資料後再決定修法（例：git handler 改非同步）。請回報者下次卡住時執行 `sample <主程序 PID> 10`（issue 回覆時一併說明）。
+- 2026-12-10 20:24 T1100 DONE（`bb2d5820`，分支 `ct/T1100`，D829）：只加日誌、不改行為——`[main-stall] ~<ms>ms`（每 1 s 計時器、≥ 2 s 記）、`late pong … <ms>ms since the previous pong`、`[renderer-longtask] ~<ms>ms`（≥ 1 s、1 s 內合併）、`[git] slow <子命令> <ms>ms`（≥ 1 s，只記子命令名）。狀態改回 OPEN：等合併發版後，回報者卡住時的日誌＋ `sample` 再找根因。

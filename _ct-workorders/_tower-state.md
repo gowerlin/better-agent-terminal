@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T20:23:05+08:00"
-session: "2026-12-10 19:39 第一百五十八 session：T1089 / T1091 進 main；T1088 / T1095 / T1096 / T1099 DONE 等批次合併；T1097 / T1098 / T1100 進行中（D819～D828）"
+updated_at: "2026-12-10T20:24:18+08:00"
+session: "2026-12-10 19:39 第一百五十八 session：T1089 / T1091 進 main；T1088 / T1095 / T1096 / T1098 / T1099 / T1100 DONE 等批次合併；T1097 進行中（D819～D830）"
 next_ids:
   workorder: "T1101"
-  decision: "D829"
+  decision: "D831"
   bug: "BUG-274"
   plan: "PLAN-075"
   user: "U-184"
@@ -17,8 +17,8 @@ todo:
   - "BUG-270 FIXED（T1088 `e7dc3ffd`，D828）：等批次合併；發版後實機點一次草稿提醒通知；Esc Esc / Ctrl+U 清空的過時草稿未做（看 `draft stale?` 日誌發生率再決定）"
   - "BUG-271 FIXED（T1089 `b42d0317`，D813）：T1091 已進 main `6271eefa`，T1089 經合併工單 T1094 在 `ct-merge/T1089` `1222c8d7` 合併、驗收全綠（D818），U-179：A ff 進 main `4e7bd99f`（D820）；A-41 使用者略過（D815），改由發版後的週清查看日誌驗收。範圍外候選：agy 分頁 id 在安裝程式結束紀錄被當成 claude id、關機 recovery 後 agy id 不補"
   - "T1087 週清查 DONE（D807，PLAN-067 下次 12-17）→ U-175：A、B、C、D（D808）：BUG-271 修正 T1089 DONE、BUG-272 研究 T1090 DONE（D816）→ U-178 自由回答：UI 醒目提示 → 修正 T1097 進行中（D819）、重試日誌 T1091 DONE（D811，前提更正：T1044 起就有日誌；U-177：A ff 進 main，D814）；記憶體取樣 T1092 DONE（D810，排程 `BAT-mem-sampling` 每小時到 12-17，CSV 在 `%LOCALAPPDATA%/BAT-mem-sampling/`；12-17 清查單讀完後移除排程與目錄，指令見 T1092）；CLAUDE.md 可能三單撞檔，合併時依序"
-  - "GitHub PR #34～#38、#40 與 issue #39：T1093 DONE（D817）→ T1095（#35＋#38＋#40）DONE `05695c51`（D825）、T1096（#37）DONE `b0b158cd`（D824，等批次合併工單）；#36 → T1099 DONE（D827，面板自己的 15 處 `metaKey || ctrlKey` 留後續候選）、BUG-269 → T1098（U-180：C，D821）、#39 卡頓 → BUG-273＋診斷 T1100（U-183：A，D823）、#34 → U-182 採作者外部討論的方案 C（自動收合），等作者改版 PR 再評估、屆時修訂 D412 / T1073（D826）；留言草稿在 T1093 回報區（發布前把 `Co-authored-by` 字句改成「commit 註明參考 PR」），對應實作合入 main 後再請使用者確認留言與關閉"
-  - "合併排程（D824）：已完成待合併 `ct/T1088`、`ct/T1095`、`ct/T1096`、`ct/T1099`；等 T1097 / T1098 / T1100 完成後派一張模式 ② 合併工單依序合併、跑一次完整驗收。發版後待驗收：PR #35 snippet 面板停靠側欄（純 CSS，D825）、BUG-270 點提醒通知（D828）、PR #36 macOS 選單與 Command 快捷鍵（D827）；觀察：`shared-conout.test.ts` 真 node-pty 案例負載下偶發失敗 2 次（T1096、T1088，單跑通過）"
+  - "GitHub PR #34～#38、#40 與 issue #39：T1093 DONE（D817）→ T1095（#35＋#38＋#40）DONE `05695c51`（D825）、T1096（#37）DONE `b0b158cd`（D824，等批次合併工單）；#36 → T1099 DONE（D827，面板自己的 15 處 `metaKey || ctrlKey` 留後續候選）、BUG-269 → T1098 DONE（FIXED，D830；合併後塔台直接改 `docs/log-self-check.md` 舊字串）、#39 卡頓 → BUG-273 OPEN＋診斷 T1100 DONE（D829，等發版後卡頓資料）、#34 → U-182 採作者外部討論的方案 C（自動收合），等作者改版 PR 再評估、屆時修訂 D412 / T1073（D826）；留言草稿在 T1093 回報區（發布前把 `Co-authored-by` 字句改成「commit 註明參考 PR」），對應實作合入 main 後再請使用者確認留言與關閉"
+  - "合併排程（D824）：已完成待合併 `ct/T1088`、`ct/T1095`、`ct/T1096`、`ct/T1098`、`ct/T1099`、`ct/T1100`；等 T1097 完成後派一張模式 ② 合併工單依序合併、跑一次完整驗收。發版後待驗收：PR #35 snippet 面板停靠側欄（純 CSS，D825）、BUG-270 點提醒通知（D828）、PR #36 macOS 選單與 Command 快捷鍵（D827）、BUG-269 回報者 macOS 驗收（D830）；觀察：`shared-conout.test.ts` 真 node-pty 偶發失敗 2 次（T1096、T1088）、`headless-terminal.test.ts` 5 s 逾時 1 次（T1098），都單跑通過"
   - "T1085 DONE（D798，`4dcbbc2d`）：`docs/log-self-check.md`＋issue 範本 `log-analysis-report.yml`＋README 連結；U-170 / U-171：A，改寫未推送歷史後 push（D799 / D800）"
   - "BUG-269（FIXING，medium）：issue #39 實測後 U-180：C → T1098（改預設＋env 反向逃生口＋設定頁開關，D821）；回報者外部測試者A，發版後請其驗收"
   - "自動驗收批次（D776～D791，已結）：BUG-248 / 259～265 / 268 CLOSED；PLAN-038 / 043 / 052 / 058 / 064 / 065 / 073 DONE；BUG-266 / 267 隨 `v0.8.2` 正式版發佈 CLOSED（D793）；已合併的 `ct/*`、`ct-merge/*` 分支 11 個已刪除（D802）"

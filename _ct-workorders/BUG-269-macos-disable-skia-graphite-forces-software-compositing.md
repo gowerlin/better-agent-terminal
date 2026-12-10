@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-269
 title: "macOS 預設的 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成整個退回軟體繪圖，視窗開著時 GPU 程序持續 76～100% CPU"
-status: FIXING
+status: FIXED
 severity: medium
 reproducibility: "外部測試者A 的 MacBook Pro 16 吋（M2 Pro、16 GB、macOS 27.2.1）每次啟動都是；其他機型未驗"
 created_at: "2026-12-09T12:20:57+08:00"
-updated_at: "2026-12-10T20:10:48+08:00"
+updated_at: "2026-12-10T20:24:18+08:00"
 impact:
   - macos
   - gpu
@@ -22,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（所有 macOS 使用者可能都受影響：視窗開著就持續耗 CPU；功能本身正常） |
 | 可重現 | 回報者的機器每次啟動都是；其他 Apple Silicon 機型、Intel 不支援（D136） |
-| **狀態** | 🔧 FIXING（T1098：改預設＋`BAT_SKIA_GRAPHITE=0` 反向逃生口＋設定頁開關，U-180：C，D821） |
+| **狀態** | ✅ FIXED（T1098 `f23a9a32`，待合併、發版後請回報者在 macOS 驗收，D830） |
 | 回報者 | 外部測試者A |
 
 ## 現象（回報者實測）
@@ -48,3 +48,4 @@ links:
 
 - 2026-12-09 12:20 開單（OPEN，medium；U-169：A，D797）。等回報者實測結果與 issue 後再派工。
 - 2026-12-10 20:10 issue #39（回報者同機對照：Graphite 開啟時 GPU 合成正常、GPU 程序平均約 7.5%、約 7 小時無 GPU 崩潰）經 T1093 評估（D817）；U-180：C → FIXING，T1098（macOS 預設不再停用、env `BAT_SKIA_GRAPHITE` 優先、設定頁開關，D821）。
+- 2026-12-10 20:24 T1098 DONE → FIXED（`f23a9a32`，分支 `ct/T1098`，D830）：macOS 依 env `BAT_SKIA_GRAPHITE`（`0` 停用 / `1` 不停用）→ Settings 進階「停用 Skia Graphite（macOS，重開 BAT 生效）」（只在本機 macOS 視窗顯示、預設不勾）→ 預設不停用；`main.ts` 本體以 bootstrap 匯出的 `resolvedUserData` 同步讀 `settings.json` 單一鍵（白名單不動）；日誌帶 `source=`。待：批次合併、發版後請回報者依 T1098 回報區步驟在 macOS 驗收，通過才 CLOSED。

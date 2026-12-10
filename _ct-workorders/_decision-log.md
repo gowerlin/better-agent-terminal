@@ -666,6 +666,21 @@
 
 ---
 
+### D830 2026-12-10 20:24 — T1098 收單 DONE：BUG-269 FIXED（`f23a9a32`）
+
+- **結果**（Worker session `511f3b80`）：macOS 依 env `BAT_SKIA_GRAPHITE`（`0` 停用 / `1` 不停用）→ 設定 `disableSkiaGraphite`（Settings 進階，只在本機 macOS 視窗顯示，遠端 profile 視窗不顯示——它的設定寫在遠端主機，本機讀不到）→ 預設不停用；Windows / Linux 不變。啟動時在 `main.ts` 本體以 bootstrap 匯出的 `resolvedUserData` 同步讀 `settings.json` 單一鍵：不在 import 期、不呼叫 `app.getPath('userData')`、白名單不動，與 `logger.readSettings` 先例一致——塔台接受。仍只有一個 `disable-features`；日誌帶 `source=`。驗證：typecheck 0 / 0、`vite build` exit 0、`test:unit` 第一輪全綠、`f23a9a32` 重跑 `headless-terminal.test.ts` 一個 5 s 逾時、單跑兩次通過（偶發，列觀察）。
+- **後續**：`docs/log-self-check.md` 103–104、183–196 行仍是舊字串與舊建議 → 合併後塔台直接改（文件、非邏輯）；更版重點寫「macOS 預設不再停用 Skia Graphite；GPU 程序反覆當機時可在設定頁停用」。發版後請回報者依 T1098 回報區步驟驗收。
+- **處置**：BUG-269 → FIXED；`--close-worker T1098 --worktree keep` exit 0；`ct/T1098` 進批次合併。
+
+---
+
+### D829 2026-12-10 20:24 — T1100 收單 DONE：BUG-273 診斷日誌（`bb2d5820`），BUG-273 改回 OPEN 等資料
+
+- **結果**（Worker session `9c4e763c`）：`[main-stall]`（新檔 `electron/main-stall-monitor.ts`，1 s 計時器、≥ 2 s 記、`unref`、單調時鐘、source guard 無 `Date.now`）、`late pong` 帶毫秒（原字串不動）、`[renderer-longtask]`（`src/lib/long-task-log.ts`，≥ 1 s、1 s 內合併）、`[git] slow <子命令>`（包在既有 `execFileSync` 包裝外、只記子命令名、呼叫本身逐欄不變）。不改 heartbeat / recovery / git 行為逐條確認。驗證：typecheck 0 / 0、`test:unit` 11,007 passed / 616 檔、`vite build` exit 0。
+- **處置**：BUG-273 → OPEN（R-G003：仍成立、要做，等合併發版後回報者卡頓當下的日誌＋ `sample`）；`--close-worker T1100 --worktree keep` exit 0；`ct/T1100` 進批次合併。CLAUDE.md 約 117k 字元（超過 100k 目標，原本就在 todo 候選）。
+
+---
+
 ### D828 2026-12-10 20:23 — T1088 收單 DONE：BUG-270 FIXED（`e7dc3ffd`）
 
 - **結果**（Worker session `e1bfc009`）：① 日誌：`draft cleared … cause=enter|ctrl-c|history`（含草稿存在秒數、設起類別、期間按鍵類別×次數）、hook 清除另記 `draft keys`、放行記 `release … release=<原因>`；② 事後偵測 `draft stale? … enter-without-submit`（只對 hook 塔台、附 `turn=`）；③ ↑↓ 回原位恢復「沒有草稿」——claude 2.1.331 一般與全螢幕模式實測成立才實作，另加「只在塔台回合確定未進行時套用」的保守保護（回合中 ↑ 會叫出排隊訊息）；④ 草稿提醒 5 分鐘 → 90 s，標題帶實際時間、內文說明類別與多久前、點通知帶出「📨 待送」（renderer 內 DOM 事件、只帶分頁 id，Q-1 條件全部符合）。三語系同步。
