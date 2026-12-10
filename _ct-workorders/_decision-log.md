@@ -666,6 +666,20 @@
 
 ---
 
+### D841 2026-12-10 21:12 — U-187：A，發 `v0.8.3-pre.1` 前先跑 Windows 升級驗收
+
+- **理由**：T1089 改了安裝程式結束請求時寫的紀錄內容（`collectEndedTerminals`，多帶 recovery 前的 claude session id）；CLAUDE.md「Windows PTY holder」節：版本 N 的 quit 行為發佈後就改不了，改到時要跑 W6 `windows-upgrade-acceptance.yml`（只在 GitHub Windows runner，不在開發機）。
+- **進度**：`desktop-build.yml`（`ref=main`）A `48553803136`、B `48553811178` 已觸發；兩者完成後以 `-f build_run_a=… -f build_run_b=…` 觸發 `windows-upgrade-acceptance.yml`（9 個情境）。通過後發 `v0.8.3-pre.1`（版號線 `0.8.3-pre.N`，`-pre.N` 最多到 pre.9）。
+
+---
+
+### D840 2026-12-10 21:12 — U-186：A，push `main`
+
+- **push 前檢查**：fetch 後 `origin/main...main` = 0 / 93；`.private/` 對照表全部檢查樣式 0 筆；要推的 commit 新增行與 commit 訊息的金鑰樣式、家目錄路徑、真名 0 筆。
+- **push**：`main` `eb781bf3..759f27a0`（T1086～T1103 的產品變更、`f5b75447` 文件修正與塔台記帳）。
+
+---
+
 ### D839 2026-12-10 20:58 — U-185：A，T1102 ff 進 `main`；塔台直接修 `docs/log-self-check.md`；push 前檢查全 0
 
 - **T1102**：`ct-merge/T1102` 先 `merge --no-ff main`（只多 `_ct-workorders/**`）→ `main` ff 到 `8da0a8bb`；產品樹與驗收過的 `c45fa1e4` 相同。整合 worktree 已 detach，`ct/T1102` worktree 已 remove；分支 `ct/T1102` / `ct-merge/T1102` 保留到使用者同意刪除。
