@@ -4,10 +4,10 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T02:15:33+08:00"
-session: "2026-12-11 02:15 第一百六十一 session（CT 6.10.0）：開工；上一 session（第一百六十）發佈 `v0.8.3-pre.3`（D886），BUG-274～276 待驗收"
+updated_at: "2026-12-11T02:16:44+08:00"
+session: "2026-12-11 02:15 第一百六十一 session（CT 6.10.0）：開工；上一 session（第一百六十）發佈 `v0.8.3-pre.3`（D886），BUG-274～276 待驗收；選 1 → 開 T1121 安裝版驗收（派工中）"
 next_ids:
-  workorder: "T1121"
+  workorder: "T1122"
   decision: "D887"
   bug: "BUG-277"
   plan: "PLAN-076"
