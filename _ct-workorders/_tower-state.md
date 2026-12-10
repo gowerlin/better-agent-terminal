@@ -2,16 +2,16 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.9.0"
+ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T01:00:00+08:00"
-session: "2026-12-10 22:33～2026-12-11 01:00 第一百五十九 session 收工（*clear）：`v0.8.3-pre.1` 自動驗收 PASS；PR #41 參考實作與 CT 產出文件契約；`v0.8.3-pre.2` 發佈；CT P3 PASS（D845～D867）"
+updated_at: "2026-12-11T01:04:01+08:00"
+session: "2026-12-11 01:03 第一百六十 session 開工（CT 6.10.0）：熱區無進行中工單；待你決定 U-198、U-199"
 next_ids:
   workorder: "T1115"
   decision: "D870"
   bug: "BUG-274"
   plan: "PLAN-076"
-  user: "U-199"
+  user: "U-200"
   action: "A-43"
 todo:
   - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版（T0663）發佈通知後：PLAN-075 DONE、README 對照表改正式版號；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
@@ -39,6 +39,14 @@ awaiting_user:
     options: ["A 安排自動驗收（推薦）", "B 不用，日常使用觀察即可"]
     recommended: "A"
     created_at: "2026-12-11T01:00:46+08:00"
+  - id: "U-199"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "本機已裝 CT 6.10.0 正式版：現在收 PLAN-075（DONE）並把 README 版本對照表改成正式版號嗎"
+    options: ["A 現在收（推薦）", "B 等 CT 塔台正式通知再收"]
+    recommended: "A"
+    created_at: "2026-12-11T01:04:01+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -48,6 +56,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🚀 **第一百六十 session 開工**（2026-12-11 01:03 (UTC+8)，CT v6.10.0；塔台 session `7659ea0e-cd70-4615-a6c1-67d4bd4fa2e4`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.2`；熱區無進行中工單；待你決定 U-198、U-199（新）；PLAN-067 上次清查 12-10（未到期）；`main` 領先 `origin/main` 1（第一百五十九 session 收工 commit 未 push）。
+>
 > 🚀 **第一百五十九 session 開工**（2026-12-10 22:33 (UTC+8)，CT v6.9.0；塔台 session `2cdba98d-c21b-4d31-8c01-dc8ea83b4027`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.1`；熱區無進行中工單、無待你決定；待你執行 A-42；PLAN-067 上次清查 12-10（T1087，未到期）；`main` = `origin/main` `285620ee`、工作樹乾淨。
 >
 > 🛏 **第一百五十九 session 收工**（2026-12-11 01:00 (UTC+8)，`*clear`）。第一百五十三～一百五十八 session 開工紀錄與第一百五十三 session 收工快照已搬到 [`_archive/state-snapshots/2026-Q4-d.md`](_archive/state-snapshots/2026-Q4-d.md)（INDEX 175 / 176）。
