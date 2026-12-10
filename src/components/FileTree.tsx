@@ -16,43 +16,87 @@ interface FileTreeProps {
   rootPath: string
 }
 
-function FilePreview({ filePath, fileName, refreshKey }: Readonly<{ filePath: string; fileName: string; refreshKey: number }>) {
+/** fs:readFile's answer for a file over the size limit: a lasting state, not a transient failure. */
+const FILE_TOO_LARGE = 'File too large'
+
+/**
+ * T1095 (reference: external PR #40): a background fs-watch refresh of the same file reloads
+ * in place — the preview stays mounted, identical content does not re-render and the scroll
+ * position of `.file-preview-body` is kept. Only switching files shows Loading....
+ * A background reload that fails (for example a temp-file-then-rename save read at the wrong
+ * moment) keeps what is shown; only a file switch or the manual ↻ (`manualRefreshKey`) shows
+ * the error. A file that grew over the size limit is not a transient failure and shows it.
+ */
+function FilePreview({ filePath, fileName, refreshKey, manualRefreshKey }: Readonly<{ filePath: string; fileName: string; refreshKey: number; manualRefreshKey: number }>) {
   const [content, setContent] = useState<string | null>(null)
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [viewMode, setViewMode] = useState<'source' | 'rendered'>('rendered')
+  const loadedPathRef = useRef<string | null>(null)
+  const manualRefreshKeyRef = useRef(manualRefreshKey)
+  // Whether this file's content / image is on screen (a background failure may keep it).
+  const shownRef = useRef(false)
   const isMarkdown = getFileExt(fileName) === 'md'
 
   useEffect(() => {
     let cancelled = false
-    setContent(null)
-    setImageUrl(null)
-    setError(null)
-    setLoading(true)
+    const isSameFile = loadedPathRef.current === filePath
+    const isManual = manualRefreshKeyRef.current !== manualRefreshKey
+    loadedPathRef.current = filePath
+    manualRefreshKeyRef.current = manualRefreshKey
+    const isBackground = isSameFile && !isManual
+
+    if (!isSameFile) {
+      shownRef.current = false
+      setContent(null)
+      setImageUrl(null)
+      setError(null)
+      setLoading(true)
+    }
+
+    const showFailure = (message: string, clear: () => void, transient: boolean) => {
+      if (isBackground && transient && shownRef.current) {
+        setLoading(false)
+        return
+      }
+      shownRef.current = false
+      setError(message)
+      clear()
+      setLoading(false)
+    }
 
     const type = canPreview(fileName)
     if (type === 'text') {
       window.electronAPI.fs.readFile(filePath).then(result => {
         if (cancelled) return
         if (result.error) {
-          setError(result.error === 'File too large' ? `File too large (${Math.round((result.size || 0) / 1024)}KB)` : result.error)
-        } else {
-          setContent(result.content || '')
+          const message = result.error === FILE_TOO_LARGE ? `File too large (${Math.round((result.size || 0) / 1024)}KB)` : result.error
+          showFailure(message, () => setContent(null), result.error !== FILE_TOO_LARGE)
+          return
         }
+        const next = result.content ?? ''
+        shownRef.current = true
+        setError(null)
+        setContent(prev => (prev === next ? prev : next))
         setLoading(false)
+      }).catch(() => {
+        if (cancelled) return
+        showFailure('Failed to read file', () => setContent(null), true)
       })
     } else if (type === 'image') {
       window.electronAPI.image.readAsDataUrl(filePath).then(url => {
         if (cancelled) return
-        setImageUrl(url)
+        shownRef.current = true
+        setError(null)
+        setImageUrl(prev => (prev === url ? prev : url))
         setLoading(false)
       }).catch(() => {
         if (cancelled) return
-        setError('Failed to load image')
-        setLoading(false)
+        showFailure('Failed to load image', () => setImageUrl(null), true)
       })
     } else if (type === 'pdf') {
+      setError(null)
       setLoading(false)
     } else {
       setError('Preview not available for this file type')
@@ -60,7 +104,7 @@ function FilePreview({ filePath, fileName, refreshKey }: Readonly<{ filePath: st
     }
 
     return () => { cancelled = true }
-  }, [filePath, fileName, refreshKey])
+  }, [filePath, fileName, refreshKey, manualRefreshKey])
 
   if (loading) return <div className="file-preview-status">Loading...</div>
   if (error) return <div className="file-preview-status">{error}</div>
@@ -126,6 +170,8 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
   const [searching, setSearching] = useState(false)
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
+  // T1095: bumped only by the manual ↻ (not by fs-watch), so FilePreview can show a read error.
+  const [manualRefreshKey, setManualRefreshKey] = useState(0)
 
   const handleToggle = useCallback((path: string, nextExpanded: boolean) => {
     const key = toPathKey(path)
@@ -140,6 +186,12 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
   // Resizable split: tree width in pixels (persisted)
   const TREE_WIDTH_KEY = 'file-tree-split-width'
   const splitRef = useRef<HTMLDivElement>(null)
+  // T1095: switching files starts the preview at the top.
+  const previewBodyRef = useRef<HTMLDivElement>(null)
+  const selectedFilePath = selectedFile?.path ?? null
+  useEffect(() => {
+    if (previewBodyRef.current) previewBodyRef.current.scrollTop = 0
+  }, [selectedFilePath])
   const [treeWidth, setTreeWidth] = useState<number | null>(() => {
     try {
       const saved = localStorage.getItem(TREE_WIDTH_KEY)
@@ -172,6 +224,7 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
 
   const handleRefresh = useCallback(() => {
     setRefreshKey(k => k + 1)
+    setManualRefreshKey(k => k + 1)
     loadRoot()
   }, [loadRoot])
 
@@ -422,8 +475,8 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
               <span className="file-preview-filename">{selectedFile.name}</span>
               <button className="file-tree-refresh-btn" onClick={handleRefresh} title="Refresh">↻</button>
             </div>
-            <div className="file-preview-body">
-              <FilePreview filePath={selectedFile.path} fileName={selectedFile.name} refreshKey={refreshKey} />
+            <div className="file-preview-body" ref={previewBodyRef}>
+              <FilePreview filePath={selectedFile.path} fileName={selectedFile.name} refreshKey={refreshKey} manualRefreshKey={manualRefreshKey} />
             </div>
           </>
         ) : (

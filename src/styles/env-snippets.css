@@ -173,10 +173,17 @@
   height: 100%;
 }
 
-/* When docked inside workspace tab, fill the pane */
-.workspace-tab-content .snippet-sidebar {
+/* When docked inside workspace tab, fill the pane.
+   Docked in the left / right sidebar it fills the resizable sidebar too:
+   otherwise the inline 280px width / minWidth leaves the rest of a wide sidebar
+   empty and is cut off by a narrow one. The wrappers draw their own border. */
+.workspace-tab-content .snippet-sidebar,
+.left-sidebar-wrapper .snippet-sidebar,
+.right-sidebar-wrapper .snippet-sidebar {
   width: 100% !important;
   min-width: 0 !important;
+  max-width: 100%;
+  box-sizing: border-box;
   border-left: none;
 }
 

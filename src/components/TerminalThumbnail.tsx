@@ -110,12 +110,20 @@ export function clearPreviewCache(terminalId: string) {
   previewSubscribers.delete(terminalId)
 }
 
-function updatePreviewCache(id: string, value: string) {
+/**
+ * T1095: same text as the cached one → no notify (agy screen previews and the 150 ms
+ * flush often compute identical text). The first value, a change and clearing to ''
+ * notify as before. `Map.set` on an existing key keeps its insertion order, so the
+ * MAX_PREVIEW_CACHE eviction is unchanged. Exported for tests only.
+ */
+export function updatePreviewCache(id: string, value: string) {
+  if (previewCache.get(id) === value) return
   previewCache.set(id, value)
   previewSubscribers.get(id)?.forEach(fn => fn())
 }
 
-function subscribeToPreview(id: string, fn: () => void): () => void {
+/** Exported for tests only. */
+export function subscribeToPreview(id: string, fn: () => void): () => void {
   if (!previewSubscribers.has(id)) previewSubscribers.set(id, new Set())
   previewSubscribers.get(id)!.add(fn)
   return () => {
