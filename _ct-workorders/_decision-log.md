@@ -666,6 +666,15 @@
 
 ---
 
+### D859 2026-12-10 23:45 — T1110 收單：塔台訊息 📎 直接合併進 main `cdfa32a2`；PR #41 參考實作三塊全部進 main
+
+- **結論**（`ct/T1110` `b0390416` = validated，`Refs #41`）：📎 徽章、「僅含檔案」篩選、chip 經 `openFileInFilesTab`；`towerCardRefsToCheck` 顯示中的參照先排、📎 候選後補（≤ 40，超過不計入）；收合預覽去 `**` 與 `[說明](…)`。typecheck 0、`test:unit` 11320 passed、vite build OK；突變檢查（改回 PR 交錯排序 → 上限測試 2 failed）確認測試有效。
+- **合併**（U-192：A，模式 ①，五條成立）：`ct-merge/T1110` merge `cdfa32a2`（parent1 `a3d57c2d` = 當下 `main`、parent2 `b0390416`）→ ff `main` = `cdfa32a2`，產品樹與 validated 相同。整合 worktree 已 detach；`git worktree remove` 時分頁還在關閉、目錄被占用，登記已移除、留下空目錄，隨後 rmdir 完成。`ct/T1110`、`ct-merge/T1110` 保留。
+- **塔台補文件**：CLAUDE.md「塔台回合訊息卡」節補 📎 一行（`ecdd3b2b`，T1110 建議）。
+- **後續**：未實機看徽章 / chip 版面（下次走場）。PR #41 參考實作 ①②③ 已全部進 main → 留言稿交使用者確認（T1112 不屬 PR #41）。
+
+---
+
 ### D858 2026-12-10 23:43 — 使用者：T1107 功能可設定 → T1112（Settings → 通知開關，預設開）
 
 - **使用者指示**：「T1107 功能建議可設定」。
