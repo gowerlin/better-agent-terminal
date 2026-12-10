@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1124
 title: "v0.8.3-pre.4 安裝版自動驗收：BUG-277（舊式遠端 profile 失敗說明）＋驗收 spec 讀安裝版版號（T1122）"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-11T03:19:46+08:00"
-updated_at: "2026-12-11T03:19:46+08:00"
+started_at: "2026-12-11T03:20:25+08:00"
+updated_at: "2026-12-11T03:20:25+08:00"
 depends_on: []
 related:
   - "使用者已安裝 `v0.8.3-pre.4`（第一百六十一 session）；比照 T1121 以安裝版驗收"
