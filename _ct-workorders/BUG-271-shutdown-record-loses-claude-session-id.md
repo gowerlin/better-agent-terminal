@@ -41,4 +41,4 @@ links:
 
 - 2026-12-10 19:53 開單（U-175：A，D808）→ FIXING（T1089）。
 - 2026-12-10 20:03 T1089 → FIXED（`b42d0317`，分支 `ct/T1089`，D813）：根因成立；結束紀錄（`session-end` 與安裝程式結束共用 `collectEndedTerminals`）對 `sessionId` 為 null 的執行中 claude 分頁改用 recovery 前存進 `InterruptedAgentsStore` 的 id（`endRecordEntries`），記 `from-interrupted=<n>`；recovery 在 `session-end` 前 5 s 內開始時 `[session-end]` 多一行說明是關機造成。recovery 步驟與 T1046 不變式不變。待：合併、Windows 關機實機驗收（A-41）。觀察：agy 分頁的 id 在結束紀錄裡也有類似問題（範圍外，列 todo）。
-- 2026-12-10 22:05 隨 `v0.8.3-pre.1` 發佈（D844），維持 FIXED，待實機驗收（A-42）後 CLOSED。
+- 2026-12-10 22:05 隨 `v0.8.3-pre.1` 發佈（D844），維持 FIXED；依 D815 由下次週清查統計 `from-interrupted=` 與重開後 `session=unknown` 的次數驗收後 CLOSED。
