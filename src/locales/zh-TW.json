@@ -150,6 +150,8 @@
     "notifySound": "播放通知音效",
     "notifyOnlyBackground": "僅在視窗不在前景時通知",
     "notifyOnlyBackgroundHint": "BAT 在前景時不發送通知，避免干擾。",
+    "notifyHoldReminderBringToFront": "點草稿提醒通知時，把 BAT 視窗還原並拉到前面",
+    "notifyHoldReminderBringToFrontHint": "點「塔台有 N 則通知等了…」提醒時，把 BAT 視窗還原（最小化時也會）並拉到前面。關閉時點擊只要求視窗取得焦點。",
     "workerAlerts": {
       "title": "Worker／塔台提示",
       "hint": "終端分頁裡的 Control Tower Worker 與塔台的提示音與系統通知。與上方的 Agent 通知分開：上方只作用於 Claude Agent 面板的 session。這裡全部預設關閉。",

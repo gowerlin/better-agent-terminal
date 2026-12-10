@@ -151,6 +151,8 @@
     "notifySound": "Play notification sound",
     "notifyOnlyBackground": "Only notify when window is not focused",
     "notifyOnlyBackgroundHint": "Suppress notifications when BAT is in the foreground.",
+    "notifyHoldReminderBringToFront": "Bring BAT to the front when the draft reminder is clicked",
+    "notifyHoldReminderBringToFrontHint": "Clicking the \"Tower has N notifications waiting\" reminder restores the BAT window (also when minimized) and brings it to the front. When off, the click only asks the window for focus.",
     "workerAlerts": {
       "title": "Worker / Tower alerts",
       "hint": "A sound and/or system notification for Control Tower Workers and Towers in terminal tabs. Separate from the Agent notification above, which applies only to Claude Agent panel sessions. Everything here is off by default.",

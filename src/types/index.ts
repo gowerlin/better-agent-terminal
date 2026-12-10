@@ -395,6 +395,7 @@ export interface AppSettings {
   notifyOnComplete?: boolean;           // Agent 完成時發送系統通知
   notifySound?: boolean;               // 通知時播放聲音
   notifyOnlyBackground?: boolean;      // 僅在視窗不在前景時通知
+  notifyHoldReminderBringToFront?: boolean;  // T1112：點草稿提醒通知時把 BAT 視窗還原並拉到前面（預設 true = T1107；false = 只 window.focus()；判斷唯一實作 isNotifyHoldReminderBringToFront）
   workerAlerts?: import('../lib/worker-alerts').WorkerAlertSettings;  // T1057：Worker／塔台提示（預設全關；讀取一律經 normalizeWorkerAlertSettings）
   loggingEnabled?: boolean;            // 是否寫入除錯日誌到磁碟（預設 true）
   logLevel?: LogLevel;                 // 除錯日誌等級（預設 debug）

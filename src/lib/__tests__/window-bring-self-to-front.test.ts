@@ -161,9 +161,11 @@ describe('TerminalPanel reminder click (T1107)', () => {
 
   it('asks main first, falling back to window.focus(); then the pre-T1107 steps', () => {
     expect(at).toBeGreaterThan(0)
-    expect(block).toContain('requestOwnWindowFront(window.electronAPI.app?.bringSelfToFront, () => window.focus())')
-    // window.focus() is only the fallback now
-    expect(block.match(/window\.focus\(\)/g)).toHaveLength(2) // the fallback + the comment mentioning it
+    // T1112: through reminderWindowFront (on = requestOwnWindowFront with the same arguments), the setting read at click time
+    expect(block).toContain('const bringToFront = isNotifyHoldReminderBringToFront(settingsStore.getSettings())')
+    expect(block).toContain('reminderWindowFront(bringToFront, window.electronAPI.app?.bringSelfToFront, () => window.focus())')
+    // window.focus() is only the fallback (or the setting-off click) now
+    expect(block.match(/window\.focus\(\)/g)).toHaveLength(3) // the call + the two comments mentioning it
     expect(block).toContain('workspaceStore.setFocusedTerminal(terminalId)')
     expect(block).toContain("new CustomEvent('workspace-switch-tab', { detail: { tab: 'terminal' } })")
     expect(block).toContain('new CustomEvent(OPEN_NOTIFY_HOLD_LIST_EVENT, { detail: { terminalId } })')

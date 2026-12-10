@@ -64,6 +64,27 @@ interface LoggingInfo {
  * T1060: Settings "Codex default model" (`codexDefaultModel`). A value that is not a model id
  * (`normalizeCodexModelSetting`, src/lib/codex-model-args.ts) stays in the box with a hint and is not saved.
  */
+/**
+ * T1112: Settings → Notifications — the draft reminder's click brings the BAT window to the front (T1107).
+ * Absent = on; the click reads the setting each time (`isNotifyHoldReminderBringToFront`).
+ */
+export function NotifyHoldReminderBringToFrontField({ value }: { value: boolean | undefined }) {
+  const { t } = useTranslation()
+  return (
+    <div className="settings-group checkbox-group">
+      <label>
+        <input
+          type="checkbox"
+          checked={value !== false}
+          onChange={e => settingsStore.setNotifyHoldReminderBringToFront(e.target.checked)}
+        />
+        {t('settings.notifyHoldReminderBringToFront')}
+      </label>
+      <p className="settings-hint">{t('settings.notifyHoldReminderBringToFrontHint')}</p>
+    </div>
+  )
+}
+
 export function CodexDefaultModelField({ value }: { value: string | undefined }) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(value ?? '')
@@ -813,6 +834,8 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
               </label>
               <p className="settings-hint">{t('settings.notifyOnlyBackgroundHint')}</p>
             </div>
+            {/* T1112: the draft reminder's click brings the window to the front (T1107; on by default) */}
+            <NotifyHoldReminderBringToFrontField value={settings.notifyHoldReminderBringToFront} />
             {/* T1057: Worker / Tower alerts (off by default; separate from the Agent panel notification above) */}
             <WorkerAlertsSection settings={settings} />
           </div>

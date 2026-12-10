@@ -88,6 +88,33 @@ export async function requestOwnWindowFront(
   }
 }
 
+/**
+ * T1112: Settings → Notifications「bring the BAT window to the front when the draft reminder is clicked」
+ * (`notifyHoldReminderBringToFront`). Absent = on (the T1107 behaviour); only an explicit `false` turns it off.
+ */
+export function isNotifyHoldReminderBringToFront(settings: { notifyHoldReminderBringToFront?: boolean } | null | undefined): boolean {
+  return settings?.notifyHoldReminderBringToFront !== false
+}
+
+/** The reminder click's `front=<…>`: T1107's results, or `disabled` (the setting is off; only `window.focus()` ran). */
+export type ReminderWindowFrontResult = OwnWindowFrontResult | 'disabled'
+
+/**
+ * T1112: the draft reminder's click. On → T1107 (`requestOwnWindowFront`: main restores / shows / focuses this
+ * window, falling back to `focus()`); off → only `focus()` (the pre-T1107 click), `bring` is never called.
+ * Never throws.
+ */
+export async function reminderWindowFront(
+  enabled: boolean,
+  bring: (() => Promise<unknown>) | undefined,
+  focus: () => void,
+  timeoutMs = OWN_WINDOW_FRONT_TIMEOUT_MS,
+): Promise<ReminderWindowFrontResult> {
+  if (enabled) return requestOwnWindowFront(bring, focus, timeoutMs)
+  try { focus() } catch { /* the click's other steps still run */ }
+  return 'disabled'
+}
+
 /** `app:open-new-instance` answer, as far as the renderer's notice depends on it. */
 export interface ProfileOpenResult {
   alreadyOpen?: boolean
