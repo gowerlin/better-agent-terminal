@@ -666,6 +666,15 @@
 
 ---
 
+### D864 2026-12-11 00:15 — T1114 收單：T1112 ＋ T1113 ff 進 main `2cb70be2`；通知 CT 開 P3；`0.8.3-pre.2` 批次齊全
+
+- **T1114**（模式 ②，無衝突、無範圍外檔案）：`ct-merge/T1112` merge `6073bcc2`（parent1 `9e6d65ea` = base_main、parent2 `80a88e71` = T1112 validated）→ `f69f01e1`（parent1 `6073bcc2`、parent2 `323dd546` = T1113 validated）；三語檔合法 JSON、無重複鍵；在 `f69f01e1` 上 typecheck 0 / 0、`test:unit` 11371 passed（無逾時）、i18n 完整性 57 / 57、vite build OK、e2e t1104 BUG-270 PASS。
+- **SHA 比對五步**：①～③ 相符；⑤ `main` 期間只在 `_ct-workorders/**` 前進 → 整合分支再併 `main` → ④ ff `main` = `2cb70be2`，產品樹與 `f69f01e1` 相同（U-192：A）。整合 worktree 已 detach；T1112 / T1113 worktree 已 remove；`ct/T1112`、`ct/T1113`、`ct-merge/T1112` 保留。`--close-worker T1114` exit 0。
+- **CT**：跨 session 通知 `BMad-Guide · Tower`：讀取端已進 main、P3 驗收步驟位置、請修條文「丟掉不是截斷」、BAT 版本隨 `0.8.3-pre.2`。
+- **批次**：`main` 上待發的產品變更：T1107、T1108、T1109、T1110、T1112、T1113（PLAN-075）；NSIS 安裝路徑未改。發版與 push 交使用者（U-194）。
+
+---
+
 ### D863 2026-12-11 00:08 — T1113 收單：產出文件讀取端 DONE；合併工單 T1114（T1112 ＋ T1113）；通知 CT 條文不一致
 
 - **結論**（`ct/T1113` `323dd546` = validated，`Refs #41`）：只讀工單（熱區＋歸檔）`deliverables[]`；指揮塔「📦 產出」頁籤＋待辦分頁精簡區；CT 三個範例複製成 fixture；新 docs `deliverables.md`；typecheck 0、`test:unit` 11356 passed、vite build OK；沒有實機 smoke（元件測試驗證）。

@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T00:08:25+08:00"
-session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動驗收全 PASS、BUG-270 / 272 CLOSED；T1107～T1110 進 main；T1112 / T1113 DONE → 合併工單 T1114"
+updated_at: "2026-12-11T00:15:30+08:00"
+session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動驗收全 PASS、BUG-270 / 272 CLOSED；T1107～T1113 全部進 main `2cb70be2`；CT P3 待開；`0.8.3-pre.2` 發版待 U-194"
 next_ids:
   workorder: "T1115"
-  decision: "D864"
+  decision: "D865"
   bug: "BUG-274"
   plan: "PLAN-076"
-  user: "U-194"
+  user: "U-196"
   action: "A-43"
 todo:
-  - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經合併工單 T1114 合進 main，合併後通知 CT 開 P3 聯合驗收（並請 CT 修條文「丟掉不是截斷」）；PR 留言比照 D843「等發版沒問題後回覆」：`0.8.3-pre.2` 發佈後依最終實作改寫 T1106 草稿（可轉述 CT 回覆 § 1）交使用者確認。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
-  - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；兩個 spec 已合併進 `main` `71bea9c2`（U-188：A，D848，未 push；`ct/T1104`、`ct/T1105`、`ct-merge/T1104`、`ct-merge/T1105` 保留待同意刪除）；點通知時視窗前景 / 還原 → U-189：A → T1107 DONE PASS（D853，已合併進 `main` `c30e18f1`（U-192：A，D854）；進 0.8.3-pre.2；使用者要求可設定 → T1112 DONE（D862，`ct/T1112` `80a88e71`，等 T1113 完成後同一張合併工單合進 main）；候選：主行程 `createElectronNotifier` 點擊沒 `restore()`）。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
+  - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；已通知 CT 開 P3 聯合驗收、請修條文「丟掉不是截斷」；P3 PASS 且 CT 6.10.0 正式版後 PLAN-075 DONE；PR 留言比照 D843「等發版沒問題後回覆」：`0.8.3-pre.2` 發佈後依最終實作改寫 T1106 草稿（可轉述 CT 回覆 § 1）交使用者確認。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
+  - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；兩個 spec 已合併進 `main` `71bea9c2`（U-188：A，D848，未 push；`ct/T1104`、`ct/T1105`、`ct-merge/T1104`、`ct-merge/T1105` 保留待同意刪除）；點通知時視窗前景 / 還原 → U-189：A → T1107 DONE PASS（D853，已合併進 `main` `c30e18f1`（U-192：A，D854）；進 0.8.3-pre.2；使用者要求可設定 → T1112 DONE、經 T1114 進 `main` `2cb70be2`（D864）；候選：主行程 `createElectronNotifier` 點擊沒 `restore()`）。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
   - "BUG-270 CLOSED（D847）延後項：Esc Esc / Ctrl+U 清空的過時草稿未做（看 `draft stale?` 日誌發生率再決定）"
   - "BUG-271 FIXED（T1089 `b42d0317`，D813）：T1091 已進 main `6271eefa`，T1089 經合併工單 T1094 在 `ct-merge/T1089` `1222c8d7` 合併、驗收全綠（D818），U-179：A ff 進 main `4e7bd99f`（D820）；A-41 使用者略過（D815），改由發版後的週清查看日誌驗收。範圍外候選：agy 分頁 id 在安裝程式結束紀錄被當成 claude id、關機 recovery 後 agy id 不補"
   - "T1087 週清查 DONE（D807，PLAN-067 下次 12-17）→ U-175：A、B、C、D（D808）：BUG-271 修正 T1089 DONE、BUG-272 研究 T1090 DONE（D816）→ U-178 自由回答：UI 醒目提示 → T1097 DONE、BUG-272 FIXED（D831；候選：契約 2 塔台停在信任提示時 notify-hold 是否也保留 trust）、重試日誌 T1091 DONE（D811，前提更正：T1044 起就有日誌；U-177：A ff 進 main，D814）；記憶體取樣 T1092 DONE（D810，排程 `BAT-mem-sampling` 每小時到 12-17，CSV 在 `%LOCALAPPDATA%/BAT-mem-sampling/`；12-17 清查單讀完後移除排程與目錄，指令見 T1092）；CLAUDE.md 可能三單撞檔，合併時依序"
@@ -34,6 +34,23 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844），`-pre.N` 最多到 pre.9"
+awaiting_user:
+  - id: "U-194"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "`main` 已含 T1107～T1113（點提醒拉到前面＋可設定、PR #41 參考實作三塊、產出文件讀取端）；要 push 並發 `0.8.3-pre.2` 嗎（CT P3 聯合驗收可用安裝版；不需 NSIS 重裝驗收）"
+    options: ["A push main 並發 0.8.3-pre.2，發佈後回覆 PR #41（推薦）", "B 只 push main，暫不發版", "C 都先不做"]
+    recommended: "A"
+    created_at: "2026-12-11T00:15:30+08:00"
+  - id: "U-195"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "已合併進 main 的 ct/T1100～T1113 與 ct-merge/T1101～T1112 共 18 條本機分支要刪嗎（git branch -d）"
+    options: ["A 刪除（推薦）", "B 保留"]
+    recommended: "A"
+    created_at: "2026-12-11T00:15:30+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
