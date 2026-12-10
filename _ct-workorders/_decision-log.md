@@ -666,6 +666,14 @@
 
 ---
 
+### D812 2026-12-10 20:03 — T1088 Q-1（結構化提問）塔台答 A：任務 4 擴大到必要的檔
+
+- **提問**：點草稿提醒通知要打開「📨 待送」，清單是 `TerminalThumbnail` 內的 popover，需改 `affects_files` 以外的檔（`TerminalThumbnail.tsx` 監聽 window 事件、新檔 `src/lib/notify-hold-reminder.ts`＋測試，以及已改的 `types/notify-hold.ts`、`path-aware-channels.ts` 說明字串、`notify-hold-contract-tower.test.ts`、`electron.d.ts` 註解）。
+- **判斷**：任務 4 本來就要求這個行為，屬範圍內的實作細節（斷點 C，塔台直接裁決）。`--answer --choice 1` exit 0。
+- **條件**：window 事件只在本 renderer、不新增 IPC / helper / proxied channel、只帶分頁 id；只有持有分頁的視窗反應；新檔只放純函式；回報區列出所有超出 `affects_files` 的檔與理由。
+
+---
+
 ### D811 2026-12-10 20:01 — T1091 收單 DONE＋模式 ① 合併準備（`ct-merge/T1091` `9bea48d2`），ff 前斷點 E 交 U-177
 
 - **結果**（`ea38d382`，Worker session `64db3f89`）：**前提更正**——T1044 起重試就有日誌（helper 經 `onRetry` / `onDone` 寫 `connect-retry` 與 `connect-retry-end`），T1087〈改善計畫〉5 只看了 `_bat-connect-retry.mjs` 檔頭而誤判；T1087 期間 0 筆代表重試沒被觸發。本單補 `connect-retry-end` 的 `retries` 欄位、`connected` 也帶被拒錯誤碼、第一次就連上不寫的端到端測試、docs / CLAUDE.md 一句。保留逐次的 `connect-retry` 行（t1074 e2e 依賴；只在重試時出現），與工單「只寫一筆」的差異塔台接受。`npm run test:unit` 10,973 passed / 613 檔；只改 scripts 與文件，typecheck 不適用。
