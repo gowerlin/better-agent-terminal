@@ -666,6 +666,13 @@
 
 ---
 
+### D891 2026-12-11 02:37 — U-208：A，T1122 合併；T1123 收單通過也直接合併
+
+- 使用者在選單選 A。`git merge --no-ff ct/T1122` → `main` `cb81f964`（只動 e2e）；worktree 已移除（乾淨）、分支已刪。未 push。
+- T1123 收單驗證通過就直接合併，衝突或驗收沒過才問。
+
+---
+
 ### D890 2026-12-11 02:36 — T1122 收單 DONE：驗收 spec 版號改讀安裝版
 
 - `ct/T1122` `7c7c98a1`（只動 e2e）：新增 `e2e/fixtures/installed-version.ts`（`BAT_E2E_EXPECT_VERSION` → 安裝版 `resources/package.json` → 都沒有就跳過並記原因）；`t1116`、`v071-pre2` 改用它。
