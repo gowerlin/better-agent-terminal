@@ -666,6 +666,22 @@
 
 ---
 
+### D854 2026-12-10 23:14 — U-192：A，T1107 ff 進 main；本批 T1108～T1110 授權塔台直接合併
+
+- **使用者回答**：「U-192：A」（選單被關閉後以文字回答）。
+- **授權範圍**：T1108、T1109、T1110 符合 `merge-workorder.md` § 塔台直接合併判準五條時，塔台直接 `--no-ff` ＋ `main` `--ff-only`、事後回報；任一條不成立或有衝突 → 照規則改派合併工單並告知使用者。不 push（push 另問）。
+- **T1107 合併**：見下方補記。
+
+---
+
+### D853 2026-12-10 23:13 — T1107 收單：點草稿提醒由主行程還原並聚焦（PASS）；合併已備妥，ff 前問使用者（U-192）
+
+- **結論**（`ct/T1107` `061908f0` = validated）：本機 IPC `window:bring-self-to-front`（只作用於 sender 視窗、無參數、不 proxied / 非 helper channel）沿用 `bringWindowToFront`；提醒 `onclick` 先呼叫、失敗退回 `window.focus()`；e2e t1104 BUG-270 ×2：背景 → `isFocused` true、最小化 → `isMinimized` false＋`isFocused` true（`front=focused` / `restored`），D1～D3 既有斷言成立；typecheck 0 / 0、`test:unit` 11174 passed、vite build OK。`App.tsx` 的 Web Notification（T1064）沒有點擊處理，不動。
+- **後續候選（不開單）**：主行程 `createElectronNotifier`（`worker-alert:notify`、Claude 面板完成通知）點擊只 `show()` + `focus()`、沒有 `restore()`，最小化時可能不還原；真 toast 仍待人工點一次（看日誌 `front=`）。
+- **合併**：五條判準成立（`main` 只在 `_ct-workorders/**` 前進、validated = head、無 out-of-scope / 衝突 / dirty）；整合 worktree `ct-merge/T1107` merge `504027ea`（parent1 `58e66c66` = 當下 `main`、parent2 `061908f0`）。auto-session `on` → 斷點 E，ff 前問使用者（U-192）。`--close-worker T1107 --delay-ms 10000 --worktree keep` exit 0。
+
+---
+
 ### D852 2026-12-10 23:08 — U-190：A、U-191：A → PR #41 參考實作 T1108 / T1109 派工、T1110 待前兩張合併
 
 - **使用者回答**（選單）：U-190：A（Markdown 連結只顯示說明文字、`title` 顯示路徑，改 T0930「文字不變」）；U-191：A（主行程開檔確認加入含巨集 Office 副檔名，影響所有開檔路徑）。
