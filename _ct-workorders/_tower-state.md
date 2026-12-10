@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T22:05:15+08:00"
-session: "2026-12-10 19:39 第一百五十八 session：`v0.8.3-pre.1` 發佈（D844）；GitHub PR 留言關閉、issue #39 留言；BUG-269～272 待實機驗收（A-42）"
+updated_at: "2026-12-10T22:33:52+08:00"
+session: "2026-12-10 22:33 第一百五十九 session 開工（前一 session：`v0.8.3-pre.1` 發佈，D844；BUG-269～272 待實機驗收 A-42）"
 next_ids:
   workorder: "T1104"
   decision: "D845"
@@ -46,6 +46,9 @@ reminders:
     due_at: "2026-12-17"
 ---
 # Tower State — better-agent-terminal
+
+> 🚀 **第一百五十九 session 開工**（2026-12-10 22:33 (UTC+8)，CT v6.9.0；塔台 session `2cdba98d-c21b-4d31-8c01-dc8ea83b4027`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.1`；熱區無進行中工單、無待你決定；待你執行 A-42；PLAN-067 上次清查 12-10（T1087，未到期）；`main` = `origin/main` `285620ee`、工作樹乾淨。
+>
 
 > 🚀 **第一百五十八 session 開工**（2026-12-10 19:39 (UTC+8)，CT v6.9.0；塔台 session `9f858213-5d5a-47e7-92e3-881bb1272c37`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2`；熱區無進行中工單、無待你決定 / 待你執行；BUG-269 OPEN（等外部實測）；PLAN-067 上次清查 12-03，今天滿 7 天（開工提示）；`main` = `origin/main`、工作樹乾淨。
 >
