@@ -2,6 +2,31 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.3-pre.4（2026-12-11）
+
+版號 0.8.3-pre.4，接續 `v0.8.3-pre.3`。
+
+## 修正
+
+- 用舊版配對、沒有記錄伺服器憑證指紋的遠端配置開啟失敗時，對話框改為說明真正原因：BAT 為了安全沒有連線，請刪除這個配置後重新配對。原本會誤寫成「可以連到遠端伺服器，但憑證指紋或存取權杖遭拒」（BUG-277）。
+
+## 待驗收
+
+- BUG-277：本版修正，舊式遠端配置開啟失敗時看對話框的說明文字。
+- BUG-269（macOS 預設不再停用 Skia Graphite）：請 macOS 使用者確認 GPU 程序不再持續高 CPU，需要時設定 → 進階可改回停用。
+- BUG-271（Windows 關機後被中斷的 agent 分頁保留 claude session）：關機重開後若「被中斷的 agent 分頁」能一鍵恢復原本的對話即為通過，日誌每週清查時也會確認。
+- `v0.8.3-pre.3` 的 BUG-274 / 275 / 276 已在安裝版自動驗收通過。
+
+## 已知事項
+
+- 「📦 產出文件」需要 Control Tower 6.10.0 以上的 Worker 寫入工單 `deliverables[]`；舊工單沒有這個欄位時畫面不變。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- 在塔台用 Esc Esc 或 Ctrl+U 清空輸入框，仍可能讓 Worker 回報被保留；按 Enter 或在「📨 待送」按「立即送出」即可。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.3-pre.3...v0.8.3-pre.4
+
 ## v0.8.3-pre.3（2026-12-11）
 
 版號 0.8.3-pre.3，接續 `v0.8.3-pre.2`。

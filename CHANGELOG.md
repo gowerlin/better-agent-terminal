@@ -4,6 +4,15 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.3-pre.4] — 2026-12-11
+
+### Fixed
+- 沒有釘選伺服器指紋的舊式遠端 profile 開啟失敗時，對話框改用自己的三語說明（BAT 為了安全沒有連線、請刪除後重新配對），不再沿用「可以連到伺服器但憑證或權杖遭拒」；失敗物件多帶 `legacy: true`，標題、按鈕、`reason`、`errorCode` 與其他原因的文字不變，三個 locale 檔只相加鏡像（BUG-277，T1123）。
+
+### Changed
+- 新增 `v0.8.3-pre.3` 安裝版驗收 e2e `e2e/t1121-acceptance-pre3.spec.ts`（主行程對話框語言：執行檔確認、離開確認、遠端 profile 失敗）（T1121）。
+- 驗收 spec 的安裝版版號期望值改由 `e2e/fixtures/installed-version.ts` 取得（`BAT_E2E_EXPECT_VERSION` → 安裝版 `resources/package.json`），`t1116`、`v071-pre2` 不再寫死版號（T1122）。
+
 ## [0.8.3-pre.3] — 2026-12-11
 
 ### Fixed
