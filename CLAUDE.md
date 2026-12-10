@@ -596,6 +596,16 @@
 - 專案前綴（PLAN-074 / T1073，CT 6.8.0）：🔴 只有 `inbox_features` 含 `prefix` 且頂層 `id_prefix` 符合 `^[A-Z]{2,4}$` 時，題號顯示成 `XX-U-48` / `XX-A-3`（列、勾選與選項群組標籤、批次確認、最近已結、總覽 `next_ids` 的 `user` / `action`），其他情況照短形、不報錯不略過；🔴 只改顯示：送出的回答、`menu_open`、已送出紀錄 key、`data-inbox-*` 都維持短形。唯一實作 `inboxIdPrefix` / `displayInboxId` / `displayNextIdValue`（`src/lib/tower-inbox.ts`）；見 docs「專案前綴（PLAN-074 / T1073）」。
 - 完整欄位規則、畫面、回答路徑、遠端「📨 待送」、`⏸N`、已知限制、驗證清單：[docs/agent-guide/tower-inbox.md](docs/agent-guide/tower-inbox.md)「契約 v2 清單與回答」
 
+## 產出文件讀取端（PLAN-075 / T1113）
+
+- 用途：讀 CT 6.10.0 工單 frontmatter 的選用 `deliverables`（Worker 產出、給人看的文件），顯示在待辦分頁「📦 產出文件」精簡區（熱區工單）與指揮塔「📦 產出」頁籤（＋含歸檔）；參考 PR #41，契約權威是 CT `work-order-template.md` § `deliverables`。
+- 🔴 只讀工單（熱區＋歸檔）的 `deliverables`，看到鍵就讀、不看 `inbox_features`；不讀 `_tower-state.md` 的 `deliverables`、`deliverable_categories`、`user_actions` / `reminders` 的 `deliverable` / `file`；不收 `category` 別名；不寫任何 CT 檔、不新增 IPC。
+- 🔴 `path` 拒絕開頭 `/`、磁碟代號、`~`、`..`、反斜線 / UNC，再經 `resolveRefPath`；`_ct-workorders/` 下只放行 `research/**`；每單 ≤ 20 筆；`summary` / `version` / `categories` 超長截斷、`path` 超長整筆略過；格式錯誤單筆略過並計數。
+- 🔴 只顯示 `fs:stat` 找到的檔；每次最多 `DELIVERABLES_STAT_MAX` = 80 個路徑（最新優先），超過的不當成存在；待辦區在版本判定 gate 之後才 render（不符零次 stat），指揮塔頁籤只在顯示時掛載；每次資料重新載入都重新 stat（覆寫復亮）。未閱不計入待辦分頁標題數字。
+- 已閱存本機 `localStorage`（`bat:deliverables-seen:v1:<工作區>`，每工作區 ≤ 300 筆，綁最新檔 `(path, mtimeMs)`），與「已送出」只在記憶體不同。開檔一律 `openFileInFilesTab`；外部開啟沿用 T1109 白名單＋`shell:open-path`，只在確定本機視窗時顯示；舊版經 `openFileInFilesTab(path, { oldVersion })` → FileTree 橫幅。
+- 唯一實作：`src/lib/ct-deliverables.ts`（解析、路徑、分組、上限）、`src/hooks/useDeliverables.ts`、`src/stores/deliverables-seen-store.ts`、`src/components/inbox/InboxDeliverablesSection.tsx`、`src/components/ControlTowerDeliverablesView.tsx`、`src/components/inbox/DeliverableVersions.tsx`。
+- 完整讀法、畫面、與 CT 條文 / PR #41 的差異、已知限制、驗證與 CT P3 驗收步驟：[docs/agent-guide/deliverables.md](docs/agent-guide/deliverables.md)
+
 ## CT plugin 安裝（T0710）
 
 - 用途：CT 5.14.0 起可用 zip 或 plugin（`ct@<marketplace>`）安裝；Codex 只裝 plugin 時 skill 名稱是 `ct:ct-exec`，`$ct-exec` 不注入 SKILL.md 且不報錯。BAT 依 agent 所在主機的安裝方式送 `$ct-exec` / `$ct:ct-exec`；ct-config 預設值層與 skill 面板 / `*` 補全認得 plugin。Claude 端字串不變（`/ct-exec`），`bat-terminal.mjs --skill` 白名單不變。

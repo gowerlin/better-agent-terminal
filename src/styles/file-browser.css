@@ -772,3 +772,31 @@
   font-size: 12px;
   white-space: pre-wrap;
 }
+
+/* PLAN-075 / T1113: banner above the preview of an older 產出文件 version */
+.file-preview-old-version {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(229, 165, 10, 0.12);
+  font-size: 12px;
+}
+.file-preview-old-version-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.file-preview-old-version-btn {
+  flex-shrink: 0;
+  background: transparent;
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  padding: 1px 8px;
+  cursor: pointer;
+}
+.file-preview-old-version-btn:hover {
+  border-color: var(--accent-color, #4a9eff);
+}

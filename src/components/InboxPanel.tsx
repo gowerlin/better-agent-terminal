@@ -2,6 +2,8 @@
  * PLAN-068 W4 / T0906: the right sidebar「待辦」(Inbox) tab — skeleton and version gate (T0902 §1 / §6′).
  *
  * Fixed sections: ⏸ 待你決定 · 🙋 待你執行 · ⏰ 到期提醒 · 👷 Worker 等你 · 💬 塔台訊息 · 📋 塔台待辦 · 📊 counts.
+ * PLAN-075 / T1113: 📦 產出文件 (before 💬) only when there is something to show; past the gate, so a
+ * mismatch never checks those files.
  * W4 fills what BAT already has (pending-verify BUGs in 🙋, Worker waits, CT `todo`, counts); W5
  * (T0908) the CT contract v2 lists and the answers (src/components/inbox/InboxLists.tsx); 💬 shows the
  * turn cards (W6 / T0909, `TowerCardsSection`).
@@ -15,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { useInboxModel } from './inbox/useInboxModel'
 import { InboxSection } from './inbox/InboxSection'
 import { TowerCardsSection, type TowerCardsSource } from './inbox/TowerCardsSection'
+import { InboxDeliverablesSection } from './inbox/InboxDeliverablesSection'
 import { InboxHooksHint } from './inbox/InboxHooksHint'
 import { loadInboxFiles } from './inbox/InboxDataSource'
 import { ActionList, AwaitingList, RecentlyClosedList, ReminderList } from './inbox/InboxLists'
@@ -227,6 +230,8 @@ export function InboxPanel({ workspaceId, workspaceFolderPath }: Readonly<InboxP
             ))}
           </ul>
         </InboxSection>
+
+        <InboxDeliverablesSection folder={workspaceFolderPath} files={model.files} />
 
         <TowerCardsSection sources={cardSources} codex={codexTower} folded={folded.messages} onToggle={toggle} folder={workspaceFolderPath} />
 

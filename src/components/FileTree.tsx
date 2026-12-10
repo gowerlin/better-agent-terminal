@@ -7,7 +7,7 @@ import { copyRemotePath } from '../lib/client-paths'
 import { canOpenWithSystemApp, formatFileSize, pathParentDir } from '../lib/file-preview-open'
 import { HighlightedCode } from './PathLinker'
 import { ResizeHandle } from './ResizeHandle'
-import { consumePendingReveal } from '../state/fileTreeRevealBus'
+import { consumePendingOldVersion, consumePendingReveal, oldVersionOf, type OldVersionNotice } from '../state/fileTreeRevealBus'
 import { FileTreeNode } from './FileTreeNode'
 import { MarkdownPreview } from './FileTreeMarkdown'
 import type { FileEntry } from '../types/file'
@@ -66,6 +66,24 @@ function UnsupportedFileCard({ filePath, fileName, size }: Readonly<{ filePath: 
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+/**
+ * PLAN-075 / T1113 (reference: external PR #41): the file was opened as an older version of a
+ * 產出文件 series (「開啟舊版」in the Inbox / Control Tower). Says so above the preview and offers
+ * the latest version; picking another file drops it.
+ */
+function OldVersionBanner({ notice, onSwitch }: Readonly<{ notice: OldVersionNotice; onSwitch: (latestPath: string) => void }>) {
+  const { t } = useTranslation()
+  const label = notice.versionLabel || notice.workorder || t('deliverables.oldVersionLabel')
+  return (
+    <div className="file-preview-old-version" data-old-version-banner="true" role="status">
+      <span className="file-preview-old-version-text">{t('deliverables.oldVersionBanner', { version: label, latest: notice.latestName })}</span>
+      <button type="button" className="file-preview-old-version-btn" data-switch-latest="true" onClick={() => onSwitch(notice.latestPath)}>
+        {t('deliverables.switchToLatest')}
+      </button>
     </div>
   )
 }
@@ -222,6 +240,8 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedFile, setSelectedFile] = useState<FileEntry | null>(null)
+  // T1113: set by a reveal that opens an older 產出文件 version; shown while that file is selected
+  const [oldVersionNotice, setOldVersionNotice] = useState<OldVersionNotice | null>(null)
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set())
   const restoredRef = useRef(false)
   // T0209 (CONCERN-3): tracks whether an explicit source (bus reveal or user click) has
@@ -371,6 +391,7 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
 
   const handleSelect = useCallback((entry: FileEntry) => {
     setSelectedFile(entry)
+    setOldVersionNotice(null)
     bootstrapConsumedRef.current = true
     localStorage.setItem(`file-tree-selected:${rootPath}`, JSON.stringify({ path: entry.path, name: entry.name }))
   }, [rootPath])
@@ -414,8 +435,9 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
   // Listen for external file-tree-reveal events (e.g. from Control Tower)
   useEffect(() => {
     const handler = (e: Event) => {
-      const { path: filePath } = (e as CustomEvent).detail as { path: string }
-      expandToPath(filePath)
+      const detail = (e as CustomEvent).detail as { path: string }
+      setOldVersionNotice(oldVersionOf(detail))
+      expandToPath(detail.path)
     }
     window.addEventListener('file-tree-reveal', handler)
     return () => window.removeEventListener('file-tree-reveal', handler)
@@ -424,7 +446,11 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
   // BUG-048 现象 1 fix: replay pending reveal that was buffered before FileTree mounted.
   useEffect(() => {
     const pending = consumePendingReveal()
-    if (pending) expandToPath(pending)
+    const pendingOld = consumePendingOldVersion()
+    if (pending) {
+      setOldVersionNotice(pendingOld)
+      expandToPath(pending)
+    }
     // Intentionally run once per FileTree instance.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -540,6 +566,15 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
               <span className="file-preview-filename">{selectedFile.name}</span>
               <button className="file-tree-refresh-btn" onClick={handleRefresh} title="Refresh">↻</button>
             </div>
+            {oldVersionNotice && toPathKey(oldVersionNotice.openedPath) === selectedFile.pathKey && (
+              <OldVersionBanner
+                notice={oldVersionNotice}
+                onSwitch={latestPath => {
+                  setOldVersionNotice(null)
+                  expandToPath(latestPath)
+                }}
+              />
+            )}
             <div className="file-preview-body" ref={previewBodyRef}>
               <FilePreview filePath={selectedFile.path} fileName={selectedFile.name} refreshKey={refreshKey} manualRefreshKey={manualRefreshKey} />
             </div>

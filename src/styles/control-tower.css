@@ -2504,3 +2504,177 @@
 .ct-config-edit-error {
   line-height: 1.5;
 }
+
+/* PLAN-075 / T1113: the「📦 產出」tab (shared .deliv-* bits are in inbox.css) */
+.ct-deliverables-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.ct-deliv-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+.ct-deliv-search {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+.ct-deliv-toolbar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ct-deliv-mode-switch {
+  display: inline-flex;
+  gap: 4px;
+}
+.ct-deliv-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+.ct-deliv-cats .deliv-dot {
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.ct-deliv-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 10px;
+}
+.ct-deliv-card {
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+}
+.ct-deliv-card.unread {
+  border-left: 3px solid var(--accent-color, #4a9eff);
+}
+.ct-deliv-card-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ct-deliv-name {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: var(--text-primary);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ct-deliv-card.unread .ct-deliv-name {
+  font-weight: 600;
+}
+.ct-deliv-name:hover {
+  text-decoration: underline;
+}
+.ct-deliv-mode {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.ct-deliv-summary-line {
+  margin: 2px 0 0 13px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ct-deliv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.ct-view-file-btn.active,
+.ct-deliv-expand-btn.active {
+  color: var(--text-primary);
+}
+.ct-deliv-expand-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 12px;
+}
+.ct-deliv-details {
+  margin-top: 4px;
+  padding: 4px 0 0 13px;
+  border-top: 1px dashed var(--border-color);
+}
+.ct-deliv-path {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.ct-deliv-summary {
+  margin: 2px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ct-deliv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ct-deliv-section {
+  margin-bottom: 8px;
+}
+.ct-deliv-section-title {
+  font-weight: 600;
+  margin: 4px 0;
+}
+.ct-deliv-note {
+  color: var(--text-secondary);
+  font-size: 12px;
+  padding: 4px 0;
+}
+.ct-deliv-empty {
+  text-align: center;
+  color: var(--text-secondary);
+  padding: 24px 12px;
+}
+.ct-deliv-empty-hint {
+  font-size: 12px;
+}
+.ct-deliv-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-top: 1px solid var(--border-color);
+}
+.ct-deliv-pager > .deliv-muted {
+  flex: 1;
+}
+.ct-deliv-pager-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

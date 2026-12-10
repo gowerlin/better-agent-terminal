@@ -42,3 +42,18 @@ export function useIsRemoteWindow(): boolean {
   }, [])
   return remote
 }
+
+/**
+ * PLAN-075 / T1113: true only once the window is known to be local (false while unknown and for a
+ * remote window) — for buttons that hand a local path to the OS (`shell:open-path`), like the
+ * T1109 card in the Files tab.
+ */
+export function useIsKnownLocalWindow(): boolean {
+  const [local, setLocal] = useState(false)
+  useEffect(() => {
+    let alive = true
+    isRemoteWindow().then(value => { if (alive) setLocal(!value) }, () => { /* stays false */ })
+    return () => { alive = false }
+  }, [])
+  return local
+}

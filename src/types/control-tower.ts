@@ -19,6 +19,7 @@ import {
   type ParseWarning,
   type CtWorkorderFrontmatterV1,
 } from '../utils/ct-frontmatter'
+import { parseDeliverables, type DeliverableSpec } from '../lib/ct-deliverables'
 
 export type WorkOrderStatus =
   | 'PENDING'
@@ -55,6 +56,14 @@ export interface WorkOrder {
    */
   waitingUser?: string
   /**
+   * PLAN-075 / T1113: frontmatter `deliverables` (CT 6.10.0, the work order's 產出文件), read
+   * whenever the key is there (`parseDeliverables`, `src/lib/ct-deliverables.ts`). Set only when
+   * at least one item was read.
+   */
+  deliverables?: DeliverableSpec[]
+  /** PLAN-075 / T1113: malformed / over-limit `deliverables` items skipped (only when > 0). */
+  deliverablesSkipped?: number
+  /**
    * T0998: the parsed YAML frontmatter object (path A only), for the card's frontmatter table
    * (`frontmatterSummaryRows`, `src/lib/ct-frontmatter-summary.ts`). Absent for legacy files and for
    * frontmatter that failed to parse.
@@ -85,6 +94,15 @@ const FRONTMATTER_STATUS_ALIASES: Readonly<Record<string, WorkOrderStatus>> = {
 /** T0908: `{ waitingUser }` for a well-formed `waiting_user` (`^U-\d+$`), else nothing (§3.3). */
 function waitingUserField(value: unknown): { waitingUser?: string } {
   return typeof value === 'string' && /^U-\d+$/.test(value.trim()) ? { waitingUser: value.trim() } : {}
+}
+
+/** PLAN-075 / T1113: `{ deliverables, deliverablesSkipped }` when the key has anything to say. */
+function deliverablesFields(value: unknown): { deliverables?: DeliverableSpec[]; deliverablesSkipped?: number } {
+  const { items, skipped } = parseDeliverables(value)
+  return {
+    ...(items.length > 0 ? { deliverables: items } : {}),
+    ...(skipped > 0 ? { deliverablesSkipped: skipped } : {}),
+  }
 }
 
 /** Upper-cased frontmatter status with aliases resolved (`todo` → `PENDING`). */
@@ -152,6 +170,7 @@ export function parseWorkOrder(filename: string, content: string): WorkOrder {
         parseWarnings: warnings.length > 0 ? warnings : undefined,
         frontmatter: fm as unknown as Record<string, unknown>,
         ...waitingUserField((fm as { waiting_user?: unknown }).waiting_user),
+        ...deliverablesFields((fm as { deliverables?: unknown }).deliverables),
       }
     }
 
