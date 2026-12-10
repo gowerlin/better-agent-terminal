@@ -4,11 +4,14 @@ schema_kind: workorder
 id: T1101
 title: "批次合併 T1088 / T1097 / T1098 / T1099 / T1095 / T1096 / T1100 → main（模式 ②，T1098 與 T1100 在 CLAUDE.md、electron/main.ts 有衝突）"
 type: chore
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 project: "BUG-269 / 270 / 272 / 273、PR #35～#38、#40"
 created_at: "2026-12-10T20:28:41+08:00"
-updated_at: "2026-12-10T20:30:41+08:00"
+updated_at: "2026-12-10T20:41:15+08:00"
+completed_at: "2026-12-10T20:41:15+08:00"
+session_ids:
+  - "550f7d6b-8abf-46ec-a559-e5d869f1f2d6"
 started_at: "2026-12-10T20:30:41+08:00"
 kind: merge
 merges:
@@ -84,7 +87,6 @@ affects_files:
   - _ct-workorders/T1101-merge-batch-t1088-t1100.md
 renew_count: 0
 worker_question_timeout: 30
-tower_question: open
 interaction:
   mode_hint: yolo
   interactive: false
@@ -104,7 +106,7 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1101
 - **任務名稱**：批次合併 T1088 / T1097 / T1098 / T1099 / T1095 / T1096 / T1100 → main
-- **狀態**：IN_PROGRESS
+- **狀態**：DONE
 - **合併模式**：② 衝突解決（D824：`main` 已在各分支的 base 之後前進產品檔，直接合併判準第 1 條不成立；一次合併、跑一次完整驗收，比照 T1077）
 - **整合 worktree**：`D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal`
 - **base_main_sha**：`37de464835542e580a6d40ec4caff15d9d283383`
@@ -131,7 +133,65 @@ memory_overrides:
 - **推薦與理由**：A。工單第 4 點的「衝突不只上述兩檔」本意是擋需要改邏輯的情況；這一檔是兩張工單在同一份 docs 的相鄰行各自補文件，解法機械、無邏輯判斷，改模式 ③ 只會重做同樣的事。
 - **影響**：選 B 則本單停在此，整合分支只有前六個 merge commit。
 - **是否阻擋後續步驟**：是（merge commit 與驗收都在等）。
+- **塔台答覆 Q-1**（BAT 通道 `q-3d806a63-373a83b996c890a4`，choice 1）：A：照備好的解法完成合併並跑完整驗收。logging.md 是純文件的相鄰插入，兩邊都保留、不改邏輯，屬模式 ② 的衝突解決範圍；塔台試算時沒有疊上 T1096 所以漏掉這檔。回報區照常逐檔說明三個衝突檔。
 
-（必填：每個 merge commit 與其 parent1 / parent2、驗收結果與跑驗收時的 SHA、範圍外檔案（沒有寫「無」）、衝突檔逐一說明（雙方意圖、解法、理由））
+### 完成狀態
+- **結果**：DONE — 7 個分支依序 `--no-ff` 合入 `ct-merge/T1101`，完整驗收全綠，範圍外檔案無。未 ff `main`、未 push。
+- **整合分支**：`ct-merge/T1101`（整合 worktree `D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal`），head `3fffa3e754304110626c77f6ed04f640f06319f7`，worktree 乾淨。
+- **session_id**：550f7d6b-8abf-46ec-a559-e5d869f1f2d6
+
+### 落點檢查
+- C-0 PASS（`repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal`）；C-1 PASS；C-3 PASS（資訊性）；C-2 不適用（無 `branch` 欄位）。`CT_HOME` 未設（非 worktree Worker）。`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）。
+- 開工前核對：整合 worktree 乾淨（原為 detached `4e7bd99f`）、`ct-merge/T1101` 不存在；7 個 `ct/T####` 的 head 與 `memory_overrides` 第 3 點完全相同（T1088 `e7dc3ffd`、T1097 `5f33d6a9`、T1098 `f23a9a32`、T1099 `c94b9458`、T1095 `05695c51`、T1096 `b0b158cd`、T1100 `bb2d5820`）。
+
+### Merge commits（順序、SHA、parent1 / parent2）
+| # | 工單 | merge commit | parent1 | parent2 | 衝突 |
+|---|---|---|---|---|---|
+| 1 | T1088 | `599f85a2e9c0cef483dd42aacba511d8131a8a30` | `37de464835542e580a6d40ec4caff15d9d283383`（base_main_sha） | `e7dc3ffdf67efa3b58fa077a1f8619f2f94b375f` | 無 |
+| 2 | T1097 | `32a38209b8a96f1c7a70c70e70babb20b65d22fe` | `599f85a2…` | `5f33d6a9f16e52295a707cfb4802fa827743c7e3` | 無 |
+| 3 | T1098 | `0e92fb9afee71a229a829623ebd8cf8b90217e38` | `32a38209…` | `f23a9a3277a889261174ff4206f048db50537658` | 無 |
+| 4 | T1099 | `1ef551612d6f97d5754f9558367133352414a2eb` | `0e92fb9a…` | `c94b9458cc1129c6706e416ded644ae765d42c71` | 無 |
+| 5 | T1095 | `a4edf08d63598d5c60cd5a1d339ae7522b5c3d20` | `1ef55161…` | `05695c5182b76f274af4a69f3f9a2472149c81d3` | 無 |
+| 6 | T1096 | `65b1b3665fd2a901f018ff987288fd4f0c39ae54` | `a4edf08d…` | `b0b158cdfb31572fc562b101c7e6ba3d6bfa901b` | 無 |
+| 7 | T1100 | `3fffa3e754304110626c77f6ed04f640f06319f7` | `65b1b3665fd2a901f018ff987288fd4f0c39ae54` | `bb2d5820cedaab40793119b928a907266e906418` | 3 檔（下節） |
+
+commit 訊息一律 `merge(ct): T#### <工單標題>`；#7 另加一段說明衝突解法。
+
+### 衝突檔逐一說明（只在 #7 T1100）
+1. **`CLAUDE.md`**（Logging 節 `[gpu]` 那一條）
+   - 意圖：HEAD 側（T1098 / BUG-269）把 `[gpu]` 句子改寫成「macOS 預設不再停用 Skia Graphite、`BAT_SKIA_GRAPHITE=0/1`、Settings `disableSkiaGraphite`」；T1100（BUG-273）保留舊 `[gpu]` 句子並在其後新增「停頓診斷日誌」一行。
+   - 解法：取 T1098 的 `[gpu]` 句子＋T1100 新增的那一行（順序同 T1100：`[gpu]` 在前）。
+   - 理由：兩邊改的是不同內容；舊 `[gpu]` 句子已被 T1098 取代，T1100 只是新增一行。依 `memory_overrides` 第 2 點。
+2. **`electron/main.ts`**（`./gpu-status-log` import 一處）
+   - 意圖：T1098 在 import 加 `readSkiaGraphiteSetting`；T1100 在該 import 之後加 `import { startMainStallMonitor } from './main-stall-monitor'`。
+   - 解法：T1098 的 import 行＋T1100 新增的 import 行。Skia 決定段（`decideSkiaGraphite(…, () => readSkiaGraphiteSetting(resolvedUserData))`，第 207 行）與 T1100 在 `whenReady` 的接線（`startMainStallMonitor({ warn: … })`，第 2319 行）git 已自動合併，未手動改動。
+   - 理由：兩個 import 互不相關，都要保留；依 `memory_overrides` 第 2 點。
+3. **`docs/agent-guide/logging.md`**（塔台試算沒列到，經 Q-1 塔台答 A）
+   - 意圖：T1096 在「單一 userData 目錄」那一行加 macOS 桌面版登入 shell PATH 隨機標記的說明；T1100 在同一行正上方插入「停頓診斷日誌（T1100 / BUG-273）」段落（7 行），該行保留 base 版。
+   - 解法：T1100 的 7 行段落＋T1096 版的「單一 userData 目錄」行（段落在前）。
+   - 核對：結果去掉 T1100 段落後與 `ct/T1096` 的 logging.md 只差 T1098 那一行（T1098 在 #3 合入，預期）。
+   - 理由：相鄰插入、內容不重疊，純文件，不改邏輯。
+
+### 範圍外檔案
+無（合併結果相對 `base_main_sha` 的 57 個變更檔，扣掉 `_ct-workorders/**`，全部在 `affects_files` 內；以 `git diff --name-only 37de4648 HEAD` 與 `affects_files` 逐項比對）。
+
+### 驗收（全部跑在 `3fffa3e754304110626c77f6ed04f640f06319f7` = 最後一個 merge commit）
+- 依賴：`package.json` / `package-lock.json` 與整合 worktree 原本的 `4e7bd99f` 相同、`node_modules` 已在，未跑 `npm ci`。
+- `npm run typecheck`：exit 0（0 錯誤）。
+- `npm run typecheck:electron`：exit 0（0 錯誤）。
+- `npm run test:unit`：exit 0，Test Files 626 passed / 2 skipped（628）、Tests 11151 passed / 44 skipped（11195）；沒有失敗，未遇到已知偶發。
+- `npx vite build`（在 test:unit 之後）：exit 0。
+- 單跑 8 檔（`skia-graphite-switch`、`app-menu-hide`、`app-shortcut`、`main-stall-monitor`、`claude-trust-prompt`、`notify-hold-draft-diagnostics-t1088`、`early-path-fix`、`app-paths-bootstrap-order`）：8 files / 102 tests passed。
+- e2e `npx playwright test e2e/t0787-notify-into-blocked-tower.spec.ts`（隔離 runtime，build 之後）：2 passed（6.8 m），teardown 後 Terminal Server 不在、runtime userData 已刪。
+
+### 遭遇問題
+- 塔台試算的衝突清單少了 `docs/agent-guide/logging.md`（試算未疊上 T1096）。依 yolo 問塔台（Q-1），答 A 後照解法完成。
+- 第一次 `--ask` 把純文字送進 stdin 得到 `ask: INVALID_INPUT`（helper 要 JSON），改送 JSON 後成功；題目沒有重複登記。
+
+### 互動紀錄
+- [20:31] Q-1: T1100 多出第 3 個衝突檔 logging.md，直接解或 PARTIAL？ → A（塔台）: 照備好的解法完成合併並跑完整驗收 → Action: commit `3fffa3e7`、跑完整驗收。
+
+### 後續建議
+- 塔台依 merge-workorder.md § 收單 SHA 比對五步核對後，在主 checkout `git -c core.longpaths=true merge --ff-only ct-merge/T1101`（主 checkout 目前在 `main`，`main` 在 `base_main_sha` 之後只有 `_ct-workorders/` 的 ct commit，ff 前需先把這些 commit 併入整合分支或改以 merge 方式處理，由塔台決定）。
 
 ---
