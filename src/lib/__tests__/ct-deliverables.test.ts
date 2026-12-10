@@ -27,6 +27,7 @@ import {
   type DeliverableOrder,
   type DeliverableStat,
 } from '../ct-deliverables'
+import { pathParentDir } from '../file-preview-open'
 
 const FIXTURES = join(__dirname, '..', '..', 'types', '__tests__', 'fixtures', 'ct-deliverables-v6100')
 const fixture = (name: string) => readFileSync(join(FIXTURES, name), 'utf-8')
@@ -129,6 +130,18 @@ describe('path rules', () => {
     const result = collectDeliverables(WS, [order('T1', ['docs/a.md', '_ct-workorders/T1-x.md', 'https://x.example/a.md'])])
     expect(result.entries.map(e => e.relPath)).toEqual(['docs/a.md'])
     expect(result.skipped).toBe(2)
+  })
+
+  it('BUG-276 / T1120: a Windows root gives one separator; the seen key does not change', () => {
+    const BS = String.fromCharCode(92)
+    const orders = [order('T1', ['docs/sheets/T1116-數據.xlsx'])]
+    const win = collectDeliverables(`D:${BS}ws`, orders).entries[0]
+    expect(win.absPath).toBe(`D:${BS}ws${BS}docs${BS}sheets${BS}T1116-數據.xlsx`)
+    expect(pathParentDir(win.absPath)).toBe(`D:${BS}ws${BS}docs${BS}sheets`)
+    const posix = collectDeliverables(WS, orders).entries[0]
+    expect(posix.absPath).toBe('/ws/docs/sheets/T1116-數據.xlsx')
+    expect(win.pathKey).toBe(posix.pathKey)
+    expect(win.relPath).toBe('docs/sheets/T1116-數據.xlsx')
   })
 })
 

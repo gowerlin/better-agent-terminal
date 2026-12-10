@@ -671,6 +671,10 @@ test('T1116: 📎 / 僅含檔案 (T1110), 產出文件 screens (T1113), Chinese 
       const norm = (p: string) => path.resolve(p).toLowerCase()
       expect.soft(norm(opened[0] ?? ''), 'D2: system open = the .xlsx').toBe(norm(path.join(folder, ...SHEET.split('/'))))
       expect.soft(norm(opened[1] ?? ''), 'D2: open folder = its folder').toBe(norm(path.join(folder, 'docs', 'sheets')))
+      // BUG-276 / T1120: each path sent to shell:open-path uses one separator (Windows: `\` only)
+      d2.mixedSeparators = opened.filter(p => p.includes('/') && p.includes('\\'))
+      expect.soft(d2.mixedSeparators, 'D2: no recorded path mixes `\\` and `/` (BUG-276)').toEqual([])
+      if (process.platform === 'win32') expect.soft(opened.filter(p => p.includes('/')), 'D2: Windows paths use `\\` only (BUG-276)').toEqual([])
       const mdExt = await ctCard('T9101-研究.md').locator('[data-ct-deliv-external]').count()
       d2.markdownHasSystemOpen = mdExt > 0
       await xl.locator('[data-ct-deliv-expand]').click()

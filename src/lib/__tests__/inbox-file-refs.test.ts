@@ -216,7 +216,23 @@ describe('refLookups / matchIdFile', () => {
       { kind: 'stat', abs: '/work/sample-ws/docs/a.md', rel: 'docs/a.md' },
       { kind: 'stat', abs: '/work/sample-ws/_ct-workorders/docs/a.md', rel: '_ct-workorders/docs/a.md' },
     ])
-    expect(joinRoot(`D:${BS}ws${BS}`, 'a.md')).toBe(`D:${BS}ws/a.md`)
+    expect(joinRoot(`D:${BS}ws${BS}`, 'a.md')).toBe(`D:${BS}ws${BS}a.md`)
+  })
+
+  it('BUG-276 / T1120: one separator per root spelling', () => {
+    // Windows drive root with `\`: the relative part's `/` becomes `\`
+    expect(joinRoot(`D:${BS}ws`, 'docs/sheets/T1116-數據.xlsx')).toBe(`D:${BS}ws${BS}docs${BS}sheets${BS}T1116-數據.xlsx`)
+    expect(joinRoot(`D:${BS}`, 'docs/a.md')).toBe(`D:${BS}docs${BS}a.md`)
+    expect(refLookups(`D:${BS}ws`, { kind: 'path', path: 'docs/a.md' }).map(l => (l.kind === 'stat' ? l.abs : ''))).toEqual([
+      `D:${BS}ws${BS}docs${BS}a.md`,
+      `D:${BS}ws${BS}_ct-workorders${BS}docs${BS}a.md`,
+    ])
+    // the root-relative part (used for keys) is unchanged
+    expect(refLookups(`D:${BS}ws`, { kind: 'path', path: 'docs/a.md' }).map(l => (l.kind === 'stat' ? l.rel : ''))).toEqual(['docs/a.md', '_ct-workorders/docs/a.md'])
+    // POSIX / remote roots, a drive root written with `/`, and UNC roots: unchanged (`/`)
+    expect(joinRoot('/home/u/ws/', 'docs/a.md')).toBe('/home/u/ws/docs/a.md')
+    expect(joinRoot('D:/ws', 'docs/a.md')).toBe('D:/ws/docs/a.md')
+    expect(joinRoot(`${BS}${BS}host${BS}share${BS}ws`, 'docs/a.md')).toBe(`${BS}${BS}host${BS}share${BS}ws/docs/a.md`)
   })
 
   it('an id: the hot folder, then its archive folder', () => {

@@ -94,6 +94,7 @@ deliverables:
 
 - 🔴 點卡片一律 `openFileInFilesTab`（切到「檔案」頁籤並在 FileTree 選取）；預覽不了的類型由 T1109 的卡片接手（「以系統程式開啟」白名單、「開啟所在資料夾」）。
 - 指揮塔卡片另有「以系統程式開啟」（只在 T1109 白名單 `canOpenWithSystemApp` 的類型）與「開啟所在資料夾」：都走既有 `shell:open-path`，執行檔 / 巨集 Office 由主行程確認對話框把關（安全界線在主行程，renderer 白名單只決定按鈕要不要出現）。🔴 只在**確定是本機視窗**時顯示（`useIsKnownLocalWindow`，偵測結果出來前不顯示）；遠端視窗不顯示。待辦區精簡卡片不放外部開啟按鈕。
+- 絕對路徑（BUG-276 / T1120）：`absPath` 由 `joinRoot`（`src/lib/inbox-file-refs.ts`）組成；Windows 磁碟根目錄以 `\` 書寫時相對段也換成 `\`（送給 `shell:open-path` 與確認對話框的路徑只有一種分隔符），POSIX / 遠端、`D:/…`、UNC 根目錄照舊用 `/`。已閱 key 用相對路徑（`pathKey`），不受影響。
 - 舊版：版本抽屜裡多檔名系列的較舊檔案有「開啟此版」→ `openFileInFilesTab(path, { oldVersion })`；FileTree 在預覽上方顯示「目前檢視的是 <版次或工單>，最新版：<檔名>」與「切換到最新版」。使用者自己點別的檔就消失。只是顯示用資料，事件仍是既有 `file-tree-reveal`。
 
 ## 已閱
