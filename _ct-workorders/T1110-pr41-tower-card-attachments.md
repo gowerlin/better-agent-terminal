@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1110
 title: "參考 PR #41 自行實作 ③：塔台訊息卡 📎 附件徽章與「僅含檔案」篩選、收合預覽去 Markdown 格式（可見參考優先）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-10T23:08:01+08:00"
-updated_at: "2026-12-10T23:08:01+08:00"
+started_at: "2026-12-10T23:36:53+08:00"
+updated_at: "2026-12-10T23:36:53+08:00"
 depends_on:
   - T1108
   - T1109
