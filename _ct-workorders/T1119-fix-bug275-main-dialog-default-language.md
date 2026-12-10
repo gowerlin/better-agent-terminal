@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1119
 title: "BUG-275 修正：主行程對話框在沒存過語言設定時，與介面採同一個預設語言（含巨集 Office / 執行檔確認、離開確認、遠端 profile 失敗）"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-12-11T01:27:21+08:00"
+updated_at: "2026-12-11T01:27:21+08:00"
 repo: better-agent-terminal
 priority: P3
 sizing: M
