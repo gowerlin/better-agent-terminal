@@ -1,9 +1,10 @@
 /**
  * PLAN-075 / T1113: the work orders' 產出文件 (CT 6.10.0 frontmatter `deliverables`).
  *
- * - CT's three example work orders (copies in `src/types/__tests__/fixtures/ct-deliverables-v6100/`):
- *   mapping and plain-string forms read the same paths; `deliverables: []` is nothing
- * - path rules: `_ct-workorders/research/` allowed, the rest of `_ct-workorders/` refused; `..`, `~`,
+ * - CT 6.10.0's four example work orders (copies in `src/types/__tests__/fixtures/ct-deliverables-v6100/`, T1117):
+ *   mapping and shorthand forms read the same paths and share the spreadsheet's `series`; `deliverables: []` is
+ *   nothing; file names containing `..` read
+ * - path rules: `_ct-workorders/research/` allowed, the rest of `_ct-workorders/` refused; a `..` segment, `~`,
  *   drive, UNC, leading `/`, backslash refused
  * - ≤ 20 items per work order; over-long summary / version / categories truncated, over-long path skipped
  * - `series` case-insensitive; time = `completed_at`, else `created_at`; `category` is not an alias
@@ -51,13 +52,38 @@ describe('CT 6.10.0 example work orders', () => {
     expect(wo.deliverablesSkipped).toBeUndefined()
   })
 
-  it('reads the plain-string form as the same paths', () => {
+  it('reads the shorthand example as the same paths (spreadsheet keeps its series, report is a plain string)', () => {
     const mapping = parseWorkOrder('T0123-a.md', fixture('workorder-deliverables.md'))
     const shorthand = parseWorkOrder('T0124-b.md', fixture('workorder-deliverables-shorthand.md'))
     expect(shorthand.deliverables?.map(d => d.path)).toEqual(mapping.deliverables?.map(d => d.path))
-    expect(shorthand.deliverables?.every(d => Object.keys(d).length === 1)).toBe(true)
+    expect(shorthand.deliverables).toEqual([
+      { path: 'docs/wbs/WBS-盤點-2026-12-10.xlsx', series: 'wbs-inventory' },
+      { path: '_ct-workorders/research/T0123-example-report.md' },
+    ])
+    expect(shorthand.deliverablesSkipped).toBeUndefined()
     const rels = (shorthand.deliverables ?? []).map(d => deliverableRelPath(WS, d.path))
     expect(rels).toEqual(['docs/wbs/WBS-盤點-2026-12-10.xlsx', '_ct-workorders/research/T0123-example-report.md'])
+  })
+
+  it('groups the spreadsheet of both examples into one card through the shared series', () => {
+    const mapping = parseWorkOrder('T0123-a.md', fixture('workorder-deliverables.md'))
+    const shorthand = parseWorkOrder('T0124-b.md', fixture('workorder-deliverables-shorthand.md'))
+    const orders = [mapping, shorthand].map(wo => ({ ...wo, deliverables: wo.deliverables ?? [] }))
+    const groups = buildDeliverableGroups(collectDeliverables(WS, orders).entries, allExist(orders))
+    const sheet = groups.filter(g => g.versions.some(v => v.relPath === 'docs/wbs/WBS-盤點-2026-12-10.xlsx'))
+    expect(sheet).toHaveLength(1)
+    expect(sheet[0].series).toBe('wbs-inventory')
+  })
+
+  it('reads file names that contain .. (only a whole .. segment is refused)', () => {
+    const wo = parseWorkOrder('T0125-d.md', fixture('workorder-deliverables-dotname.md'))
+    expect(wo.deliverables).toEqual([
+      { path: 'docs/release/notes-v1..v2.md', summary: 'v1 到 v2 的差異說明' },
+      { path: 'docs/a..b.md', summary: '檔名含兩個點' },
+    ])
+    expect(wo.deliverablesSkipped).toBeUndefined()
+    const rels = (wo.deliverables ?? []).map(d => deliverableRelPath(WS, d.path))
+    expect(rels).toEqual(['docs/release/notes-v1..v2.md', 'docs/a..b.md'])
   })
 
   it('treats deliverables: [] as no items and nothing skipped', () => {
