@@ -666,6 +666,13 @@
 
 ---
 
+### D880 2026-12-11 01:29 — U-203：A，本批 T1117～T1120 收單通過即由塔台直接合併
+
+- **使用者回答**：「A 通過就直接合併」。範圍：T1117～T1120；衝突或驗收沒過時停下來問。不含 push、發版、刪分支。
+- **處置**：T1117 以 `--no-ff` 併入 `main` `6aa42785`（5 檔，fixture / 測試 / docs），worktree 已移除，分支 `ct/T1117` 保留。
+
+---
+
 ### D879 2026-12-11 01:28 — T1117 收單：CT 6.10.0 產出文件範例同步 DONE
 
 - **結果**：`ct/T1117` `63ac852d`。shorthand（試算表那筆加 `series: "wbs-inventory"`）、dotname（新增）從 CT 正式版逐位元複製，四檔 `cmp` 相同、README 記 SHA-256；`ct-deliverables.test.ts` 調整 shorthand 斷言、新增同 `series` 收成一組與 dotname 兩案；`docs/agent-guide/deliverables.md` 權威改 CT 6.10.0、〈與 CT 條文的差異〉改為「已採 BAT 讀法，沒有未定差異」。`src/lib/ct-deliverables.ts` 與 CLAUDE.md 不需改（BAT 讀法與 6.10.0 條文一致）。`deliverables` 測試 38 / 38、typecheck 0。
