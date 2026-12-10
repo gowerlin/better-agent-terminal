@@ -11,7 +11,7 @@ Worker 產出、要給人閱讀或對外交付的文件（報告、規格、試�
 
 兩個畫面共用同一套資料層與已閱紀錄。
 
-## 契約摘要（權威：CT `work-order-template.md` § `deliverables`，CT 6.10.0-pre.1）
+## 契約摘要（權威：CT `work-order-template.md` § `deliverables`，CT 6.10.0）
 
 ```yaml
 deliverables:
@@ -26,16 +26,17 @@ deliverables:
 
 | 鍵 | CT 規則 | BAT 讀法 |
 |---|---|---|
-| `path` | 必填，≤ 500 字，工作區相對、`/` 分隔；不以 `/` 開頭、不含磁碟代號 / `~` / `..` / 反斜線；不得在 `_ct-workorders/` 之下（`_ct-workorders/research/` 除外） | 同左全部拒絕（另拒控制字元與 URL），再經既有 `resolveRefPath` 限工作區內；`_ct-workorders/` 判斷不分大小寫。超過 500 字 → 整筆略過（見〈與 CT 條文的差異〉） |
+| `path` | 必填，≤ 500 字，工作區相對、`/` 分隔；不以 `/` 開頭、不含磁碟代號 / 反斜線；以 `/` 切開的路徑段不得是 `..`、第一段不得以 `~` 開頭（只擋路徑段，`a..b.md` 這類檔名可以）；不得在 `_ct-workorders/` 之下（`_ct-workorders/research/` 除外） | 同左全部拒絕（另拒控制字元與 URL），再經既有 `resolveRefPath` 限工作區內；`_ct-workorders/` 判斷不分大小寫。超過 500 字 → 整筆略過 |
 | `summary` | ≤ 300 字 | 超長**截斷**成 300 字（末字 `…`），不丟 |
 | `categories` | 字串清單，每項 ≤ 60 字（也接受單一字串） | 同左；每項超長截斷；去重 |
-| `series` | `^[a-z0-9][a-z0-9-]{0,79}$` | 接受英數字與 `-`、≤ 80 字，**不分大小寫**（轉小寫比對）；格式不符只丟這個欄位，項目保留 |
+| `series` | `^[a-z0-9][a-z0-9-]{0,79}$`；只給跨工單、檔名會變的系列；**同一路徑在不同工單要一致**（都寫同一個 `series`，或都不寫） | 接受英數字與 `-`、≤ 80 字，**不分大小寫**（轉小寫比對）；格式不符只丟這個欄位，項目保留。分組以有沒有 `series` 為準，同一路徑前後寫法不一致會分成兩張卡（見〈收合規則〉） |
 | `version` | ≤ 40 字 | 超長截斷；數字或未加引號的 YAML 日期也讀成文字 |
 
 - 每張工單最多讀 20 筆，第 21 筆起計入「略過」。
 - 單筆不是 mapping / 非空字串、mapping 缺 `path`、`path` 不合規則 → 略過並計數。不認得的鍵忽略；**不收 `category`（單數）別名**。
 - `deliverables: []` 或空值 = 沒有項目（不計略過）；值不是清單 → 計 1 筆略過。
 - 時間：工單 `completed_at`，沒有時用 `created_at`。
+- 誰寫：塔台在〈預期產出〉標「（給人看）」並給 `series` / 分類 / 版次；Worker 收尾照抄，不自己加 `series`、分類或版次，每筆寫一句 `summary`（BAT 只讀，不依賴這點）。
 - 🔴 看到鍵就讀，不看 `inbox_features`（比照 `waiting_user`）。
 
 🔴 **不讀**：`_tower-state.md` 的 `deliverables`、`inbox_features: deliverables`、`_tower-config.yaml` 的 `deliverable_categories`、`user_actions` / `reminders` 的 `deliverable` / `file`（CT 延後或不採納；PR #41 讀這些，本實作全部移除）。不寫任何 CT 檔，不新增 IPC / channel。
@@ -104,8 +105,11 @@ deliverables:
 
 ## 與 CT 條文的差異（記錄）
 
-- CT `work-order-template.md` § `deliverables` 寫「BAT 讀到超長的欄位會丟掉該欄（`path` 超長則整筆略過），不是截斷」；CT 回覆（`_reply-2026-12-10-pr41-deliverables-contract.md` § 3 第 7 點）建議截斷。BAT 依塔台（T1113）決定：`summary` / `version` / `categories` 截斷；`path` 超長整筆略過（截斷後的路徑會指到別的檔，與 CT 條文一致）。CT 條文的那一句需由 CT 更新。
-- `series` 讀者端不分大小寫且不強制小寫格式（CT 只寫小寫，自檢會擋大寫）；不符英數字＋`-` 的值只丟 `series`。
+CT 6.10.0 正式版已把讀者端的實際行為寫進條文（T1117 核對），目前**沒有**未定的差異：
+
+- 超長欄位：CT 6.10.0 已採 BAT 讀法（`summary` / `version` / `categories` 截斷、末字 `…`；`path` 超長整筆略過並計數）。6.10.0-pre.1 曾寫「丟掉該欄、不是截斷」，已改。
+- `series`：CT 只寫小寫、自檢會擋大寫；讀者端不分大小寫、不符格式只丟 `series`（CT 6.10.0 條文同此）。
+- `..` / `~`：只擋路徑段（整段是 `..`、第一段以 `~` 開頭），檔名含 `..` 可以（CT 6.10.0 條文與範例 `workorder-deliverables-dotname.md`）。BAT 自 T1113 起即如此。
 
 ## 與 PR #41 的差異
 
@@ -138,13 +142,13 @@ deliverables:
 
 ## 驗證
 
-- 單元：`src/lib/__tests__/ct-deliverables.test.ts`（CT 三個範例工單 fixture：mapping 與簡寫讀出相同路徑、空清單；`research/` 放行、其他 `_ct-workorders/` 拒絕；`..` / `~` / 磁碟 / UNC / 開頭 `/` / 反斜線；20 筆上限；截斷；`series` 大小寫；時間欄位；分組；stat 上限與不顯示）、`src/stores/__tests__/deliverables-seen-store.test.ts`（已閱、覆寫復亮、系列新檔復亮、持久化、上限）。
+- 單元：`src/lib/__tests__/ct-deliverables.test.ts`（CT 四個範例工單 fixture：mapping 與簡寫讀出相同路徑、兩份範例的試算表經同一 `series` 收成一組、空清單、檔名含 `..` 可讀；`research/` 放行、其他 `_ct-workorders/` 拒絕；`..` / `~` / 磁碟 / UNC / 開頭 `/` / 反斜線；20 筆上限；截斷；`series` 大小寫；時間欄位；分組；stat 上限與不顯示）、`src/stores/__tests__/deliverables-seen-store.test.ts`（已閱、覆寫復亮、系列新檔復亮、持久化、上限）。
 - 元件：`src/components/__tests__/deliverables-t1113.test.tsx`（待辦區：只顯示存在的檔、版本不符時零次 stat、沒資料不佔版面、開檔標已閱、覆寫後重新載入復亮、舊版通知、分類跳指揮塔、只有格式錯誤時一行；指揮塔：搜尋 / 分類 / 詳細、從待辦帶分類、含歸檔、系統開啟只在本機；FileTree 舊版橫幅與切換；`ControlTowerPanel` 頁籤、請求、讀歸檔）。
 - fixture：`src/types/__tests__/fixtures/ct-deliverables-v6100/`（CT 原檔逐位元複製，見該目錄 README）。
 
 ### 給 CT P3 聯合驗收的 BAT 端步驟
 
-1. 新 CT（6.10.0-pre.1 以上）工單：在一個有契約 2 塔台的工作區，讓 Worker 收尾寫入 `deliverables`（例：一份 `docs/…` 文件＋一份 `_ct-workorders/research/…` 報告）。
+1. 新 CT（6.10.0 以上）工單：在一個有契約 2 塔台的工作區，讓 Worker 收尾寫入 `deliverables`（例：一份 `docs/…` 文件＋一份 `_ct-workorders/research/…` 報告）。
    - 待辦分頁：「📦 產出文件」區出現兩張卡、標題「2 未閱」、待辦分頁標題數字不變；點檔名開到「檔案」頁籤，該卡變已閱。
    - 指揮塔「📦 產出」頁籤：兩張卡；搜尋、分類篩選、▸ 詳細（路徑、摘要、工單、大小、時間）；本機視窗有「以系統程式開啟」（xlsx 等）與「開啟所在資料夾」。
    - 覆寫其中一份文件，再讓 `_ct-workorders/` 有任何變更（或按 ↻）→ 該卡回到未閱。
