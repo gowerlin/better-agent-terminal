@@ -1,6 +1,7 @@
 import ReactDOM from 'react-dom/client'
 import './i18n'
 import App from './App'
+import { installLongTaskLog } from './lib/long-task-log'
 import './styles/base.css'
 import './styles/layout.css'
 import './styles/panels.css'
@@ -22,6 +23,8 @@ const dlog = (...args: unknown[]) => window.electronAPI?.debug?.log(...args)
 const t0 = (window as unknown as { __t0?: number }).__t0 || Date.now()
 dlog(`[startup] ── renderer ──────────────────────────────`)
 dlog(`[startup] main.tsx top-level: +${Date.now() - t0}ms from HTML <script>`)
+// T1100 / BUG-273: `[renderer-longtask] ~<ms>ms` for main-thread tasks ≥ 1 s (logging only, durations only)
+installLongTaskLog(message => dlog(message))
 
 // Keep splash visible — React root is hidden behind it.
 // Splash will be removed once React has painted (see rAF below).

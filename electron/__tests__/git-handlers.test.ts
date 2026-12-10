@@ -9,7 +9,9 @@ import { describe, expect, it, vi } from 'vitest'
 import type { GhResolveResult } from '../gh-resolver'
 import {
   GH_AUTH_STATUS_TIMEOUT_MS,
+  GIT_SLOW_CALL_LOG_MS,
   checkGhAuth,
+  gitSlowCallName,
   ghAuthStatusArgs,
   parseGhVersion,
   registerGitHandlers,
@@ -284,6 +286,108 @@ describe('ghAuthStatusArgs', () => {
   it('parseGhVersion', () => {
     expect(parseGhVersion('gh version 2.102.0 (2026-09-30)')).toEqual([2, 102, 0])
     expect(parseGhVersion('')).toBeNull()
+  })
+})
+
+describe('slow git / gh call log (T1100 / BUG-273: logging only)', () => {
+  /** A clock that `execFileSync` moves forward by `ms` per call. */
+  function timedSetup(ms: number, behave: (file: string, args: string[]) => string = () => 'main\n') {
+    let clock = 0
+    const logs: string[] = []
+    const calls: Array<{ file: string; args: string[]; options: unknown }> = []
+    const { invoke } = setup({
+      spawn: fakeSpawn(0).spawn,
+      now: () => clock,
+      logSlowCall: message => { logs.push(message) },
+      execFileSync: (file, args, options) => {
+        calls.push({ file, args, options })
+        clock += ms
+        return behave(file, args)
+      },
+    })
+    return { invoke, logs, calls }
+  }
+
+  it('threshold constant is 1 s; calls below it are not logged', async () => {
+    expect(GIT_SLOW_CALL_LOG_MS).toBe(1_000)
+    const { invoke, logs } = timedSetup(999)
+    await invoke('git:status', '/repo')
+    await invoke('git:branch', '/repo')
+    expect(logs).toEqual([])
+  })
+
+  it('a slow git call logs only the subcommand name and ms — no path, argument or output', async () => {
+    const SECRET = '/Users/tester/secret-repo'
+    const { invoke, logs } = timedSetup(1_234, (_f, args) => args[0] === 'status' ? ` M ${SECRET}/a.ts\n` : 'git@github.com:o/r.git\n')
+    await invoke('git:status', SECRET)
+    await invoke('git:diff', SECRET, 'abc123', `${SECRET}/a.ts`)
+    await invoke('git:branch', SECRET)
+    await invoke('git:get-github-url', SECRET)
+    expect(logs).toEqual([
+      '[git] slow status 1234ms',
+      '[git] slow diff 1234ms',
+      '[git] slow rev-parse 1234ms',
+      '[git] slow remote 1234ms',
+    ])
+    for (const line of logs) {
+      expect(line).not.toContain('secret')
+      expect(line).not.toContain('abc123')
+      expect(line).not.toContain('porcelain')
+    }
+  })
+
+  it('gh calls are named `gh <subcommand>`; the gh path, repo and body are never logged', async () => {
+    const { invoke, logs } = timedSetup(2_000, (file, args) => {
+      if (file === GH && args[0] === '--version') return 'gh version 2.102.0\n'
+      if (file === GH) return '[]'
+      return 'git@github.com:o/r.git\n'
+    })
+    await invoke('github:check-cli')
+    await invoke('github:pr-view', '/repo', 7)
+    await invoke('github:issue-comment', '/repo', 7, 'private body text')
+    expect(logs).toEqual([
+      '[git] slow gh --version 2000ms',
+      '[git] slow remote 2000ms', '[git] slow gh pr view 2000ms',
+      '[git] slow remote 2000ms', '[git] slow gh issue comment 2000ms',
+    ])
+    expect(logs.join('\n')).not.toMatch(/usr\/bin|o\/r|private|\b7\b/)
+  })
+
+  it('a slow call that fails is still logged (error kind only) and the handler result is unchanged', async () => {
+    const { invoke, logs } = timedSetup(5_003, () => {
+      throw Object.assign(new Error('spawnSync git ETIMEDOUT /Users/tester/x'), { code: 'ETIMEDOUT' })
+    })
+    expect(await invoke('git:status', '/repo')).toEqual([])
+    expect(await invoke('git:branch', '/repo')).toBeNull()
+    expect(logs).toEqual(['[git] slow status 5003ms (timeout)', '[git] slow rev-parse 5003ms (timeout)'])
+    const failing = timedSetup(1_500, () => { throw new Error('fatal: not a git repository') })
+    expect(await failing.invoke('git:log', '/repo', 3)).toEqual([])
+    expect(failing.logs).toEqual(['[git] slow log 1500ms (error)'])
+  })
+
+  it('the call itself is unchanged: same file, args and options reach execFileSync', async () => {
+    const { invoke, calls } = timedSetup(3_000)
+    await invoke('git:status', '/repo')
+    expect(calls).toEqual([{ file: 'git', args: ['status', '--porcelain', '-uall'], options: { cwd: '/repo', encoding: 'utf-8', timeout: 5000, windowsHide: true } }])
+  })
+
+  it('a throwing log sink never affects the call', async () => {
+    const { invoke } = setup({
+      now: (() => { let t = 0; return () => (t += 5_000) })(),
+      logSlowCall: () => { throw new Error('disk full') },
+      execFileSync: () => 'main\n',
+    })
+    expect(await invoke('git:branch', '/repo')).toBe('main')
+  })
+
+  it('gitSlowCallName keeps only subcommand-shaped tokens', () => {
+    expect(gitSlowCallName(true, ['status', '--porcelain'])).toBe('status')
+    expect(gitSlowCallName(true, ['/etc/passwd'])).toBe('?')
+    expect(gitSlowCallName(true, [])).toBe('?')
+    expect(gitSlowCallName(false, ['pr', 'list', '--repo', 'o/r'])).toBe('gh pr list')
+    expect(gitSlowCallName(false, ['--version'])).toBe('gh --version')
+    expect(gitSlowCallName(false, ['pr', '12'])).toBe('gh pr')
+    expect(gitSlowCallName(false, ['C:\\x', 'list'])).toBe('gh')
   })
 })
 

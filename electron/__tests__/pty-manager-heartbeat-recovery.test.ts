@@ -194,6 +194,8 @@ describe('A: heartbeat (T0704)', () => {
     expect(refork).not.toHaveBeenCalled()
     server.reply({ type: 'server:pong' })
     expect(logged(log, '[heartbeat] late pong arrived after 2 late tick(s)')).toBe(true)
+    // T1100 / BUG-273: the line also carries the monotonic ms since the previous pong (text only appended)
+    expect(logged(log, '[heartbeat] late pong arrived after 2 late tick(s), 30000ms since the previous pong')).toBe(true)
     advance(2 * INTERVAL) // 1 late tick again, counted from 0
     expect(refork).not.toHaveBeenCalled()
     expect(statuses()).toEqual([])

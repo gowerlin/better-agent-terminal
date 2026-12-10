@@ -38,14 +38,49 @@ import {
   type ExecFileSyncOptionsWithStringEncoding,
   type SpawnOptions,
 } from 'child_process'
+import { performance } from 'perf_hooks'
 import { resolveGhBinary, type GhResolveResult } from '../gh-resolver'
 import { registerGitScaffoldHandlers } from '../git/git-ipc'
+import { logger } from '../logger'
 import { worktreeManager } from '../worktree-manager'
 import { buildProbeEnv } from './remote-tools'
 import type { HandlerRegistrar } from './types'
 
 /** `gh auth status` makes a network round trip (token check); past this the answer is unknown. */
 export const GH_AUTH_STATUS_TIMEOUT_MS = 10_000
+
+/**
+ * T1100 / BUG-273: a synchronous git / gh call that blocks the host process at least this long is logged as
+ * `[git] slow <name> <ms>ms` (logging only; the call, its options and its result are unchanged).
+ */
+export const GIT_SLOW_CALL_LOG_MS = 1_000
+
+const SLOW_CALL_TOKEN_RE = /^-{0,2}[a-z][a-z-]*$/
+
+/**
+ * Name of a git / gh call for the slow-call log: the git subcommand (`status`, `rev-parse`, `diff`) or `gh`
+ * with up to two leading subcommand words (`gh pr list`, `gh --version`). 🔴 Never a path, an argument
+ * value or output: only tokens shaped like a subcommand name are kept, anything else stops the name.
+ */
+export function gitSlowCallName(isGit: boolean, args: readonly string[]): string {
+  const words: string[] = []
+  for (const arg of args.slice(0, isGit ? 1 : 2)) {
+    if (!SLOW_CALL_TOKEN_RE.test(arg)) break
+    words.push(arg)
+  }
+  if (isGit) return words[0] ?? '?'
+  return ['gh', ...words].join(' ')
+}
+
+/** The `[git] slow` line; `outcome` is the error kind only (never its message). */
+export function formatGitSlowCall(name: string, ms: number, outcome: 'ok' | 'timeout' | 'error'): string {
+  return `[git] slow ${name} ${Math.round(ms)}ms${outcome === 'ok' ? '' : ` (${outcome})`}`
+}
+
+function slowCallOutcome(err: unknown): 'timeout' | 'error' {
+  const e = err as { code?: unknown; signal?: unknown } | null
+  return e && (e.code === 'ETIMEDOUT' || e.signal === 'SIGTERM') ? 'timeout' : 'error'
+}
 
 /** gh 2.40.0 brought multiple accounts per host together with `gh auth status --active`. */
 const GH_ACTIVE_FLAG_MIN_VERSION: readonly [number, number, number] = [2, 40, 0]
@@ -83,6 +118,9 @@ export interface GitHandlerDeps {
   ghAuthTimeoutMs?: number
   /** Default `process.env`: `GH_HOST` for the login check, and the base of the scrubbed child env. */
   getEnv?: () => NodeJS.ProcessEnv
+  /** T1100 test seams: monotonic clock (default `performance.now()`) and the slow-call log (default `logger.warn`). */
+  now?: () => number
+  logSlowCall?: (message: string) => void
 }
 
 /** `[major, minor, patch]` from `gh --version` output (`gh version 2.102.0 (2026-09-30)`), or null. */
@@ -160,9 +198,24 @@ export function registerGitHandlers(register: HandlerRegistrar, deps: GitHandler
   /** Scrubbed env for one child, or undefined (Electron: inherit `process.env`). */
   const childEnv = (): NodeJS.ProcessEnv | undefined =>
     deps.isScrubbedEnvKey ? buildProbeEnv(getEnv(), deps.isScrubbedEnvKey) : undefined
+  const now = deps.now ?? (() => performance.now())
+  const logSlowCall = deps.logSlowCall ?? ((message: string) => logger.warn(message))
   const execFileSync: GitExecFileSync = (file, args, options) => {
     const env = childEnv()
-    return baseExecFileSync(file, args, env ? { ...options, env } : options)
+    // T1100 / BUG-273: time the blocking call (monotonic clock); the call itself is unchanged.
+    const started = now()
+    let outcome: 'ok' | 'timeout' | 'error' = 'ok'
+    try {
+      return baseExecFileSync(file, args, env ? { ...options, env } : options)
+    } catch (err) {
+      outcome = slowCallOutcome(err)
+      throw err
+    } finally {
+      const ms = now() - started
+      if (ms >= GIT_SLOW_CALL_LOG_MS) {
+        try { logSlowCall(formatGitSlowCall(gitSlowCallName(file === git(), args), ms, outcome)) } catch { /* never affect the call */ }
+      }
+    }
   }
 
   // Standalone worktree operations (for claude-cli preset, not tied to SDK session)
