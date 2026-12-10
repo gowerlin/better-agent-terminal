@@ -666,6 +666,16 @@
 
 ---
 
+### D847 2026-12-10 22:56 — T1104 收單：BUG-270 / 272 CLOSED；A-42 由自動驗收完成；合併與點通知前景待使用者決定（U-188 / U-189）
+
+- **結論**（`ct/T1104` `319123ca`，只新增 `e2e/t1104-acceptance-pre1-a.spec.ts`；安裝版 `0.8.3-pre.1`，每案 2 輪）：BUG-270 PASS（D1 90 s 提醒內文逐字正確；D2 點提醒在前景 / 背景 / 最小化都切到塔台並打開「📨 待送」；D3 ↑ 保留、↓ 回原位放行、↑↓ 後不保留）；真 toast 點擊 SKIP（測試端無法產生通知點擊的 user activation）。BUG-272 PASS（T1 信任提示 ⚠️＋另一工作區列、T2 選 Yes 清除並淡化、T3 helper 派 Worker `unconfirmed` exit 8＋⚠️）。
+- **殘留**：D2 模擬點擊時背景視窗沒到前景、最小化沒還原；點擊處理（`TerminalPanel.tsx` `onNotifyHoldReminder`）只呼叫 `window.focus()`、沒有主行程 `restore()` / `show()`。真 toast 的行為未知 → U-189。
+- **Worker 事故（無害）**：開工時對安裝版執行 `BetterAgentTerminal.exe --version`，第二實例拿不到 lock 即結束，可能對使用者的 BAT 送了一次 `second-instance`（最多把視窗帶到前面）；未送鍵、未改設定。
+- **合併判準**：T1104 / T1105 `dirty` / `conflicts` / `outOfScopeFiles` 皆空、`touchesCtWorkorders` false、`main` 只在 `_ct-workorders/**` 前進；T1104 回報的 `validated_sha` 是 base（驗證時 spec 未 commit），但 `319123ca` 的 spec sha256 `a761e1a9…7302a` 與 Worker 驗證時的檔案相同，且分支只多這一檔 → 塔台判第 2 條等同成立。auto-session `on`（非 yolo）→ 斷點 E：ff 前問使用者（U-188）。
+- **處置**：BUG-270 / 272 → CLOSED（依 R-G003：已在測試環境以交付版實測）；`--close-worker T1104 --delay-ms 10000 --worktree keep` exit 0；A-42 依使用者 D845 指示由自動驗收完成、移除（macOS 項目照舊交 issue #39 回報者，BUG-269 維持 FIXED）。
+
+---
+
 ### D846 2026-12-10 22:50 — T1105 收單：已送出卡片、snippet 停靠側欄 PASS（安裝版 `0.8.3-pre.1`）
 
 - **結論**（`ct/T1105` `31e878f4`，只新增 `e2e/t1105-acceptance-pre1-b.spec.ts`，3 次都 `2 passed`）：T1102 已送出卡片 PASS（收合 / 展開、失敗不收合、未送出列不變；深色對比全過，膠囊文字 4.78 最低；280 / 500px 與工作區分頁都不溢出）；PR #35 snippet 停靠 PASS（左右側欄寬窄四種寬度面板寬 = 內容寬 ±0.33px、單一外框、停回分頁填滿）。淺色主題 SKIP：BAT 沒有淺色 UI 主題（`settings.theme` 沒有讀者），T1102「淺色主題對比」項目不存在。

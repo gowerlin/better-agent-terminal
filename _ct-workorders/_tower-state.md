@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T22:50:21+08:00"
-session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動化實機驗收 T1104 / T1105 派工（D845，A-42）；T1105 PASS（D846）"
+updated_at: "2026-12-10T22:56:42+08:00"
+session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動化實機驗收 T1104 / T1105 全 PASS（D845～D847）；BUG-270 / 272 CLOSED；等 U-188 合併、U-189 點通知前景"
 next_ids:
   workorder: "T1106"
-  decision: "D847"
+  decision: "D848"
   bug: "BUG-274"
   plan: "PLAN-075"
-  user: "U-188"
+  user: "U-190"
   action: "A-43"
 todo:
-  - "`v0.8.3-pre.1` 自動化實機驗收（D845）：T1105 DONE PASS（已送出卡片、snippet 停靠側欄，D846；`ct/T1105` `31e878f4` 等與 T1104 一起合併）；T1104（BUG-270 點草稿提醒、BUG-272 信任提示 ⚠️）執行中；收單後依結論處理 A-42 與 BUG-270 / 272 結案。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
-  - "BUG-270 FIXED（T1088 `e7dc3ffd`，D828）：等批次合併；發版後實機點一次草稿提醒通知；Esc Esc / Ctrl+U 清空的過時草稿未做（看 `draft stale?` 日誌發生率再決定）"
+  - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；`ct/T1104` `319123ca`、`ct/T1105` `31e878f4`（只新增 e2e spec）等 U-188 合併；點真的通知時視窗前景 / 還原等 U-189。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
+  - "BUG-270 CLOSED（D847）延後項：Esc Esc / Ctrl+U 清空的過時草稿未做（看 `draft stale?` 日誌發生率再決定）"
   - "BUG-271 FIXED（T1089 `b42d0317`，D813）：T1091 已進 main `6271eefa`，T1089 經合併工單 T1094 在 `ct-merge/T1089` `1222c8d7` 合併、驗收全綠（D818），U-179：A ff 進 main `4e7bd99f`（D820）；A-41 使用者略過（D815），改由發版後的週清查看日誌驗收。範圍外候選：agy 分頁 id 在安裝程式結束紀錄被當成 claude id、關機 recovery 後 agy id 不補"
   - "T1087 週清查 DONE（D807，PLAN-067 下次 12-17）→ U-175：A、B、C、D（D808）：BUG-271 修正 T1089 DONE、BUG-272 研究 T1090 DONE（D816）→ U-178 自由回答：UI 醒目提示 → T1097 DONE、BUG-272 FIXED（D831；候選：契約 2 塔台停在信任提示時 notify-hold 是否也保留 trust）、重試日誌 T1091 DONE（D811，前提更正：T1044 起就有日誌；U-177：A ff 進 main，D814）；記憶體取樣 T1092 DONE（D810，排程 `BAT-mem-sampling` 每小時到 12-17，CSV 在 `%LOCALAPPDATA%/BAT-mem-sampling/`；12-17 清查單讀完後移除排程與目錄，指令見 T1092）；CLAUDE.md 可能三單撞檔，合併時依序"
   - "GitHub PR #34～#38、#40 與 issue #39：T1093 DONE（D817）→ T1095（#35＋#38＋#40）DONE `05695c51`（D825）、T1096（#37）DONE `b0b158cd`（D824，等批次合併工單）；#36 → T1099 DONE（D827，面板自己的 15 處 `metaKey || ctrlKey` 留後續候選）、BUG-269 → T1098 DONE（FIXED，D830；合併後塔台直接改 `docs/log-self-check.md` 舊字串）、#39 卡頓 → BUG-273 OPEN＋診斷 T1100 DONE（D829，等發版後卡頓資料）、#34 → U-182 方案 C（自動收合，D826）；PR 已是方案 C 的實作（`6693cd7b`）→ 參考實作 T1102 DONE `9c877946`（D835，T1101 ff 後再合併；PR #34 留言改寫成「採用方案 C＋三點補強」）；留言草稿在 T1093 回報區（發布前把 `Co-authored-by` 字句改成「commit 註明參考 PR」），對應實作合入 main 後再請使用者確認留言與關閉"
@@ -33,12 +33,23 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844），`-pre.N` 最多到 pre.9"
-user_actions:
-  - id: "A-42"
-    title: "v0.8.3-pre.1 實機驗收：待辦分頁已送出卡片版面、點草稿提醒通知、claude 開到新資料夾看 ⚠️、snippet 面板停靠側欄（macOS 項目交 issue #39 回報者）"
-    ref: "D844"
-    kind: "verify"
-    created_at: "2026-12-10T22:05:15+08:00"
+awaiting_user:
+  - id: "U-188"
+    workorder: "T1104"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1104 / T1105 的驗收 spec（各只新增一個 e2e 檔）要合併回 main 嗎（整合 worktree --no-ff 後 ff，不 push）"
+    options: ["A 合併兩條進 main（推薦）", "B 暫不合併，分支保留"]
+    recommended: "A"
+    created_at: "2026-12-10T22:56:42+08:00"
+  - id: "U-189"
+    workorder: "T1104"
+    kind: "decision"
+    source: "tower-question"
+    summary: "點草稿提醒通知時，背景 / 最小化的 BAT 視窗可能不會到前景（只呼叫 window.focus()，自動測試無法驗證真通知），怎麼處理"
+    options: ["A 開小單：點通知時由主行程還原並聚焦視窗，進 0.8.3-pre.2（推薦）", "B 你先實機點一次真的通知再決定", "C 不處理"]
+    recommended: "A"
+    created_at: "2026-12-10T22:56:42+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
