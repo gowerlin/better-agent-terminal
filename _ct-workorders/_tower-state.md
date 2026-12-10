@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T20:30:51+08:00"
+updated_at: "2026-12-10T20:32:03+08:00"
 session: "2026-12-10 19:39 第一百五十八 session：T1089 / T1091 進 main；T1088 / T1095～T1100 DONE → 批次合併 T1101 派工（D831 / D832）"
 next_ids:
   workorder: "T1103"
-  decision: "D834"
+  decision: "D835"
   bug: "BUG-274"
   plan: "PLAN-075"
   user: "U-184"
