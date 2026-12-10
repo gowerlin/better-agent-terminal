@@ -2201,16 +2201,8 @@ async function loadProfileSnapshotDetailed(profileId: string): Promise<SnapshotL
       }
       case 'reject':
         logger.warn(`[profile] remote connect refused for profile ${profileId} (${host}:${port}) [${outcome.errorCode}]: ${outcome.error}`)
-        return {
-          kind: 'remote-unreachable',
-          reason: 'trust',
-          // T1123 / BUG-277: `planRemoteConnect`'s no-pin refusal never connected either
-          ...(outcome.errorCode === 'fingerprint-missing' ? { legacy: true } : {}),
-          host,
-          port,
-          label,
-          error: outcome.error,
-        }
+        // T1123 / BUG-277: `planRemoteConnect`'s no-pin refusal never connected either
+        return { kind: 'remote-unreachable', reason: 'trust', ...(outcome.errorCode === 'fingerprint-missing' ? { legacy: true } : {}), host, port, label, error: outcome.error }
       case 'limit':
         logger.warn(`[profile] remote connect refused for profile ${profileId} (${host}:${port}): ${outcome.cap} remote profiles already connected`)
         return { kind: 'remote-unreachable', reason: 'limit', host, port, label, limit: outcome.cap, error: `Too many remote profiles connected at once (limit ${outcome.cap})` }
