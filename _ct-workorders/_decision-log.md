@@ -669,6 +669,7 @@
 ### D814 2026-12-10 20:03 — U-177：A，T1091 ff 進 `main`；T1089 之後走模式 ② 合併工單
 
 - **T1091**：U-177：A → 合併期間 `main` 只多 `_ct-workorders/**` 記帳 commit（收單 SHA 比對第 5 步）→ 在 `ct-merge/T1091` 再 `merge --no-ff main` 後 `--ff-only`（結果見本條後補）。
+- **T1091 結果**：`base_main_sha` `868b667b` → merge `9bea48d2`（parent1 `868b667b`、parent2 `ea38d382`）→ 第 5 步 `merge --no-ff main`（`main` 只多 `_ct-workorders/**`）→ `main` ff 到 `6271eefa`；ff 後相對 `bb22c1f5` 的產品檔只有 T1091 的 4 個。整合 worktree 已 detach；`ct/T1091` worktree 已 remove；分支 `ct/T1091` / `ct-merge/T1091` 保留到使用者同意刪除。
 - **T1089**：T1091 進 `main` 後，`main` 相對 T1089 的 base 多了產品檔（CLAUDE.md、scripts、docs），直接合併判準第 1 條不再成立 → 依 merge-workorder 派模式 ② 合併工單（重跑驗收），ff 前同樣斷點 E。
 
 ---
