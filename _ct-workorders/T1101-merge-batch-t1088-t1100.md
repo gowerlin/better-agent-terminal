@@ -84,6 +84,7 @@ affects_files:
   - _ct-workorders/T1101-merge-batch-t1088-t1100.md
 renew_count: 0
 worker_question_timeout: 30
+tower_question: open
 interaction:
   mode_hint: yolo
   interactive: false
@@ -115,6 +116,22 @@ memory_overrides:
 3. 跑第 5 點的驗收。
 
 ## 回報區
+
+### 待塔台決策
+
+#### Q-1：T1100 合併多出第 3 個衝突檔 `docs/agent-guide/logging.md`（純文件、相鄰插入），要直接解還是回報 PARTIAL？
+- **提問時間**：2026-12-10T20:31:27+0800
+- **現況**：前六個 merge 全部乾淨（最後一個 `65b1b366`）。`merge --no-ff ct/T1100` 衝突 3 檔：`CLAUDE.md`、`electron/main.ts`（與塔台試算相同；main.ts 只剩 import 一處衝突，Skia 段與 `whenReady` 接線已自動合併）＋ **`docs/agent-guide/logging.md`**（試算沒列到）。
+- **logging.md 衝突內容**：T1096 改了「單一 userData 目錄」那一行（加 macOS 登入 shell PATH 隨機標記一句），T1100 在同一行正上方插入「停頓診斷日誌（T1100 / BUG-273）」整段（7 行）且保留該行的 base 版。兩邊不重疊，純文件。
+- **已在整合 worktree 備好的解法（尚未 commit）**：T1100 的 7 行段落＋T1096 版本的 userData 行（順序同 T1100：段落在前）。核對：結果去掉 T1100 段落後與 `ct/T1096` 的 logging.md 只差 T1098 那一行（T1098 早已合入，預期）。不改任何程式邏輯。
+- **選項**：
+  - A. 照上述解法完成合併並跑完整驗收（推薦）
+  - B. 依 `memory_overrides` 第 4 點字面回報 PARTIAL、建議改模式 ③
+  - 其他
+- **推薦與理由**：A。工單第 4 點的「衝突不只上述兩檔」本意是擋需要改邏輯的情況；這一檔是兩張工單在同一份 docs 的相鄰行各自補文件，解法機械、無邏輯判斷，改模式 ③ 只會重做同樣的事。
+- **影響**：選 B 則本單停在此，整合分支只有前六個 merge commit。
+- **是否阻擋後續步驟**：是（merge commit 與驗收都在等）。
+
 （必填：每個 merge commit 與其 parent1 / parent2、驗收結果與跑驗收時的 SHA、範圍外檔案（沒有寫「無」）、衝突檔逐一說明（雙方意圖、解法、理由））
 
 ---
