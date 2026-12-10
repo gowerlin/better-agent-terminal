@@ -227,6 +227,84 @@ user_actions:
     fireEvent.click(container.querySelector('[data-deliverables-unread-only]')!)
     expect(container.querySelector('[data-deliverable-card="series:wbs"]')).toBeNull()
   })
+
+  it('defaults Option A to This session toggle pill, lets user toggle off, and keeps All (N) jump', async () => {
+    const sessionState = `---
+schema_version: 1
+schema_kind: tower-state
+summary_version: 1
+bat_contract: 2
+session: "2026-12-10 09:00 第 158 session"
+inbox_features: [dismiss, deliverables]
+---
+# Tower
+`
+    setInboxFiles(WS_DIR, mockFiles(sessionState, {
+      deliverableWorkorders: [
+        {
+          id: 'T0700',
+          filename: 'T0700.md',
+          completedAt: '2026-12-09 18:00',
+          deliverables: [{ path: 'docs/notes/memo-1.md', summary: 'Previous session' }],
+        },
+        {
+          id: 'T0800',
+          filename: 'T0800.md',
+          completedAt: '2026-12-10 09:15',
+          deliverables: [{ path: 'docs/notes/memo-2.md', summary: 'This session' }],
+        },
+      ],
+    }))
+
+    const { container, rerender } = render(<InboxPanel workspaceId={ws.id} workspaceFolderPath={WS_DIR} />)
+    await waitFor(() => {
+      expect(container.querySelectorAll('[data-deliverable-card]').length).toBe(1)
+    })
+    const section = container.querySelector('[data-inbox-section="deliverables"]')!
+    expect(section.getAttribute('data-deliverables-scope')).toBe('session')
+    const sessionToggle = container.querySelector('[data-deliverables-session-only]')!
+    expect(sessionToggle.getAttribute('data-deliverables-session-only')).toBe('true')
+    expect(container.querySelector('[data-deliverable-card]')?.textContent).toContain('memo-2.md')
+    // Jump button reflects total unarchived count (2), not just session count (1)
+    expect(container.querySelector('[data-deliverables-open-all]')?.textContent).toContain('2')
+
+    // Toggle "This session" OFF → reveals earlier unarchived deliverable too
+    fireEvent.click(sessionToggle)
+    expect(container.querySelector('[data-deliverables-session-only]')?.getAttribute('data-deliverables-session-only')).toBe('false')
+    expect(container.querySelectorAll('[data-deliverable-card]').length).toBe(2)
+
+    // Toggle back ON, mark session items all seen → earlier item remains unread when toggling OFF
+    fireEvent.click(container.querySelector('[data-deliverables-session-only]')!)
+    const markAllBtn = container.querySelector('[data-deliverables-mark-all]') as HTMLButtonElement
+    expect(markAllBtn.disabled).toBe(false)
+    fireEvent.click(markAllBtn)
+    expect((container.querySelector('[data-deliverables-mark-all]') as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(container.querySelector('[data-deliverables-session-only]')!)
+    expect((container.querySelector('[data-deliverables-mark-all]') as HTMLButtonElement).disabled).toBe(false)
+
+    // Toggle back ON, then update to 0 current-session items → shows session-empty message & All (1) jump
+    fireEvent.click(container.querySelector('[data-deliverables-session-only]')!)
+    act(() => {
+      setInboxFiles(WS_DIR, mockFiles(sessionState, {
+        deliverableWorkorders: [
+          {
+            id: 'T0700',
+            filename: 'T0700.md',
+            completedAt: '2026-12-09 18:00',
+            deliverables: [{ path: 'docs/notes/memo-1.md', summary: 'Previous session' }],
+          },
+        ],
+      }))
+    })
+    rerender(<InboxPanel workspaceId={ws.id} workspaceFolderPath={WS_DIR} />)
+    await waitFor(() => {
+      expect(container.querySelector('[data-deliverables-empty]')).not.toBeNull()
+    })
+    expect(container.querySelectorAll('[data-deliverable-card]').length).toBe(0)
+    expect(container.querySelector('[data-deliverables-open-all]')?.textContent).toContain('1')
+    fireEvent.click(container.querySelector('[data-deliverables-open-all]')!)
+    expect(takeControlTowerTabRequest()).toBe('deliverables')
+  })
 })
 
 describe('Option B: ControlTowerDeliverablesView', () => {

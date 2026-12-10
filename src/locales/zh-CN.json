@@ -2268,6 +2268,8 @@
   "deliverables": {
     "inbox": {
       "title": "📦 产出文件",
+      "thisSession": "本轮",
+      "emptySession": "本轮尚无产出文件",
       "viewAll": "全部 ({{count}}) →"
     },
     "unreadCount": "{{count}} 未阅",

@@ -15,6 +15,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
+  filterSessionDeliverables,
   findDeliverableBacklinks,
   type DeliverableGroup,
   type DeliverableVersionItem,
@@ -63,12 +64,13 @@ function openWorkorderFile(folder: string, item: DeliverableVersionItem): void {
 export interface InboxDeliverablesSectionProps {
   folder: string
   groups: readonly DeliverableGroup[]
+  /** Parsed start timestamp (ms epoch) of the current Tower session; enables the default-ON `本輪` pill. */
+  sessionStartMs?: number | null
   skipped: number
-  unreadCount: number
   isUnread: (group: DeliverableGroup) => boolean
   onMarkSeen: (group: DeliverableGroup) => void
   onMarkUnread: (group: DeliverableGroup) => void
-  onMarkAllSeen: () => void
+  onMarkAllSeen: (subset?: readonly DeliverableGroup[]) => void
   /** Optional `user_actions` / `reminders` for backlinks (only shown when `showActionLinks` is true). */
   actions?: readonly UserAction[]
   reminders?: readonly DueReminder[]
@@ -79,8 +81,8 @@ export interface InboxDeliverablesSectionProps {
 export function InboxDeliverablesSection({
   folder,
   groups,
+  sessionStartMs = null,
   skipped,
-  unreadCount,
   isUnread,
   onMarkSeen,
   onMarkUnread,
@@ -93,14 +95,23 @@ export function InboxDeliverablesSection({
   const { t } = useTranslation()
   const isRemoteWindow = useIsRemoteWindow()
   const [folded, setFolded] = useState(loadFolded)
+  const [sessionOnly, setSessionOnly] = useState(true)
   const [unreadOnly, setUnreadOnly] = useState(false)
   const [pageSize, setPageSize] = useState<3 | 5>(loadPageSize)
   const [page, setPage] = useState(1)
   const [openHistoryKey, setOpenHistoryKey] = useState<string | null>(null)
 
+  const hasSessionScope = sessionStartMs != null
+  const sessionGroups = useMemo(
+    () => (hasSessionScope ? filterSessionDeliverables(groups, sessionStartMs) : groups),
+    [groups, hasSessionScope, sessionStartMs],
+  )
+  const scopedGroups = hasSessionScope && sessionOnly ? sessionGroups : groups
+  const unreadCount = scopedGroups.reduce((n, g) => n + (isUnread(g) ? 1 : 0), 0)
+
   const filtered = useMemo(
-    () => (unreadOnly ? groups.filter(g => isUnread(g)) : groups),
-    [groups, unreadOnly, isUnread],
+    () => (unreadOnly ? scopedGroups.filter(g => isUnread(g)) : scopedGroups),
+    [scopedGroups, unreadOnly, isUnread],
   )
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
@@ -111,7 +122,7 @@ export function InboxDeliverablesSection({
     if (page > totalPages) setPage(totalPages)
   }, [page, totalPages])
 
-  // Nothing declared and nothing malformed → keep Inbox completely clean
+  // Nothing declared anywhere and nothing malformed → keep Inbox completely clean
   if (groups.length === 0 && skipped === 0) return null
 
   const toggleFold = () => {
@@ -152,7 +163,11 @@ export function InboxDeliverablesSection({
   }
 
   return (
-    <section className="inbox-section inbox-deliverables-section" data-inbox-section="deliverables">
+    <section
+      className="inbox-section inbox-deliverables-section"
+      data-inbox-section="deliverables"
+      data-deliverables-scope={hasSessionScope && sessionOnly ? 'session' : 'all'}
+    >
       <div className="inbox-section-head">
         <button
           className="inbox-section-title inbox-section-toggle"
@@ -166,12 +181,23 @@ export function InboxDeliverablesSection({
               {t('deliverables.unreadCount', { count: unreadCount })}
             </span>
           ) : (
-            <span className="inbox-section-none">{groups.length}</span>
+            <span className="inbox-section-none">{scopedGroups.length}</span>
           )}
           <span className="inbox-section-caret" aria-hidden="true">{folded ? '▸' : '▾'}</span>
         </button>
 
         <div className="inbox-section-actions inbox-deliv-head-actions">
+          {hasSessionScope && (
+            <button
+              type="button"
+              className={`inbox-deliv-pill${sessionOnly ? ' active' : ''}`}
+              aria-pressed={sessionOnly}
+              data-deliverables-session-only={sessionOnly ? 'true' : 'false'}
+              onClick={() => { setSessionOnly(v => !v); setPage(1) }}
+            >
+              {t('deliverables.inbox.thisSession')}
+            </button>
+          )}
           {groups.length > 0 && (
             <button
               type="button"
@@ -191,16 +217,15 @@ export function InboxDeliverablesSection({
           >
             {t('deliverables.inbox.viewAll', { count: groups.length })}
           </button>
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              className="inbox-link"
-              data-deliverables-mark-all=""
-              onClick={onMarkAllSeen}
-            >
-              {t('deliverables.markAllSeen')}
-            </button>
-          )}
+          <button
+            type="button"
+            className="inbox-link"
+            data-deliverables-mark-all=""
+            disabled={unreadCount === 0}
+            onClick={() => onMarkAllSeen(scopedGroups)}
+          >
+            {t('deliverables.markAllSeen')}
+          </button>
         </div>
       </div>
 
@@ -208,7 +233,11 @@ export function InboxDeliverablesSection({
         <div className="inbox-section-body inbox-deliv-body">
           {pageItems.length === 0 ? (
             <div className="inbox-muted" data-deliverables-empty="">
-              {unreadOnly ? t('deliverables.noUnread') : t('deliverables.emptyShort')}
+              {unreadOnly
+                ? t('deliverables.noUnread')
+                : hasSessionScope && sessionOnly
+                  ? t('deliverables.inbox.emptySession')
+                  : t('deliverables.emptyShort')}
             </div>
           ) : (
             <ul className="inbox-deliv-list">

@@ -13,7 +13,7 @@ import { getInboxStateLists, useInboxFiles, useInboxStoreVersion, useRecentlyClo
 import { towerStateBatContract } from '../../lib/ct-tower-overview'
 import { useInboxMenuHint } from './useInboxMenuHint'
 import { dueReminders, inboxMenuInfo, type AwaitingItem, type DueReminder, type InboxFeature, type InboxMenuInfo, type UserAction } from '../../lib/tower-inbox'
-import type { DeliverableCategoryRule, DeliverableSpec, DeliverableWorkorderInput } from '../../lib/ct-deliverables'
+import { parseTowerSessionStartMs, type DeliverableCategoryRule, type DeliverableSpec, type DeliverableWorkorderInput } from '../../lib/ct-deliverables'
 import {
   inboxAnswerTargets,
   panelTowerTerminalIds,
@@ -94,6 +94,8 @@ export interface InboxModel extends InboxVerdictModel {
   deliverableWorkorders: readonly DeliverableWorkorderInput[]
   /** Project / global deliverable category rules (`_tower-config.yaml`). */
   deliverableCategoryRules: readonly DeliverableCategoryRule[]
+  /** Parsed start timestamp (ms epoch) of the current Tower session from `_tower-state.md`, or `null`. */
+  sessionStartMs: number | null
   /** PLAN-069 / T0922: the known CT `inbox_features` (`dismiss` → the 放棄 / 略過 controls). */
   features: InboxFeature[]
   /**
@@ -149,7 +151,13 @@ export function useInboxModel(
   })
   const pendingBugs = pendingVerifyBugs(files.bugs)
   const counts = inboxCounts(files.bugs, files.plans, files.orderStatuses)
-  const todo = files.state?.status === 'loaded' && files.state.parsed.kind === 'summary' ? files.state.parsed.summary.todo : []
+  const stateSummary = files.state?.status === 'loaded' && files.state.parsed.kind === 'summary'
+    ? files.state.parsed.summary
+    : null
+  const todo = stateSummary ? stateSummary.todo : []
+  const sessionStartMs = stateSummary
+    ? parseTowerSessionStartMs(stateSummary.sessionStartedAt, stateSummary.session)
+    : null
   const loading = files.hasCtDir === null
   const applies = inboxApplies(verdictModel.towers.length > 0, files.hasCtDir)
   // T0908: the contract v2 lists (shown only on a match; `user_inbox: off` = CT writes none)
@@ -189,7 +197,7 @@ export function useInboxModel(
   return {
     ...verdictModel, files, loading, applies, workerItems, pendingBugs, counts, todo,
     awaiting, actions, reminders, skipped, stateDeliverables, stateDeliverablesSkipped,
-    deliverableWorkorders, deliverableCategoryRules,
+    deliverableWorkorders, deliverableCategoryRules, sessionStartMs,
     features, menu, menuHintIds, idPrefix, userInbox, recentlyClosed, answerTargets, actionCount, badge,
   }
 }

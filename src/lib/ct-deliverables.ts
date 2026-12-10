@@ -518,3 +518,46 @@ export function findDeliverableBacklinks(
     reminders: reminders.filter(matches),
   }
 }
+
+/**
+ * Extract the current Tower session's start timestamp (ms epoch) from `_tower-state.md`:
+ *   1. Prefer structured `sessionStartedAt` (`session_started_at`, optional ISO 8601).
+ *   2. Fallback: parse the leading timestamp in existing `session` text
+ *      (e.g. `"2026-12-09 11:32 第一百五十六 session：..."`).
+ * Returns `null` when neither yields a parseable timestamp.
+ */
+export function parseTowerSessionStartMs(
+  sessionStartedAt?: string | null,
+  sessionText?: string | null,
+): number | null {
+  if (sessionStartedAt) {
+    const t = parseCtTime(sessionStartedAt)
+    if (t !== null) return t
+  }
+  if (typeof sessionText === 'string') {
+    const m = /^\s*(\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?)/.exec(sessionText)
+    if (m) {
+      const t = parseCtTime(m[1])
+      if (t !== null) return t
+    }
+  }
+  return null
+}
+
+/**
+ * Scope deliverable groups to the current Tower session (used by Option A in Inbox).
+ * - When `sessionStartMs` is `null`, returns all groups (graceful fallback).
+ * - Includes groups whose latest version timestamp (`timeMs ?? mtimeMs`) is `>= sessionStartMs`,
+ *   or `_tower-state.md` entries that carry no timestamp at all.
+ */
+export function filterSessionDeliverables(
+  groups: readonly DeliverableGroup[],
+  sessionStartMs: number | null,
+): DeliverableGroup[] {
+  if (sessionStartMs == null) return [...groups]
+  return groups.filter(g => {
+    const ts = g.latest.timeMs ?? g.latest.mtimeMs
+    if (ts == null) return g.latest.source === 'tower-state'
+    return ts >= sessionStartMs
+  })
+}

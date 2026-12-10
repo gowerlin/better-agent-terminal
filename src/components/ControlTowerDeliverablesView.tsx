@@ -520,11 +520,15 @@ export function ControlTowerDeliverablesView({
             />
             {t('deliverables.unreadOnly')}
           </label>
-          {unreadCount > 0 && (
-            <button type="button" className="inbox-link" onClick={onMarkAllSeen}>
-              {t('deliverables.markAllSeen')}
-            </button>
-          )}
+          <button
+            type="button"
+            className="inbox-link"
+            data-ct-deliv-mark-all=""
+            disabled={unreadCount === 0}
+            onClick={() => onMarkAllSeen()}
+          >
+            {t('deliverables.markAllSeen')}
+          </button>
         </div>
       </div>
 

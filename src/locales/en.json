@@ -2269,6 +2269,8 @@
   "deliverables": {
     "inbox": {
       "title": "📦 Deliverables",
+      "thisSession": "This session",
+      "emptySession": "No deliverables in this session yet",
       "viewAll": "All ({{count}}) →"
     },
     "unreadCount": "{{count}} unread",

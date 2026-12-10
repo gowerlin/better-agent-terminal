@@ -24,6 +24,8 @@ export interface TowerStateSummary {
   summaryVersion: number
   updatedAt?: string
   session?: string
+  /** Optional ISO timestamp of when the current Tower session started (`session_started_at`). */
+  sessionStartedAt?: string
   /** `next_ids` in file order; keys and values shown as written. */
   nextIds: Array<{ key: string; value: string }>
   /** `todo`, all items (the view shows the first `TOWER_STATE_TODO_LIMIT`). */
@@ -136,6 +138,8 @@ export function parseTowerState(content: string): TowerStateParse {
   if (updatedAt) summary.updatedAt = updatedAt
   const session = scalarText(fm.session)
   if (session) summary.session = session
+  const sessionStartedAt = scalarText(fm.session_started_at)
+  if (sessionStartedAt) summary.sessionStartedAt = sessionStartedAt
   if (fm.next_ids && typeof fm.next_ids === 'object' && !Array.isArray(fm.next_ids)) {
     for (const [key, value] of Object.entries(fm.next_ids as Record<string, unknown>)) {
       const shown = scalarText(value)

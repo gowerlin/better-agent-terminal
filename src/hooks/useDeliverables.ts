@@ -43,7 +43,7 @@ export interface UseDeliverablesResult {
   isUnread: (group: DeliverableGroup) => boolean
   markSeen: (group: DeliverableGroup) => void
   markUnread: (group: DeliverableGroup) => void
-  markAllSeen: () => void
+  markAllSeen: (subset?: readonly DeliverableGroup[]) => void
   statting: boolean
 }
 
@@ -132,7 +132,7 @@ export function useDeliverables({
     isUnread,
     markSeen: group => markDeliverableSeen(folder, group),
     markUnread: group => markDeliverableUnread(folder, group),
-    markAllSeen: () => markAllDeliverablesSeen(folder, result.groups),
+    markAllSeen: subset => markAllDeliverablesSeen(folder, Array.isArray(subset) ? subset : result.groups),
     statting: pre.candidates.length > 0 && statState.sig !== candidateSig,
   }
 }

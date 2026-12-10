@@ -266,8 +266,8 @@ export function InboxPanel({ workspaceId, workspaceFolderPath }: Readonly<InboxP
         <InboxDeliverablesSection
           folder={workspaceFolderPath}
           groups={deliverables.groups}
+          sessionStartMs={model.sessionStartMs}
           skipped={deliverables.skipped + model.stateDeliverablesSkipped}
-          unreadCount={deliverables.unreadCount}
           isUnread={deliverables.isUnread}
           onMarkSeen={deliverables.markSeen}
           onMarkUnread={deliverables.markUnread}

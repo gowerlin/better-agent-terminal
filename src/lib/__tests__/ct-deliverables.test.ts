@@ -6,10 +6,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   buildDeliverableGroups,
+  filterSessionDeliverables,
   findDeliverableBacklinks,
   matchDeliverableGlob,
   parseDeliverableCategoriesYaml,
   parseDeliverableSpecs,
+  parseTowerSessionStartMs,
   resolveDeliverableRelPath,
   resolveLinkedDeliverable,
 } from '../ct-deliverables'
@@ -29,7 +31,7 @@ import {
   resetDeliverablesSeenStore,
 } from '../../stores/deliverables-seen-store'
 import { parseWorkOrder } from '../../types/control-tower'
-import { parseTowerStateInbox } from '../ct-tower-overview'
+import { parseTowerState, parseTowerStateInbox } from '../ct-tower-overview'
 import { INBOX_FEATURES } from '../tower-inbox'
 import { toPathKey } from '../../utils/filePathKey'
 
@@ -350,5 +352,69 @@ describe('deliverables-seen-store: version/mtime auto-re-unread & entry cap', ()
     const raw = Object.keys(localStorage).map(k => localStorage.getItem(k)).find(Boolean)!
     const parsed = JSON.parse(raw) as Record<string, unknown>
     expect(Object.keys(parsed).length).toBeLessThanOrEqual(SEEN_MAX_ENTRIES)
+  })
+})
+
+describe('Option A session scoping: parseTowerSessionStartMs & filterSessionDeliverables', () => {
+  it('prefers explicit session_started_at, falls back to leading timestamp in session text, else null', () => {
+    const parsedState = parseTowerState(`---
+schema_kind: tower-state
+summary_version: 1
+session_started_at: "2026-12-10T09:00:00+08:00"
+session: "2026-12-09 11:32 earlier text"
+---
+# Tower
+`)
+    expect(parsedState.kind).toBe('summary')
+    if (parsedState.kind === 'summary') {
+      expect(parsedState.summary.sessionStartedAt).toBe('2026-12-10T09:00:00+08:00')
+      expect(parseTowerSessionStartMs(parsedState.summary.sessionStartedAt, parsedState.summary.session))
+        .toBe(Date.parse('2026-12-10T09:00:00+08:00'))
+    }
+
+    // Fallback to existing CT `session` text format
+    const fromSession = parseTowerSessionStartMs(undefined, '2026-12-09 11:32 第一百五十六 session：測試')
+    expect(fromSession).toBe(new Date(2026, 11, 9, 11, 32, 0, 0).getTime())
+
+    expect(parseTowerSessionStartMs(undefined, 'Session without timestamp')).toBeNull()
+    expect(parseTowerSessionStartMs(undefined, undefined)).toBeNull()
+  })
+
+  it('filters groups to current session while keeping timeless tower-state items and graceful null fallback', () => {
+    const built = buildDeliverableGroups({
+      folder: WS,
+      stateDeliverables: [
+        { path: 'docs/handoff/live-draft.md', summary: 'No timestamp, from tower-state' },
+      ],
+      workorders: [
+        {
+          id: 'T1400',
+          filename: 'T1400.md',
+          completedAt: '2026-12-09 15:00',
+          deliverables: [
+            { path: 'docs/old/report.md', summary: 'Old session only' },
+            { path: 'docs/wbs/WBS-v1.xlsx', series: 'wbs', version: 'v1' },
+          ],
+        },
+        {
+          id: 'T1410',
+          filename: 'T1410.md',
+          completedAt: '2026-12-10 09:30',
+          deliverables: [
+            { path: 'docs/wbs/WBS-v2.xlsx', series: 'wbs', version: 'v2' },
+            { path: 'docs/sa/SA-new.md', summary: 'Current session' },
+          ],
+        },
+      ],
+    })
+
+    // Null sessionStartMs → graceful fallback returns all groups
+    expect(filterSessionDeliverables(built.groups, null).length).toBe(4)
+
+    // Session started 2026-12-10 09:00 → excludes T1400 old report, keeps WBS (updated in T1410), SA-new, and timeless tower-state draft
+    const sessionStart = parseTowerSessionStartMs(undefined, '2026-12-10 09:00 session 158')!
+    const scoped = filterSessionDeliverables(built.groups, sessionStart)
+    const names = scoped.map(g => g.latest.name).sort()
+    expect(names).toEqual(['SA-new.md', 'WBS-v2.xlsx', 'live-draft.md'])
   })
 })
