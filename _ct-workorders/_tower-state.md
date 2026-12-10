@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T21:35:55+08:00"
+updated_at: "2026-12-10T21:58:58+08:00"
 session: "2026-12-10 19:39 第一百五十八 session：T1086～T1103 完成並 push（`759f27a0`，D840）；發 v0.8.3-pre.1 前先跑 Windows 升級驗收（D841）"
 next_ids:
   workorder: "T1104"
-  decision: "D843"
+  decision: "D844"
   bug: "BUG-274"
   plan: "PLAN-075"
   user: "U-188"
@@ -18,7 +18,7 @@ todo:
   - "BUG-271 FIXED（T1089 `b42d0317`，D813）：T1091 已進 main `6271eefa`，T1089 經合併工單 T1094 在 `ct-merge/T1089` `1222c8d7` 合併、驗收全綠（D818），U-179：A ff 進 main `4e7bd99f`（D820）；A-41 使用者略過（D815），改由發版後的週清查看日誌驗收。範圍外候選：agy 分頁 id 在安裝程式結束紀錄被當成 claude id、關機 recovery 後 agy id 不補"
   - "T1087 週清查 DONE（D807，PLAN-067 下次 12-17）→ U-175：A、B、C、D（D808）：BUG-271 修正 T1089 DONE、BUG-272 研究 T1090 DONE（D816）→ U-178 自由回答：UI 醒目提示 → T1097 DONE、BUG-272 FIXED（D831；候選：契約 2 塔台停在信任提示時 notify-hold 是否也保留 trust）、重試日誌 T1091 DONE（D811，前提更正：T1044 起就有日誌；U-177：A ff 進 main，D814）；記憶體取樣 T1092 DONE（D810，排程 `BAT-mem-sampling` 每小時到 12-17，CSV 在 `%LOCALAPPDATA%/BAT-mem-sampling/`；12-17 清查單讀完後移除排程與目錄，指令見 T1092）；CLAUDE.md 可能三單撞檔，合併時依序"
   - "GitHub PR #34～#38、#40 與 issue #39：T1093 DONE（D817）→ T1095（#35＋#38＋#40）DONE `05695c51`（D825）、T1096（#37）DONE `b0b158cd`（D824，等批次合併工單）；#36 → T1099 DONE（D827，面板自己的 15 處 `metaKey || ctrlKey` 留後續候選）、BUG-269 → T1098 DONE（FIXED，D830；合併後塔台直接改 `docs/log-self-check.md` 舊字串）、#39 卡頓 → BUG-273 OPEN＋診斷 T1100 DONE（D829，等發版後卡頓資料）、#34 → U-182 方案 C（自動收合，D826）；PR 已是方案 C 的實作（`6693cd7b`）→ 參考實作 T1102 DONE `9c877946`（D835，T1101 ff 後再合併；PR #34 留言改寫成「採用方案 C＋三點補強」）；留言草稿在 T1093 回報區（發布前把 `Co-authored-by` 字句改成「commit 註明參考 PR」），對應實作合入 main 後再請使用者確認留言與關閉"
-  - "發版（U-187：A，D841）：desktop-build A `48553803136`、B `48553811178` → windows-upgrade-acceptance `48556704377` 9 情境全 PASS → pre-release run `48558047924`（`v0.8.3-pre.1`，D842）；發版後：更版重點、三文件、Pages / link-check、待驗收清單、GitHub 留言草稿（issue #39、PR #34～#38 / #40）給使用者確認"
+  - "發版（U-187：A，D841）：desktop-build A `48553803136`、B `48553811178` → windows-upgrade-acceptance `48556704377` 9 情境全 PASS → pre-release run `48558047924`（`v0.8.3-pre.1`，D842；macOS runner 容量不足被取消、重跑失敗的 job，D843）；發佈完成後依使用者指示送出 GitHub 留言（PR #34～#38 / #40 留言後關閉、issue #39 留言保持開啟，稿在 session scratchpad）；發版後：更版重點、三文件、Pages / link-check、待驗收清單、GitHub 留言草稿（issue #39、PR #34～#38 / #40）給使用者確認"
   - "合併完成（D837 / D839）：T1088～T1102 全部進 main（`8da0a8bb`），`docs/log-self-check.md` 已修（`f5b75447`）；保留待使用者同意刪除的分支：`ct/T1088`、`ct/T1089`、`ct/T1091`、`ct/T1095`～`ct/T1100`、`ct/T1102`、`ct-merge/T1089`、`ct-merge/T1091`、`ct-merge/T1101`、`ct-merge/T1102`。發版後待驗收：PR #35 snippet 面板停靠側欄、BUG-270 點提醒通知、PR #36 macOS 選單與 Command 快捷鍵、BUG-269 回報者 macOS 驗收、BUG-272 開 claude 到新資料夾看 ⚠️、待辦分頁已送出卡片版面；觀察：`shared-conout.test.ts` 真 node-pty 偶發 2 次、`headless-terminal.test.ts` 5 s 逾時 1 次（都單跑通過）"
   - "T1085 DONE（D798，`4dcbbc2d`）：`docs/log-self-check.md`＋issue 範本 `log-analysis-report.yml`＋README 連結；U-170 / U-171：A，改寫未推送歷史後 push（D799 / D800）"
   - "BUG-269（FIXING，medium）：issue #39 實測後 U-180：C → T1098（改預設＋env 反向逃生口＋設定頁開關，D821）；回報者外部測試者A，發版後請其驗收"

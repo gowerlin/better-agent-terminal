@@ -666,6 +666,14 @@
 
 ---
 
+### D843 2026-12-10 21:58 — `v0.8.3-pre.1` 第一次 CI：macOS build 拿不到 runner 被取消 → 重跑失敗的 job；發版後回覆 issue / PR（使用者指示）
+
+- **CI**（run `48558047924`）：prepare、typecheck、tests、Windows / Linux build、三個 server-bundle 都 success；`build (macos-latest, mac)` cancelled，annotation「The job was not acquired by Runner of type hosted even after multiple attempts」（GitHub macOS arm64 容量不足，job 沒有執行任何步驟）→ `release` skipped，tag 與 Release 都沒有建立（`git ls-remote --tags` 確認）。非程式問題。
+- **處置**：`gh run rerun 48558047924 --failed`（只重跑 macOS build 與後續 release）。
+- **使用者指示**（21:4x）：「等發版沒問題後，回覆 Issue 與 PR」。留言稿已依最終實作改寫（出處改為「commit 註明參考的 PR」、#34 方案 C＋三點、#36 Command 採用、版號 `v0.8.3-pre.1`）：PR #34～#38、#40 留言後關閉（比照 D752），issue #39 留言、保持開啟（BUG-269 等回報者驗收、BUG-273 等資料）。發佈完成（更版重點、三文件、Pages、link-check）後才送出。
+
+---
+
 ### D842 2026-12-10 21:35 — Windows 升級驗收 9 情境全 PASS → 觸發 `v0.8.3-pre.1`
 
 - **驗收**：`windows-upgrade-acceptance.yml` run `48556704377`（A `48553803136`、B `48553811178`，皆從 `main` 建置）：prepare 與情境 1～9 全部 success。
