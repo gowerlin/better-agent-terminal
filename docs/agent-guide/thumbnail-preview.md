@@ -82,6 +82,7 @@
 - `src/lib/thumbnail-preview.ts`：`stripAnsi`、`markScreenMoves`、`applyScreenMoves`、`outputPreview`、`IN_PLACE_UPDATE_MAX_CHARS`。不 import electron / DOM。
 - `src/lib/terminal-screen-preview.ts`（T1013）：agy 分頁的畫面預覽，見上節。
 - 呼叫端 `src/components/TerminalThumbnail.tsx`（T0714 未改；T1013 加 agy 分頁的分支；T1017 改問 `screenPreviewPresetOf`）；helper agy Worker 的 preset：主行程 `createWithCommand`（`electron/terminal-command-handlers.ts`，`ptyAgentPreset`）→ `workspaceStore.addExternalTerminal`（`previewAgentPreset`，T1017）；xterm 註冊在 `src/components/TerminalPanel.tsx`（T1013）。
+- 快取通知（T1095，參考外部 PR #38）：`updatePreviewCache`（`TerminalThumbnail.tsx`）算出的文字與快取相同時不通知訂閱者（agy 畫面預覽與 150 ms flush 常算出相同文字）；第一次、改變、清成 `''` 照常通知。`Map.set` 對既有 key 不改插入順序，`MAX_PREVIEW_CACHE` 的淘汰行為不變；三個上限與 150 ms flush 不變。
 
 ## 行為變化（Windows ConPTY）
 
@@ -110,6 +111,7 @@ ConPTY 錄製的 chunk 沒有一個停在跳脫序列中間（pwsh 3638 / 373、
 
 - `src/lib/__tests__/thumbnail-preview.test.ts`：BUG-175 兩個原因（以修正前的實作重現：停在啟動畫面、`>0q>4m`）、各標記規則、claude 形態的 session（transcript 行、原地計時器）、codex 形態畫面的每個切點、1 MiB 無 `\n` 輸入的耗時上限、ConPTY 樣本與修正前相同、ConPTY 跳列的行為變化。
 - `src/components/__tests__/terminal-thumbnail-preview.test.tsx`：經 TerminalThumbnail 的 150 ms flush，claude 形態輸出跟著最新行更新、沒有 `>0q`。
+- `src/components/__tests__/thumbnail-preview-dedup.test.tsx`（T1095）：相同文字（含 `''`、中文）不重複通知、清掉快取後重新通知、分頁之間互不影響。
 - `src/lib/__tests__/terminal-screen-preview.test.ts`（T1013，真 xterm 實例，🔴 升級 xterm 必跑）：agy 實錄修正前的重複 / 併行 / 回答被擠掉、修正後與畫面一致；可見畫面、截斷、分隔列；只有 `antigravity-cli`；一次性 `onWriteParsed` 重讀；接線與唯讀的 source guard。`src/components/__tests__/terminal-thumbnail-screen-preview.test.tsx`：經 flush，agy 分頁讀畫面、claude 分頁與沒有 xterm 的 agy 分頁照舊 `outputPreview`；T1017：helper agy Worker（`previewAgentPreset`）讀畫面、helper codex Worker 與 shell 照舊。
 - T1017：`src/lib/__tests__/t1017-helper-agy-worker-preview.test.ts`（store 存 `previewAgentPreset` 不存 `agentPreset`、實錄重播後 helper agy 分頁 = 畫面、claude / codex / shell = `outputPreview`、不寫進存檔、只有預覽讀它的 source guard）、`electron/__tests__/t1017-created-externally-pty-preset.test.ts`（helper agy 派工帶 `ptyAgentPreset`、claude / codex / gemini 不帶、raw command 模式不論 payload 都不帶）。
 - 實機：macOS / Linux 上開 claude / codex Worker，縮圖跟著對話更新、沒有 `>0q>4m`；Windows 上 pwsh / cmd 分頁的縮圖與修正前相同（除了上表的跳列）；agy 分頁的縮圖與分頁畫面最後 8 個非空白列相同（T1013）。
