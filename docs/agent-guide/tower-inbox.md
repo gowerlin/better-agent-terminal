@@ -517,10 +517,19 @@ PLAN-070，D412（使用者 2026-11-27：送出後被重設成未選取，看不
 - 🔴 不重設：⏸ 的選項、多選的勾選、「其他」與其文字、自由回答欄維持送出時的內容；送出鈕仍可按，文字改「重新送出」（`inbox.answer.resend`；🙋「失敗…」表單的送出鈕同樣），改選後再送就是送新的一行，不攔、不跳確認。推薦預設（單選 `recommended`、多選 `recommendedCodes`）只在該筆**從未送出**時套用；送出時先把畫面上的預設固定成實際選擇。單筆「放棄…」/「略過…」與「失敗…」的備註表單照 T0922 / T0908 送出後收起（它們不是選擇），標記寫送出的那一行。
 - 批次放棄 / 略過與「全部」：工具列顯示同樣的已送出標記（`[data-inbox-sent="__batch__:awaiting|action"]`），那一行的每一筆也各自標已送出（批次勾選照 T0922 送出後清掉）。
 - 失敗（`failed` / `no-target` / 面板的 `draft` / `not-mounted`）照現行顯示，不標已送出、不記錄。
+- **送出後自動收合（T1102，D826 / D833，參考外部 PR #34；修訂上面幾點的版面）**：⏸ / 🙋 有已送出紀錄的列預設收合成精簡卡片（`<li>` 多 `data-inbox-collapsed="true"`、class `inbox-entry-collapsed`），焦點自然落在還沒回答的題目：
+  - 卡片內容：標題列（`dismiss` 時的勾選框、題號（T1073 長形）、`workorder` / `ref` 標籤、狀態膠囊「✓ 已送出 · HH:MM」/「✓ 已排入待送 · HH:MM」`[data-inbox-sent-pill]`）→ 摘要一行（超出以 `…` 截斷，完整文字在 `title`）→ 送出中 / 失敗的狀態行（有時）→「回答：<答案>」＋「修改 / 重送 ▾」`[data-inbox-sent-toggle]`（`aria-expanded="false"`）→ `held` 的保留原因（T0966）。收合時不畫來源 / 類型標籤、選項 / 輸入框、按鈕列、「⏸ T#### 暫停中」、選單提示、建立時間。
+  - 「回答」= 送出那行去掉開頭的短 id（`U-3：` / `A-2：` / 批次的 `U-1、U-3：`）；🔴 只有**使用者選了那個選項**（紀錄的選擇：不是「其他」、不是多選、`choice` = 該代號）時，單選代號才換成「<代號> <選項文字>」；「其他」/ 自由回答欄的文字剛好等於某個代號、多選 `A、C`、放棄 / 略過、批次行都照送出的文字（唯一實作 `rowSentAnswer`，`InboxLists.tsx`；回答來源取自既有的 `InboxAwaitingSelection.other`，`inbox-sent-store` 不加欄位）。🔴 實際送出的那一行（短形）是「回答」的 `title`（`<整行> — 已送出到塔台。`），展開後的「✓ 已送出：<整行>（HH:MM）」標記也照舊顯示整行。
+  - 「回答」元素沿用 `[data-inbox-sent]` / `[data-inbox-sent-status]`，沒有進行中的狀態行時帶 `data-inbox-answer-status`（同上）。
+  - 🔴 收合時勾選框仍在（`inbox_features` 含 `dismiss`）：不必展開就能勾選批次放棄 / 略過。
+  - 展開（「修改 / 重送 ▾」）＝上面 T0942 的完整列（保留選擇、「重新送出」、標記顯示整行），標題列右側多膠囊與「收合 ▴」（`aria-expanded="true"`），建立時間移到標記下方。T0942 Q-1「送出後保留選擇、可改選重送」改由「展開後仍保留選擇」守住，改選重送多一次點擊（展開），仍不攔、不跳確認。
+  - 何時收合：展開記住的是「當時那一筆紀錄」（`useSentCollapse`），有新的紀錄（重送成功、`held`、批次那一行）就再收合；重送失敗（沒有新紀錄）維持展開，失敗狀態行在上、先前的標記在下；該列有塔台選擇列（多個可送的塔台）時不收合，選完塔台送出後收合。切分頁 / 重新掛載後一律從收合開始。
+  - 視覺：⏸ / 🙋 清單（`.inbox-entry-list`）每筆是有邊框的卡片、間距 8 px；已送出 / 已排入待送的卡片左側 3 px 綠色 / 藍色色條（`.inbox-entry-sent` / `.inbox-entry-held`），膠囊同色（`inbox.css`）。
+  - 🔴 只改顯示：送出路徑、`checkInboxAnswer`、回答格式、`tower-inbox:answer`、`menu_open`、已送出紀錄 key、所有既有 `data-inbox-*` 屬性不變；卡片內容只用 React 文字節點與 `<button>`。三語系鍵 `inbox.answer.sentPill` / `heldPill`（`{{time}}`）、`sentAnswer`（`{{text}}`）、`editResend`、`collapseSent`。
 - 保存：唯一實作 `src/stores/inbox-sent-store.ts`（`recordInboxSent` / `useInboxSentMap` / `pruneInboxSent` / `batchSentKey`），key = 工作區資料夾（`_tower-state.md` 所在）＋項目 id；⏸ 的紀錄另存送出時的選擇（`InboxAwaitingSelection`），元件重新掛載（切分頁、切工作區再切回）時從它開始。🔴 只在記憶體：不持久化、不寫任何 CT 檔、不記日誌（日誌照舊只記 id / 長度）。`setInboxFiles` 讀到清單時以 `pruneInboxSent` 忘掉所有 id 都已不在清單的紀錄（塔台處理完；批次紀錄要它的 id 全部不在才忘）；讀不到清單（`lists` 為 null）不動。`resetInboxStore` 一併清空（測試）。
 - 🔴 不變：送出路徑（`useAnswerSender` → `sendInboxAnswer` → `tower-inbox:answer`）、`checkInboxAnswer` / `enqueueAnswer`、回答格式；BAT 不自己把項目移出清單；不新增 IPC。
 - 已知限制：紀錄跟著 renderer（每個視窗一份，detached / 重開 BAT 後沒有）；時間是 renderer 的本機時鐘，只顯示時分。
-- 測試：`src/components/__tests__/inbox-sent-t0942.test.tsx`（單選保留與「重新送出」、改選重送新行、`held`、重新掛載、項目移除後清掉、失敗不標、`no-target`、多選 / 其他 / 自由回答保留並跨重新掛載、🙋 完成 / 失敗、單筆放棄 / 略過、批次工具列與每筆、三語系）；`src/stores/__tests__/inbox-sent-store.test.ts`（per folder、prune、批次 key、`formatSentClock`）。既有 `inbox-plan069` / `inbox-multi-t0938` / `inbox-other-t0937` 的 5 處「送出後重設」斷言依塔台 T0942 Q-1 答覆 A 改成斷言保留（送出內容的斷言不動）。
+- 測試：`src/components/__tests__/inbox-sent-t0942.test.tsx`（單選保留與「重新送出」、改選重送新行、`held`、重新掛載、項目移除後清掉、失敗不標、`no-target`、多選 / 其他 / 自由回答保留並跨重新掛載、🙋 完成 / 失敗、單筆放棄 / 略過、批次工具列與每筆、三語系；T1102：收合 / 展開 / 改選重送後再收合 / 失敗不收合 / 塔台選擇列不收合 / 收合時勾選批次 / 自由回答等於代號照原文 / 批次行讓展開的列再收合，`held` 原因見 `inbox-worker-wait-t0966.test.tsx`、前綴見 `inbox-prefix-t1073.test.tsx`）；`src/stores/__tests__/inbox-sent-store.test.ts`（per folder、prune、批次 key、`formatSentClock`）。既有 `inbox-plan069` / `inbox-multi-t0938` / `inbox-other-t0937` 的 5 處「送出後重設」斷言依塔台 T0942 Q-1 答覆 A 改成斷言保留（送出內容的斷言不動）。
 - 待實機：見 T0942 回報區〈待實機〉。
 
 ### 回答路徑
@@ -630,7 +639,8 @@ CT 6.8.0（6.8.0-pre.1 起；CT D1125～D1134，GitHub #32；BAT `>= 0.8.2-pre.9
   | 批次「放棄勾選」/「全部放棄」確認句列出的編號 | 長形（送出的那行照舊短形） |
   | 最近已結的編號 | 長形（用目前的前綴） |
   | 總覽「下一個編號」的 `user` / `action` | 長形（`XX-U-50`）；`workorder` / `decision` 等照原樣 |
-  | 「✓ 已送出：<整行>」、狀態行、「其他」輸入框、放棄備註欄、自由回答欄 | 不變（送出的文字，短形） |
+  | 「✓ 已送出：<整行>」（展開後）、收合卡片「回答」的 `title`、狀態行、「其他」輸入框、放棄備註欄、自由回答欄 | 不變（送出的文字，短形） |
+  | 收合卡片的「回答：<答案>」（T1102） | 去掉短 id 的答案（標題列已顯示長形題號），不含前綴 |
   | `⏸N` 徽章（`InboxAwaitingBadge`） | 不變（只有數字，tooltip 也只有數字） |
   | 工單 `waiting_user` 的「⏸ T#### 暫停中」 | 不變（顯示的是工單編號，不是 `U-n`） |
   | 所有 `data-inbox-*` 屬性（測試與 e2e 的掛勾） | 不變（短形） |

@@ -133,8 +133,18 @@ describe('CT example with id_prefix "XX"', () => {
     const sent = getInboxSentMap(WS_DIR)
     expect([...sent.keys()].sort()).toEqual(['A-3', 'U-48', 'U-49'])
     expect(sent.get('U-48')!.text).toBe('U-48：A')
+    // T1102: the folded card shows the answer (the head says XX-U-48); the line that went out is its tooltip, short
+    expect(awaitingRow('U-48').querySelector('.inbox-item-id')!.textContent).toBe('XX-U-48')
+    expect(q('[data-inbox-sent="U-48"]')!.textContent).toContain('A ')
+    expect(q('[data-inbox-sent="U-48"]')!.textContent).not.toContain('U-48')
+    expect(q('[data-inbox-sent="U-48"]')!.textContent).not.toContain('XX-')
+    expect(q('[data-inbox-sent="U-48"]')!.getAttribute('title')).toContain('U-48：A')
+    expect(q('[data-inbox-sent="U-48"]')!.getAttribute('title')).not.toContain('XX-')
+    // expanded: the「✓ 已送出：<line>」mark keeps the short line (T1073 unchanged)
+    fireEvent.click(q('[data-inbox-sent-toggle="U-48"]')!)
     expect(q('[data-inbox-sent="U-48"]')!.textContent).toContain('U-48：A')
     expect(q('[data-inbox-sent="U-48"]')!.textContent).not.toContain('XX-')
+    expect(q('[data-inbox-sent="A-3"]')!.textContent).not.toContain('XX-')
   })
 
   it('the batch confirmation lists XX-U-n, the line sent is short', async () => {

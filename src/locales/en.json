@@ -1978,6 +1978,11 @@
       "resend": "Send again",
       "sentMarker": "✓ Sent: {{text}} ({{time}})",
       "heldMarker": "✓ Queued for the Tower: {{text}} ({{time}})",
+      "sentPill": "✓ Sent · {{time}}",
+      "heldPill": "✓ Queued · {{time}}",
+      "sentAnswer": "Answer: {{text}}",
+      "editResend": "Edit / Resend ▾",
+      "collapseSent": "Collapse ▴",
       "heldReason": "Why it waits: {{reason}}"
     },
     "action": {

@@ -1977,6 +1977,11 @@
       "resend": "重新发送",
       "sentMarker": "✓ 已发送：{{text}}（{{time}}）",
       "heldMarker": "✓ 已排入待送：{{text}}（{{time}}）",
+      "sentPill": "✓ 已发送 · {{time}}",
+      "heldPill": "✓ 已排入待送 · {{time}}",
+      "sentAnswer": "回答：{{text}}",
+      "editResend": "修改 / 重发 ▾",
+      "collapseSent": "收起 ▴",
       "heldReason": "保留原因：{{reason}}"
     },
     "action": {

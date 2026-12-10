@@ -147,6 +147,7 @@ describe('推薦 mark and default selection', () => {
     await flush()
     expect(answer).toHaveBeenLastCalledWith(t1.id, 'U-3：A')
 
+    fireEvent.click(row.querySelector('[data-inbox-sent-toggle="U-3"]')!)
     fireEvent.click(row.querySelector('[data-inbox-option="C"] input')!)
     expect((row.querySelector('[data-inbox-option="A"] input') as HTMLInputElement).checked).toBe(false)
     // T0942: a sent row's 送出 reads「重新送出」
@@ -254,6 +255,8 @@ describe('with `dismiss`: batches', () => {
     expect(answer).toHaveBeenCalledTimes(1)
     expect(answer).toHaveBeenLastCalledWith(t1.id, 'U-3、U-5：放棄 整批不做')
     expect(q('[data-inbox-dismiss-confirm]')).toBeNull()
+    // T1102: U-3 is folded now; its check box stays on the card (cleared after the batch)
+    expect(q('[data-inbox-awaiting="U-3"]')!.getAttribute('data-inbox-collapsed')).toBe('true')
     expect((q('[data-inbox-check="U-3"]') as HTMLInputElement).checked).toBe(false)
   })
 

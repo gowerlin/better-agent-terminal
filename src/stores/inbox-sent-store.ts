@@ -6,6 +6,8 @@
  * also under `batchSentKey(kind)`), with the line, the time and — for a ⏸ row — the selection it was
  * sent with. The rows show「✓ 已送出：<line>（HH:MM）」from it and start from that selection, so the
  * mark and the choice survive a tab switch / remount. Only a reminder: nothing is blocked.
+ * T1102: a row with a record folds into a compact card; `selection.other` tells whether a sent code was
+ * picked as an option (shown with its text) or typed as a free answer (shown as written).
  *
  * A record is forgotten when its items leave the lists (`pruneInboxSent`, called by `setInboxFiles`
  * when the lists were read): the Tower handled it.

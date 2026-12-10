@@ -173,7 +173,8 @@ describe('multiple choice', () => {
     fireEvent.click(sendButton(entry))
     await flush()
     expect(answer).toHaveBeenLastCalledWith(t1.id, 'U-4：A、C')
-    // T0942: sent → the checks are kept (no reset) and 送出 reads「重新送出」; unchecking C sends a new line
+    // T0942 + T1102: sent → folded; expand to verify checks are kept and resend
+    fireEvent.click(entry.querySelector('[data-inbox-sent-toggle="U-4"]')!)
     expect(['A', 'B', 'C'].map(code => option(entry, code).checked)).toEqual([true, false, true])
     fireEvent.click(option(entry, 'C'))
     fireEvent.click(resendButton(entry))
@@ -217,7 +218,8 @@ describe('multiple choice', () => {
     fireEvent.click(sendButton(entry))
     await flush()
     expect(answer).toHaveBeenLastCalledWith(t1.id, 'U-3：both, but later')
-    // T0942: sent →「其他」and its text are kept (the 推薦 default checks do not come back)
+    // T0942 + T1102: sent → folded; expand to verify「其他」and its text are kept
+    fireEvent.click(entry.querySelector('[data-inbox-sent-toggle="U-3"]')!)
     expect(other(entry).checked).toBe(true)
     expect(otherInput(entry)!.value).toBe('both, but later')
     expect([option(entry, 'A').checked, option(entry, 'C').checked]).toEqual([false, false])
