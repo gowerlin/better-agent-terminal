@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-276
 title: "指揮塔「📦 產出」的「以系統程式開啟」「開啟所在資料夾」送給 `shell:open-path` 的路徑混用反斜線與正斜線"
-status: FIXING
+status: FIXED
 severity: low
 reproducibility: "穩定：Windows 本機視窗，指揮塔「📦 產出」頁籤卡片"
 created_at: "2026-12-11T01:21:53+08:00"
-updated_at: "2026-12-11T01:25:18+08:00"
+updated_at: "2026-12-11T01:35:33+08:00"
 impact:
   - windows
   - file-open
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（Windows 的 `shell.openPath` 一般接受，沒有實際開檔失敗的紀錄） |
 | 可重現 | 穩定 |
-| **狀態** | 🔧 FIXING（T1120） |
+| **狀態** | ✅ FIXED（T1120，`ct/T1120` `848693b1`，待合併與部署驗證） |
 | 回報者 | 塔台（T1116 自動驗收） |
 
 ## 現象
@@ -34,3 +34,4 @@ links:
 
 - 2026-12-11 01:21 開單（U-201，D875）。
 - 2026-12-11 01:25 → FIXING：修正單 T1120（U-202：A，D878）。
+- 2026-12-11 01:35 → FIXED（T1120，`ct/T1120` `848693b1`）：根因是 `joinRoot`（`src/lib/inbox-file-refs.ts`）保留根目錄寫法、一律以 `/` 接相對段。改為 Windows 磁碟根目錄以 `\` 書寫時相對段也換成 `\`；POSIX / 遠端、`D:/…`、UNC 根目錄照舊用 `/`。已閱 key 用相對路徑，不受影響。同一修正也涵蓋待辦分頁連結與「📦 產出」開進「檔案」頁籤後 T1109 卡片送出的路徑（都經 `joinRoot`）。t1116 spec（source build）D2 記錄器值：`<root>\docs\sheets\T1116-數據.xlsx`、`<root>\docs\sheets`，無混用。待查項：PathLinker（終端文字原樣）、FileTree 右鍵（readdir 原生路徑）不經 `joinRoot`，不在本單範圍；指揮塔其他頁（Backlog／BUG／決策）以 `${ctDirPath}/…` 內聯組路徑開 `.md`，走預覽不走 `shell:open-path`，見 T1120 回報區〈觀察〉。待合併、部署驗證後 CLOSED。
