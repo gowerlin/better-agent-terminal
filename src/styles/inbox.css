@@ -241,23 +241,46 @@
   background: #e5a50a;
 }
 
-/* PLAN-068 W6 / T0909: the section head holds the fold toggle and the section's buttons side by side */
+/* PLAN-068 W6 / T0909: the section head holds the fold toggle and the section's buttons side by side.
+   T1118 / BUG-274: in a narrow sidebar (~280px) the buttons used to squeeze the title to one character
+   per line. The title now keeps its own width (basis = content) and stays on one line; when title and
+   buttons do not fit, the buttons wrap to the next line (right-aligned), and a title wider than the whole
+   row is cut with an ellipsis (full text in the button's `title`). Wide rows look as before. */
 .inbox-section-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   min-width: 0;
 }
 
 .inbox-section-head .inbox-section-title {
-  flex: 1;
+  flex: 1 1 auto;
+  width: auto; /* the basis is the content, not `.inbox-section-title`'s 100% (that would always wrap the buttons) */
   min-width: 0;
+  white-space: nowrap;
+}
+
+.inbox-section-head .inbox-section-title > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .inbox-section-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
   padding-right: 10px;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+/* a button wraps as a whole, never character by character */
+.inbox-section-actions > * {
+  white-space: nowrap;
 }
 
 /* PLAN-068 W6 / T0909:「💬 塔台訊息」turn cards (plain text only) */

@@ -74,6 +74,7 @@ export function InboxDeliverablesSection({ folder, files }: Readonly<{ folder: s
     setPage(1)
     try { localStorage.setItem(PAGE_SIZE_KEY, String(next)) } catch { /* a preference */ }
   }
+  const countText = unreadCount > 0 ? t('deliverables.unreadCount', { count: unreadCount }) : `(${groups.length})`
   const open = (group: DeliverableGroup) => {
     deliverables.markSeen([group])
     openDeliverable(group)
@@ -82,10 +83,16 @@ export function InboxDeliverablesSection({ folder, files }: Readonly<{ folder: s
   return (
     <section className={`inbox-section inbox-deliv-section${folded ? ' folded' : ''}`} data-inbox-section="deliverables">
       <div className="inbox-section-head">
-        <button type="button" className="inbox-section-title inbox-section-toggle" aria-expanded={!folded} onClick={toggleFold}>
+        <button
+          type="button"
+          className="inbox-section-title inbox-section-toggle"
+          aria-expanded={!folded}
+          title={`${t('deliverables.inboxTitle')} ${countText}`}
+          onClick={toggleFold}
+        >
           <span>{t('deliverables.inboxTitle')}</span>{' '}
           <span className="inbox-section-count" data-deliverables-unread={unreadCount}>
-            {unreadCount > 0 ? t('deliverables.unreadCount', { count: unreadCount }) : `(${groups.length})`}
+            {countText}
           </span>
           <span className="inbox-section-caret">{folded ? '▸' : '▾'}</span>
         </button>

@@ -42,6 +42,7 @@ export function InboxSection({ id, title, count, folded, onToggle, children, cou
           type="button"
           className="inbox-section-title inbox-section-toggle"
           aria-expanded={!folded}
+          title={`${title} ${countLabel ?? `(${count})`}`}
           onClick={() => onToggle(id)}
         >
           <span>{title}</span> <span className="inbox-section-count">{countLabel ?? `(${count})`}</span>
