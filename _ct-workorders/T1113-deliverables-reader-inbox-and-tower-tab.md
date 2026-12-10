@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1113
 title: "PLAN-075 產出文件讀取端：讀 CT 6.10.0 工單 `deliverables[]`，待辦分頁「📦 產出文件」精簡區＋指揮塔「📦 產出」頁籤（參考 PR #41 ④⑤⑥）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: L
 isolation: worktree
 created_at: "2026-12-10T23:49:13+08:00"
-updated_at: "2026-12-10T23:49:13+08:00"
+started_at: "2026-12-10T23:50:23+08:00"
+updated_at: "2026-12-10T23:50:23+08:00"
 depends_on: []
 related:
   - "PLAN-075；U-193：C（D861，兩個畫面一起做）"
