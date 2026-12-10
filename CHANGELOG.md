@@ -4,6 +4,35 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.3-pre.1] — 2026-12-10
+
+### Added
+- macOS App 選單加入「隱藏 BetterAgentTerminal」「隱藏其他」「全部顯示」（Cmd+H 可隱藏視窗）（T1099，參考外部 PR #36）。
+- macOS 設定 → 進階「停用 Skia Graphite（macOS，重開 BAT 生效）」開關；決定順序為 `BAT_SKIA_GRAPHITE`（`0` 停用 / `1` 不停用）→ 設定 → 預設不停用，`[gpu] skia graphite` 日誌帶 `source=`（BUG-269，T1098）。
+- 待辦分頁 ⏸ / 🙋 已送出的題目自動收合成精簡狀態卡片（「✓ 已送出 · 時間」、回答、「修改 / 重送 ▾」），卡片加已送出 / 待送色條與狀態標籤；收合時仍可勾選批次放棄，自由回答剛好等於選項代號時照原文顯示（T1102，參考外部 PR #34）。
+- claude 分頁停在「信任這個資料夾？」提示時，縮圖、各工作區列表、頁籤標題、收合窄列與分離視窗顯示「等待使用者」⚠️（attention `blockedReason: trust`；CT 查詢契約不變）（BUG-272，T1097）。
+- 診斷日誌（只記錄、不改行為）：`[main-stall]` 主程序事件迴圈停頓、`[renderer-longtask]` 畫面長任務、`[git] slow <子命令>` 同步 git / gh 呼叫耗時、`late pong` 帶毫秒數（BUG-273，T1100）。
+- 草稿保留的診斷日誌：`draft cleared … cause=` 與期間按鍵類別、`release … release=<原因>`、`draft stale? … enter-without-submit`（BUG-270，T1088）。
+- 文件：日誌自行分析說明 `docs/log-self-check.md` 與 issue 範本 `log-analysis-report.yml`（T1085）。
+
+### Fixed
+- macOS 預設不再加 `--disable-skia-graphite`：Electron 45 上它會讓 GPU 合成整個退回軟體繪圖、GPU 程序持續高 CPU（BUG-269，T1098；issue #39）。
+- Worker 通知卡在契約 2 塔台「📨 待送」：↑ 叫出歷史再 ↓ 回到原位時恢復「沒有草稿」（只在塔台回合未進行時）；草稿提醒 5 分鐘 → 90 秒，說明判斷依據，點提醒帶出「📨 待送」（BUG-270，T1086 / T1088）。
+- Windows 關機時 PTY holder 先被結束、recovery 清掉 claude session id，結束紀錄只剩名稱：結束紀錄（含安裝程式結束紀錄）改用 recovery 前記下的 id；關機造成的 recovery 在 `[session-end]` 多一行說明（BUG-271，T1089）。
+- snippet 面板停靠左 / 右側欄時填滿寬度（T1095，參考外部 PR #35）。
+- 檔案樹預覽在背景刷新時原地重讀、保留捲動位置，同檔背景重讀失敗保留原內容（T1095，參考外部 PR #40）。
+- macOS 桌面版登入 shell PATH 以每次隨機標記框住、只取最後一組、只丟非絕對路徑項目，shell 橫幅不再混進 PATH（T1096，參考外部 PR #37）。
+- macOS 的 BAT window 快捷鍵只認 Command、其他平台只認 Ctrl，一般輸入框的 Ctrl+B / Ctrl+N 不再被攔（T1099，參考外部 PR #36）。
+
+### Changed
+- 縮圖預覽文字相同時不通知訂閱者（T1095，參考外部 PR #38）。
+- helper 連線重試的 `connect-retry-end` 多 `retries`，`connected` 也帶被拒的錯誤碼（T1091）。
+- 待辦分頁已送出的顯示改為收合卡片（修訂 T0942 / D412 與 T1073 的已送出顯示；送出的回答與契約不變）（T1102）。
+
+### Tests
+- 新增：`claude-trust-prompt`、`terminal-attention-trust`、`claude-trust-waiting`、`notify-hold-draft-diagnostics-t1088`、`notify-hold-reminder`、`session-end-recovery-bug271`、`skia-graphite-switch`（改寫）、`settings-skia-graphite`、`app-menu-hide`、`app-shortcut`、`main-stall-monitor`、`long-task-log`、`thumbnail-preview-dedup`、`file-tree-preview-scroll`、`early-path-fix`（擴充）、`bat-connect-retry`（擴充）。
+- 發版前 Windows 升級驗收 `windows-upgrade-acceptance.yml` 9 情境全 PASS（run `48556704377`）。
+
 ## [0.8.2] — 2026-12-09
 
 `0.8.1`、`0.8.2` 預覽版線（`0.8.1-pre.1`–`0.8.2-pre.9`）的正式版；下列為 `pre.9` 之後的變更與版本線摘要，各項細節見下方各預覽版段落。

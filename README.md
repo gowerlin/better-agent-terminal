@@ -294,6 +294,7 @@ agy 1.5.20 起可在 `/config` → Rendering Mode 選 `native terminal (inline)`
 | 指揮塔總覽直接修改 CT 設定（專案層與使用者層，改值或移除該層設定；只寫檔、塔台下次開工或 `*rescan` 才套用）；總覽的使用者層設定改跟著 `CLAUDE_CONFIG_DIR`（BUG-264） | `>= 0.8.2-pre.7` | 不需要（CT 照鍵名讀設定檔，扁平與 `control-tower:` 兩種寫法都支援） |
 | 自動換新對話倒數結束時終端還有輸出（例如切回分頁、縮放視窗造成的重畫），先等輸出安靜（最多 30 秒）再重新檢查後送 `/clear`；被取消時橫幅與系統通知顯示原因（BUG-265） | `>= 0.8.2-pre.8` | 不需要（`--new-conversation` 命令與結束碼不變） |
 | 待辦分頁與總覽的待決 / 待執行題號帶專案前綴（`_tower-state.md` 頂層 `id_prefix`＋`inbox_features` 含 `prefix` 才顯示 `XX-U-48`；送出的回答照舊短形 `U-48：A`，PLAN-074） | `>= 0.8.2-pre.9` | `>= v6.8.0`（舊 CT 或沒設前綴照舊顯示短形） |
+| Worker 的完成通知不再因過時的草稿判斷卡在塔台「📨 待送」，草稿提醒提早到 90 秒並說明原因、點提醒打開「📨 待送」（BUG-270）；claude Worker 停在「信任這個資料夾？」時分頁顯示「等待使用者」⚠️（`--wait-started` 照舊回 `unconfirmed`，BUG-272）；待辦分頁已送出的題目收合成精簡卡片（送出的回答不變） | `>= 0.8.3-pre.1` | 不需要（命令、輸出、查詢欄位與回答格式不變） |
 
 <!-- #endregion compatibility -->
 

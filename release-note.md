@@ -2,6 +2,45 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.3-pre.1（2026-12-10）
+
+版號 0.8.3-pre.1，接續 `v0.8.2`。
+
+## 新增
+
+- macOS：App 選單加入「隱藏 BetterAgentTerminal」「隱藏其他」「全部顯示」，Cmd+H 可以隱藏視窗（參考外部 PR #36）。
+- macOS：設定 → 進階新增「停用 Skia Graphite（macOS，重開 BAT 生效）」，GPU 程序反覆當機時可以改回停用（BUG-269）。
+- 待辦分頁：⏸ 待你決定／🙋 待你執行 的題目送出後自動收合成精簡卡片，顯示「✓ 已送出 · 時間」與回答，按「修改 / 重送 ▾」可展開改選；卡片加上已送出／待送的色條與狀態標籤（參考外部 PR #34）。
+- claude 分頁停在「信任這個資料夾？」提示時，縮圖與工作區列表會顯示 ⚠️ 等待使用者，在其他工作區也看得到；到該分頁選擇後消失（BUG-272）。
+- 診斷日誌：主程序停頓（`[main-stall]`）、畫面長時間工作（`[renderer-longtask]`）、git 查詢較慢（`[git] slow`），只記錄、不改行為，協助追查 macOS 偶發無回應（BUG-273）。
+- 文件：新增「日誌自行分析」說明與 issue 範本，可以自己把日誌交給 AI 整理成回報（`docs/log-self-check.md`）。
+
+## 修正
+
+- macOS：預設不再停用 Skia Graphite。Electron 45 上停用它會讓整個畫面改用 CPU 合成、GPU 程序持續高 CPU；需要時可用設定頁開關或 `BAT_SKIA_GRAPHITE=0` 改回停用（BUG-269）。
+- Worker 的回報有時卡在塔台「📨 待送」、要到塔台按 Enter 才收到：在塔台按 ↑ 看過歷史再按 ↓ 回到空白時，不再被當成有未送出的文字；提醒從 5 分鐘提早到 90 秒，並說明是哪個按鍵、多久前判斷有字，點提醒會直接打開「📨 待送」（BUG-270）。
+- Windows 關機時若系統先結束 BAT 的終端服務，重開後「被中斷的 agent 分頁」仍保留 claude session，可以一鍵恢復，不再只剩 `--resume` 選單（BUG-271）。
+- snippet 面板停靠在左／右側欄時填滿側欄寬度，不再留白或被截掉（參考外部 PR #35）。
+- 檔案樹的預覽在工作區有檔案變動時原地重讀，不再跳回頂端；背景重讀剛好失敗時保留原本內容（參考外部 PR #40）。
+- macOS 從 Finder／Dock 啟動時，shell 啟動訊息不再混進 PATH（參考外部 PR #37）。
+- macOS：BAT 的快捷鍵只認 Command（其他平台只認 Ctrl），在 Claude／Codex 面板輸入框按 Ctrl+B／Ctrl+N 會照 macOS 慣例移動游標，不再被攔下收側欄或開新視窗（參考外部 PR #36）。
+
+## 更新
+
+- 縮圖預覽在文字沒有變化時不再通知重畫（參考外部 PR #38）。
+- helper 連線被拒的重試紀錄多帶重試次數與錯誤碼，方便從日誌確認重試有沒有救回通知。
+
+## 已知事項
+
+- macOS 相關的改動（Skia Graphite 預設、Hide 選單與快捷鍵、PATH）沒有在 macOS 實機驗證，歡迎 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）原因仍在追查；本版加的診斷日誌會記下卡住的時間，遇到時請附上日誌。
+- 在塔台用 Esc Esc 或 Ctrl+U 清空輸入框，仍可能讓 Worker 回報被保留；按 Enter 或在「📨 待送」按「立即送出」即可。
+- 待辦分頁送出後自動收合改變了原本「送出後保留整份表單」的顯示，改選要先按「修改 / 重送 ▾」展開。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.2...v0.8.3-pre.1
+
 ## v0.8.2（2026-12-09）
 
 版號 0.8.2，接續 `v0.8.2-pre.9`。這是 `0.8.1`、`0.8.2` 預覽版線（`0.8.1-pre.1`–`0.8.2-pre.9`）的正式版。
