@@ -18,7 +18,7 @@ GitHub issue #20（BAT 0.7.1-pre.9，macOS；Claude Code 在 BAT 分頁印出 `f
 - 🔴 行為不變：純文字比對 regex 仍是 `/file:\/\/\/[^\s'"\])}>,;`]+/g`（`FILE_URL_REGEX`）、點擊即開（不需修飾鍵）、經 `window.electronAPI.shell.openExternal`；純 ASCII 單列的結果與修正前相同（測試逐案比對舊演算法）。`WebLinksAddon` 的 http(s) 連結不改。
 - 🔴 OSC 8：`linkHandler`（`createOsc8LinkHandler`）設 `allowNonHttpProtocols: true` 讓 `file:` 通過 xterm 的過濾，真正的判斷在 `activate`：只開 `http:` / `https:` / `file:`（`OSC8_ALLOWED_PROTOCOLS`，原始字串也必須以該 scheme 開頭，同主行程 `isAllowedExternalUrl`）；其他 scheme（`javascript:`、`vbscript:`、`mailto:`、`data:`、自訂協定、解析失敗）不開，記 debug log `[terminal-links] refused OSC 8 link scheme=<scheme> length=<n>`，🔴 不記完整 URI。
 - 🔴 OSC 8 的顯示文字可以和實際目標不同：滑過時以 tooltip 顯示實際目標（超過 `LINK_HOVER_MAX_CHARS` = 200 字元時保留頭尾、中間 `…`），以 `textContent` 寫入（不解析 HTML）。不加確認對話框。
-- 主行程 `shell:open-external`（`electron/open-external-guard.ts` `handleOpenExternal`）照舊：`file:` 走 `openPath`（不存在 → 通知、可執行檔 → 先確認），其他只放行 `http:` / `https:` / `mailto:`。renderer 的 OSC 8 檢查比它嚴（不放 `mailto:`），沒有放寬主行程。
+- 主行程 `shell:open-external`（`electron/open-external-guard.ts` `handleOpenExternal`）照舊：`file:` 走 `openPath`（不存在 → 通知、可執行檔與含巨集的 Office 檔 → 先確認，見下方「系統開檔與確認」），其他只放行 `http:` / `https:` / `mailto:`。renderer 的 OSC 8 檢查比它嚴（不放 `mailto:`），沒有放寬主行程。
 - 🔴 不改 xterm 版本、不加依賴、不碰 PTY 輸出與 `onData` 路徑（T0672 `MouseReportEchoDetector` / T0698 滾輪回報不受影響）。
 
 ## 唯一實作
@@ -164,3 +164,46 @@ xterm 5.5 把每個 OSC 8 連結畫成文字色的虛線：`ExtendedAttrs` 只�
 - e2e `e2e/v072-pre6-terminal-links.spec.ts`（T0728；隔離實例、Windows ConPTY 的 pwsh 分頁，node 腳本在固定列印出內容，主行程 `shell:open-external` 換成只記錄參數）：① 含全形字的路徑第一格 / 最後一格是連結、前後一格不是，點最後一格送出完整路徑；② 超過終端寬度而換行的路徑，點第二列（含最後一格）送出同一個完整路徑；③ OSC 8（顯示 `README`、目標 `file:///…`）滑過 tooltip 顯示目標、點下送出目標、離開後 tooltip 消失；④ OSC 8 `javascript:` 不送出、日誌只有 scheme 與長度；⑤ `https://`（WebLinksAddon）照舊。需先 `npx vite build`。
 - `npx vitest run src/lib/__tests__/terminal-tracking-links.test.ts`（T1030）：真 xterm（jsdom 沒有版面，測試給 xterm 的 mouse service 固定 10 × 20 px 的格子，xterm 因此真的送出回報、Shift＋拖曳真的選取、Linkifier 真的 hover）。追蹤中 Shift＋點擊開 https / `file:///` / OSC 8 https / OSC 8 file、`javascript:` 拒絕；放開或按下時該列是空的仍開；沒按 Shift 與 Alt＋點擊的回報照送、本模組不動作；Shift＋拖曳選取不開；沒有追蹤時不動作；Linkifier 與本模組同一事件只開一次；Shift 滑過的手指游標與 OSC 8 tooltip、按下 / 放開 Shift；不攔任何事件；`x10` / `vt200` / `drag` / `any` 都算追蹤；provider 讀不到時只記一行；雙擊第二下不再開。
 - 實機：在 BAT 分頁 `printf` 含全形字的 `file:///` 路徑（窄視窗讓它換行）、Claude Code 輸出 Markdown 檔案連結（OSC 8），滑過看底線 / tooltip、點擊開檔。
+
+## 系統開檔與確認（T0460 / T0461 / T1109）
+
+所有「以系統程式開啟」都經主行程兩條 IPC，判斷只在主行程（`electron/open-external-guard.ts`），renderer 的白名單只決定按鈕顯不顯示，不是安全界線。
+
+### 規則
+
+- `shell:open-external`（`handleOpenExternal`）：`file:` URL 轉成本機路徑後走 `openPath`（不存在 → 通知）；其他 scheme 只放行 `http:` / `https:` / `mailto:`，其餘回 `blocked`、日誌只記 scheme。
+- `shell:open-path`（`handleOpenPath`）：只收絕對本機路徑；資料夾直接開（macOS `.app` bundle 除外）。
+- 兩條都會先跳確認（`dialog.showMessageBox`，預設與 Esc = 取消，取消就不開）的檔案（`requiresOpenConfirm`）：
+  - 可執行檔：`EXECUTABLE_EXTENSIONS`，或 POSIX 沒有副檔名但有執行位元（T0460 / T0461）。
+  - 含巨集的 Office 檔（T1109，U-191：A）：`MACRO_OFFICE_EXTENSIONS` = `.xlsm .xltm .xlam .docm .dotm .pptm .potm .ppsm .ppam .sldm`，文字用 `openMacroOfficeConfirm.*`（「這是可以含有巨集的 Office 檔…」），按鈕與預設值和執行檔相同。
+- 副檔名一律經 `effectiveExtension`：不分大小寫；Windows 先去掉 ADS 後綴（`a.xlsm:stream`、`x.bat::$DATA`）與尾端的點 / 空白，所以 renderer 那邊被騙過的名稱主行程仍會擋下。
+- 舊格式 `.doc` / `.xls` / `.ppt` 與 `.xlsb` 也可能帶巨集，但不列入：交給 Office 自己的巨集設定（與其他文件相同），避免每開一份舊文件都問一次。
+- 主行程沒有 i18next，確認文字內嵌在 `getExecutableConfirmStrings` / `getMacroOfficeConfirmStrings`，與 `src/locales/{en,zh-TW,zh-CN}.json` 的 `openExecutableConfirm` / `openMacroOfficeConfirm` 逐字相同（單元測試比對）；語言取 `readPersistedSettingsSync()?.language`。
+
+### 呼叫者（T1109 盤點）
+
+T1109 只多了含巨集 Office 檔的確認；其他檔案、資料夾、網址的行為不變。
+
+| IPC | 呼叫者 | 開什麼 |
+|---|---|---|
+| `shell:open-path` | `FileTree.tsx` 右鍵「Open in Explorer」 | 資料夾（檔案的上層） |
+| `shell:open-path` | `FileTree.tsx` 預覽卡片「以系統程式開啟」/「開啟所在資料夾」（T1109） | 白名單檔案 / 上層資料夾 |
+| `shell:open-path` | `PathLinker.tsx` 路徑預覽 ↗ | 任意檔案 |
+| `shell:open-path` | `MarkdownPreviewPanel.tsx` ↗ | Markdown 檔 |
+| `shell:open-path` | `SettingsPanel.tsx` 開日誌資料夾、`VoiceSettingsSection.tsx` 開模型資料夾、`Sidebar.tsx` 開工作區資料夾 | 資料夾 |
+| `shell:open-external` | `TerminalPanel.tsx`（WebLinksAddon、`file:///` 連結、OSC 8 `linkHandler`）、`PathLinker.tsx`、`FileTreeMarkdown.tsx`、`utils/chat-markdown.ts` | 網址；`file:` URL 走 `openPath` |
+| `shell:open-external` | `AboutPanel`、`GitHubPanel`、`UpdateNotification`、`LinuxFontHint`、`SetupWizardShell`、`InboxHooksHint`、`Sidebar`（GitHub） | 固定或 GitHub 的 https 網址 |
+
+`navigation-guard.ts` 的 `window.open` / 導覽攔截在主行程直接呼叫 `shell.openExternal`、只放行 http(s)，不經這兩條 IPC，不受 T1109 影響。
+
+### 檔案預覽的開檔卡片（T1109，參考 PR #41）
+
+- 檔案頁籤預覽不了的檔（`canPreview` 回 null）改顯示卡片：圖示、檔名、大小（`fs:stat`，讀不到就不顯示）、「這種檔案無法在這裡預覽」。
+- 只有確定是本機視窗才顯示按鈕（`isRemoteWindow()` 還沒回答前兩個都不顯示；遠端視窗顯示「請在遠端主機上開啟」）：「以系統程式開啟」只給 `SYSTEM_OPEN_EXTENSIONS`（試算表、文件、簡報、PDF、常見圖片；名稱含 `:` 或結尾是點 / 空白不給），「開啟所在資料夾」一律給。兩者都呼叫 `shell.openPath`，不新增 IPC。
+- 背景 fs 刷新同一個檔時卡片不卸載（T1095 規則不變），只重新讀大小。
+- 唯一實作：`src/lib/file-preview-open.ts`（白名單、`pathParentDir`、`formatFileSize`）、`UnsupportedFileCard`（`src/components/FileTree.tsx`）；字串 `filePreview.*`。
+
+### 驗證
+
+- `npx vitest run electron/__tests__/open-external-guard.test.ts`：含巨集清單、`a.xlsm` / `A.DOCM` / `a.xlsm:stream` 會問、`a.xlsx` 不問、名稱像巨集檔的資料夾直接開、讀不到時依副檔名、`file:` URL、確認文字與三語 locale 相同。
+- `npx vitest run src/lib/__tests__/file-preview-open.test.ts src/components/__tests__/file-tree-unsupported-card-t1109.test.tsx`：白名單、本機 / 遠端視窗的按鈕、點擊呼叫 `shell.openPath` 的參數、背景刷新卡片不卸載。

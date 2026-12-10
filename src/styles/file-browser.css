@@ -214,6 +214,66 @@
   height: 100%;
 }
 
+/* T1109 (reference: PR #41): card for a file the preview cannot show */
+.file-preview-unsupported {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 100%;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.file-preview-unsupported-icon {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.file-preview-unsupported-name {
+  max-width: 100%;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
+.file-preview-unsupported-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.file-preview-unsupported-btn {
+  padding: 5px 12px;
+  font-size: 12px;
+  border-radius: var(--radius-sm, 4px);
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.file-preview-unsupported-btn:hover {
+  background: var(--bg-hover);
+}
+
+.file-preview-unsupported-btn.primary {
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+  color: #fff;
+}
+
+.file-preview-unsupported-btn.primary:hover {
+  filter: brightness(1.1);
+}
+
 /* Git Panel - column layout with optional path selector */
 .git-panel {
   display: flex;

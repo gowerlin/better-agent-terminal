@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useMenuPosition } from '../hooks/useMenuPosition'
-import { useIsRemoteWindow } from '../hooks/useIsRemoteWindow'
+import { isRemoteWindow as detectRemoteWindow, useIsRemoteWindow } from '../hooks/useIsRemoteWindow'
 import { copyRemotePath } from '../lib/client-paths'
+import { canOpenWithSystemApp, formatFileSize, pathParentDir } from '../lib/file-preview-open'
 import { HighlightedCode } from './PathLinker'
 import { ResizeHandle } from './ResizeHandle'
 import { consumePendingReveal } from '../state/fileTreeRevealBus'
@@ -20,6 +21,56 @@ interface FileTreeProps {
 const FILE_TOO_LARGE = 'File too large'
 
 /**
+ * T1109 (reference: external PR #41): card for a file the preview cannot show — name, size,
+ * "Open with system app" (whitelisted types only, `canOpenWithSystemApp`) and "Open containing
+ * folder". Both buttons exist only once the window is known to be local: a remote window's
+ * paths are on the remote host. Both go through `shell:open-path`, whose main-side confirm
+ * (executables, macro-enabled Office files) is the security boundary.
+ */
+function UnsupportedFileCard({ filePath, fileName, size }: Readonly<{ filePath: string; fileName: string; size: number | null }>) {
+  const { t } = useTranslation()
+  // null until the window binding is known, so a remote window never shows the buttons.
+  const [remote, setRemote] = useState<boolean | null>(null)
+  useEffect(() => {
+    let alive = true
+    detectRemoteWindow().then(value => { if (alive) setRemote(value) }, () => { if (alive) setRemote(true) })
+    return () => { alive = false }
+  }, [])
+  const sizeText = size === null ? '' : formatFileSize(size)
+  return (
+    <div className="file-preview-unsupported" data-file-preview-unsupported="true">
+      <div className="file-preview-unsupported-icon" aria-hidden="true">{getFileIcon(fileName)}</div>
+      <div className="file-preview-unsupported-name">{fileName}</div>
+      {sizeText && <div className="file-preview-unsupported-size" data-file-size="true">{sizeText}</div>}
+      <div className="file-preview-unsupported-hint">{t('filePreview.noPreview')}</div>
+      {remote === true && <div className="file-preview-unsupported-hint">{t('filePreview.remoteHint')}</div>}
+      {remote === false && (
+        <div className="file-preview-unsupported-actions">
+          {canOpenWithSystemApp(filePath) && (
+            <button
+              type="button"
+              className="file-preview-unsupported-btn primary"
+              data-open-with-system="true"
+              onClick={() => { void window.electronAPI.shell.openPath(filePath) }}
+            >
+              {t('filePreview.openWithSystem')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="file-preview-unsupported-btn"
+            data-open-folder="true"
+            onClick={() => { void window.electronAPI.shell.openPath(pathParentDir(filePath)) }}
+          >
+            {t('filePreview.openFolder')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
  * T1095 (reference: external PR #40): a background fs-watch refresh of the same file reloads
  * in place — the preview stays mounted, identical content does not re-render and the scroll
  * position of `.file-preview-body` is kept. Only switching files shows Loading....
@@ -31,6 +82,9 @@ function FilePreview({ filePath, fileName, refreshKey, manualRefreshKey }: Reado
   const [content, setContent] = useState<string | null>(null)
   const [imageUrl, setImageUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // T1109: a file type the preview cannot show → UnsupportedFileCard (size from fs:stat).
+  const [unsupported, setUnsupported] = useState(false)
+  const [fileSize, setFileSize] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [viewMode, setViewMode] = useState<'source' | 'rendered'>('rendered')
   const loadedPathRef = useRef<string | null>(null)
@@ -52,6 +106,8 @@ function FilePreview({ filePath, fileName, refreshKey, manualRefreshKey }: Reado
       setContent(null)
       setImageUrl(null)
       setError(null)
+      setUnsupported(false)
+      setFileSize(null)
       setLoading(true)
     }
 
@@ -99,8 +155,16 @@ function FilePreview({ filePath, fileName, refreshKey, manualRefreshKey }: Reado
       setError(null)
       setLoading(false)
     } else {
-      setError('Preview not available for this file type')
+      setError(null)
+      setUnsupported(true)
       setLoading(false)
+      // The size is extra: a failed stat keeps the last value on a background refresh.
+      const stat = window.electronAPI.fs.stat
+      if (typeof stat === 'function') {
+        stat(filePath).then(result => {
+          if (!cancelled && result) setFileSize(prev => (prev === result.size ? prev : result.size))
+        }).catch(() => { /* the card shows no size */ })
+      }
     }
 
     return () => { cancelled = true }
@@ -108,6 +172,7 @@ function FilePreview({ filePath, fileName, refreshKey, manualRefreshKey }: Reado
 
   if (loading) return <div className="file-preview-status">Loading...</div>
   if (error) return <div className="file-preview-status">{error}</div>
+  if (unsupported) return <UnsupportedFileCard filePath={filePath} fileName={fileName} size={fileSize} />
 
   if (imageUrl) {
     return (

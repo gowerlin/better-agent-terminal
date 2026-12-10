@@ -7,6 +7,8 @@
  * openExternal hands any scheme to its Windows protocol handler (ms-msdt:, search-ms:,
  * ms-*:, ...). shell:open-path takes absolute local paths only and asks before an
  * executable, the same way.
+ * T1109 (U-191: A): a macro-enabled Office file (.xlsm / .docm / .pptm ...) gets the same
+ * confirm, worded for macros, on both channels.
  */
 import path from 'path'
 
@@ -24,6 +26,22 @@ export const EXECUTABLE_EXTENSIONS: ReadonlySet<string> = new Set([
   '.app', '.command', '.pkg', '.dmg', '.terminal', '.webloc',
   // Linux / generic
   '.sh', '.run', '.appimage', '.desktop',
+])
+
+/**
+ * T1109 (U-191: A): lower-case extensions of macro-enabled Office files. Opening one may run
+ * its VBA macros (subject to the user's Office macro settings), so it gets the same main-side
+ * confirm as an executable, with its own wording. The legacy binary formats (.doc / .xls /
+ * .ppt) and .xlsb can carry macros too but are not listed: they are left to Office's macro
+ * settings, like every other document.
+ */
+export const MACRO_OFFICE_EXTENSIONS: ReadonlySet<string> = new Set([
+  // Excel
+  '.xlsm', '.xltm', '.xlam',
+  // Word
+  '.docm', '.dotm',
+  // PowerPoint
+  '.pptm', '.potm', '.ppsm', '.ppam', '.sldm',
 ])
 
 /** File type and permission bits, when the caller could read them (fs.Stats subset). */
@@ -52,6 +70,20 @@ export function isExecutablePath(filePath: string, platform: NodeJS.Platform, st
   if (ext) return EXECUTABLE_EXTENSIONS.has(ext)
   if (platform === 'win32' || !stat) return false
   return stat.isFile && (stat.mode & 0o111) !== 0
+}
+
+/**
+ * T1109: true for a macro-enabled Office extension (any case). Uses the same effective
+ * extension as isExecutablePath, so an alternate data stream suffix (`x.xlsm:stream`) or
+ * trailing dots / spaces on Windows do not hide it.
+ */
+export function isMacroOfficePath(filePath: string, platform: NodeJS.Platform): boolean {
+  return MACRO_OFFICE_EXTENSIONS.has(effectiveExtension(filePath, platform))
+}
+
+/** T1109: whether opening `filePath` asks first — an executable or a macro-enabled Office file. */
+export function requiresOpenConfirm(filePath: string, platform: NodeJS.Platform, stat?: FileModeInfo | null): boolean {
+  return isMacroOfficePath(filePath, platform) || isExecutablePath(filePath, platform, stat)
 }
 
 function decodePathname(pathname: string): string | null {
@@ -167,7 +199,7 @@ export async function handleOpenExternal(url: string, deps: OpenExternalDeps): P
     deps.notifyNotFound(filePath)
     return 'not-found'
   }
-  if (isExecutablePath(filePath, deps.platform, deps.platform === 'win32' ? null : deps.stat(filePath))) {
+  if (requiresOpenConfirm(filePath, deps.platform, deps.platform === 'win32' ? null : deps.stat(filePath))) {
     if (!(await deps.confirmExecutable(filePath))) return 'cancelled'
   }
   const err = await deps.openPath(filePath)
@@ -199,7 +231,7 @@ function openPathMayExecute(targetPath: string, platform: NodeJS.Platform, stat:
   if (stat && !stat.isFile) {
     return platform === 'darwin' && effectiveExtension(targetPath, platform) === '.app'
   }
-  return isExecutablePath(targetPath, platform, platform === 'win32' ? null : stat)
+  return requiresOpenConfirm(targetPath, platform, platform === 'win32' ? null : stat)
 }
 
 /**
@@ -258,12 +290,48 @@ export function getExecutableConfirmStrings(lang: string | undefined) {
   }
 }
 
+/**
+ * T1109: the same dialog for a macro-enabled Office file, worded for macros. Kept in sync with
+ * src/locales/{en,zh-TW,zh-CN}.json `openMacroOfficeConfirm.*` (a unit test checks).
+ */
+export function getMacroOfficeConfirmStrings(lang: string | undefined) {
+  const code = (lang || '').toLowerCase()
+  if (code.startsWith('zh-tw') || code === 'zh' || code.startsWith('zh-hant')) {
+    return {
+      title: '開啟含巨集的 Office 檔',
+      message: '要開啟「{{name}}」嗎？',
+      detail: '這是可以含有巨集的 Office 檔，開啟後巨集可能會執行（依 Office 的巨集設定）。只開啟你信任的檔案。\n\n{{path}}',
+      open: '開啟',
+      cancel: '取消',
+    }
+  }
+  if (code.startsWith('zh-cn') || code.startsWith('zh-hans')) {
+    return {
+      title: '打开含宏的 Office 文件',
+      message: '要打开“{{name}}”吗？',
+      detail: '这是可以包含宏的 Office 文件，打开后宏可能会运行（取决于 Office 的宏设置）。请只打开你信任的文件。\n\n{{path}}',
+      open: '打开',
+      cancel: '取消',
+    }
+  }
+  return {
+    title: 'Open macro-enabled Office file',
+    message: 'Open "{{name}}"?',
+    detail: 'This Office file can contain macros, which may run when it opens (depending on your Office macro settings). Only open files you trust.\n\n{{path}}',
+    open: 'Open',
+    cancel: 'Cancel',
+  }
+}
+
 export const EXECUTABLE_CONFIRM_CANCEL_INDEX = 0
 export const EXECUTABLE_CONFIRM_OPEN_INDEX = 1
 
-/** dialog.showMessageBox options: Cancel is both the default button and the Esc result. */
+/**
+ * dialog.showMessageBox options: Cancel is both the default button and the Esc result. A
+ * macro-enabled Office file (T1109) gets the macro wording; buttons and indexes are the same.
+ */
 export function buildExecutableConfirmDialog(filePath: string, platform: NodeJS.Platform, lang: string | undefined) {
-  const s = getExecutableConfirmStrings(lang)
+  const s = isMacroOfficePath(filePath, platform) ? getMacroOfficeConfirmStrings(lang) : getExecutableConfirmStrings(lang)
   const name = platform === 'win32' ? path.win32.basename(filePath) : path.posix.basename(filePath)
   const buttons: string[] = []
   buttons[EXECUTABLE_CONFIRM_CANCEL_INDEX] = s.cancel
