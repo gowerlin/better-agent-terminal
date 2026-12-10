@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T00:15:30+08:00"
+updated_at: "2026-12-11T00:18:00+08:00"
 session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動驗收全 PASS、BUG-270 / 272 CLOSED；T1107～T1113 全部進 main `2cb70be2`；CT P3 待開；`0.8.3-pre.2` 發版待 U-194"
 next_ids:
   workorder: "T1115"
-  decision: "D865"
+  decision: "D866"
   bug: "BUG-274"
   plan: "PLAN-076"
   user: "U-196"
@@ -34,23 +34,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844），`-pre.N` 最多到 pre.9"
-awaiting_user:
-  - id: "U-194"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "`main` 已含 T1107～T1113（點提醒拉到前面＋可設定、PR #41 參考實作三塊、產出文件讀取端）；要 push 並發 `0.8.3-pre.2` 嗎（CT P3 聯合驗收可用安裝版；不需 NSIS 重裝驗收）"
-    options: ["A push main 並發 0.8.3-pre.2，發佈後回覆 PR #41（推薦）", "B 只 push main，暫不發版", "C 都先不做"]
-    recommended: "A"
-    created_at: "2026-12-11T00:15:30+08:00"
-  - id: "U-195"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "已合併進 main 的 ct/T1100～T1113 與 ct-merge/T1101～T1112 共 18 條本機分支要刪嗎（git branch -d）"
-    options: ["A 刪除（推薦）", "B 保留"]
-    recommended: "A"
-    created_at: "2026-12-11T00:15:30+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

@@ -126,18 +126,18 @@ worktree 內 `npm ci`（跑 source build 時另 `npx vite build`），然後新�
 
 ### 截圖與結果（保留給塔台，未 commit）
 
-目錄 `C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\`（最後一次執行的檔案）：
+目錄 `<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\`（最後一次執行的檔案）：
 
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\s1-u1-expanded.png`：U-1 展開
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\s2-dark-right-280-top.png`：深色，280px，已送出卡片（U-1～U-3）＋未送出 U-4 相鄰
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\s2-dark-right-280-actions.png`：深色，280px，🙋 區（A-1 卡片＋A-2 未送出）
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\s2-dark-right-500-top.png`：深色，500px，⏸ 區
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\s2-dark-right-500-actions.png`：深色，500px，🙋 區
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\s3-dark-main-859.png`：停靠在工作區分頁（859px）
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\snippet-P1-right-500.png`、`C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\snippet-P1-right-220.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\snippet-P2-left-400.png`、`C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\snippet-P2-left-220.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\snippet-P4-main-1139.png`、`C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\snippet-P4-window.png`（整個視窗）
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1105-shots\results.json`：所有量測數值（對比、像素比對、溢出、邊框、元件位置）
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\s1-u1-expanded.png`：U-1 展開
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\s2-dark-right-280-top.png`：深色，280px，已送出卡片（U-1～U-3）＋未送出 U-4 相鄰
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\s2-dark-right-280-actions.png`：深色，280px，🙋 區（A-1 卡片＋A-2 未送出）
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\s2-dark-right-500-top.png`：深色，500px，⏸ 區
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\s2-dark-right-500-actions.png`：深色，500px，🙋 區
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\s3-dark-main-859.png`：停靠在工作區分頁（859px）
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\snippet-P1-right-500.png`、`<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\snippet-P1-right-220.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\snippet-P2-left-400.png`、`<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\snippet-P2-left-220.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\snippet-P4-main-1139.png`、`<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\snippet-P4-window.png`（整個視窗）
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1105-shots\results.json`：所有量測數值（對比、像素比對、溢出、邊框、元件位置）
 
 ### 變更檔案
 
