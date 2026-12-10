@@ -2794,9 +2794,9 @@ export class PtyManager implements CloseWorkerPtyManager {
       }
       // T0590: the rebuilt shells run no claude yet (T0600: nor `agentStarted`; T0621: nor codex)
       this.blockedTracker.clearAll('Terminal Server recovery')
-      this.claudeTrust.clearAll() // T1097
       this.codexStates.dispose()
       this.agyTurnMessages.dispose() // T0993
+      this.claudeTrust.clearAll() // T1097
       // T0910: no hook report survives; a declared Tower's status changes (and nobody waits on a dead one)
       for (const id of [...this.instances.keys()]) {
         this.wakeHookReportWaiters(id)
