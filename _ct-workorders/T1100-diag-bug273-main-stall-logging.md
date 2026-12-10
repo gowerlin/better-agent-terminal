@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1100
 title: "診斷 BUG-273：只加日誌——主程序事件迴圈停頓、late pong 毫秒數、畫面程序長任務、git / gh 同步呼叫耗時（不改行為）"
 type: improvement
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 isolation: worktree
 created_at: "2026-12-10T20:10:48+08:00"
-updated_at: "2026-12-10T20:10:48+08:00"
+started_at: "2026-12-10T20:15:20+08:00"
+updated_at: "2026-12-10T20:15:20+08:00"
 depends_on: []
 related:
   - "BUG-273；T1093 回報區〈issue #39〉6（候選原因、缺的資料、建議的日誌）——動工前先讀；U-183：A（D823）"
