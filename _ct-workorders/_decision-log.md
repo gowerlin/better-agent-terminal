@@ -666,6 +666,22 @@
 
 ---
 
+### D889 2026-12-11 02:31 — U-207：A、B，開 T1122（驗收 spec 版號改讀安裝版）、BUG-277 → T1123（舊式遠端 profile 失敗說明）
+
+- 使用者在待辦分頁回答 U-207：A、B（選單沒開）。
+- A → T1122：`e2e/t1116-acceptance-pre2-b.spec.ts` 與 `e2e/v071-pre2-acceptance.spec.ts` 的寫死版號斷言，改成優先讀 `BAT_E2E_EXPECT_VERSION`、否則讀安裝版 `resources/package.json`（只改 e2e）。
+- B → 開 BUG-277（low，直接 FIXING）→ T1123：沒有釘選指紋的舊式 profile 改用自己的三語說明（沒有連線、請重新配對），其他原因的文字不變。
+- 兩張改的檔不重疊，並行派工（yolo、worktree）。
+
+---
+
+### D888 2026-12-11 02:31 — U-206：A，`ct/T1121` 合併進 main
+
+- 使用者在待辦分頁回答 U-206：A（選單還沒開）。
+- `git merge --no-ff ct/T1121` → `main` `971d57de`（只新增 `e2e/t1121-acceptance-pre3.spec.ts`）；worktree 已移除（乾淨，未加 `--force`）、分支 `ct/T1121` 已刪。未 push。
+
+---
+
 ### D887 2026-12-11 02:28 — T1121 收單：`v0.8.3-pre.3` 安裝版驗收 PASS，BUG-274 / 275 / 276 CLOSED
 
 - **來源**：使用者在開工面板選建議 1（比照 T1115 / T1116 以安裝版驗收 pre.3）→ T1121（yolo、worktree，無提問）。
