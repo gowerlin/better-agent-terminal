@@ -5,7 +5,6 @@ id: T1094
 title: "合併 T1089（BUG-271 關機結束紀錄補 claude session id）→ main"
 type: chore
 status: DONE
-waiting_user: "U-179"
 repo: better-agent-terminal
 project: "BUG-271"
 created_at: "2026-12-10T20:05:20+08:00"

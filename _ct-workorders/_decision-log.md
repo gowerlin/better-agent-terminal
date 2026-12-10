@@ -666,6 +666,38 @@
 
 ---
 
+### D823 2026-12-10 20:10 — U-183：A，issue #39 卡頓 → BUG-273＋只記錄的診斷工單 T1100
+
+- **處置**：開 BUG-273（FIXING，medium，macOS 偶發 11～14 秒無回應、原因未明）；T1100（worktree）只加日誌不改行為：主程序事件迴圈停頓 `[main-stall]`、`late pong` 帶毫秒、畫面程序 `[renderer-longtask]`、git / gh 同步呼叫 `[git] slow <子命令>`（不記路徑與參數）。git handler 改非同步等有資料再決定。issue 回覆時請回報者下次卡住執行 `sample <主程序 PID> 10`。
+- **U-182**：使用者問 A / B / C 的優缺點與推薦理由，題目保留待答。
+
+---
+
+### D822 2026-12-10 20:10 — U-181：A，PR #36 參考實作 T1099（macOS Hide 選單＋快捷鍵只認 Command）
+
+- **處置**：T1099（worktree）：`buildMenu()` 在 darwin 加 `hide` / `hideOthers` / `unhide`；`App.tsx` 三個 window 快捷鍵 handler 經 `appShortcutModifier`（macOS 只認 Command、其他平台只認 Ctrl）。面板自己的 15 處 `metaKey || ctrlKey` 不在範圍。commit 註明參考 PR #36，不加外部作者 `Co-authored-by`。
+
+---
+
+### D821 2026-12-10 20:10 — U-180：C，BUG-269 改預設＋設定頁開關 → T1098
+
+- **處置**：BUG-269 → FIXING；T1098（worktree）：macOS 預設不再加 `--disable-skia-graphite`；決定順序 env `BAT_SKIA_GRAPHITE`（`0` 停用 / `1` 不停用）→ 設定開關（macOS 才顯示、預設關、重開生效）→ 預設不停用。設定要在 app ready 前同步讀到，做法須遵守 BUG-119 的 bootstrap import 白名單與「不在 import 期取 userData」，找不到合規做法就問塔台。T1098 與 T1099 都改 `electron/main.ts`（不同段），合併時依序。
+
+---
+
+### D820 2026-12-10 20:10 — U-179：A，T1089 ff 進 `main`
+
+- **結果**：`ct-merge/T1089` 先 `merge --no-ff main`（`main` 只多 `_ct-workorders/**`，收單 SHA 比對第 5 步）→ `main` ff 到 `4e7bd99f`；ff 前後產品檔差異正好是 T1089 的 9 個。整合 worktree 已 detach，`ct/T1089` worktree 已 remove；分支 `ct/T1089` / `ct-merge/T1089` 保留到使用者同意刪除。BUG-271 維持 FIXED，等發版後週清查以日誌驗收（D815）。
+
+---
+
+### D819 2026-12-10 20:10 — U-178（自由回答）：BUG-272 在 UI 醒目提示 → T1097
+
+- **回答**：「在 UI 上明顯提示，讓使用者在別的工作區也能明確知道有待處理／輸入的」。
+- **處置**：BUG-272 → FIXING；T1097（worktree）：從 claude 分頁輸出認出信任提示，接上既有「等待使用者」⚠️（T0735：縮圖、工作區列表、頁籤標題、收合窄列、detached 彙總），提示文字說明原因；只走 BAT 自己的 attention 推送，🔴 不改 `blockedReason` 契約（需要時問塔台、協調 CT）；另記 launch-suspect 日誌、文件寫已知限制。不替使用者按 Yes。T1097 與 T1088 都改 `TerminalThumbnail.tsx` / locales / CLAUDE.md（不同節），合併時依序。
+
+---
+
 ### D818 2026-12-10 20:08 — T1094 收單 DONE：T1089 已在 `ct-merge/T1089` 合併、驗收全綠，ff 前斷點 E 交 U-179
 
 - **結果**（Worker session `ff0392f4`）：模式 ②，實際無衝突（`CLAUDE.md` 兩節由 git 自動合併，核對兩邊各保留自己的節）。merge `1222c8d7`（parent1 `6271eefa` = `base_main_sha`、parent2 `b42d0317` = T1089 `validated_sha`），變更檔 9 個 = T1089 `affects_files`，範圍外無。驗收跑在 `1222c8d7`：typecheck 0 / 0、`test:unit` 10,987 passed / 614 檔、`vite build` exit 0。
