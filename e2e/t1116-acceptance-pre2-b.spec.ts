@@ -31,6 +31,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { E2E_EXECUTABLE, REPO_ROOT, closeIsolated, launchIsolated, testLogger, type IsolatedInstance } from './fixtures/electron-isolation'
+import { expectedInstalledVersion } from './fixtures/installed-version'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyApi = any
@@ -283,7 +284,17 @@ test('T1116: 📎 / 僅含檔案 (T1110), 產出文件 screens (T1113), Chinese 
     const { app, win, userData, remotePort, runtimeId } = inst
     results.version = await app.evaluate(({ app: a }) => a.getVersion())
     log(`version under test: ${results.version}`)
-    if (E2E_EXECUTABLE) expect.soft(results.version, 'installed build is 0.8.3-pre.2').toBe('0.8.3-pre.2')
+    if (E2E_EXECUTABLE) {
+      // T1122: expected value from BAT_E2E_EXPECT_VERSION or the installed resources/package.json.
+      const expected = expectedInstalledVersion(E2E_EXECUTABLE)
+      results.expectedVersion = expected
+      log(`expected version: ${expected.version ?? '(none)'} — ${expected.detail}`)
+      if (expected.version) {
+        expect.soft(results.version, `installed build is ${expected.version} (${expected.source})`).toBe(expected.version)
+      } else {
+        test.info().annotations.push({ type: 'version-assertion-skipped', description: expected.detail })
+      }
+    }
     await sizeWindow(inst)
 
     // ── workspace with one Tower tab (pwsh) ──
