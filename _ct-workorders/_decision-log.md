@@ -666,6 +666,16 @@
 
 ---
 
+### D886 2026-12-11 02:13 — `v0.8.3-pre.3` 發佈完成
+
+- **CI**：pre-release run `48607376246`。第 1 次 macOS build 因 GitHub macOS arm64 runner 容量不足、排不到機器被取消（`The job was not acquired by Runner … capacity constraints`），release skipped；`gh run rerun --failed` 第 2 次全綠，release 與 `server-bundle-v0.8.3-pre.3` 建立（2026-12-11 02:10 (UTC+8)，prerelease，4 個安裝檔，與 pre.2 同組）。
+- **更版重點**：`gh release edit --notes-file`（修正 BUG-274 / 275 / 276、更新 CT 6.10.0 範例、待驗收、已知事項），已確認不是自動內容。
+- **repo 文件**：`CHANGELOG.md` 新增 `[0.8.3-pre.3] — 2026-12-11`、`release-note.md` 新增本版，`69eebbe3` 已 push；README 無需更新（沒有功能、介面或 CT 契約變更）。
+- **網站**：Pages run `48613298191` build / deploy / link-check 全綠，link-check 1794 個連結 0 錯誤；首頁下載區版號 `0.8.3-pre.3`。
+- **NSIS 重裝驗收**：本版不需要（未改安裝程式路徑），直接以 .exe 安裝即可。
+
+---
+
 ### D885 2026-12-11 01:42 — U-205：A，刪除 6 條已合併分支
 
 - **使用者回答**：「U-205：A」。`git branch -d` 刪除 `ct/T1115`～`ct/T1120`（皆已合併、worktree 已移除）；本機只剩 `ct/T0885` / `ct/T0886`（PLAN-066 保留）。
