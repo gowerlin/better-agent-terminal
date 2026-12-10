@@ -158,8 +158,13 @@ describe('the「已排入待送」mark shows why the answer waits', () => {
     act(() => applyNotifyHold({ terminalId: t1.id, items: [answerItem('h-7')], reason }))
     expect(reasonLine()!.textContent).toBe(i18n.t('inbox.answer.heldReason', { reason: text }))
     expect(reasonLine()!.getAttribute('data-reason')).toBe(reason)
-    // the mark's own text is unchanged (T0942)
+    // T1102: the folded card shows the answer and the「Queued · HH:MM」pill; the reason line stays
+    expect(marker()!.textContent).toBe('Answer: A 甲')
+    expect(q('[data-inbox-sent-pill="U-1"]')!.textContent).toMatch(/^✓ Queued · \d\d:\d\d$/)
+    // expanded: the mark's own text is unchanged (T0942), the reason still below it
+    fireEvent.click(q('[data-inbox-sent-toggle="U-1"]')!)
     expect(marker()!.textContent).toMatch(/^✓ Queued for the Tower: U-1：A \(\d\d:\d\d\)$/)
+    expect(reasonLine()!.getAttribute('data-reason')).toBe(reason)
   })
 
   it('no reason reported, or the answer left the queue → the mark alone, as before', async () => {

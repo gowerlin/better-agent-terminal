@@ -170,7 +170,8 @@ describe('「其他（自由回答）」', () => {
     await flush()
     expect(answer).toHaveBeenLastCalledWith(t1.id, 'U-3：a third way please')
     expect(entry.querySelector('[data-inbox-answer-status]')!.getAttribute('data-inbox-answer-status')).toBe('sent')
-    // T0942: sent →「其他」, its box and text are kept (no reset to the 推薦 default)
+    // T0942 + T1102: sent → folded; expand to verify「其他」, its box and text are kept
+    fireEvent.click(entry.querySelector('[data-inbox-sent-toggle="U-3"]')!)
     expect(otherRadio(entry).checked).toBe(true)
     expect(otherInput(entry)!.value).toBe('a third way\tplease')
     expect((entry.querySelector('[data-inbox-option="A"] input') as HTMLInputElement).checked).toBe(false)
@@ -224,6 +225,7 @@ describe('「其他（自由回答）」', () => {
     fireEvent.click(sendButton(entry))
     await flush()
     expect(answer).toHaveBeenLastCalledWith(t1.id, 'U-4：B')
+    fireEvent.click(entry.querySelector('[data-inbox-sent-toggle="U-4"]')!)
     fireEvent.click(otherRadio(entry))
     expect(otherInput(entry)!.value).toBe('kept text')  // T0942: a sent answer no longer resets the row
     fireEvent.change(otherInput(entry)!, { target: { value: 'kept text' } })

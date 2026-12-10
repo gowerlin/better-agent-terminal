@@ -52,6 +52,14 @@
  * in `inbox-sent-store` (memory only, per folder + item id), so a tab switch / remount keeps them; they
  * are forgotten when the item leaves the list. Failed sends are shown as before, never marked.
  *
+ * T1102 (external PR #34 as a reference, D826 / D833; revises the D412 layout): a sent ⏸ / 🙋 row folds into a
+ * compact card (`sentCard`: head + status pill「✓ 已送出 · HH:MM」, the summary on one line,「回答：<answer>」,
+ * 「修改 / 重送 ▾」). Expanding shows the full row as T0942 (kept selection,「重新送出」, the「✓ 已送出：<line>」
+ * mark with the line that went out, short ids under T1073) plus「收合 ▴」; a new record folds it again, a failed
+ * resend leaves it open, a row with the Tower chooser never folds. While folded the `dismiss` check box stays
+ * (batch 放棄 / 略過 without expanding); the line that went out is the answer's tooltip; a code becomes its option
+ * text only when the user picked that option (`rowSentAnswer`, never a free answer equal to a code).
+ *
  * T0968 (CT 6.4.0 `menu_open`): every answer carries the Tower's menu (`menu`, only when CT declares
  * `inbox_features: menu`) so the host closes the menu only for an item in it; an item the Tower asks in its
  * open menu now (`menuHintIds`) shows one line「塔台正以選單詢問此題：在這裡回答會先關掉選單」. Buttons unchanged.
@@ -62,6 +70,7 @@
  */
 import { useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import {
   INBOX_LIST_RENDER_MAX,
   actionAnswerText,
@@ -189,6 +198,133 @@ function AnswerStatus({ status, sent, id }: { status: Status | undefined; sent: 
       </div>
       {sent.status === 'held' && sent.hold && <HeldAnswerReason hold={sent.hold} id={id} />}
     </>
+  )
+}
+
+/** The short id(s) a sent line starts with (`U-3：` / `A-2：` / a batch's `U-1、U-3：`). */
+const SENT_LINE_IDS = /^[UA]-\d+(?:、[UA]-\d+)*[：:]([\s\S]*)$/
+
+/**
+ * T1102 (PR #34 reference): the answer a collapsed card shows — the sent line without its short id(s) (the
+ * card's head already says which item it is). 🔴 A single-choice code becomes「<代號> <選項文字>」only when the
+ * user picked that option (the recorded selection: not「其他」, not multiple choice, `choice` = the code); a free
+ * answer that happens to equal a code, a multiple-choice `A、C`, 放棄 / 略過 and batch lines show as sent.
+ */
+function rowSentAnswer(sent: InboxSentRecord, options?: ReadonlyArray<{ code: string; label: string }> | null): string {
+  const match = SENT_LINE_IDS.exec(sent.text)
+  const payload = match ? match[1] : sent.text
+  const selection = sent.selection
+  if (options && selection && !selection.other && selection.checks === null && selection.choice === payload) {
+    const picked = options.find(option => option.code === payload)
+    if (picked) return `${picked.code} ${picked.label}`
+  }
+  return payload
+}
+
+/**
+ * T1102: a sent row's expanded / collapsed state. A row starts collapsed whenever it has a record; the user
+ * expands the record they are looking at (`opened` = that record object; `recordInboxSent` stores a new object
+ * for every line that goes out), so a new record (a resend, a batch line) folds the row again and a failed resend
+ * (no new record) leaves it open.
+ */
+function useSentCollapse(sent: InboxSentRecord | undefined, chooser: ReactNode) {
+  const [opened, setOpened] = useState<InboxSentRecord | null>(null)
+  // a row waiting for the user to pick a Tower (`chooser`) never folds
+  const collapsed = !!sent && opened !== sent && !chooser
+  return {
+    collapsed,
+    expand: () => setOpened(sent ?? null),
+    collapse: () => setOpened(null),
+  }
+}
+
+/** T1102: the「✓ 已送出 · HH:MM」/「✓ 已排入待送 · HH:MM」pill of a sent row's head. */
+function SentPill({ sent, id }: { sent: InboxSentRecord; id: string }) {
+  const { t } = useTranslation()
+  return (
+    <span className={`inbox-sent-pill inbox-sent-pill-${sent.status}`} data-inbox-sent-pill={id}>
+      {t(sent.status === 'held' ? 'inbox.answer.heldPill' : 'inbox.answer.sentPill', { time: formatSentClock(sent.at) })}
+    </span>
+  )
+}
+
+/** T1102: the expanded sent row's head controls (the pill and「收合 ▴」). */
+function SentHeadControls({ sent, id, onCollapse }: { sent: InboxSentRecord; id: string; onCollapse: () => void }) {
+  const { t } = useTranslation()
+  return (
+    <span className="inbox-entry-head-right">
+      <SentPill sent={sent} id={id} />
+      <button type="button" className="inbox-btn inbox-sent-toggle" data-inbox-sent-toggle={id} aria-expanded={true} onClick={onCollapse}>
+        {t('inbox.answer.collapseSent')}
+      </button>
+    </span>
+  )
+}
+
+function entryClassName(sent: InboxSentRecord | undefined, collapsed: boolean): string {
+  return [
+    'inbox-item',
+    'inbox-entry',
+    sent ? `inbox-entry-sent inbox-entry-${sent.status}` : '',
+    collapsed ? 'inbox-entry-collapsed' : '',
+  ].filter(Boolean).join(' ')
+}
+
+/**
+ * T1102 (PR #34 reference, D826 / D833): a sent ⏸ / 🙋 row folded into a compact card — the head (check box
+ * when `dismiss`, id, work order / ref, the status pill), the summary on one clamped line, then「回答：<answer>」
+ * and「修改 / 重送 ▾」. The line that went out (short ids, T1073) is the answer's tooltip and is shown in full
+ * once expanded. Keeps `data-inbox-sent` / `data-inbox-sent-status` / `data-inbox-answer-status` and the held
+ * reason (T0966). 🔴 Text nodes and `<button>` only. A plain function (not a component), so the row keeps its
+ * `<li>` element when it folds / unfolds.
+ */
+function sentCard(t: TFunction, { rowAttr, id, shownId, tag, text, sent, answer, status, onExpand, check, links }: {
+  /** `data-inbox-awaiting` / `data-inbox-action`. */
+  rowAttr: 'data-inbox-awaiting' | 'data-inbox-action'
+  id: string
+  shownId: string
+  /** The work order / ref tag value. */
+  tag: string | undefined
+  /** The summary / title. */
+  text: string
+  sent: InboxSentRecord
+  answer: string
+  status: Status | undefined
+  onExpand: () => void
+  /** PLAN-069 `dismiss`: the batch check box stays usable while folded. */
+  check: ReactNode
+  links: InboxRefLinks
+}): ReactNode {
+  const live = status && status.status !== 'sent' && status.status !== 'held' ? status : undefined
+  const note = t(sent.status === 'held' ? 'inbox.answer.held' : 'inbox.answer.sent')
+  return (
+    <li className={entryClassName(sent, true)} {...{ [rowAttr]: id }} data-inbox-collapsed="true">
+      <div className="inbox-entry-head">
+        {check}
+        <span className="inbox-item-id">{shownId}</span>
+        {tag && <InboxRefTag value={tag} links={links} />}
+        <SentPill sent={sent} id={id} />
+      </div>
+      <div className="inbox-entry-summary inbox-entry-summary-clamped" data-inbox-summary={id} title={text}>
+        <InboxRefText text={text} links={links} />
+      </div>
+      <StatusLine status={live} />
+      <div className="inbox-sent-collapsed-row">
+        <div
+          className={`inbox-sent-inline inbox-sent-${sent.status}`}
+          data-inbox-sent={id}
+          data-inbox-sent-status={sent.status}
+          {...(live ? {} : { 'data-inbox-answer-status': sent.status })}
+          title={`${sent.text} — ${note}`}
+        >
+          {t('inbox.answer.sentAnswer', { text: answer })}
+        </div>
+        <button type="button" className="inbox-btn inbox-sent-toggle" data-inbox-sent-toggle={id} aria-expanded={false} onClick={onExpand}>
+          {t('inbox.answer.editResend')}
+        </button>
+      </div>
+      {sent.status === 'held' && sent.hold && <HeldAnswerReason hold={sent.hold} id={id} />}
+    </li>
   )
 }
 
@@ -443,6 +579,8 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
   const sourceKey = awaitingSourceLabelKey(item.source)
   const shownId = displayInboxId(item.id, idPrefix)
   const busy = status?.status === 'sending'
+  // T1102: a sent row folds into a compact card (a new record folds it again)
+  const fold = useSentCollapse(sent, chooser)
   const dismissControl = useDismissControl({ id: item.id, kind: 'awaiting', busy, onAnswer: text => onAnswer(text) })
   // T0942: nothing is reset after sending; the shown default is pinned first, so it stays once the row is
   // marked sent (the 推薦 default no longer applies then)
@@ -513,14 +651,31 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
       {dismiss && dismissControl.button}
     </div>
   )
+  const check = dismiss && <DismissCheck id={item.id} idPrefix={idPrefix} checked={checked} onCheck={onCheck} />
+  if (fold.collapsed && sent) {
+    return sentCard(t, {
+      rowAttr: 'data-inbox-awaiting',
+      id: item.id,
+      shownId,
+      tag: item.workorder,
+      text: item.summary,
+      sent,
+      answer: rowSentAnswer(sent, item.options),
+      status,
+      onExpand: fold.expand,
+      check,
+      links,
+    })
+  }
   return (
-    <li className="inbox-item inbox-entry" data-inbox-awaiting={item.id}>
+    <li className={entryClassName(sent, false)} data-inbox-awaiting={item.id}>
       <div className="inbox-entry-head">
-        {dismiss && <DismissCheck id={item.id} idPrefix={idPrefix} checked={checked} onCheck={onCheck} />}
+        {check}
         <span className="inbox-item-id">{shownId}</span>
         {item.workorder && <InboxRefTag value={item.workorder} links={links} />}
         {item.source && <span className="inbox-item-tag" title={item.source}>{sourceKey ? t(sourceKey) : item.source}</span>}
         {item.kind && <span className="inbox-item-tag">{item.kind}</span>}
+        {sent && <SentHeadControls sent={sent} id={item.id} onCollapse={fold.collapse} />}
       </div>
       {/* T0929: the summary is its own full-width block below the head line */}
       <div className="inbox-entry-summary" data-inbox-summary={item.id}><InboxRefText text={item.summary} links={links} /></div>
@@ -624,9 +779,9 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
           {t('inbox.paused', { orders: item.waitingOrders.join(', ') })}
         </div>
       )}
-      {item.createdAt && <div className="inbox-muted inbox-entry-time">{formatCtTime(item.createdAt)}</div>}
       {chooser}
       <AnswerStatus status={status} sent={sent} id={item.id} />
+      {item.createdAt && <div className="inbox-muted inbox-entry-time">{formatCtTime(item.createdAt)}</div>}
     </li>
   )
 }
@@ -652,7 +807,10 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
   const [note, setNote] = useState('')
   const [copied, setCopied] = useState(false)
   const kindKey = userActionKindLabelKey(item.kind)
+  const shownId = displayInboxId(item.id, idPrefix)
   const busy = status?.status === 'sending'
+  // T1102: a sent row folds into a compact card (a new record folds it again)
+  const fold = useSentCollapse(sent, chooser)
   const dismissControl = useDismissControl({ id: item.id, kind: 'action', busy, onAnswer })
   const sole = soleFileRef(item.command)
   const commandFile = sole ? links.get(fileRefKey(sole)) : undefined
@@ -664,13 +822,30 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
       window.setTimeout(() => setCopied(false), 1500)
     } catch { /* clipboard refused: nothing copied */ }
   }
+  const check = dismiss && <DismissCheck id={item.id} idPrefix={idPrefix} checked={checked} onCheck={onCheck} />
+  if (fold.collapsed && sent) {
+    return sentCard(t, {
+      rowAttr: 'data-inbox-action',
+      id: item.id,
+      shownId,
+      tag: item.ref,
+      text: item.title,
+      sent,
+      answer: rowSentAnswer(sent),
+      status,
+      onExpand: fold.expand,
+      check,
+      links,
+    })
+  }
   return (
-    <li className="inbox-item inbox-entry" data-inbox-action={item.id}>
+    <li className={entryClassName(sent, false)} data-inbox-action={item.id}>
       <div className="inbox-entry-head">
-        {dismiss && <DismissCheck id={item.id} idPrefix={idPrefix} checked={checked} onCheck={onCheck} />}
-        <span className="inbox-item-id">{displayInboxId(item.id, idPrefix)}</span>
+        {check}
+        <span className="inbox-item-id">{shownId}</span>
         {item.ref && <InboxRefTag value={item.ref} links={links} />}
         {item.kind && <span className="inbox-item-tag" title={item.kind}>{kindKey ? t(kindKey) : item.kind}</span>}
+        {sent && <SentHeadControls sent={sent} id={item.id} onCollapse={fold.collapse} />}
       </div>
       {/* T0929: the title is its own full-width block below the head line */}
       <div className="inbox-entry-summary" data-inbox-summary={item.id}><InboxRefText text={item.title} links={links} /></div>
@@ -728,9 +903,9 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
           </button>
         </div>
       )}
-      {item.createdAt && <div className="inbox-muted inbox-entry-time">{formatCtTime(item.createdAt)}</div>}
       {chooser}
       <AnswerStatus status={status} sent={sent} id={item.id} />
+      {item.createdAt && <div className="inbox-muted inbox-entry-time">{formatCtTime(item.createdAt)}</div>}
     </li>
   )
 }
@@ -772,7 +947,7 @@ export function AwaitingList({ items, skipped, targets, dismiss = false, folder 
           chooser={chooserFor(BATCH_KEY)}
         />
       )}
-      <ul className="inbox-list">
+      <ul className="inbox-list inbox-entry-list">
         {listed.map(item => (
           <AwaitingRow
             key={item.id}
@@ -832,7 +1007,7 @@ export function ActionList({ items, skipped, targets, dismiss = false, folder = 
           chooser={chooserFor(BATCH_KEY)}
         />
       )}
-      <ul className="inbox-list">
+      <ul className="inbox-list inbox-entry-list">
         {listed.map(item => (
           <ActionRow
             key={item.id}

@@ -1981,6 +1981,11 @@
       "resend": "重新送出",
       "sentMarker": "✓ 已送出：{{text}}（{{time}}）",
       "heldMarker": "✓ 已排入待送：{{text}}（{{time}}）",
+      "sentPill": "✓ 已送出 · {{time}}",
+      "heldPill": "✓ 已排入待送 · {{time}}",
+      "sentAnswer": "回答：{{text}}",
+      "editResend": "修改 / 重送 ▾",
+      "collapseSent": "收合 ▴",
       "heldReason": "保留原因：{{reason}}"
     },
     "action": {
