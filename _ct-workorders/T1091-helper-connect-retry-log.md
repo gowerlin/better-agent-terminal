@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1091
 title: "小修：helper 連線被拒的重試寫進 bat-scripts.log（次數、總等待、最後結果），輸出與 exit code 不變"
 type: improvement
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: XS
 isolation: worktree
 created_at: "2026-12-10T19:53:54+08:00"
-updated_at: "2026-12-10T19:53:54+08:00"
+started_at: "2026-12-10T19:56:41+08:00"
+updated_at: "2026-12-10T19:56:41+08:00"
 depends_on: []
 related:
   - "T1087〈改善計畫〉5（T1044 的重試沒有日誌，清查無法驗證）；U-175：C（D808）"
