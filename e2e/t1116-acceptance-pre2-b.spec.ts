@@ -147,6 +147,35 @@ const OVERFLOW = (arg: { root: string; selectors: string; inside: string; contai
   }
 }
 
+/**
+ * T1118 / BUG-274, in the page: the section title of `root` (the first span of the fold toggle) — its height
+ * against the font size (one line = less than two font sizes), whether its text is shown whole, its width, and
+ * whether every button beside it stays inside the section.
+ */
+const SECTION_TITLE = (root: string) => {
+  const section = document.querySelector(root)
+  const head = section?.querySelector('.inbox-section-head')
+  const span = head?.querySelector('.inbox-section-title > span:first-child') as HTMLElement | null
+  if (!section || !head || !span) return null
+  const rect = span.getBoundingClientRect()
+  const fontSize = parseFloat(getComputedStyle(span).fontSize)
+  const sr = section.getBoundingClientRect()
+  const tr = (head.querySelector('.inbox-section-title') as HTMLElement).getBoundingClientRect()
+  const buttons = Array.from(head.querySelectorAll('.inbox-section-actions > *')).map(el => el.getBoundingClientRect())
+  return {
+    text: span.textContent,
+    height: Math.round(rect.height),
+    width: Math.round(rect.width),
+    fontSize,
+    oneLine: rect.height < fontSize * 2,
+    whole: span.scrollWidth <= span.clientWidth + 1,
+    buttons: buttons.length,
+    buttonsInside: buttons.every(r => r.width > 0 && r.left >= sr.left - 1 && r.right <= sr.right + 1),
+    /** every button on the title's row (a wide row looks as before T1118) */
+    buttonsBeside: buttons.every(r => r.top < tr.bottom && r.bottom > tr.top),
+  }
+}
+
 // ── fixtures written to the temp workspace ──
 
 const CARD = {
@@ -427,6 +456,12 @@ test('T1116: 📎 / 僅含檔案 (T1110), 產出文件 screens (T1113), Chinese 
         const on = await win.evaluate(OVERFLOW, { root: '[data-inbox-section="messages"]', selectors: '.tower-card, .tower-card-head, .tower-card-attach-chips, .inbox-file-chip, .tower-card-attach-badge', inside: '.tower-card-attach-badge, .inbox-file-chip, .tower-card-attach-chips, .tower-card-pin', container: '.tower-card' })
         expect.soft(on?.overflow, `A4: no overflow at ${reached}px (filter on)`).toEqual([])
         expect.soft(on?.outside, `A4: badge / chips inside the card at ${reached}px`).toEqual([])
+        // T1118 / BUG-274: the title is not squeezed into a vertical column by the buttons beside it
+        const titleOn = await win.evaluate(SECTION_TITLE, '[data-inbox-section="messages"]')
+        expect.soft(titleOn?.oneLine, `T1118: 💬 title on one line at ${reached}px (${JSON.stringify(titleOn)})`).toBe(true)
+        expect.soft(titleOn?.whole, `T1118: 💬 title shown whole at ${reached}px`).toBe(true)
+        expect.soft(titleOn?.buttonsInside, `T1118: 💬 buttons inside the section at ${reached}px`).toBe(true)
+        if (reached >= 500) expect.soft(titleOn?.buttonsBeside, `T1118: 💬 buttons beside the title at ${reached}px`).toBe(true)
         await shot(section, `a4-cards-files-only-right-${reached}`, shots)
         await filter.click() // off
         await win.waitForTimeout(300)
@@ -436,7 +471,7 @@ test('T1116: 📎 / 僅含檔案 (T1110), 產出文件 screens (T1113), Chinese 
         await shot(section, `a4-cards-all-right-${reached}`, shots)
         await filter.click() // on again
         await win.waitForTimeout(300)
-        layouts[`right-${reached}`] = { filterOn: on, filterOff: off }
+        layouts[`right-${reached}`] = { filterOn: on, filterOff: off, title: titleOn }
       }
       t1110.layouts = layouts
       await filter.click() // off
@@ -716,6 +751,13 @@ test('T1116: 📎 / 僅含檔案 (T1110), 產出文件 screens (T1113), Chinese 
         await win.waitForTimeout(400)
         await delivSection.scrollIntoViewIfNeeded()
         layouts[`inbox-right-${reached}`] = await win.evaluate(OVERFLOW, { root: '[data-inbox-section="deliverables"]', selectors: '.inbox-deliv-card, .inbox-deliv-row', inside: '.inbox-deliv-name, .deliv-seen-btn, .deliv-hist-btn, .deliv-cat, .deliv-ver', container: '.inbox-deliv-card' })
+        // T1118 / BUG-274: the 📦 title is not squeezed into a vertical column by the buttons beside it
+        const delivTitle = await win.evaluate(SECTION_TITLE, '[data-inbox-section="deliverables"]')
+        layouts[`inbox-right-${reached}-title`] = delivTitle
+        expect.soft(delivTitle?.oneLine, `T1118: 📦 title on one line at ${reached}px (${JSON.stringify(delivTitle)})`).toBe(true)
+        expect.soft(delivTitle?.whole, `T1118: 📦 title shown whole at ${reached}px`).toBe(true)
+        expect.soft(delivTitle?.buttonsInside, `T1118: 📦 buttons inside the section at ${reached}px`).toBe(true)
+        if (reached >= 500) expect.soft(delivTitle?.buttonsBeside, `T1118: 📦 buttons beside the title at ${reached}px`).toBe(true)
         await shot(delivSection, `d-inbox-deliverables-right-${reached}`, shots)
         await openPanel('control-tower')
         await ct.locator('[data-ct-tab="deliverables"]').click()
@@ -738,6 +780,10 @@ test('T1116: 📎 / 僅含檔案 (T1110), 產出文件 screens (T1113), Chinese 
       await expect.soft(mainInbox).toBeVisible({ timeout: 15_000 })
       const mainSection = mainInbox.locator('[data-inbox-section="deliverables"]')
       layouts['inbox-main'] = await win.evaluate(OVERFLOW, { root: '.workspace-container.active [data-inbox-section="deliverables"]', selectors: '.inbox-deliv-card, .inbox-deliv-row', inside: '.inbox-deliv-name, .deliv-seen-btn, .deliv-hist-btn, .deliv-cat, .deliv-ver', container: '.inbox-deliv-card' })
+      layouts['inbox-main-title'] = await win.evaluate(SECTION_TITLE, '.workspace-container.active [data-inbox-section="deliverables"]')
+      const mainTitle = layouts['inbox-main-title'] as { oneLine?: boolean; buttonsBeside?: boolean } | null
+      expect.soft(mainTitle?.oneLine, 'T1118: 📦 title on one line in a workspace tab').toBe(true)
+      expect.soft(mainTitle?.buttonsBeside, 'T1118: 📦 buttons beside the title in a workspace tab').toBe(true)
       await shot(mainSection, 'd-inbox-deliverables-main', shots)
       await openPanel('control-tower')
       const mainCt = win.locator('.workspace-container.active .ct-panel').first()
