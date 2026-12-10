@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T22:56:42+08:00"
+updated_at: "2026-12-10T22:57:40+08:00"
 session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動化實機驗收 T1104 / T1105 全 PASS（D845～D847）；BUG-270 / 272 CLOSED；等 U-188 合併、U-189 點通知前景"
 next_ids:
   workorder: "T1106"
-  decision: "D848"
+  decision: "D849"
   bug: "BUG-274"
   plan: "PLAN-075"
   user: "U-190"
@@ -34,14 +34,6 @@ todo:
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844），`-pre.N` 最多到 pre.9"
 awaiting_user:
-  - id: "U-188"
-    workorder: "T1104"
-    kind: "decision"
-    source: "tower-question"
-    summary: "T1104 / T1105 的驗收 spec（各只新增一個 e2e 檔）要合併回 main 嗎（整合 worktree --no-ff 後 ff，不 push）"
-    options: ["A 合併兩條進 main（推薦）", "B 暫不合併，分支保留"]
-    recommended: "A"
-    created_at: "2026-12-10T22:56:42+08:00"
   - id: "U-189"
     workorder: "T1104"
     kind: "decision"

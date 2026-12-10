@@ -666,6 +666,13 @@
 
 ---
 
+### D848 2026-12-10 22:57 — U-188：A，合併 T1104 / T1105 驗收 spec 進 main（模式 ①）
+
+- **使用者回答**：「U-188：A」（選單被關閉後以文字回答；U-189 仍待回答）。
+- **做法**：整合 worktree `../.ct-integration/better-agent-terminal` 依序 `ct-merge/T1105`、`ct-merge/T1104` `--no-ff` 後 `main` `--ff-only`；不 push。結果見下一筆記錄或本條補記。
+
+---
+
 ### D847 2026-12-10 22:56 — T1104 收單：BUG-270 / 272 CLOSED；A-42 由自動驗收完成；合併與點通知前景待使用者決定（U-188 / U-189）
 
 - **結論**（`ct/T1104` `319123ca`，只新增 `e2e/t1104-acceptance-pre1-a.spec.ts`；安裝版 `0.8.3-pre.1`，每案 2 輪）：BUG-270 PASS（D1 90 s 提醒內文逐字正確；D2 點提醒在前景 / 背景 / 最小化都切到塔台並打開「📨 待送」；D3 ↑ 保留、↓ 回原位放行、↑↓ 後不保留）；真 toast 點擊 SKIP（測試端無法產生通知點擊的 user activation）。BUG-272 PASS（T1 信任提示 ⚠️＋另一工作區列、T2 選 Yes 清除並淡化、T3 helper 派 Worker `unconfirmed` exit 8＋⚠️）。
