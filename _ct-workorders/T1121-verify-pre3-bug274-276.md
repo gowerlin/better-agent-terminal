@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1121
 title: "v0.8.3-pre.3 安裝版自動驗收：BUG-274（待辦分頁窄側欄區塊標題）、BUG-275（開檔確認對話框語言）、BUG-276（開檔路徑分隔符）"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-11T02:16:44+08:00"
-updated_at: "2026-12-11T02:16:44+08:00"
+started_at: "2026-12-11T02:17:39+08:00"
+updated_at: "2026-12-11T02:17:39+08:00"
 depends_on: []
 related:
   - "使用者指示（第一百六十一 session，2026-12-11）：選建議 1，比照 T1115 / T1116 以安裝版跑 spec 驗收 BUG-274～276"
