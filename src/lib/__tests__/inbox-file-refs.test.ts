@@ -273,3 +273,119 @@ describe('soleFileRef (T0936)', () => {
     expect(refLookups('/ws', soleFileRef('"../outside/a b.md"') ?? { kind: 'path', path: '../outside/a b.md' })).toEqual([])
   })
 })
+
+/**
+ * T1108 (refs PR #41): non-ASCII path segments and Markdown links. Each sentence below was also run
+ * against the base and PR #41 versions (work order T1108 report, expectation table).
+ */
+describe('splitFileRefs: non-ASCII path segments (T1108)', () => {
+  const path = (value: string) => ({ kind: 'path' as const, path: value })
+  const texts = (text: string) => refs(text).map(p => p.text)
+
+  it('segments after the first slash may be Chinese', () => {
+    const t1 = '產出 docs/中文/盤點表.xlsx 已完成'
+    expect(refs(t1).map(p => p.ref)).toEqual([path('docs/中文/盤點表.xlsx')])
+    expect(joined(t1)).toBe(t1)
+    const t2 = '路徑 D:/Projects/測試專案/報表.pdf，請確認'
+    expect(refs(t2).map(p => p.ref)).toEqual([path('D:/Projects/測試專案/報表.pdf')])
+    expect(joined(t2)).toBe(t2)
+    expect(texts(`開 docs${BS}中文${BS}說明.md 看`)).toEqual([`docs${BS}中文${BS}說明.md`])
+  })
+
+  it('a Chinese first segment is still not taken (T0930)', () => {
+    expect(refs('看 文件/說明.md')).toEqual([])
+  })
+
+  it('Chinese glued after the extension is not part of the path (PR #41 regression)', () => {
+    const t1 = '已更新 docs/agent-guide/tower-inbox.md與 CLAUDE.md'
+    expect(texts(t1)).toEqual(['docs/agent-guide/tower-inbox.md', 'CLAUDE.md'])
+    expect(joined(t1)).toBe(t1)
+    expect(texts('已更新 docs/agent-guide/tower-inbox.md與CLAUDE.md')).toEqual(['docs/agent-guide/tower-inbox.md', 'CLAUDE.md'])
+    expect(texts('見 docs/中文/說明.md與 README.md')).toEqual(['docs/中文/說明.md', 'README.md'])
+    expect(texts('見 docs/a.md-說明')).toEqual(['docs/a.md'])
+  })
+
+  it('a path before full-width punctuation', () => {
+    expect(texts('見 docs/a.md，然後')).toEqual(['docs/a.md'])
+    expect(texts('見 docs/a.md。')).toEqual(['docs/a.md'])
+    expect(texts('改了 docs/a.md、docs/b.md')).toEqual(['docs/a.md', 'docs/b.md'])
+    expect(texts('（docs/中文/a.md）「docs/中文/b.md」')).toEqual(['docs/中文/a.md', 'docs/中文/b.md'])
+    expect(texts('請看docs/a/b.md，然後')).toEqual(['docs/a/b.md'])
+  })
+
+  it('a :line suffix and a sentence colon stay as before', () => {
+    expect(texts('見 src/a.ts:12 與 docs/a.md: 說明')).toEqual(['src/a.ts', 'docs/a.md'])
+  })
+
+  it('unchanged: versions, ratios, words with a slash, URLs, .., UNC', () => {
+    // a version pair is a candidate as before (links only if such a file exists)
+    expect(refs('升到 v0.8.3/v0.8.4 之後').map(p => p.ref)).toEqual([path('v0.8.3/v0.8.4')])
+    expect(refs('比例 1/2 完成')).toEqual([])
+    expect(refs('and/or 與 TCP/IP')).toEqual([])
+    expect(refs('見 https://example.com/a/b.md')).toEqual([])
+    expect(refs('見 https://example.com/文件/a.md')).toEqual([])
+    expect(refs('看 ../docs/a.md').map(p => p.ref)).toEqual([path('../docs/a.md')])
+    expect(resolveRefPath('/ws', '../docs/a.md')).toBeNull()
+    expect(refs(`${BS}${BS}server${BS}share${BS}中文.md`)).toEqual([])
+  })
+})
+
+describe('splitFileRefs: Markdown links (T1108, U-190)', () => {
+  const md = (text: string) => refs(text).map(p => ({ text: p.text, ref: p.ref, label: p.label }))
+
+  it('[label](file:///…): UTF-8 percent-decoding, /D:/ → D:/, #fragment dropped', () => {
+    const text = '詳見 [WBS 盤點表](file:///D:/Projects/%E5%B0%88%E6%A1%88/WBS%2012-10.xlsx#L10) 完成'
+    expect(md(text)).toEqual([{
+      text: '[WBS 盤點表](file:///D:/Projects/%E5%B0%88%E6%A1%88/WBS%2012-10.xlsx#L10)',
+      ref: { kind: 'path', path: 'D:/Projects/專案/WBS 12-10.xlsx' },
+      label: 'WBS 盤點表',
+    }])
+    expect(joined(text)).toBe(text)
+    expect(md('[POSIX](FILE:///home/u/ws/a.md?x=1)').map(p => p.ref)).toEqual([{ kind: 'path', path: '/home/u/ws/a.md' }])
+  })
+
+  it('[label](relative path / file name / CT id)', () => {
+    const text = '參考 [SA 規格](docs/sa/spec.md#sec-1) 與 [說明](docs/%E4%B8%AD.md) 與 [readme](README.md) 與 [決策](D370)'
+    expect(md(text).map(p => [p.label, p.ref])).toEqual([
+      ['SA 規格', { kind: 'path', path: 'docs/sa/spec.md' }],
+      ['說明', { kind: 'path', path: 'docs/中.md' }],
+      ['readme', { kind: 'path', path: 'README.md' }],
+      ['決策', { kind: 'id', id: 'D370', idKind: 'decision' }],
+    ])
+    expect(joined(text)).toBe(text)
+  })
+
+  it('a Markdown link that is not a file stays text (scanned as text, as before)', () => {
+    const text = '與 [官網](https://example.com/a.md) 與 [UNC](file://host/share/a.md) 與 [x](javascript:alert(1)) 與 [y](mailto:a@b.md)'
+    expect(refs(text)).toEqual([])
+    expect(joined(text)).toBe(text)
+    expect(refs('[x](file:///D:/a/%E0%A4%A.md)')).toEqual([]) // invalid percent-encoding
+    expect(refs('[x](javascript%3Aalert.md)').every(p => p.label === undefined)).toBe(true)
+    expect(refs('[x](docs/a%0A.md)').every(p => p.label === undefined)).toBe(true)
+    // a backtick reference inside a non-file link is still found
+    expect(md('[`docs/b.md`](https://x.test)')).toEqual([{ text: 'docs/b.md', ref: { kind: 'path', path: 'docs/b.md' }, label: undefined }])
+  })
+
+  it('the target still goes through resolveRefPath (.., UNC, outside the root never resolve)', () => {
+    const [up] = refs('[x](../../etc/passwd.md)')
+    expect(up.label).toBe('x')
+    expect(refLookups('/ws', up.ref)).toEqual([])
+    const [far] = refs('[x](file:///D:/other/a.md)')
+    expect(refLookups(`D:${BS}ws`, far.ref)).toEqual([])
+    const [unc] = refs('[x](file:////server/share/a.md)')
+    expect(refLookups('/ws', unc.ref)).toEqual([])
+    const [inside] = refs('[x](file:///d:/WS/docs/a.md)')
+    expect(refLookups(`D:${BS}ws`, inside.ref).map(l => (l.kind === 'stat' ? l.rel : ''))).toEqual(['docs/a.md'])
+  })
+
+  it('backtick and bare references around a Markdown link keep working', () => {
+    const text = '`docs/a.md`、[b](docs/b.md) 與 docs/c.md'
+    expect(refs(text).map(p => [p.text, p.label])).toEqual([['docs/a.md', undefined], ['[b](docs/b.md)', 'b'], ['docs/c.md', undefined]])
+    expect(joined(text)).toBe(text)
+  })
+
+  it('soleFileRef: a command that is one Markdown file link', () => {
+    expect(soleFileRef('[報表](docs/r.md)')).toEqual({ kind: 'path', path: 'docs/r.md' })
+    expect(soleFileRef('[a](https://example.org/a.md)')).toBeNull()
+  })
+})

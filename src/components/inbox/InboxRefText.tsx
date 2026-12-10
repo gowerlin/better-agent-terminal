@@ -3,8 +3,10 @@
  * opens the file in the main area's「檔案」tab and reveals it in the file tree through the existing
  * `openFileInFilesTab` (BUG-048 / T0213) — no new event, IPC or external editor.
  *
- * 🔴 Text nodes and elements only (never HTML); the text shown is exactly the original. References
- * not in `links` (not found, outside the workspace, URLs, not checked yet) stay plain text.
+ * 🔴 Text nodes and elements only (never HTML); the text shown is exactly the original, except that a
+ * linked Markdown link `[label](target)` shows its label (T1108, U-190: A; the link's `title` is the
+ * file's root-relative path). References not in `links` (not found, outside the workspace, URLs, not
+ * checked yet) stay plain text as written — a Markdown link included.
  */
 import { openFileInFilesTab } from '../../state/openFileInFilesTab'
 import { fileRefKey, parseCtId, splitFileRefs, type ResolvedRef } from '../../lib/inbox-file-refs'
@@ -36,7 +38,7 @@ export function InboxRefText({ text, links }: { text: string; links: InboxRefLin
       {splitFileRefs(text).map((part, index) => {
         const target = part.kind === 'ref' ? links.get(fileRefKey(part.ref)) : undefined
         return target
-          ? <RefLink key={index} text={part.text} target={target} className="inbox-file-link" />
+          ? <RefLink key={index} text={part.kind === 'ref' && part.label !== undefined ? part.label : part.text} target={target} className="inbox-file-link" />
           : part.text
       })}
     </>
