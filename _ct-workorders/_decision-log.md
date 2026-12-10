@@ -666,6 +666,14 @@
 
 ---
 
+### D890 2026-12-11 02:36 — T1122 收單 DONE：驗收 spec 版號改讀安裝版
+
+- `ct/T1122` `7c7c98a1`（只動 e2e）：新增 `e2e/fixtures/installed-version.ts`（`BAT_E2E_EXPECT_VERSION` → 安裝版 `resources/package.json` → 都沒有就跳過並記原因）；`t1116`、`v071-pre2` 改用它。
+- 驗證：安裝版 `0.8.3-pre.3` 跑 t1116 1 passed（版號斷言 PASS，其他結果與 T1121 相同）；`BAT_E2E_EXPECT_VERSION=0.0.0` 時只有版號斷言失敗（不是空斷言）；型別檢查 0 錯誤。
+- 合併交使用者：U-208。
+
+---
+
 ### D889 2026-12-11 02:31 — U-207：A、B，開 T1122（驗收 spec 版號改讀安裝版）、BUG-277 → T1123（舊式遠端 profile 失敗說明）
 
 - 使用者在待辦分頁回答 U-207：A、B（選單沒開）。

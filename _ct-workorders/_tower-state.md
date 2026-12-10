@@ -4,14 +4,14 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T02:31:29+08:00"
-session: "2026-12-11 02:15 第一百六十一 session（CT 6.10.0）：開工；上一 session（第一百六十）發佈 `v0.8.3-pre.3`（D886），BUG-274～276 待驗收；選 1 → T1121 安裝版驗收 PASS，BUG-274～276 CLOSED（D887）；U-206：A `ct/T1121` 併入 `main` `971d57de`（D888）；U-207：A、B → T1122 spec 版號、BUG-277 → T1123（D889，派工中）"
+updated_at: "2026-12-11T02:36:35+08:00"
+session: "2026-12-11 02:15 第一百六十一 session（CT 6.10.0）：開工；上一 session（第一百六十）發佈 `v0.8.3-pre.3`（D886），BUG-274～276 待驗收；選 1 → T1121 安裝版驗收 PASS，BUG-274～276 CLOSED（D887）；U-206：A `ct/T1121` 併入 `main` `971d57de`（D888）；U-207：A、B → T1122 spec 版號、BUG-277 → T1123（D889）；T1122 DONE（D890），T1123 進行中（Q-1 答 A）；待你決定 U-208"
 next_ids:
   workorder: "T1124"
-  decision: "D890"
+  decision: "D891"
   bug: "BUG-278"
   plan: "PLAN-076"
-  user: "U-208"
+  user: "U-209"
   action: "A-44"
 todo:
   - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版已裝 → PLAN-075 DONE、README 對照表改正式版號（U-199：A，D870）；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
@@ -30,6 +30,14 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844）、`pre.2`（2026-12-11，D866）、`pre.3`（2026-12-11，D886；BUG-274～276 安裝版驗收 T1121 PASS → CLOSED，D887），`-pre.N` 最多到 pre.9。`pre.2` 新畫面自動驗收：U-198：A → T1115 / T1116 DONE 全 PASS（D872 / D873），spec 已併入 `main` `4365cbe8`（U-200：A，D874；分支 `ct/T1115` / `ct/T1116` 保留待授權刪除）；觀察開 BUG-274 / 275 / 276（U-201，D875）→ U-202：A 修正：T1118 DONE、BUG-274 FIXED、併入 `main` `9f885f0b`（D881）；T1120 DONE、BUG-276 FIXED、併入 `main` `eebb8665`（D882；候選：指揮塔其他頁內聯組路徑）；T1119 DONE、BUG-275 FIXED、併入 `main` `be1dda7c`（D883；renderer 沒存語言 = settings 預設 zh-TW，不看系統語系）；本批全部合併，分支 `ct/T1115`～`ct/T1120` 已刪（U-205：A，D885）；CT 6.10.0 fixture 同步 T1117 DONE、併入 `main` `6aa42785`（D879 / D880）；U-203：A 本批 T1118～T1120 收單通過即直接合併，衝突或驗收沒過才問；A-43 略過，改由 12-17 週清查看 `front=` 日誌（D876）"
+awaiting_user:
+  - id: "U-208"
+    workorder: "T1122"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1122 已完成（只改 e2e：驗收 spec 版號改讀安裝版）；`ct/T1122` 要怎麼合併？T1123 還在跑"
+    options: ["A T1122 現在合併；T1123 收單驗證通過也直接合併，衝突或沒過才問（推薦）", "B 只合併 T1122，T1123 收單後再問", "C 先都不合併"]
+    recommended: "A"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
