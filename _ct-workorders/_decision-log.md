@@ -666,6 +666,22 @@
 
 ---
 
+### D809 2026-12-10 19:53 — U-176：A，GitHub PR #34～#38、#40 與 issue #39 開研究工單 T1093
+
+- **處置**：T1093（唯讀研究、yolo、不隔離）逐一評估 6 個 PR（依 D119 / D752：不直接 merge，可採的自行實作），並就 issue #39 提出 BUG-269 處置建議與「輸入法組字時 11～14 秒無回應」的下一步。致謝留言與 issue 回覆草稿寫在回報區，塔台先給使用者看，對外動作另行確認。Worker 不得對 GitHub 做任何寫入。
+
+---
+
+### D808 2026-12-10 19:53 — U-175：A、B、C、D，T1087 改善計畫四項全開
+
+- **A** → BUG-271（FIXING，medium）：關機時 Terminal Server 先死、結束紀錄遺失 claude session id；修正 T1089（worktree），含關機造成的 recovery 日誌。
+- **B** → BUG-272（OPEN，low）：claude Worker 派到新資料夾停在信任提示；先研究 T1090（唯讀，claude 有沒有只對該次 cwd 的信任方式），有安全方式再開修正單。
+- **C** → T1091（worktree）：helper 連線重試寫 bat-scripts 日誌，輸出與 exit code 不變。
+- **D** → T1092：目前使用者的排程工作每小時唯讀取樣 BAT 記憶體到 2026-12-17（CSV 在 `%LOCALAPPDATA%\BAT-mem-sampling\`，不在 repo），下次週清查判讀；結束後移除排程。
+- **撞檔**：T1088 / T1089 / T1091 都可能改 CLAUDE.md（各自的節），合併時依序處理。
+
+---
+
 ### D807 2026-12-10 19:52 — T1087 收單 DONE（PLAN-067 第 3 次週清查）；要開哪些單交 U-175；GitHub 6 個 PR＋issue #39 交 U-176
 
 - **結果**（`7c759831`，唯讀研究，Worker session `88bc624e`）：12-01 起日誌全部保留、無缺口、無新 dump；期間新功能（換新對話、關機結束紀錄、升級接回、問答、待送）紀錄正常，6 次升級全部接回 holder。新問題：關機時 Terminal Server 先死（9 次中 4 次）→ recovery 清掉 claude session id → 結束紀錄只剩名稱，12 個分頁只能用 `--resume` 選單（`SessionEndRecorder.collect()` 讀到已清空的 id）。小問題：claude Worker 派到新資料夾停在信任提示（`LAUNCH_UNCONFIRMED` 1 次）、helper 連線重試不寫日誌（T1044 無法驗證）、關機時的 recovery 記成 ERROR。BUG-270 次數交 T1086（已收）。
