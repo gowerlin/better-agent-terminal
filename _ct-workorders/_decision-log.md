@@ -666,6 +666,15 @@
 
 ---
 
+### D810 2026-12-10 20:00 — T1092 收單 DONE：BAT 記憶體每小時取樣已排程到 2026-12-17
+
+- **結果**（`5c414c5d`，Worker session `784f760b`）：`%LOCALAPPDATA%\BAT-mem-sampling\sample.ps1` 只讀 `Win32_Process` 欄位（命令列只在記憶體取 `--type=` 分類，不寫出），每次追加一列到 `samples.csv`；目前使用者的排程工作 `BAT-mem-sampling`（Interactive、Limited、每小時、錯過略過、`EndBoundary` 2026-12-17 23:59）。手動觸發 `LastTaskResult = 0`，第一列：主行程 Private 119.7 MB（與 T1042 同量級）、`bat_total_priv_mb` 969.9。
+- **塔台核對**：只改工單檔；排程與移除指令齊全；判讀建議（依 `main_start` 分段算斜率、門檻 > 1 MB/小時或 handle 每天 > +500）交 12-17 清查。
+- **已知限制**：`-WindowStyle Hidden` 在部分 Windows 11 設定下可能閃一下視窗；使用者覺得干擾可改 `conhost.exe --headless`。
+- **處置**：`--close-worker T1092` exit 0；12-17 清查工單讀 CSV 後執行移除指令（`Unregister-ScheduledTask -TaskName 'BAT-mem-sampling'`、刪目錄）。
+
+---
+
 ### D809 2026-12-10 19:53 — U-176：A，GitHub PR #34～#38、#40 與 issue #39 開研究工單 T1093
 
 - **處置**：T1093（唯讀研究、yolo、不隔離）逐一評估 6 個 PR（依 D119 / D752：不直接 merge，可採的自行實作），並就 issue #39 提出 BUG-269 處置建議與「輸入法組字時 11～14 秒無回應」的下一步。致謝留言與 issue 回覆草稿寫在回報區，塔台先給使用者看，對外動作另行確認。Worker 不得對 GitHub 做任何寫入。
