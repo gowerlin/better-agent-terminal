@@ -5,7 +5,6 @@ id: T1101
 title: "批次合併 T1088 / T1097 / T1098 / T1099 / T1095 / T1096 / T1100 → main（模式 ②，T1098 與 T1100 在 CLAUDE.md、electron/main.ts 有衝突）"
 type: chore
 status: DONE
-waiting_user: "U-184"
 repo: better-agent-terminal
 project: "BUG-269 / 270 / 272 / 273、PR #35～#38、#40"
 created_at: "2026-12-10T20:28:41+08:00"

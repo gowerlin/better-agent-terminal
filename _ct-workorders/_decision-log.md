@@ -666,6 +666,13 @@
 
 ---
 
+### D837 2026-12-10 20:42 — U-184：A，T1101 ff 進 `main`；T1102 派合併工單 T1103
+
+- **T1101 結果**：`ct-merge/T1101` 先 `merge --no-ff main`（`main` 只多 `_ct-workorders/**`，第 5 步）→ `main` ff 到 `ec7de745`；ff 後產品檔與驗收過的 `3fffa3e7` 完全相同（57 個）。整合 worktree 已 detach；`ct/T1088`、`T1095`～`T1100` 的 worktree 已 remove（無 `--force`，皆成功）；分支 `ct/T1088`、`ct/T1095`～`ct/T1100`、`ct-merge/T1101` 保留到使用者同意刪除。BUG-269 / 270 / 272 修正與 BUG-273 診斷、PR #35～#38 / #40 參考實作都已在 `main`。
+- **T1102**：`git merge-tree` 對 `ec7de745` 試算無衝突，但 `main` 相對其 base 已多產品檔 → 模式 ②，派 T1103（重跑完整驗收）。`docs/log-self-check.md` 的 Skia 舊說明（D830）等 T1103 ff 後塔台直接改，避免讓 `main` 在合併期間多出產品檔。
+
+---
+
 ### D836 2026-12-10 20:41 — T1101 收單 DONE：7 個分支在 `ct-merge/T1101` 合併、驗收全綠，ff 前斷點 E 交 U-184
 
 - **結果**（Worker session `550f7d6b`）：依序 T1088 `599f85a2` → T1097 `32a38209` → T1098 `0e92fb9a` → T1099 `1ef55161` → T1095 `a4edf08d` → T1096 `65b1b366` → T1100 `3fffa3e7`；塔台以 `git log --first-parent` 核對每個 merge 的 parent1 = 前一個、parent2 = 各分支 `validated_sha`（第 1 個 parent1 = `base_main_sha` `37de4648`）。衝突只在 #7：`CLAUDE.md`（Logging 節：T1098 的 `[gpu]` 新句子＋T1100 新增一行）、`electron/main.ts`（兩個 import 都留）、`docs/agent-guide/logging.md`（Q-1，相鄰插入，兩邊都留）。範圍外檔案無（57 個變更檔都在 `affects_files`）。
