@@ -53,7 +53,7 @@
  * are forgotten when the item leaves the list. Failed sends are shown as before, never marked.
  *
  * T1102 (external PR #34 as a reference, D826 / D833; revises the D412 layout): a sent ⏸ / 🙋 row folds into a
- * compact card (`SentCard`: head + status pill「✓ 已送出 · HH:MM」, the summary on one line,「回答：<answer>」,
+ * compact card (`sentCard`: head + status pill「✓ 已送出 · HH:MM」, the summary on one line,「回答：<answer>」,
  * 「修改 / 重送 ▾」). Expanding shows the full row as T0942 (kept selection,「重新送出」, the「✓ 已送出：<line>」
  * mark with the line that went out, short ids under T1073) plus「收合 ▴」; a new record folds it again, a failed
  * resend leaves it open, a row with the Tower chooser never folds. While folded the `dismiss` check box stays
