@@ -666,6 +666,16 @@
 
 ---
 
+### D851 2026-12-10 23:06 — T1106 收單：PR #41 ①②③ 改寫後採用、④～⑦ 等 CT；兩個取捨交使用者（U-190 / U-191）
+
+- **結論**（`a34ba559`）：PR head `69c7b1cf` typecheck 0 / 0、`test:unit` 11175 passed（main 11158）、vite build OK；沒有改 `electron/**`，系統開檔沿用既有 `shell:open-path`（主行程 `handleOpenPath` 才是安全界線，helper / proxied 呼叫不到）。
+- **要先修的問題**：① 路徑後直接接中文（`docs/a.md與 …`）整段失去連結（PR `PATH_SEG_TAIL` 回歸，base 正常）；③ 收合卡片 head 路徑與加亮行共用 40 個上限、可能擠掉原本會連的行；⑥ 方案 B 把整份 `_tower-state.md` 文字傳給 `parseTowerInboxLists`，狀態檔 deliverables 永遠讀不到；⑤ `useDeliverables` 在版本判定前就 `fs:stat`、方案 A 原地覆寫不復亮；超過 80 個候選不做存在檢查。
+- **拆單建議**：T-a 檔案參考補強（修中文回歸）、T-b 檔案預覽「以系統程式開啟」＋「開啟所在資料夾」、T-c 塔台訊息 📎（可見參考優先）；④～⑦ 產出文件等 CT 回覆（HANDOVER 已送，D849）。T-a 與 T-c 都動 `inbox-file-refs.ts` → 依序。
+- **交使用者**：U-190 Markdown 連結顯示 label 或原文（改 T0930「文字不變」）；U-191 主行程確認清單是否加巨集 Office 副檔名（影響所有開檔路徑；`.doc` / `.xls` / `.ppt` 舊格式也能帶巨集，PR 說的「嚴禁巨集檔」並不完全成立）。PR 留言草稿在 T1106 回報區，對應實作進 main 後再請使用者確認發布。
+- **處置**：`--close-worker T1106 --delay-ms 10000` exit 0。
+
+---
+
 ### D850 2026-12-10 23:00 — U-189：A，點草稿提醒通知改由主行程還原並聚焦視窗 → T1107
 
 - **使用者回答**：「U-189：A」。
