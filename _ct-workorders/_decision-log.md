@@ -666,6 +666,13 @@
 
 ---
 
+### D842 2026-12-10 21:35 — Windows 升級驗收 9 情境全 PASS → 觸發 `v0.8.3-pre.1`
+
+- **驗收**：`windows-upgrade-acceptance.yml` run `48556704377`（A `48553803136`、B `48553811178`，皆從 `main` 建置）：prepare 與情境 1～9 全部 success。
+- **發版**：`gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.3-pre.1` → run `48558047924`（版號線 `0.8.3-pre.N` 第 1 版，接續 `v0.8.2`）。CI 綠後依 L150：`gh release edit --notes-file` 更版重點（草稿已備）→ `CHANGELOG.md` / `release-note.md` / `README.md` → push → Pages 綠、首頁版號、link-check → 才回報發佈完成。NSIS 重裝驗收：本版改了安裝程式結束時寫的紀錄內容，已由 W6 升級驗收涵蓋，回報時寫明。
+
+---
+
 ### D841 2026-12-10 21:12 — U-187：A，發 `v0.8.3-pre.1` 前先跑 Windows 升級驗收
 
 - **理由**：T1089 改了安裝程式結束請求時寫的紀錄內容（`collectEndedTerminals`，多帶 recovery 前的 claude session id）；CLAUDE.md「Windows PTY holder」節：版本 N 的 quit 行為發佈後就改不了，改到時要跑 W6 `windows-upgrade-acceptance.yml`（只在 GitHub Windows runner，不在開發機）。
