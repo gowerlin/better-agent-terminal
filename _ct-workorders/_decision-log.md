@@ -666,6 +666,15 @@
 
 ---
 
+### D892 2026-12-11 02:40 — T1123 收單 DONE、BUG-277 FIXED，直接合併（U-208：A）
+
+- `ct/T1123` `3924a7f5` / `ec49173f`：失敗物件多帶 `legacy: true`（沒有 `remoteFingerprint` 的提前拒絕、`errorCode: 'fingerprint-missing'` 的 reject、啟動還原三處），對話框用新的三語 `legacy` 說明（BAT 沒有連線、舊版配對、請刪除後重新配對）；標題、按鈕、`reason`、`errorCode`、IPC 與其他原因的文字不變；三個 locale 檔只相加鏡像（Q-1：A）。
+- 驗證：兩個 typecheck 0、`npx vite build` 成功、`test:unit` 11397 passed / 0 failed、source build 跑 `t1121` spec 1 passed（E4 / E2-remote 三語原文正確）。
+- 合併：`main` `d57ac553`，worktree 與分支已刪；BUG-277 → FIXED，下一個預覽版待驗收（安裝版跑 `t1121` E4 / E2-remote）。未 push。
+- 附註：T1123 跑 e2e 覆寫了 `%TEMP%\bat-t1121-shots\t1121-dialogs.json` 與 `e1-executable-confirm-dialog-zh-TW.png`；T1121 的證據以工單回報區為準。
+
+---
+
 ### D891 2026-12-11 02:37 — U-208：A，T1122 合併；T1123 收單通過也直接合併
 
 - 使用者在選單選 A。`git merge --no-ff ct/T1122` → `main` `cb81f964`（只動 e2e）；worktree 已移除（乾淨）、分支已刪。未 push。
