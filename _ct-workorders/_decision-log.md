@@ -669,7 +669,8 @@
 ### D848 2026-12-10 22:57 — U-188：A，合併 T1104 / T1105 驗收 spec 進 main（模式 ①）
 
 - **使用者回答**：「U-188：A」（選單被關閉後以文字回答；U-189 仍待回答）。
-- **做法**：整合 worktree `../.ct-integration/better-agent-terminal` 依序 `ct-merge/T1105`、`ct-merge/T1104` `--no-ff` 後 `main` `--ff-only`；不 push。結果見下一筆記錄或本條補記。
+- **做法**：整合 worktree `../.ct-integration/better-agent-terminal` 依序 `ct-merge/T1105`、`ct-merge/T1104` `--no-ff` 後 `main` `--ff-only`；不 push。
+- **結果（22:58）**：T1105 base_main `b5ef1fc4` → merge `755d65f6`（parent1 `b5ef1fc4`、parent2 `31e878f4` = validated）→ ff `main` = `755d65f6`；T1104 base_main `755d65f6` → merge `71bea9c2`（parent1 `755d65f6`、parent2 `319123ca`，spec sha256 與驗證時相同）→ ff `main` = `71bea9c2`。`b5ef1fc4..main` 只有兩個新 e2e spec（+1496 行），不重跑驗收。整合 worktree 已 detach；`.bat-worktrees/…/T1104`、`T1105` 乾淨、已 remove；分支 `ct/T1104`、`ct/T1105`、`ct-merge/T1104`、`ct-merge/T1105` 保留待使用者同意刪除。
 
 ---
 
