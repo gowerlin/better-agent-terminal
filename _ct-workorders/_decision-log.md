@@ -666,6 +666,13 @@
 
 ---
 
+### D824 2026-12-10 20:16 — T1096 收單 DONE（PR #37 參考實作）；合併延後與其他分支一起做
+
+- **結果**（`b0b158cd`，Worker session `359747a5`）：桌面版登入 shell PATH 以每次隨機標記框住、只取最後一組、只丟非絕對項目並去重、換行 / CR / NUL 整段不用、沒有可用值走既有 Homebrew / nvm fallback（行為變更已寫明）；fish 用 `(string join : $PATH)`；不 import `crypto`（`Math.random` / `Date.now`，白名單不動）。commit 註明參考 PR #37、無外部 `Co-authored-by`。`typecheck:electron` 0；`test:unit` 全綠一次、commit 後重跑 `shared-conout.test.ts` 真 node-pty 案例偶發失敗 1 次、單獨重跑 23 / 23 通過（列觀察）。沒有 macOS 實機。
+- **合併**：`main` 在 T1096 的 base（`5f799298`）之後已多 T1089 產品檔 → 直接合併判準第 1 條不成立，需模式 ②。其餘分支（T1088、T1095、T1097～T1100）也都會是這種情況 → 塔台決定等一批分支完成後派**一張**合併工單依序合併、跑一次完整驗收（比照 T1077），減少重複驗收。`--close-worker T1096 --worktree keep` exit 0。
+
+---
+
 ### D823 2026-12-10 20:10 — U-183：A，issue #39 卡頓 → BUG-273＋只記錄的診斷工單 T1100
 
 - **處置**：開 BUG-273（FIXING，medium，macOS 偶發 11～14 秒無回應、原因未明）；T1100（worktree）只加日誌不改行為：主程序事件迴圈停頓 `[main-stall]`、`late pong` 帶毫秒、畫面程序 `[renderer-longtask]`、git / gh 同步呼叫 `[git] slow <子命令>`（不記路徑與參數）。git handler 改非同步等有資料再決定。issue 回覆時請回報者下次卡住執行 `sample <主程序 PID> 10`。
