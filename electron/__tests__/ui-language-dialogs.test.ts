@@ -51,4 +51,13 @@ describe('main-process dialogs with no saved language (BUG-275)', () => {
     expect(describeRemoteProfileFailure(unreachable, { lang })).toEqual(describeRemoteProfileFailure(unreachable, { lang: 'zh-TW' }))
     expect(describeRemoteProfileFailure(unreachable, { lang })).not.toEqual(describeRemoteProfileFailure(unreachable, { lang: 'en' }))
   })
+
+  it('legacy remote profile (no pinned fingerprint) dialog is zh-TW (T1123 / BUG-277)', () => {
+    const lang = resolveUiLanguage(null)
+    const legacy: RemoteProfileFailure = { reason: 'trust', legacy: true, host: 'h', port: 1, label: 'p' }
+    const d = describeRemoteProfileFailure(legacy, { lang })
+    expect(d.detail).toBe(zhTW.remoteProfileFailure.legacy.detail.replace('{{host}}', 'h').replace('{{port}}', '1'))
+    expect(d).toEqual(describeRemoteProfileFailure(legacy, { lang: 'zh-TW' }))
+    expect(d).not.toEqual(describeRemoteProfileFailure(legacy, { lang: 'en' }))
+  })
 })

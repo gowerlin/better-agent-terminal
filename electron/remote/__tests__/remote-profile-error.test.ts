@@ -156,3 +156,46 @@ describe('unreachable / trust / protocol follow the UI language (T0491)', () => 
     expect(getRemoteProfileFailureStrings(lang)).toEqual(locale.remoteProfileFailure)
   })
 })
+
+describe('legacy profile without a pinned fingerprint (T1123 / BUG-277)', () => {
+  const rawError = 'Profile has no pinned server fingerprint (legacy setup)'
+  const legacy = { ...base, reason: 'trust' as const, legacy: true, error: rawError }
+
+  it.each([
+    [
+      'en',
+      'Remote profile not trusted',
+      'Did not connect to remote profile "WSL Ubuntu-24.04"',
+      'This profile was paired by an older version and has no pinned certificate fingerprint for the remote server at localhost:9877, so BAT did not connect to it, for security. Delete this profile and pair it again.\n\nError: ' + rawError,
+    ],
+    [
+      'zh-TW',
+      '遠端配置未受信任',
+      '沒有連線到遠端配置「WSL Ubuntu-24.04」',
+      '此配置是舊版配對，沒有記錄位於 localhost:9877 的遠端伺服器的憑證指紋，為了安全，BAT 沒有連線到該伺服器。請刪除此配置後重新配對。\n\n錯誤：' + rawError,
+    ],
+    [
+      'zh-CN',
+      '远程配置不受信任',
+      '没有连接到远程配置“WSL Ubuntu-24.04”',
+      '此配置是旧版配对，没有记录位于 localhost:9877 的远程服务器的证书指纹，为了安全，BAT 没有连接到该服务器。请删除此配置后重新配对。\n\n错误：' + rawError,
+    ],
+  ])('%s: says BAT did not connect and asks to re-pair, raw error kept', (lang, title, message, detail) => {
+    const d = describeRemoteProfileFailure(legacy, { lang })
+    expect(d).toEqual({ title, message, detail, ok: getRemoteProfileFailureStrings(lang).ok })
+    // Not the "reachable, but rejected" wording of a real trust failure.
+    expect(d.detail).not.toBe(describeRemoteProfileFailure({ ...base, reason: 'trust', error: rawError }, { lang }).detail)
+    // The title stays the trust title.
+    expect(d.title).toBe(getRemoteProfileFailureStrings(lang).trust.title)
+  })
+
+  it('only applies to trust: other reasons ignore the flag', () => {
+    for (const reason of ['unreachable', 'protocol', 'limit'] as const) {
+      const flagged = describeRemoteProfileFailure({ ...base, reason, legacy: true, limit: 8, error: 'x' }, { lang: 'en' })
+      const plain = describeRemoteProfileFailure({ ...base, reason, limit: 8, error: 'x' }, { lang: 'en' })
+      expect(flagged).toEqual(plain)
+    }
+    expect(describeRemoteProfileFailure({ ...base, reason: 'trust', legacy: false }, { lang: 'en' }))
+      .toEqual(describeRemoteProfileFailure({ ...base, reason: 'trust' }, { lang: 'en' }))
+  })
+})
