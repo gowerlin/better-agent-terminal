@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1099
 title: "參考外部 PR #36 自行實作：macOS App 選單加 Hide / Hide Others / Show All，BAT 快捷鍵在 macOS 只認 Command、其他平台只認 Ctrl"
 type: improvement
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 isolation: worktree
 created_at: "2026-12-10T20:10:48+08:00"
-updated_at: "2026-12-10T20:10:48+08:00"
+started_at: "2026-12-10T20:14:53+08:00"
+updated_at: "2026-12-10T20:14:53+08:00"
 depends_on: []
 related:
   - "T1093 回報區 PR #36 一節（影響範圍比 PR 描述小：焦點在 xterm 時 xterm 自己處理並停止傳遞；實際受影響的是一般輸入框）——動工前先讀；U-181：A（D822）"
