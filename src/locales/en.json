@@ -28,6 +28,19 @@
     "open": "Open",
     "cancel": "Cancel"
   },
+  "openMacroOfficeConfirm": {
+    "title": "Open macro-enabled Office file",
+    "message": "Open \"{{name}}\"?",
+    "detail": "This Office file can contain macros, which may run when it opens (depending on your Office macro settings). Only open files you trust.\n\n{{path}}",
+    "open": "Open",
+    "cancel": "Cancel"
+  },
+  "filePreview": {
+    "noPreview": "This file type cannot be previewed here.",
+    "openWithSystem": "Open with system app",
+    "openFolder": "Open containing folder",
+    "remoteHint": "Remote window: open it on the remote host."
+  },
   "remoteProfileLimit": {
     "title": "Remote profile limit reached",
     "message": "Cannot open remote profile \"{{label}}\"",

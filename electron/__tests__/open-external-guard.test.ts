@@ -14,10 +14,14 @@ import {
   EXECUTABLE_CONFIRM_OPEN_INDEX,
   fileUrlToLocalPath,
   getExecutableConfirmStrings,
+  getMacroOfficeConfirmStrings,
   handleOpenExternal,
   handleOpenPath,
   isAllowedExternalUrl,
   isExecutablePath,
+  isMacroOfficePath,
+  MACRO_OFFICE_EXTENSIONS,
+  requiresOpenConfirm,
   type OpenExternalDeps,
   type OpenPathDeps,
 } from '../open-external-guard'
@@ -384,5 +388,121 @@ describe('main.ts wiring', () => {
     const handler = mainSource.slice(mainSource.indexOf("ipcMain.handle('shell:open-path'"))
     expect(handler.length).toBeGreaterThan(0)
     expect(handler.slice(0, 200)).toContain('handleOpenPath(')
+  })
+})
+
+// T1109 (U-191: A): macro-enabled Office files get the same main-side confirm, worded for macros.
+describe('macro-enabled Office files (T1109)', () => {
+  const MACRO_EXTS = ['.xlsm', '.xltm', '.xlam', '.docm', '.dotm', '.pptm', '.potm', '.ppsm', '.ppam', '.sldm']
+
+  it('lists exactly the agreed extensions', () => {
+    expect([...MACRO_OFFICE_EXTENSIONS].sort()).toEqual([...MACRO_EXTS].sort())
+  })
+
+  it.each(MACRO_EXTS)('flags %s on every platform, in any case', (ext) => {
+    expect(isMacroOfficePath(`C:\\tmp\\a${ext}`, 'win32')).toBe(true)
+    expect(isMacroOfficePath(`C:\\tmp\\A${ext.toUpperCase()}`, 'win32')).toBe(true)
+    expect(isMacroOfficePath(`/home/me/a${ext}`, 'linux')).toBe(true)
+    expect(isMacroOfficePath(`/Users/me/A${ext.toUpperCase()}`, 'darwin')).toBe(true)
+  })
+
+  it('sees through a Windows alternate data stream and trailing dots / spaces', () => {
+    expect(isMacroOfficePath('C:\\tmp\\a.xlsm:stream', 'win32')).toBe(true)
+    expect(isMacroOfficePath('C:\\tmp\\a.xlsm::$DATA', 'win32')).toBe(true)
+    expect(isMacroOfficePath('C:\\tmp\\a.docm.', 'win32')).toBe(true)
+    expect(isMacroOfficePath('C:\\tmp\\a.pptm. . ', 'win32')).toBe(true)
+  })
+
+  it.each(['a.xlsx', 'a.docx', 'a.pptx', 'a.xls', 'a.doc', 'a.ppt', 'a.xlsb', 'a.pdf', 'a.xlsm.txt', 'xlsm'])('does not flag %s', (name) => {
+    expect(isMacroOfficePath(`C:\\tmp\\${name}`, 'win32')).toBe(false)
+    expect(isMacroOfficePath(`/home/me/${name}`, 'linux')).toBe(false)
+    expect(requiresOpenConfirm(`C:\\tmp\\${name}`, 'win32')).toBe(false)
+  })
+
+  it('does not change what counts as an executable', () => {
+    expect(isExecutablePath('C:\\tmp\\a.xlsm', 'win32')).toBe(false)
+    expect(requiresOpenConfirm('C:\\tmp\\a.xlsm', 'win32')).toBe(true)
+    expect(requiresOpenConfirm('C:\\tmp\\a.bat', 'win32')).toBe(true)
+    expect(requiresOpenConfirm('/home/me/run-me', 'linux', { isFile: true, mode: 0o100755 })).toBe(true)
+  })
+
+  it.each([
+    'C:\\tmp\\a.xlsm',
+    'C:\\tmp\\A.DOCM',
+    'C:\\tmp\\a.xlsm:stream',
+  ])('shell:open-path asks before %s and does not open it on cancel', async (p) => {
+    const deps = fakePathDeps()
+    await expect(handleOpenPath(p, deps)).resolves.toBe('cancelled')
+    expect(deps.confirmExecutable).toHaveBeenCalledWith(p)
+    expect(deps.openPath).not.toHaveBeenCalled()
+  })
+
+  it('shell:open-path opens a macro-enabled file once the user chooses Open', async () => {
+    const deps = fakePathDeps({ confirmExecutable: vi.fn(async () => true) })
+    await expect(handleOpenPath('C:\\tmp\\a.xlsm', deps)).resolves.toBe('opened')
+    expect(deps.openPath).toHaveBeenCalledWith('C:\\tmp\\a.xlsm')
+  })
+
+  it('shell:open-path opens a plain a.xlsx without asking', async () => {
+    const deps = fakePathDeps()
+    await expect(handleOpenPath('C:\\tmp\\a.xlsx', deps)).resolves.toBe('opened')
+    expect(deps.confirmExecutable).not.toHaveBeenCalled()
+    expect(deps.openPath).toHaveBeenCalledWith('C:\\tmp\\a.xlsx')
+  })
+
+  it('shell:open-path opens a folder named like a macro file directly', async () => {
+    const deps = fakePathDeps({ stat: vi.fn(() => ({ isFile: false, mode: 0o40755 })) })
+    await expect(handleOpenPath('C:\\tmp\\report.xlsm', deps)).resolves.toBe('opened')
+    expect(deps.confirmExecutable).not.toHaveBeenCalled()
+  })
+
+  it('shell:open-path asks by extension when the macro file cannot be stat-ed', async () => {
+    const deps = fakePathDeps({ stat: vi.fn(() => null) })
+    await expect(handleOpenPath('\\\\server\\share\\a.pptm', deps)).resolves.toBe('cancelled')
+    expect(deps.openPath).not.toHaveBeenCalled()
+  })
+
+  it('shell:open-external asks before a file: URL to a macro-enabled file', async () => {
+    const deps = fakeDeps()
+    await expect(handleOpenExternal('file:///C:/tmp/A.DOCM', deps)).resolves.toBe('cancelled')
+    expect(deps.confirmExecutable).toHaveBeenCalledWith('C:/tmp/A.DOCM')
+    expect(deps.openPath).not.toHaveBeenCalled()
+  })
+
+  it('shell:open-external opens a file: URL to a plain a.xlsx without asking', async () => {
+    const deps = fakeDeps()
+    await expect(handleOpenExternal('file:///C:/tmp/a.xlsx', deps)).resolves.toBe('opened')
+    expect(deps.confirmExecutable).not.toHaveBeenCalled()
+    expect(deps.openPath).toHaveBeenCalledWith('C:/tmp/a.xlsx')
+  })
+
+  it('uses the macro wording for a macro-enabled file and keeps buttons / defaults', () => {
+    const opts = buildExecutableConfirmDialog('C:\\tmp\\sub\\a.xlsm:stream', 'win32', 'zh-TW')
+    expect(opts.title).toBe(getMacroOfficeConfirmStrings('zh-TW').title)
+    expect(opts.message).toContain('a.xlsm:stream')
+    expect(opts.detail).toContain('C:\\tmp\\sub\\a.xlsm:stream')
+    expect(opts.buttons).toEqual(['取消', '開啟'])
+    expect(opts.defaultId).toBe(EXECUTABLE_CONFIRM_CANCEL_INDEX)
+    expect(opts.cancelId).toBe(EXECUTABLE_CONFIRM_CANCEL_INDEX)
+    expect(opts.type).toBe('warning')
+  })
+
+  it('keeps the executable wording for an executable', () => {
+    expect(buildExecutableConfirmDialog('C:\\tmp\\x.bat', 'win32', 'en').title).toBe(getExecutableConfirmStrings('en').title)
+    expect(buildExecutableConfirmDialog('C:\\tmp\\x.bat', 'win32', 'en').title).not.toBe(getMacroOfficeConfirmStrings('en').title)
+  })
+
+  it.each([
+    ['en', 'en.json'],
+    ['zh-TW', 'zh-TW.json'],
+    ['zh-CN', 'zh-CN.json'],
+  ])('main-side macro strings for %s match src/locales/%s', (lang, file) => {
+    const locale = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../src/locales', file), 'utf8'))
+    expect(getMacroOfficeConfirmStrings(lang)).toEqual(locale.openMacroOfficeConfirm)
+  })
+
+  it('falls back to English macro wording for an unknown or missing language', () => {
+    expect(getMacroOfficeConfirmStrings(undefined).title).toBe('Open macro-enabled Office file')
+    expect(getMacroOfficeConfirmStrings('ja').open).toBe('Open')
   })
 })

@@ -28,6 +28,19 @@
     "open": "開啟",
     "cancel": "取消"
   },
+  "openMacroOfficeConfirm": {
+    "title": "開啟含巨集的 Office 檔",
+    "message": "要開啟「{{name}}」嗎？",
+    "detail": "這是可以含有巨集的 Office 檔，開啟後巨集可能會執行（依 Office 的巨集設定）。只開啟你信任的檔案。\n\n{{path}}",
+    "open": "開啟",
+    "cancel": "取消"
+  },
+  "filePreview": {
+    "noPreview": "這種檔案無法在這裡預覽。",
+    "openWithSystem": "以系統程式開啟",
+    "openFolder": "開啟所在資料夾",
+    "remoteHint": "遠端視窗：請在遠端主機上開啟。"
+  },
   "remoteProfileLimit": {
     "title": "遠端配置已達上限",
     "message": "無法開啟遠端配置「{{label}}」",

@@ -28,6 +28,19 @@
     "open": "打开",
     "cancel": "取消"
   },
+  "openMacroOfficeConfirm": {
+    "title": "打开含宏的 Office 文件",
+    "message": "要打开“{{name}}”吗？",
+    "detail": "这是可以包含宏的 Office 文件，打开后宏可能会运行（取决于 Office 的宏设置）。请只打开你信任的文件。\n\n{{path}}",
+    "open": "打开",
+    "cancel": "取消"
+  },
+  "filePreview": {
+    "noPreview": "这种文件无法在这里预览。",
+    "openWithSystem": "以系统程序打开",
+    "openFolder": "打开所在文件夹",
+    "remoteHint": "远程窗口：请在远程主机上打开。"
+  },
   "remoteProfileLimit": {
     "title": "远程配置已达上限",
     "message": "无法打开远程配置“{{label}}”",
