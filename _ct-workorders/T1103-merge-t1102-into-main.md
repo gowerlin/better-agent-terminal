@@ -4,11 +4,12 @@ schema_kind: workorder
 id: T1103
 title: "合併 T1102（PR #34 參考實作：待辦分頁已送出自動收合）→ main"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: "PR #34 / U-182"
 created_at: "2026-12-10T20:42:49+08:00"
-updated_at: "2026-12-10T20:42:49+08:00"
+started_at: "2026-12-10T20:43:50+08:00"
+updated_at: "2026-12-10T20:43:50+08:00"
 kind: merge
 merges:
   - T1102
@@ -51,7 +52,7 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1103
 - **任務名稱**：合併 T1102 → main
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **合併模式**：② 衝突解決（T1101 剛 ff 進 `main`，`main` 相對 T1102 的 base `ab5a8cc1` 多了產品檔，直接合併判準第 1 條不成立；試算無衝突）
 - **整合 worktree**：`D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal`
 - **base_main_sha**：`ec7de745b38e3c1f712223a9d05802042646ae33`
