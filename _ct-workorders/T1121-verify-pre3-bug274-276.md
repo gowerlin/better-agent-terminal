@@ -4,14 +4,17 @@ schema_kind: workorder
 id: T1121
 title: "v0.8.3-pre.3 安裝版自動驗收：BUG-274（待辦分頁窄側欄區塊標題）、BUG-275（開檔確認對話框語言）、BUG-276（開檔路徑分隔符）"
 type: verification
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-11T02:16:44+08:00"
 started_at: "2026-12-11T02:17:39+08:00"
-updated_at: "2026-12-11T02:17:39+08:00"
+updated_at: "2026-12-11T02:27:33+08:00"
+completed_at: "2026-12-11T02:27:33+08:00"
+session_ids:
+  - "e9b32301-2117-4023-afdc-660c3ce8579d"
 depends_on: []
 related:
   - "使用者指示（第一百六十一 session，2026-12-11）：選建議 1，比照 T1115 / T1116 以安裝版跑 spec 驗收 BUG-274～276"
@@ -70,4 +73,123 @@ worktree 內 `npm ci`（只有改跑 source build 時才另外跑 `npx vite buil
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：DONE（全部案例 PASS；唯一紅字是 t1116 spec 寫死的版號斷言，見〈遭遇問題〉1，不是產品問題）
+- **受測對象**：安裝版 `C:/Program Files/BetterAgentTerminal/BetterAgentTerminal.exe`，開工時再確認 exe FileVersion = `0.8.3-pre.3`、`resources/package.json` version = `0.8.3-pre.3`；每支 spec 的 log 也記錄 `version 0.8.3-pre.3`。全部以隔離實例（`--runtime=e2e-*`）執行，沒有改跑 source build。
+- **session_id**：e9b32301-2117-4023-afdc-660c3ce8579d
+
+### 結論（一行一張）
+
+- **BUG-274**：`PASS` — t1116 spec 以安裝版跑 2 次（第 1 次＋依規則單獨重跑 1 次），兩次的 T1118 標題斷言全過：右側欄 280px 與 500px（另含主區 859px）下「💬 塔台訊息」「📦 產出文件」標題都是一行（`oneLine: true`、`whole: true`、高 17px、寬 68px，沒有截斷）；3 顆按鈕都在區塊內（`buttonsInside: true`），280px 時換到下一行（`buttonsBeside: false`），500px 時與標題同一行（`buttonsBeside: true`）；卡片區 `overflow: []`。截圖對照修正前（一字一行）與安裝版（一行＋按鈕換行靠右）見截圖清單。
+- **BUG-276**：`PASS` — t1116 D2 兩次都 `mixedSeparators: []`。記錄器（取代 `shell:open-path` 的 `shell.openPath`）收到的原文路徑，兩次相同（工作區根目錄寫成 `<tmp>`）：
+  - 「以系統程式開啟」：`<tmp>\docs\sheets\T1116-數據.xlsx`
+  - 「開啟所在資料夾」：`<tmp>\docs\sheets`
+  - 全部是 `\`，沒有 `/`。
+- **BUG-275**：`PASS` — t1115 T1109 test 1 次 5 PASS / 1 SKIP（F3 遠端視窗，原 spec 即 SKIP）；新增 t1121 spec 2 次各 9 PASS（執行檔確認、離開確認、遠端 profile 失敗，沒存語言 → 繁中、存 `en` → 英文）。隔離實例的 settings.json 只有 `checkForUpdates`、`checkForUpdatesMigrated` 兩個鍵（t1121 E0 斷言沒有 `language`）。
+- **T1105 回歸**：`PASS` — 2 passed（① 已送出卡片 220 / 280 / 500px，② 片段面板），1 次。
+- **T1115 T1107 / T1112 回歸**：`PASS` — 1 passed（R1、R2 三態、S1–S3 PASS；R2-real-toast SKIP，原 spec 即 SKIP：Windows toast 由 OS 點擊），1 次、約 2 分鐘。
+
+### BUG-275 對話框原文
+
+**含巨集 Office 確認（t1115 F2-open-path，記錄器回「取消」）**
+
+- title：`開啟含巨集的 Office 檔`
+- message：`要開啟「b.xlsm」嗎？`
+- buttons：`["取消","開啟"]`（`cancelId: 0`、`defaultId: 0`）；取消後 openPath 0 次，結果 `"cancelled"`
+- 真實原生對話框（F2-dialog-shot，AbortSignal 關閉、開檔 0 次）：`type: warning`、title / message / buttons 同上，detail `這是可以含有巨集的 Office 檔，開啟後巨集可能會執行（依 Office 的巨集設定）。只開啟你信任的檔案。` ＋ 檔案路徑，有父視窗。截圖 `f2-macro-confirm-dialog.png`。
+
+**任務 4（新增 `e2e/t1121-acceptance-pre3.spec.ts`）**
+
+| 案例 | 條件 | title | message | buttons | 其他 |
+|---|---|---|---|---|---|
+| E1 執行檔確認 | 沒有 `language` | `開啟可執行檔` | `要開啟「t1121.bat」嗎？` | `["取消","開啟"]` | detail `這個檔案可能會被當成程式執行。只開啟你信任的檔案。`；結果 `"cancelled"`，開檔 0 次；真實原生對話框另截圖、AbortSignal 關閉、開檔 0 次 |
+| E3 離開確認 | 沒有 `language` | `Better Agent Terminal` | `離開 Better Agent Terminal？` | `["取消","離開"]` | checkbox `結束 Terminal Server`；取消後程式仍在執行 |
+| E4 遠端 profile 失敗 | 沒有 `language` | `遠端配置未受信任` | `無法通過遠端配置「t1121-remote」的驗證` | `["確定"]` | 見〈遭遇問題〉2 |
+| E2 執行檔確認 | `language: "en"` | `Open executable file` | `Open "t1121.bat"?` | `["Cancel","Open"]` | 結果 `"cancelled"`，開檔 0 次 |
+| E2-quit 離開確認 | `language: "en"` | `Better Agent Terminal` | `Quit Better Agent Terminal?` | `["Cancel","Quit"]` | checkbox `Also stop Terminal Server (recommended before version upgrade)` |
+| E2-remote 遠端 profile 失敗 | `language: "en"` | `Remote profile not trusted` | `Cannot authenticate to remote profile "t1121-remote"` | `["OK"]` | |
+
+E3 以 `app.quit()` 觸發 `before-quit`，記錄器回「取消」→ 中止離開；E4 / E2-remote 建一個指向 127.0.0.1 已關閉埠的遠端 profile、以 `app:open-new-instance` 開啟，結束時刪除該 profile。三個呼叫點都已驗證，沒有 SKIP。
+
+### 截圖與證據（保留給塔台，`<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\`）
+
+- BUG-274 對照
+  - 修正前（T1118 `before` 的 source build，pre.2 原始截圖已被修正單覆蓋，改用這份）：
+    - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\reference-before-fix\a4-cards-files-only-right-280.png`
+    - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\reference-before-fix\d-inbox-deliverables-right-280.png`
+  - 安裝版 pre.3（第 1 次）：
+    - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\t1116-run1\a4-cards-files-only-right-280.png`
+    - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\t1116-run1\a4-cards-all-right-280.png`
+    - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\t1116-run1\a4-cards-files-only-right-500.png`
+    - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\t1116-run1\a4-cards-all-right-500.png`
+    - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\t1116-run1\d-inbox-deliverables-right-280.png`
+    - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\t1116-run1\d-inbox-deliverables-right-500.png`
+  - t1116 其餘截圖與 `results.json`：`<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\t1116-run1\`、`…\t1116-run2\`（各 18 張）
+- BUG-275
+  - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\t1115-t1109\f2-macro-confirm-dialog.png`（真實原生對話框，繁中）
+  - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\e1-executable-confirm-dialog-zh-TW.png`（真實原生對話框，繁中）
+  - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\t1121-dialogs.json`（E0–E2 全部對話框原文）
+  - `<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\t1115-t1109\`（F1 預覽截圖 7 張、`f2-terminal-links.png`、`t1115-files.json`）
+- 回歸：`<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\t1105\`（12 張＋`results.json`）、`…\t1115-t1107\`（8 張＋`t1115-front.json`）
+- 執行 log：`<使用者資料夾>\AppData\Local\Temp\bat-t1121-shots\logs\`（7 份）
+- 附註：既有 spec 會把截圖寫到自己的 `bat-t1105-shots` / `bat-t1115-shots` / `bat-t1116-shots`（原本是 T1118–T1120 source build 的截圖），本單執行後已被安裝版的截圖覆蓋；上面列的是複製到 `bat-t1121-shots` 的副本。
+
+### 產品程式異動
+
+- 無。`src/`、`electron/`、`scripts/`、`build/`、既有 spec、`e2e/fixtures/` 都沒改。
+- 新增 `e2e/t1121-acceptance-pre3.spec.ts`（任務 4），commit 在 `ct/T1121`。
+
+### 驗證證據
+
+| 項目 | 指令（`BAT_E2E_EXECUTABLE` = 安裝版） | 結果 |
+|---|---|---|
+| t1116 第 1 次 | `npx playwright test e2e/t1116-acceptance-pre2-b.spec.ts` | exit 1：唯一失敗 `installed build is 0.8.3-pre.2`（Expected `0.8.3-pre.2`、Received `0.8.3-pre.3`），其餘斷言全過 |
+| t1116 重跑 | 同上 | 結果相同（37 s） |
+| t1105 | `npx playwright test e2e/t1105-acceptance-pre1-b.spec.ts` | 2 passed（26 s） |
+| t1115 T1109 | `… e2e/t1115-acceptance-pre2-a.spec.ts -g "T1109"` | 1 passed（28 s） |
+| t1115 T1107 / T1112 | `… e2e/t1115-acceptance-pre2-a.spec.ts -g "T1107"` | 1 passed（2.0 m） |
+| t1121（新增） | `npx playwright test e2e/t1121-acceptance-pre3.spec.ts` | 1 passed，2 次（未 commit 時 1 次、commit 後在 `head_sha` 1 次） |
+
+- 前置：worktree `npm ci`（沒有跑 `npx vite build`，因為受測的是安裝版）。
+- 清理：每次 teardown Terminal Server `alive after teardown: false`、`runtime userData removed: true`、各 spec 的 temp 目錄刪除為 true；結束後 `%APPDATA%` 沒有 `BetterAgentTerminal-runtime-e2e-*`，沒有帶 `runtime=e2e` 的程序；使用者正在用的 BAT（5 個非 e2e 程序）沒有碰。本單自己的 log 暫存目錄已併入 `bat-t1121-shots\logs\`。
+- 外部程式：`shell.openPath` / `openExternal` / `showItemInFolder` / `dialog.showMessageBox` 一律在隔離實例主行程換成記錄器；真實原生對話框只顯示後以 AbortSignal 關閉（回「取消」）；沒有開啟任何外部程式，`.bat` 沒有執行。沒有用 API 金鑰、沒有 push、沒有觸發 workflow。
+
+### Worktree SHA
+
+- `branch`：ct/T1121
+- `base_sha`：718fc5d8a589244f3d716fb4c8f06b0d7cb7d5ac
+- `validated_sha`：4d248c1f2f0956af5cf80e6b06c436277f4dfa66（t1121 spec 在此 HEAD 重跑 PASS；t1105 / t1115 / t1116 在 `base_sha` 加上尚未 commit 的新 spec 時執行，之後的 commit 只新增該 spec 檔、內容未改，所以不需重跑）
+- `head_sha`：4d248c1f2f0956af5cf80e6b06c436277f4dfa66
+
+### Commit
+
+- 產品（worktree `ct/T1121`）：`4d248c1f` test: T1121 acceptance spec for BUG-275 main-process dialogs
+- 工單（`$CT_HOME`）：`f5a0464b`（IN_PROGRESS）；收尾 commit 見 git log
+
+### 遭遇問題
+
+1. **t1116 spec 寫死版號**：`e2e/t1116-acceptance-pre2-b.spec.ts:286` 以 `expect.soft(results.version).toBe('0.8.3-pre.2')` 檢查安裝版版號，對 pre.3 一定紅字。這是 spec 為 pre.2 驗收寫的版號閘門，不是產品問題；工單不准改既有 spec，所以沒改。建議塔台日後讓它讀期望版號（例如環境變數或 `resources/package.json`），或接受此紅字。
+2. **（觀察，不屬 BUG-275）遠端 profile 失敗的 detail 文字**：E4 的 profile 沒有釘選指紋，主行程在連線前就以 `trust` 拒絕（錯誤 `Profile has no pinned server fingerprint (legacy setup)`），但 detail 寫「可以連到位於 127.0.0.1:64382 的遠端伺服器，但其憑證指紋或存取權杖遭拒」（英文同義），而該埠其實是關閉的、根本沒有連線。只在沒有釘選指紋的舊式 profile 出現；語言規則本身正確。是否開 BUG 由塔台判斷。
+3. pre.2 的原始截圖（`bat-t1116-shots`）已被 T1118 的 source build 覆蓋，改用 `bat-t1118-shots\before\`（修正前的 source build）當對照。
+
+### 互動紀錄
+
+- [02:17] 開工；`CT_MODE=yolo`、`CT_INTERACTIVE=0`，無提問。
+- [02:19] t1116 第 1 次只有寫死版號斷言失敗 → 依 memory_overrides 單獨重跑 1 次，結果相同，判定為 spec 版號閘門、非 FAIL。
+
+### 落點檢查
+
+- **結果**：PASS
+- C-0：frontmatter `repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal` → PASS
+- C-1：工單位於 `$CT_HOME/_ct-workorders/` → PASS
+- C-3：`e2e/t1121-acceptance-pre3.spec.ts` 尚不存在，最近的祖先 `e2e/` 存在 → present（C-0 已 PASS，僅供參考）
+- C-2：工單沒有 `branch` 欄位，略過；目前分支 `ct/T1121`
+- `CT_HOME`：`D:\ForgejoGit\@Gower_Labs\BMad-Guide\better-agent-terminal\better-agent-terminal`；`CT_WORKTREE_BRANCH`：`ct/T1121`
+- `BAT_WORKSPACE_ID`：`cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）
+
+### 後續建議
+
+- 塔台可依結論把 BUG-274 / 275 / 276 推進到驗收通過。
+- 〈遭遇問題〉1：t1116 的版號斷言參數化（另開單）。
+- 〈遭遇問題〉2：遠端 profile 未釘選指紋時的 detail 用詞（由塔台判斷是否開 BUG）。
