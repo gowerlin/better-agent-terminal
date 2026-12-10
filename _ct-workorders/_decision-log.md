@@ -666,6 +666,13 @@
 
 ---
 
+### D867 2026-12-11 00:53 — U-196：A，PR #41 留言並關閉；CT P3 聯合驗收 PASS
+
+- **使用者回答**：U-196：A（照稿留言並關閉）。發布前塔台把稿中「聯合驗收進行中」更新為「已通過，正式版即將發佈」（CT D1190 新事實）。留言 https://github.com/gowerlin/better-agent-terminal/pull/41#issuecomment-7593594091 ，PR #41 CLOSED。事後以樣式檢查留言稿（家目錄、客戶代稱、金鑰）0 筆（發布前的檢查指令因引號錯誤沒跑到，下次先檢查再送）。
+- **CT**（D1190）：P3 T0662 PASS（新 BAT 讀 CT Worker 實寫工單 9 / 9、舊 BAT 讀新工單 8 / 8 無異狀）；6.10.0 正式版定稿 T0663 執行中，CHANGELOG / Guide 寫「產出文件需 BAT 0.8.3-pre.2 以上」；正式版發佈後通知 BAT 改 README 對照表版號；安裝版畫面觀察由 CT 塔台日常進行。
+
+---
+
 ### D866 2026-12-11 00:51 — `v0.8.3-pre.2` 發佈完成；通知 CT；PR #41 留言稿交使用者（U-196）
 
 - **發佈**：push `285620ee..f85d047b`（去識別化掃描 0 筆，修正見 D865）→ `pre-release.yml` run `48591179696` 全綠（typecheck、tests、三平台 build、三個 server-bundle、release）→ GitHub Release `v0.8.3-pre.2`（prerelease，2026-12-10T16:47:24Z，4 個安裝檔）＋ `server-bundle-v0.8.3-pre.2`；`gh release edit --notes-file` 更版重點（新增 4、修正 2、更新 1、待驗收 BUG-269 / 271、已知事項）→ `CHANGELOG.md` / `release-note.md` / `README.md`（CT 整合點表「產出文件」列、版本對照表 2 列）`9862a259` push → Pages run `48597572773` build / deploy / link-check 綠（lychee 1788 / 1788、0 錯誤），首頁版號 `0.8.3-pre.2`。NSIS 重裝驗收：本版未改安裝程式路徑，不需要。

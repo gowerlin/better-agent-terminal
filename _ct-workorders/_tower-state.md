@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T00:51:00+08:00"
-session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動驗收全 PASS；T1107～T1113 進 main；`v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 進行中；PR #41 留言待 U-196"
+updated_at: "2026-12-11T00:53:25+08:00"
+session: "2026-12-10 22:33 第一百五十九 session：`v0.8.3-pre.1` 自動驗收全 PASS；T1107～T1113 進 main；`v0.8.3-pre.2` 發佈（D866）；CT P3 PASS；PR #41 留言並關閉（D867）"
 next_ids:
   workorder: "T1115"
-  decision: "D867"
+  decision: "D868"
   bug: "BUG-274"
   plan: "PLAN-076"
   user: "U-197"
   action: "A-43"
 todo:
-  - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 進行中（CT D1187，條文「丟掉不是截斷」P4 改）；P3 PASS 且 CT 6.10.0 正式版後 PLAN-075 DONE、README 對照表改正式版號；PR #41 留言稿（依最終實作改寫）等 U-196。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
+  - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版（T0663）發佈通知後：PLAN-075 DONE、README 對照表改正式版號；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
   - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；兩個 spec 已合併進 `main` `71bea9c2`（U-188：A，D848）；點通知時視窗前景 / 還原 → U-189：A → T1107 DONE PASS（D853，已合併進 `main` `c30e18f1`（U-192：A，D854）；進 0.8.3-pre.2；使用者要求可設定 → T1112 DONE、經 T1114 進 `main` `2cb70be2`（D864）；候選：主行程 `createElectronNotifier` 點擊沒 `restore()`）。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
   - "BUG-270 CLOSED（D847）延後項：Esc Esc / Ctrl+U 清空的過時草稿未做（看 `draft stale?` 日誌發生率再決定）"
   - "BUG-271 FIXED（T1089 `b42d0317`，D813）：T1091 已進 main `6271eefa`，T1089 經合併工單 T1094 在 `ct-merge/T1089` `1222c8d7` 合併、驗收全綠（D818），U-179：A ff 進 main `4e7bd99f`（D820）；A-41 使用者略過（D815），改由發版後的週清查看日誌驗收。範圍外候選：agy 分頁 id 在安裝程式結束紀錄被當成 claude id、關機 recovery 後 agy id 不補"
@@ -34,15 +34,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844）、`pre.2`（2026-12-11，D866），`-pre.N` 最多到 pre.9。`pre.2` 未實機看過：點真的提醒通知（`front=` 日誌、設定關閉時 `front=disabled`）、📎 徽章 / chip 版面、產出文件兩個畫面、檔案預覽卡片——可比照 T1104 / T1105 安排自動驗收"
-awaiting_user:
-  - id: "U-196"
-    workorder: "T1106"
-    kind: "decision"
-    source: "tower-question"
-    summary: "PR #41 留言稿（依 v0.8.3-pre.2 最終實作與 CT 決定改寫）要怎麼處理"
-    options: ["A 照稿留言並關閉 PR（推薦）", "B 照稿留言、PR 保持開啟到 CT 6.10.0 正式版", "C 先不留言，我要改稿"]
-    recommended: "A"
-    created_at: "2026-12-11T00:51:00+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
