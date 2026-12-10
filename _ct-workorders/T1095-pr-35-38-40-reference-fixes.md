@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1095
 title: "參考外部 PR #35 / #38 / #40 自行實作：snippet 面板停靠側欄填滿寬度、縮圖預覽相同文字不通知、檔案預覽背景刷新保留捲動"
 type: improvement
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 isolation: worktree
 created_at: "2026-12-10T20:08:52+08:00"
-updated_at: "2026-12-10T20:08:52+08:00"
+started_at: "2026-12-10T20:10:30+08:00"
+updated_at: "2026-12-10T20:10:30+08:00"
 depends_on: []
 related:
   - "T1093 回報區 PR #35、#38、#40 三節（問題、正確性、建議、要改的檔）——動工前先讀；U-176：A（D809），D817"
