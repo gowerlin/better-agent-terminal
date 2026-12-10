@@ -666,6 +666,22 @@
 
 ---
 
+### D818 2026-12-10 20:08 — T1094 收單 DONE：T1089 已在 `ct-merge/T1089` 合併、驗收全綠，ff 前斷點 E 交 U-179
+
+- **結果**（Worker session `ff0392f4`）：模式 ②，實際無衝突（`CLAUDE.md` 兩節由 git 自動合併，核對兩邊各保留自己的節）。merge `1222c8d7`（parent1 `6271eefa` = `base_main_sha`、parent2 `b42d0317` = T1089 `validated_sha`），變更檔 9 個 = T1089 `affects_files`，範圍外無。驗收跑在 `1222c8d7`：typecheck 0 / 0、`test:unit` 10,987 passed / 614 檔、`vite build` exit 0。
+- **SHA 比對**：①～③ 成立；`main` 之後只多 `_ct-workorders/**` → ff 前在 `ct-merge/T1089` 再合一次 `main`（第 5 步）。`--close-worker T1094` exit 0。
+- **待決**：塔台 `on`（非 yolo）→ 斷點 E，U-179。
+
+---
+
+### D817 2026-12-10 20:08 — T1093 收單 DONE：外部 PR 與 issue #39 評估；#35 / #38 / #40 → T1095、#37 → T1096 派工，其餘交 U-180～U-183
+
+- **結果**（`fee73bff`，唯讀研究，Worker session `ec06aadb`）：6 個 PR 都可乾淨合併、各自測試在暫存 worktree 通過、都沒有 CI。#35 / #38 / #40 問題存在、實作正確 → 照 PR 參考實作（#40 加「同檔背景刷新失敗保留舊內容」）；#37 方向對但有兩個回歸風險（PATH 有非絕對項目就整個拒絕且不走 fallback、舊 fish 無 `string join -n`），改以 headless T0755 規則實作；#36 Hide 選單可採，macOS 只認 Cmd 會改變既有按法；#34 改了 D412 / T1073 定的已送出顯示，屬設計決定。issue #39：同機開 / 關對照顯示 Electron 45 上停用 Graphite 等於沒有 GPU 合成 → 建議 BUG-269 改預設＋反向逃生口 `BAT_SKIA_GRAPHITE=0`、不做設定頁開關；11～14 秒無回應原因未明，建議開 BUG＋只記錄的診斷工單（主程序事件迴圈停頓、`late pong` 毫秒數、renderer 長任務、git / gh 同步呼叫耗時）。
+- **塔台處置**（U-176：A 已授權「可採的自行實作」）：T1095（#35＋#38＋#40，worktree）、T1096（#37，worktree）派工。commit 出處沿用 T1053 前例「Designed from the external PR #NN as a reference only.」，不加外部作者 `Co-authored-by`（D176）；T1093 留言草稿中「以 `Co-authored-by` 註明出處」的字句發布前改成「在 commit 註明參考的 PR」。
+- **交使用者**：U-180 BUG-269 處置、U-181 #36 macOS 修飾鍵、U-182 #34 設計、U-183 issue #39 卡頓。#36 Hide 選單、BUG-269 會改 `electron/main.ts`（T1089 剛合併），在 T1094 ff 後再派。GitHub 留言與關閉 PR 在對應實作合入 `main` 後再請使用者確認。
+
+---
+
 ### D816 2026-12-10 20:07 — T1090 收單 DONE：claude 沒有單次信任方式，BUG-272 修法交 U-178
 
 - **結果**（`131e9c41`，唯讀研究，Worker session `74459bc5`；內嵌 2.1.331 與系統 2.1.339 實測一致）：信任只存在全域設定檔 `projects["<正斜線路徑>"].hasTrustDialogAccepted`；`--settings`、`--dangerously-skip-permissions` 都帶不進信任；只有未記載的內部 env（`CLAUDE_CODE_SANDBOXED`、`CLAUBBIT`）會跳過，但範圍是所有目錄且改其他行為。提示期間 claude 擋住所有 hooks，所以 `--wait-started` 回 `unconfirmed`。已信任 repo 的子目錄與 worktree（含 `.bat-worktrees`）不會提示。
