@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T02:13:06+08:00"
-session: "2026-12-11 01:03 第一百六十 session（CT 6.10.0）：PLAN-075 DONE（D870）；pre.2 自動驗收 T1115 / T1116 全 PASS、spec 併入 main（D871～D874）；開 BUG-274～276（D875）；A-43 略過改週清查（D876）；CT 6.10.0 fixture 同步 T1117 DONE（D877 / D879）；BUG-274～276 修正 T1118～T1120 進行中（D878）；U-203：A 本批通過即直接合併，T1117 已併入 main（D880）；T1118 DONE、BUG-274 FIXED、併入 main（D881）；T1120 DONE、BUG-276 FIXED、併入 main（D882）；T1119 DONE、BUG-275 FIXED、併入 main，本批全部合併（D883）；U-204：A `v0.8.3-pre.3` 已發佈（D884 / D886）；U-205：A 刪 6 條分支（D885）"
+updated_at: "2026-12-11T02:15:33+08:00"
+session: "2026-12-11 02:15 第一百六十一 session（CT 6.10.0）：開工；上一 session（第一百六十）發佈 `v0.8.3-pre.3`（D886），BUG-274～276 待驗收"
 next_ids:
   workorder: "T1121"
   decision: "D887"
@@ -39,6 +39,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🚀 **第一百六十一 session 開工**（2026-12-11 02:15 (UTC+8)，CT v6.10.0；塔台 session `12ee2f3c-e76b-417b-810c-1e8beb7665d2`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.3`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-10（未到期）；`main` 領先 `origin/main` 1（`e30d2e9b` 發佈記帳 commit 未 push）；`_decision-log.md` 408,017 bytes（400 KB 預算的 99.6%）。上一 session（第一百六十）沒有收工快照，摘要見 frontmatter `todo` 與 D870～D886。
+>
 > 🚀 **第一百六十 session 開工**（2026-12-11 01:03 (UTC+8)，CT v6.10.0；塔台 session `7659ea0e-cd70-4615-a6c1-67d4bd4fa2e4`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.2`；熱區無進行中工單；待你決定 U-198、U-199（新）；PLAN-067 上次清查 12-10（未到期）；`main` 領先 `origin/main` 1（第一百五十九 session 收工 commit 未 push）。
 >
 > 🚀 **第一百五十九 session 開工**（2026-12-10 22:33 (UTC+8)，CT v6.9.0；塔台 session `2cdba98d-c21b-4d31-8c01-dc8ea83b4027`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.1`；熱區無進行中工單、無待你決定；待你執行 A-42；PLAN-067 上次清查 12-10（T1087，未到期）；`main` = `origin/main` `285620ee`、工作樹乾淨。
@@ -134,7 +136,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（176 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1115** / **BUG-274** / **PLAN-076** / **D870** / **U-199** / **A-43** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1121** / **BUG-277** / **PLAN-076** / **D887** / **U-206** / **A-44** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
@@ -153,7 +155,7 @@ reminders:
 | **PLAN 最大編號** | **PLAN-075** DONE（D870）；IN_PROGRESS 1（PLAN-067 常設）；PLANNED 0；IDEA 3；DONE 34 |
 | **決策最大編號** | **D883**（T1119 收單，BUG-275 FIXED，本批全部合併） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
-| **塔台版本** | Control Tower **v6.9.0**（第一百五十七 session 起；CT 6.10.0 正式版定稿中，下次開工以實裝版本為準；BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `prefix`） |
+| **塔台版本** | Control Tower **v6.10.0**（第一百六十 session 起；BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `prefix`） |
 | **unit test 基線** | `main`：**11371 passed / 636 files**（T1114 合併結果 `f69f01e1`）；typecheck 0 / 0 |
 | **舊值** | 瘦身前的長版本見 [`_archive/state-snapshots/2026-Q4-b.md`](_archive/state-snapshots/2026-Q4-b.md)〈基本資訊舊值〉 |
 
