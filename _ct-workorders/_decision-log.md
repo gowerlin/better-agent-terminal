@@ -666,6 +666,13 @@
 
 ---
 
+### D879 2026-12-11 01:28 — T1117 收單：CT 6.10.0 產出文件範例同步 DONE
+
+- **結果**：`ct/T1117` `63ac852d`。shorthand（試算表那筆加 `series: "wbs-inventory"`）、dotname（新增）從 CT 正式版逐位元複製，四檔 `cmp` 相同、README 記 SHA-256；`ct-deliverables.test.ts` 調整 shorthand 斷言、新增同 `series` 收成一組與 dotname 兩案；`docs/agent-guide/deliverables.md` 權威改 CT 6.10.0、〈與 CT 條文的差異〉改為「已採 BAT 讀法，沒有未定差異」。`src/lib/ct-deliverables.ts` 與 CLAUDE.md 不需改（BAT 讀法與 6.10.0 條文一致）。`deliverables` 測試 38 / 38、typecheck 0。
+- **處置**：`--close-worker T1117 --delay-ms 10000 --worktree keep` exit 0；session 快照已寫；合併時機交 U-203（與 T1118～T1120 同批）。
+
+---
+
 ### D878 2026-12-11 01:25 — U-202：A，BUG-274 / 275 / 276 一起修 → T1118 / T1119 / T1120
 
 - **使用者回答**：「A 三張一起修」。
