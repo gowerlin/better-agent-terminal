@@ -14,8 +14,14 @@
  *     backticks or bare in the sentence. Same `kind: 'path'` reference, so it is tried against the
  *     workspace root, then `_ct-workorders/`, and links only when the file exists (a domain name such
  *     as `example.org` therefore stays text unless a file of that name is there).
- *   - never: URLs (any `scheme:`), UNC (`\\host\…`, `//host/…`), `~`, any `..` segment, a path outside
- *     the workspace root.
+ *   - T1108: bare paths may have non-ASCII (CJK) characters in the segments after the first `/` or `\`
+ *     (`docs/中文/盤點表.xlsx`, `D:/專案/a.md`; not `文件/說明.md`); a last segment with non-ASCII
+ *     characters stops after the first extension followed by one (`a.md與 …` → `a.md`).
+ *   - T1108: Markdown links `[label](file:///…)` / `[label](relative/path.md)` (`markdownLinkRef`):
+ *     the whole link is one part with `label`, shown instead of the link text when the file is found
+ *     (U-190: A); other Markdown links stay text.
+ *   - never: URLs (any `scheme:`; `file:///` only as a Markdown link target), UNC (`\\host\…`,
+ *     `//host/…`), `~`, any `..` segment, a path outside the workspace root.
  *   - T0936: a `user_actions` `command` that is one reference as a whole (`soleFileRef`) — the
  *     command line then becomes a link with「開啟」instead of「複製指令」when the file exists.
  *
@@ -32,7 +38,11 @@ export type FileRef =
 
 export type TextPart =
   | { kind: 'text'; text: string }
-  | { kind: 'ref'; text: string; ref: FileRef }
+  /**
+   * `text`: the original piece (the parts always concatenate back to the input). `label` (T1108,
+   * U-190): a Markdown link `[label](target)` — shown instead of `text` only when the link is made.
+   */
+  | { kind: 'ref'; text: string; ref: FileRef; label?: string }
 
 /** One place a reference's file may be, in the order to try. */
 export type RefLookup =
@@ -118,7 +128,40 @@ function wholeRef(content: string): FileRef | null {
 
 const URL_START = /^[A-Za-z][A-Za-z0-9+.-]+:/
 const URL_SOURCE = String.raw`[A-Za-z][A-Za-z0-9+.\-]+:\/\/[^\s\`]*`
-const PATH_SOURCE = String.raw`(?:[A-Za-z]:)?[\w.\-@~]*(?:[\/\\][\w.\-@~]+)+`
+/**
+ * T1108: a non-ASCII character a path segment may have (CJK and other letters), without the
+ * punctuation blocks (General Punctuation, CJK Symbols and Punctuation `，。、「」…`, vertical / small /
+ * full-width punctuation `（）！？：；`, BOM). Whitespace (U+3000 included) is outside every range.
+ */
+const WIDE_PATH_CHAR = String.raw`[\u00C0-\u1FFF\u2070-\u2FFF\u3040-\uFE0F\uFE70-\uFEFE\uFF10-\uFF19\uFF21-\uFF3A\uFF41-\uFF5A\uFF66-\uFFEF]`
+const NON_ASCII = /[^\x00-\x7F]/
+/** One path segment: ASCII path characters, or (T1108) non-ASCII letters. */
+const PATH_SEG = String.raw`(?:[\w.\-@~]|${WIDE_PATH_CHAR})+`
+/**
+ * A bare path. T1108: only the segments after the first `/` or `\` may have non-ASCII characters, so
+ * `docs/中文/盤點表.xlsx` and `D:/專案/a.md` match while `看 文件/說明.md` (a non-ASCII first segment)
+ * and the Chinese before `請看docs/a/b.md` are never taken; the last segment is cut after its
+ * extension in `cutAfterExtension`.
+ */
+const PATH_SOURCE = String.raw`(?:(?:[A-Za-z]:)?[\w.\-@~]+|[A-Za-z]:)(?:[\/\\]${PATH_SEG})+|[\/\\][\w.\-@~]+(?:[\/\\]${PATH_SEG})*`
+/**
+ * T1108: an extension (as in `NAME_EXTENSION`) followed by a non-ASCII character, or by sentence
+ * `.` / `-` and then one (`a.md-說明`, cut like the base cut `docs/a.md-`).
+ */
+const EXTENSION_BEFORE_WIDE = /\.(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{1,8}(?=[.\-]*[^\x00-\x7F])/
+
+/**
+ * T1108: a bare path whose last segment has non-ASCII characters stops right after the first
+ * extension followed by one (`docs/tower-inbox.md與 CLAUDE.md` → `docs/tower-inbox.md`); otherwise
+ * it is returned as is.
+ */
+function cutAfterExtension(piece: string): string {
+  const lastSep = Math.max(piece.lastIndexOf('/'), piece.lastIndexOf('\\'))
+  const last = piece.slice(lastSep + 1)
+  if (!NON_ASCII.test(last)) return piece
+  const m = EXTENSION_BEFORE_WIDE.exec(last)
+  return m ? piece.slice(0, lastSep + 1 + m.index + m[0].length) : piece
+}
 const ID_SOURCE = ID_SOURCES.map(([, source]) => source).join('|')
 /**
  * T0935: a word with a dot, for a file name; tried after the id so `T0275-x.md` stays the id it was.
@@ -146,9 +189,13 @@ function splitBare(text: string, parts: TextPart[]): void {
     const start = m.index
     let piece = m[0]
     let ref: FileRef | null = null
+    let rescan = false
     if (m[2] !== undefined) {
+      // T1108: text glued after the extension (`a.md與 b.md`) is not part of the path; scan it again
+      const cut = cutAfterExtension(piece)
+      rescan = cut !== piece
       // a sentence's own punctuation after a path (`docs/a.md.`) is not part of it
-      piece = piece.replace(/[.\-]+$/, '')
+      piece = cut.replace(/[.\-]+$/, '')
       const path = asPath(piece)
       if (path) ref = { kind: 'path', path }
       // `C:` alone etc.: nothing to link
@@ -164,27 +211,84 @@ function splitBare(text: string, parts: TextPart[]): void {
     pushText(parts, text.slice(at, start))
     parts.push({ kind: 'ref', text: piece, ref })
     at = start + piece.length
-    BARE.lastIndex = Math.max(BARE.lastIndex, at)
+    // `at` > `start` (a reference is never empty), so a rescan still moves forward
+    BARE.lastIndex = rescan ? at : Math.max(BARE.lastIndex, at)
   }
   pushText(parts, text.slice(at))
+}
+
+/** Control characters never belong to a linked path (a decoded `%00` / `%0A`). */
+const CONTROL_CHAR = /[\x00-\x1F\x7F]/
+
+/** `value` percent-decoded as UTF-8, or null when it is not valid percent-encoding. */
+function percentDecode(value: string): string | null {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * T1108: the target of a Markdown link `[label](target)` as a reference, or null.
+ * - `file:///…` (any case): `#fragment` / `?query` dropped, percent-decoded as UTF-8, `/D:/…` → `D:/…`;
+ *   `file://host/…` (UNC) and invalid encoding → null.
+ * - any other `scheme:` (`https:`, `mailto:`, `javascript:` …) → null.
+ * - otherwise a relative (or absolute) path, a file name or a CT id: `#fragment` dropped,
+ *   percent-decoded when valid (kept as written when not).
+ * Never resolved here: the result goes through `resolveRefPath` and the existence check like every
+ * other reference (`..`, `~`, UNC, outside the root → never linked).
+ */
+function markdownLinkRef(rawTarget: string): FileRef | null {
+  let target = rawTarget.trim()
+  if (!target) return null
+  if (/^file:\/\//i.test(target)) {
+    const rest = percentDecode(target.slice('file://'.length).replace(/[?#].*$/, ''))
+    if (rest === null || !rest.startsWith('/')) return null
+    target = /^\/[A-Za-z]:[\\/]/.test(rest) ? rest.slice(1) : rest
+  } else {
+    // `URL_START` needs two characters before `:`, so a drive (`D:/…`) is not a scheme
+    if (URL_START.test(target)) return null
+    target = target.replace(/#.*$/, '')
+    target = percentDecode(target) ?? target
+  }
+  // checked again after decoding (`javascript%3A…`, `%0A`)
+  if (!target || CONTROL_CHAR.test(target) || URL_START.test(target)) return null
+  const id = parseCtId(target)
+  if (id) return { kind: 'id', ...id }
+  const path = asPath(target, true) ?? asName(target, true)
+  return path ? { kind: 'path', path } : null
 }
 
 /**
  * `text` as text and reference parts, concatenating back to `text` exactly (the summary is never
  * changed). Backtick spans that are one reference link their content; the backticks stay text.
+ * T1108: a Markdown link `[label](target)` whose target is a reference is one part (`text` = the
+ * whole link, `label` = its label); any other Markdown link stays text and is scanned as text.
  */
 export function splitFileRefs(text: string): TextPart[] {
   const parts: TextPart[] = []
   if (!text) return parts
-  const ticks = /`([^`\n]+)`/g
+  const special = /`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\n]+)\)/g
   let at = 0
-  for (let m = ticks.exec(text); m; m = ticks.exec(text)) {
-    const ref = wholeRef(m[1])
-    if (!ref) continue
-    splitBare(text.slice(at, m.index), parts)
-    pushText(parts, '`')
-    parts.push({ kind: 'ref', text: m[1], ref })
-    pushText(parts, '`')
+  for (let m = special.exec(text); m; m = special.exec(text)) {
+    if (m[1] !== undefined) {
+      const ref = wholeRef(m[1])
+      if (!ref) continue
+      splitBare(text.slice(at, m.index), parts)
+      pushText(parts, '`')
+      parts.push({ kind: 'ref', text: m[1], ref })
+      pushText(parts, '`')
+    } else {
+      const ref = markdownLinkRef(m[3])
+      if (!ref) {
+        // not a file link: a backtick reference inside it is still found (as before T1108)
+        special.lastIndex = m.index + 1
+        continue
+      }
+      splitBare(text.slice(at, m.index), parts)
+      parts.push({ kind: 'ref', text: m[0], ref, label: m[2] })
+    }
     at = m.index + m[0].length
   }
   splitBare(text.slice(at), parts)

@@ -837,7 +837,7 @@ CT 6.2.0 起暫停時（`interactive-prompts: on`）先寫 `awaiting_user` 再�
 
 - 🔴 開啟一律經既有的 `openFileInFilesTab`（`src/state/openFileInFilesTab.ts`：`workspace-switch-tab` → `files`＋`file-tree-reveal`，BUG-048 / T0213）；不另寫事件、不新增 IPC channel、不 `shell.openExternal`、不開外部編輯器。
 - 🔴 只連結存在、而且在工作區根目錄之下的檔；其他一律純文字、不報錯。
-- 🔴 顯示只用 React 文字節點與元素（`<button>`），不以 HTML 解譯；畫面上的文字與原文逐字相同（反引號照舊顯示，只有裡面的路徑變成連結）。不改回答格式、送出路徑、`inbox_features` 判斷與 T0929 的版面；既有 `data-inbox-*` 屬性不變。
+- 🔴 顯示只用 React 文字節點與元素（`<button>`），不以 HTML 解譯；畫面上的文字與原文逐字相同（反引號照舊顯示，只有裡面的路徑變成連結），Markdown 連結顯示說明文字（T1108 / U-190，見〈Markdown 連結與中文路徑段（T1108）〉）。不改回答格式、送出路徑、`inbox_features` 判斷與 T0929 的版面；既有 `data-inbox-*` 屬性不變。
 - 🔴 不輪詢；不記日誌（沒有任何內容或路徑進日誌）。
 
 ### 辨識規則
@@ -849,14 +849,30 @@ CT 6.2.0 起暫停時（`interactive-prompts: on`）先寫 `awaiting_user` 再�
 | PLAN | `PLAN-` ＋ 3 位以上數字 | 同上，封存在 `_archive/plans/` |
 | EXP | `EXP-<大寫英數>-` ＋ 3 位以上數字 | 同上，封存在 `_archive/workorders/`（本專案的實際位置） |
 | 決策 | `D` ＋ 3 位以上數字 | `_ct-workorders/_decision-log.md`（只開檔、不定位到該條；`_archive/decisions/` 不處理） |
-| 路徑 | 含 `/` 或 `\`、最後一段有副檔名（`.gitignore` 這種只有開頭一個點的不算）；反引號內整段，或句中一段 ASCII 路徑字元 | 相對路徑依序試「工作區根目錄」與「`_ct-workorders/`」；工作區內的絕對路徑也可以 |
+| 路徑 | 含 `/` 或 `\`、最後一段有副檔名（`.gitignore` 這種只有開頭一個點的不算）；反引號內整段，或句中一段路徑字元（第一段 ASCII，T1108 起之後的段可含中文） | 相對路徑依序試「工作區根目錄」與「`_ct-workorders/`」；工作區內的絕對路徑也可以 |
+| Markdown 連結（T1108） | `[說明](file:///…)` 或 `[說明](相對路徑 / 檔名 / 編號)` | 同路徑 / 檔名 / 編號；連結顯示「說明」 |
 | 檔名（T0935） | 不含 `/` `\`、有副檔名：最後一個 `.` 之後 1–8 個英數字、至少一個英文字母（`0.8.0`、`v1.2`、`v0.8.0-pre.7` 這類版號不算）；句中以英數字或 `_` 開頭、只含 ASCII 英數字與 `_` `.` `-`（`_reply-2026-11-26-topic.md`、`_tower-state.md`、`README.md`），反引號內整段可含中文（不以 `.` `-` `~` 開頭） | 同路徑：依序試「工作區根目錄」與「`_ct-workorders/`」，**存在才連結**——`github.com`、`example.org` 這類網域名稱只有在根目錄或 `_ct-workorders/` 真的有同名檔時才會連 |
 
 - 標籤（`workorder` / `ref`）只認上表的編號（整個值就是一個編號）；本地規則編號等其他值維持純文字。
 - 文字中：反引號內整段是一個編號或路徑才成連結（反引號留在文字裡）；其他位置找編號與路徑，前後必須不是英數、`_`、`.`、`-`、`/`、`\`、`:`、`@`、`~`（所以中文與中文標點旁邊可以、`XT0275` / `T0275x` / 路徑中的編號不會）。路徑後面句子自己的 `.` / `-` 不算在路徑內。`:行[:欄]` 後綴在解析時去掉、顯示照舊。
 - 檔名（T0935）：前後界線同上（中文、中文標點、半形 / 全形括號、引號、反引號旁邊都可以），句尾的 `.` / `-` 不算在檔名內；後面接 `:` `@` `~` 的不算（`README.md:12` 不連結，這點與路徑不同）。以編號開頭的檔名（`T0275-sample.md`）照 T0930 當作編號（連到該編號的檔）。解析成與路徑相同的 `kind: 'path'` 參照，存在檢查、顯示、開檔全部沿用。
-- 一律不連結：URL（任何 `scheme:`，含 `file://`）與 URL 內的任何片段、UNC（`\\host\…`、`//host/…`）、`~` 開頭、含 `..` 的路徑、工作區外的絕對路徑、`C:foo` 這種磁碟相對路徑。Windows 磁碟路徑比對根目錄時不分大小寫，POSIX 分大小寫。
-- 含空白的路徑與檔名不辨識；中文檔名只在反引號內辨識（句中只認 ASCII 路徑字元）。
+- 一律不連結：URL（任何 `scheme:`，含 `file://`；唯一例外是 Markdown 連結目標的 `file:///`，見下節）與 URL 內的任何片段、UNC（`\\host\…`、`//host/…`）、`~` 開頭、含 `..` 的路徑、工作區外的絕對路徑、`C:foo` 這種磁碟相對路徑。Windows 磁碟路徑比對根目錄時不分大小寫，POSIX 分大小寫。
+- 含空白的路徑與檔名不辨識（Markdown 連結目標除外）；句中路徑的第一段只認 ASCII 路徑字元（`看 文件/說明.md` 不辨識），中文段見下節；只寫中文檔名（沒有 `/`）只在反引號內辨識。
+
+### Markdown 連結與中文路徑段（T1108）
+
+參考 PR #41 自行實作（T1106 評估、U-190：A）。唯一實作仍是 `src/lib/inbox-file-refs.ts`（`PATH_SOURCE` / `cutAfterExtension` / `markdownLinkRef`）與 `InboxRefText`。
+
+- **中文路徑段**：句中路徑第一個 `/` 或 `\` 之後的段可含中文等非 ASCII 字母（`docs/中文/盤點表.xlsx`、`D:/Projects/測試專案/報表.pdf`）；中文標點（`，。、；：「」『』（）【】！？` 等，`WIDE_PATH_CHAR` 排除的標點區段）與空白不算路徑字元，所以路徑後接這些標點照舊結束。第一段必須是 ASCII（`看 文件/說明.md` 不辨識；`請看docs/a/b.md` 的「看」不算進路徑）。
+- 🔴 **最後一段在副檔名後停**：最後一段含非 ASCII 字元時，停在第一個「`.副檔名`（1–8 個英數字、含英文字母，同 T0935）後面直接接非 ASCII 字元（或接句子的 `.` / `-` 再接非 ASCII）」的位置，後面的字當一般文字再找一次（`已更新 docs/agent-guide/tower-inbox.md與 CLAUDE.md` → `docs/agent-guide/tower-inbox.md` 與 `CLAUDE.md` 兩個連結）。PR #41 原寫法會把 `…/tower-inbox.md與` 整段當路徑而失去連結，也把 `docs/a.md: 說明` 的 `:`、`docs/a.md-說明` 的 `-說明` 吃進路徑；本實作這三種都維持 T0930 的結果。
+- **Markdown 連結**：`[說明](目標)`（說明與目標都不跨行、目標不含 `)`）。目標：
+  - `file:///…`（不分大小寫）：去掉 `?…` / `#…`、以 UTF-8 percent-decode（編碼不合法 → 不連）、`/D:/…` 轉成 `D:/…`、POSIX `/home/…` 照舊；`file://host/…`（UNC）不連。
+  - 其他 `scheme:`（`https:`、`mailto:`、`javascript:` …）→ 不是檔案連結。
+  - 其他（相對路徑、檔名、編號）：去掉 `#…`，合法時 percent-decode；路徑可含空白（同 T0936 的引號路徑）。
+  - decode 後再檢查一次 `scheme:` 與控制字元。解析結果一律再走 `resolveRefPath` 與存在檢查（`..`、`~`、UNC、工作區外一律不連），與其他參照相同。
+- 🔴 **顯示（U-190：A）**：檔案存在 → 連結文字只顯示「說明」，`title` / `data-inbox-file-ref` 是相對工作區根目錄的實際路徑；不存在、工作區外、不是檔案連結 → 照原文 `[說明](目標)` 顯示、不連。`splitFileRefs` 的 `text` 仍是原文（部分串接回原文不變），說明放在 `label`。不是檔案的 Markdown 連結照一般文字掃描（其中反引號內的參照照舊可連）。
+- 影響範圍：所有用 `InboxRefText` 的地方（三個清單、💬 卡片的加亮行與展開內文、🙋 的指令欄）；收合摘要（`.tower-card-preview`）仍是純文字、不顯示說明文字。整個 `command` 是一個 Markdown 檔案連結時 `soleFileRef` 也認得（行為 B 的連結文字照 T0936 顯示 `command` 原文）。
+- 驗證：`src/lib/__tests__/inbox-file-refs.test.ts`〈non-ASCII path segments (T1108)〉〈Markdown links (T1108, U-190)〉（T1106 探針句子：路徑後接中文、`，` `。` `、` 前的路徑、版號 `v0.8.3/v0.8.4`（照舊只是候選）、`比例 1/2`、`and/or`、`TCP/IP`、網址內路徑、`../`、UNC、`javascript:`、percent-encoding）；`src/components/__tests__/inbox-markdown-links-t1108.test.tsx`（存在的 Markdown 連結只顯示說明、`title` 是相對路徑、點擊送出兩個事件；不存在 / 工作區外 / URL 照原文；中文路徑連結文字不變、副檔名後的中文是文字）。
 
 ### 存在檢查
 
@@ -902,6 +918,7 @@ CT 6.2.0 起暫停時（`interactive-prompts: on`）先寫 `awaiting_user` 再�
 - `D###` 只開 `_decision-log.md`，不捲到該條；封存在 `_archive/decisions/` 的決策不連結。
 - 同一編號在熱區與封存區都有檔時開熱區的；同一資料夾有多個 `<ID>-….md` 時開檔名排序第一個。
 - 遠端工作區與 detached 視窗的實際點擊未實機。
+- Markdown 連結（T1108）：目標含 `)`、說明含 `]`、跨行或帶 `"title"` 的不辨識；`![圖](路徑)` 當成一般 Markdown 連結（`!` 留在文字裡、顯示說明文字）。中文路徑最後一段在第一個「副檔名＋中文」處停，所以 `說明.v2版.md` 這種檔名中間有「`.英數`＋中文」的只取到 `說明.v2`（找不到即純文字）。
 - 檔名（T0935）只試工作區根目錄與 `_ct-workorders/`，放在其他子資料夾的檔只寫檔名時不連結（要寫路徑）。像 `e.g`、`Node.js`、`fs.stat` 這類帶點的字也會被當成候選去 `stat`（找不到即純文字）；它們與真的參照共用 `INBOX_FILE_REF_MAX` = 40 的上限（依出現順序），候選很多的長文中後面的參照可能不檢查。
 
 ### 驗證
