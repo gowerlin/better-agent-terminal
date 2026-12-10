@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1097
 title: "修 BUG-272：claude 分頁停在「信任這個資料夾？」提示時，在縮圖與工作區列表醒目標示「等待使用者」，別的工作區也看得到；另記日誌、補文件"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-10T20:10:48+08:00"
-updated_at: "2026-12-10T20:10:48+08:00"
+started_at: "2026-12-10T20:14:35+08:00"
+updated_at: "2026-12-10T20:14:35+08:00"
 depends_on: []
 related:
   - "BUG-272；研究 T1090 回報區〈claude 的信任機制〉〈可行方案與風險〉6（b1）（b3）——動工前先讀；U-178 自由回答（D819）：在 UI 上明顯提示，讓使用者在別的工作區也能知道有分頁待處理／待輸入"
