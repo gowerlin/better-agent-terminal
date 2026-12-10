@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1088
 title: "修 BUG-270：塔台過時草稿讓 Worker 通知卡在待送——補日誌與事後偵測、提醒提前並說明來源、↑↓ 回原位恢復無草稿（先實測）"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P1
 sizing: M
 isolation: worktree
 created_at: "2026-12-10T19:48:45+08:00"
-updated_at: "2026-12-10T19:48:45+08:00"
+updated_at: "2026-12-10T19:51:28+08:00"
+started_at: "2026-12-10T19:51:28+08:00"
 depends_on: []
 related:
   - "BUG-270（OPEN，medium）；研究 T1086（`7e7dd8e5`）回報區〈判定〉〈修正方向〉〈要補的測試或日誌〉是本單的依據，動工前先讀；U-174：A（D806）"
