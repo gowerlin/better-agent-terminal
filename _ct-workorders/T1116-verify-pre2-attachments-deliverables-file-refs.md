@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1116
 title: "v0.8.3-pre.2 自動驗收 B：塔台訊息 📎 與「僅含檔案」（T1110）、產出文件兩個畫面（T1113）、檔案參考中文路徑與 Markdown 連結（T1108）"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-11T01:07:11+08:00"
+started_at: "2026-12-11T01:09:05+08:00"
+updated_at: "2026-12-11T01:09:05+08:00"
 depends_on: []
 related:
   - "使用者指示（U-198：A，D871，2026-12-11）：v0.8.3-pre.2 新畫面比照 T1104 / T1105 安排安裝版自動驗收"
