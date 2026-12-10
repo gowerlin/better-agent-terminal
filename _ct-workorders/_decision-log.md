@@ -666,6 +666,15 @@
 
 ---
 
+### D845 2026-12-10 22:35 — `v0.8.3-pre.1` 自動化實機驗收：開 T1104 / T1105 平行派工（A-42）
+
+- **使用者指示**（22:3x）：「v0.8.3-pre.1 已安裝, 安排自動化實機驗收」。
+- **拆單**：T1104（BUG-270 草稿提醒 90 s 與點通知的三種視窗狀態、↑↓ 回原位；BUG-272 隔離實例真 claude 到 temp 新資料夾，⚠️ 出現 / 選 Yes 後消失）、T1105（T1102 已送出卡片：收合行為、深 / 淺色截圖與 WCAG 對比數值、窄寬不溢出；PR #35 snippet 停靠左右側欄寬窄量測、單一外框、停回分頁）。兩張都 `isolation: worktree`、只加 e2e spec、不改產品程式。
+- **受測對象**：已安裝的 `v0.8.3-pre.1`（`BAT_E2E_EXECUTABLE`，隔離 runtime）；Playwright 啟動不了安裝版時改跑 source build（`main` 與 tag 產品碼相同，`git diff v0.8.3-pre.1 main` 只有文件）。
+- **不在範圍**：macOS 項目（PR #36、BUG-269）交 issue #39 回報者；真 Windows toast 由作業系統點擊無法自動 → SKIP；版面觀感由塔台看截圖判斷。BUG-271 照 D844 走週清查。
+
+---
+
 ### D844 2026-12-10 22:05 — `v0.8.3-pre.1` 發佈完成；GitHub PR #34～#38 / #40 留言後關閉、issue #39 留言
 
 - **發佈**：run `48558047924` 重跑後全綠（macOS 拿到 runner）；GitHub Release `v0.8.3-pre.1`（prerelease，2026-12-10T14:02:02Z，4 個安裝檔與 `v0.8.2-pre.9` 同名同量級）＋ `server-bundle-v0.8.3-pre.1`。`gh release edit --notes-file` 更版重點（確認不是自動內容）→ `CHANGELOG.md` / `release-note.md` 加本版段、`README.md` 協作版本對照表加一列（CT 端不需升級）→ 去識別化檢查 0 → push `759f27a0..277c9892` → Pages run `48563266989` build / deploy / link-check 綠（lychee 1781 / 1781 成功、0 broken）、首頁版號 `0.8.3-pre.1`。NSIS 重裝驗收：由發版前的 W6 升級驗收（9 情境 PASS）涵蓋，不另跑本機重裝。
