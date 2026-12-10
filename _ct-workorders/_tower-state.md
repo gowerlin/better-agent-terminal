@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-09T18:36:43+08:00"
-session: "2026-12-09 18:33 第一百五十七 session：push main、刪除已合併 ct 分支（D802）"
+updated_at: "2026-12-10T19:39:39+08:00"
+session: "2026-12-10 19:39 第一百五十八 session 開工"
 next_ids:
   workorder: "T1086"
   decision: "D803"
@@ -34,6 +34,9 @@ reminders:
     due_at: "2026-12-10"
 ---
 # Tower State — better-agent-terminal
+
+> 🚀 **第一百五十八 session 開工**（2026-12-10 19:39 (UTC+8)，CT v6.9.0；塔台 session `9f858213-5d5a-47e7-92e3-881bb1272c37`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2`；熱區無進行中工單、無待你決定 / 待你執行；BUG-269 OPEN（等外部實測）；PLAN-067 上次清查 12-03，今天滿 7 天（開工提示）；`main` = `origin/main`、工作樹乾淨。
+>
 
 > 🚀 **第一百五十七 session 開工**（2026-12-09 18:33 (UTC+8)，CT v6.9.0；塔台 session `f0daa560-dfda-4faf-8bea-e143a22ca011`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.2`；熱區無進行中工單、無待你決定 / 待你執行；BUG-269 OPEN（等外部實測）；PLAN-067 上次清查 12-03（未滿 7 天，12-10 到期）；`main` 領先 `origin/main` 1 個 commit（`608d72b4`，未 push）。
 >
