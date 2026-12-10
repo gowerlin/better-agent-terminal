@@ -14,7 +14,7 @@ next_ids:
   user: "U-192"
   action: "A-43"
 todo:
-  - "GitHub PR #41（產出文件視圖、檔案參考中文路徑、系統開檔、CT 契約建議）：評估單 T1106 DONE（D851）：①檔案參考 ②系統開檔 ③塔台訊息📎 改寫後採用：T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）派工中，T1110（📎）等兩張合併後派（D852）；④～⑦ 產出文件等 CT（CT D1180 收到、U-71 待 CT 使用者決定，可能 CT 6.10.0）；CT 契約部分已寫 HANDOVER `_handover-2026-12-10-pr41-deliverables-contract.md`（已以跨 session 訊息送 CT 塔台，待 CT `_reply`）；照 T1093 前例，兩邊結論回來後決定參考實作 / 留言關閉"
+  - "GitHub PR #41（產出文件視圖、檔案參考中文路徑、系統開檔、CT 契約建議）：評估單 T1106 DONE（D851）：①檔案參考 ②系統開檔 ③塔台訊息📎 改寫後採用：T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）派工中，T1110（📎）等兩張合併後派（D852）；④～⑦ 產出文件等 CT（CT D1180 收到；U-71：A → CT 研究單 T0660 執行中，已納入 T1106 結論 CT D1182；定案後寫 `_reply` 通知，可能 CT 6.10.0）；CT 契約部分已寫 HANDOVER `_handover-2026-12-10-pr41-deliverables-contract.md`（已以跨 session 訊息送 CT 塔台，待 CT `_reply`）；照 T1093 前例，兩邊結論回來後決定參考實作 / 留言關閉"
   - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；兩個 spec 已合併進 `main` `71bea9c2`（U-188：A，D848，未 push；`ct/T1104`、`ct/T1105`、`ct-merge/T1104`、`ct-merge/T1105` 保留待同意刪除）；點通知時視窗前景 / 還原 → U-189：A → T1107 派工中（D850，進 0.8.3-pre.2）。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
   - "BUG-270 CLOSED（D847）延後項：Esc Esc / Ctrl+U 清空的過時草稿未做（看 `draft stale?` 日誌發生率再決定）"
   - "BUG-271 FIXED（T1089 `b42d0317`，D813）：T1091 已進 main `6271eefa`，T1089 經合併工單 T1094 在 `ct-merge/T1089` `1222c8d7` 合併、驗收全綠（D818），U-179：A ff 進 main `4e7bd99f`（D820）；A-41 使用者略過（D815），改由發版後的週清查看日誌驗收。範圍外候選：agy 分頁 id 在安裝程式結束紀錄被當成 claude id、關機 recovery 後 agy id 不補"
