@@ -666,6 +666,14 @@
 
 ---
 
+### D844 2026-12-10 22:05 — `v0.8.3-pre.1` 發佈完成；GitHub PR #34～#38 / #40 留言後關閉、issue #39 留言
+
+- **發佈**：run `48558047924` 重跑後全綠（macOS 拿到 runner）；GitHub Release `v0.8.3-pre.1`（prerelease，2026-12-10T14:02:02Z，4 個安裝檔與 `v0.8.2-pre.9` 同名同量級）＋ `server-bundle-v0.8.3-pre.1`。`gh release edit --notes-file` 更版重點（確認不是自動內容）→ `CHANGELOG.md` / `release-note.md` 加本版段、`README.md` 協作版本對照表加一列（CT 端不需升級）→ 去識別化檢查 0 → push `759f27a0..277c9892` → Pages run `48563266989` build / deploy / link-check 綠（lychee 1781 / 1781 成功、0 broken）、首頁版號 `0.8.3-pre.1`。NSIS 重裝驗收：由發版前的 W6 升級驗收（9 情境 PASS）涵蓋，不另跑本機重裝。
+- **GitHub**（使用者指示「等發版沒問題後，回覆 Issue 與 PR」）：PR #34、#35、#36、#37、#38、#40 各留言（採用方式、與 PR 的差異、收錄版號；出處寫「commit 註明參考的 PR」）後關閉；issue #39 留言（BUG-269 改預設＋設定開關、請回報者以新版驗收；BUG-273 診斷日誌與 `sample` 請求），保持開啟。open PR 0、open issue 只剩 #39。
+- **BUG**：BUG-269 / 270 / 271 / 272 維持 FIXED（已隨 `v0.8.3-pre.1` 發佈，待實機驗收後 CLOSED），待驗收清單列 A-42；BUG-273 OPEN 等資料。
+
+---
+
 ### D843 2026-12-10 21:58 — `v0.8.3-pre.1` 第一次 CI：macOS build 拿不到 runner 被取消 → 重跑失敗的 job；發版後回覆 issue / PR（使用者指示）
 
 - **CI**（run `48558047924`）：prepare、typecheck、tests、Windows / Linux build、三個 server-bundle 都 success；`build (macos-latest, mac)` cancelled，annotation「The job was not acquired by Runner of type hosted even after multiple attempts」（GitHub macOS arm64 容量不足，job 沒有執行任何步驟）→ `release` skipped，tag 與 Release 都沒有建立（`git ls-remote --tags` 確認）。非程式問題。

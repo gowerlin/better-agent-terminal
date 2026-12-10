@@ -7,7 +7,7 @@ status: FIXED
 severity: medium
 reproducibility: "外部測試者A 的 MacBook Pro 16 吋（M2 Pro、16 GB、macOS 27.2.1）每次啟動都是；其他機型未驗"
 created_at: "2026-12-09T12:20:57+08:00"
-updated_at: "2026-12-10T20:24:18+08:00"
+updated_at: "2026-12-10T22:05:15+08:00"
 impact:
   - macos
   - gpu
@@ -49,3 +49,4 @@ links:
 - 2026-12-09 12:20 開單（OPEN，medium；U-169：A，D797）。等回報者實測結果與 issue 後再派工。
 - 2026-12-10 20:10 issue #39（回報者同機對照：Graphite 開啟時 GPU 合成正常、GPU 程序平均約 7.5%、約 7 小時無 GPU 崩潰）經 T1093 評估（D817）；U-180：C → FIXING，T1098（macOS 預設不再停用、env `BAT_SKIA_GRAPHITE` 優先、設定頁開關，D821）。
 - 2026-12-10 20:24 T1098 DONE → FIXED（`f23a9a32`，分支 `ct/T1098`，D830）：macOS 依 env `BAT_SKIA_GRAPHITE`（`0` 停用 / `1` 不停用）→ Settings 進階「停用 Skia Graphite（macOS，重開 BAT 生效）」（只在本機 macOS 視窗顯示、預設不勾）→ 預設不停用；`main.ts` 本體以 bootstrap 匯出的 `resolvedUserData` 同步讀 `settings.json` 單一鍵（白名單不動）；日誌帶 `source=`。待：批次合併、發版後請回報者依 T1098 回報區步驟在 macOS 驗收，通過才 CLOSED。
+- 2026-12-10 22:05 隨 `v0.8.3-pre.1` 發佈（D844），維持 FIXED，待實機驗收（A-42）後 CLOSED。

@@ -7,7 +7,7 @@ status: FIXED
 severity: low
 reproducibility: "派工到 claude 從沒信任過的資料夾時（例 CT 驗收的暫存 repo）；T1087 期間 1 次（12-08 02:55Z）"
 created_at: "2026-12-10T19:53:54+08:00"
-updated_at: "2026-12-10T20:28:41+08:00"
+updated_at: "2026-12-10T22:05:15+08:00"
 impact:
   - dispatch
   - claude-cli
@@ -36,3 +36,4 @@ links:
 - 2026-12-10 20:07 T1090 DONE（`131e9c41`，D816）：claude 2.1.331 / 2.1.339 **沒有**只對該次 cwd、不寫使用者設定的信任方式（`--settings`、`--dangerously-skip-permissions` 都無效；只有未記載的內部 env，範圍過大）。提示期間 hooks 被擋，故 `--wait-started` 回 `unconfirmed`。已信任 repo 的子目錄與 worktree 不受影響。建議：日誌辨識＋文件已知限制；`--wait-started` 帶提示需 CT 協調；代按 Yes 需使用者決定。修法待 U-178。
 - 2026-12-10 20:10 U-178（自由回答）：在 UI 醒目提示，讓別的工作區也看得到 → FIXING，T1097（偵測信任提示、接上「等待使用者」⚠️、日誌與文件；不改 `blockedReason` 契約、不代按 Yes，D819）。
 - 2026-12-10 20:28 T1097 DONE → FIXED（`15d0a86b`、`5f33d6a9`，分支 `ct/T1097`，D831）：`ClaudeTrustPromptWatcher` 在 BAT 寫入 claude 啟動命令後 5 分鐘內、第一個 hook 之前，從輸出同時認出 `Quick safety check` 與 `Yes, I trust this folder`（去 ANSI 與空白、跨 chunk）→ attention 推送 `blockedReason: trust`，接上「等待使用者」⚠️（縮圖、各工作區列、頁籤標題、收合窄列、detached 彙總）；輸入 / 滑鼠 / hook / PTY 結束 / recovery 清除。只在 BAT 內部 attention，`terminal:get-state` 等 CT 契約不變。限制：BAT 重開接回、手動再打 `claude`、raw command 派工的分頁不觀察。待：批次合併、發版後實機開 claude 到沒信任過的資料夾確認 ⚠️ 出現與消失。
+- 2026-12-10 22:05 隨 `v0.8.3-pre.1` 發佈（D844），維持 FIXED，待實機驗收（A-42）後 CLOSED。
