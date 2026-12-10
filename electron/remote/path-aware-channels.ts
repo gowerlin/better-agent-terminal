@@ -381,7 +381,7 @@ export const PATH_FREE_EVENTS: ReadonlyMap<string, string> = new Map([
   ['terminal:attention-changed', '{ id, blockedReason?, blockedSince?, pendingQuestions, questionsSince? } (terminal id + state enum / times / count, never question text; T0609)'],
   ['tower-cards:changed', '{ terminalId, revision, unread, total } (terminal id + counts, never a card text; T0905)'],
   ['terminal:notify-hold-changed', '{ terminalId, items, reason? } (terminal / hold ids, work order ids, times, flags; never a text; T0788 / T0904 / T0908)'],
-  ['terminal:notify-hold-reminder', '{ terminalId, count, heldSince, reason } (terminal id + counts / time; T0904 / T0908)'],
+  ['terminal:notify-hold-reminder', '{ terminalId, count, heldSince, reason, waitedMs?, draftCause?, draftAgeMs? } (terminal id + counts / times / input-kind enum, never a text; T0904 / T0908 / T1088)'],
   ['terminal:hooks-status', '{ id, hooksStatus: { state, reason?, origin?, set? } | null } (terminal id + state / reason code enums / set number, never a path or content; T0910)'],
   ['terminal:new-conversation-status', '{ terminalId, phase, remainingMs?, countdownSeconds?, countdownSource?, now?, failReason?, notifyHeld?, stalled?, endReason? } (terminal id + enums / numbers / flags, never a path or text; T1053)'],
 ])

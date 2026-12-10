@@ -30,6 +30,7 @@ import { USAGE_LIMIT_ENTER_DELAY_MS, USAGE_LIMIT_SCREEN_LINES, usageLimitRecheck
 import { getTowerContract, useTowerContract } from '../stores/tower-contract-store'
 import { submitEnterWithoutFocus, towerSubmitEnterPath } from '../lib/tower-submit-enter'
 import { TowerReadingTracker, isModifierOnlyKey, wheelRows } from '../lib/tower-reading-state'
+import { OPEN_NOTIFY_HOLD_LIST_EVENT, notifyHoldReminderText } from '../lib/notify-hold-reminder'
 import { registerTerminalScreen } from '../lib/terminal-screen-preview'
 import { attachTerminalStickToBottom, type TerminalStickToBottom } from '../lib/terminal-stick-to-bottom'
 import '@xterm/xterm/css/xterm.css'
@@ -1444,16 +1445,36 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
     if (!isActive) readingTrackerRef.current?.endAltScroll('inactive')
   }, [isActive])
 
-  // PLAN-068 W2 / T0904: a Worker notification waited 5 min for the user's draft in this tab — this
+  // PLAN-068 W2 / T0904: a Worker notification waited for the user's draft in this tab (T1088: 90 s) — this
   // window holds the tab (TerminalPanel is mounted in one window only), so it shows the system
-  // notification once.
+  // notification once. T1088 / BUG-270: it says how the draft was judged (kind + how long ago, never the
+  // text); a click brings this window and the tab to the front and opens the thumbnail's「📨 待送」.
   useEffect(() => {
     const unsubscribe = window.electronAPI.pty.onNotifyHoldReminder?.((info) => {
       if (info.terminalId !== terminalId) return
       const tabTitle = workspaceStore.getState().terminals.find(tm => tm.id === terminalId)?.title ?? terminalId.slice(0, 8)
-      dlog(`[notify-hold] reminder shown terminal=${terminalId} count=${info.count}`)
+      dlog(`[notify-hold] reminder shown terminal=${terminalId} count=${info.count} draftCause=${info.draftCause ?? 'n/a'}`)
       try {
-        new Notification(t('notifyHold.reminderTitle', { count: info.count }), { body: t('notifyHold.reminderBody', { title: tabTitle }) })
+        const { title, body } = notifyHoldReminderText(info, tabTitle, t)
+        const notification = new Notification(title, { body })
+        notification.onclick = () => {
+          try {
+            window.focus()
+            const state = workspaceStore.getState()
+            const terminal = state.terminals.find(tm => tm.id === terminalId)
+            if (!terminal) return
+            if (terminal.workspaceId && state.activeWorkspaceId !== terminal.workspaceId) workspaceStore.setActiveWorkspace(terminal.workspaceId)
+            workspaceStore.setFocusedTerminal(terminalId)
+            window.dispatchEvent(new CustomEvent('workspace-switch-tab', { detail: { tab: 'terminal' } }))
+            // after the switch rendered the workspace's thumbnails; no thumbnail on screen → nothing opens
+            window.setTimeout(() => {
+              window.dispatchEvent(new CustomEvent(OPEN_NOTIFY_HOLD_LIST_EVENT, { detail: { terminalId } }))
+            }, 100)
+            dlog(`[notify-hold] reminder clicked terminal=${terminalId}`)
+          } catch (e) {
+            dlog(`[notify-hold] reminder click failed terminal=${terminalId}: ${e instanceof Error ? e.message : String(e)}`)
+          }
+        }
       } catch (e) {
         dlog(`[notify-hold] reminder notification failed terminal=${terminalId}: ${e instanceof Error ? e.message : String(e)}`)
       }

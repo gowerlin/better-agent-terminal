@@ -5,7 +5,7 @@
  * before (the T0788 suite, notify-hold.test.ts, stays as it was).
  *
  *   - `draft` (S1): the user's unsent text holds helper notifications and answers; released by the
- *     user's Enter / Ctrl+C + 1 s quiet, or「立即送出」; no time limit; one reminder after 5 min
+ *     user's Enter / Ctrl+C + 1 s quiet, or「立即送出」; no time limit; one reminder (T1088: after 90 s)
  *   - `reading`: holds helper notifications only (never an answer), at most 60 s
  *   - atomic send: a helper write nothing holds is written at once; until its Enter reaches the PTY
  *     (1 s at most) the user's input waits and is written right after it — typing and Enter both
@@ -178,7 +178,7 @@ describe('draft (#23)', () => {
     expect(changes.at(-1)?.reason).toBe('draft')
   })
 
-  it('no time limit; one reminder after 5 min (not again)', async () => {
+  it('no time limit; one reminder after NOTIFY_HOLD_DRAFT_REMIND_MS (not again)', async () => {
     const { controller, userTypes, notify, reminders, lines } = setup()
     userTypes('abc')
     notify()
@@ -186,7 +186,8 @@ describe('draft (#23)', () => {
     await vi.advanceTimersByTimeAsync(NOTIFY_HOLD_DRAFT_REMIND_MS - NOTIFY_HOLD_ENTER_DELAY_MS - 1)
     expect(reminders).toEqual([])
     await vi.advanceTimersByTimeAsync(1)
-    expect(reminders).toEqual([{ terminalId: 'tower', count: 1, heldSince: expect.any(Number), reason: 'draft' }])
+    // T1088: + how long it waited and how the draft was judged (its kind and age, never the text)
+    expect(reminders).toEqual([{ terminalId: 'tower', count: 1, heldSince: expect.any(Number), reason: 'draft', waitedMs: expect.any(Number), draftCause: 'printable', draftAgeMs: expect.any(Number) }])
     await vi.advanceTimersByTimeAsync(3 * 60 * 60_000)
     expect(reminders).toHaveLength(1)
     expect(controller.count('tower')).toBe(1)
