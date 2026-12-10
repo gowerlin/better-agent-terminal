@@ -21,6 +21,9 @@
  * option, an answer or a token (D155). `[attention]` log lines carry the same fields.
  * 🔴 No `electron` import here (shared with headless).
  *
+ * BUG-272 / T1097: + `blockedReason: 'trust'` — a claude tab at its folder trust prompt
+ * (`getClaudeTrustPromptSince`; PtyManager calls `onBlockedChange` when it starts / ends).
+ *
  * T0749 (BUG-182): + `terminal:attention-snapshot` (`registerAttentionSnapshotHandler`) — the
  * attention of the tabs a window asks about as this host has them now, plus whether each one's PTY
  * still runs here. A remote profile window asks after it connects again (src/App.tsx →
@@ -49,20 +52,33 @@ export interface TerminalAttentionDeps {
   isTurnActive?(id: string): boolean
   /** The tower-question store's `summaryFor`. Absent ⇒ no questions. */
   getQuestionSummary?(id: string): QuestionSummary
+  /**
+   * BUG-272 / T1097: ms epoch running claude tab `id` was found at its folder trust prompt
+   * (`PtyManager.getClaudeTrustPromptSince`), null = not. Absent ⇒ never.
+   */
+  getClaudeTrustPromptSince?(id: string): number | null
   emit(channel: string, payload: unknown): unknown
   logger?: { log(...args: unknown[]): void }
   /** Tests. Default `queueMicrotask`. */
   schedule?(fn: () => void): void
 }
 
-/** Tab `id`'s attention now (an empty one = nothing to show). */
-export function computeTerminalAttention(id: string, blocked: BlockedState | null, questions: QuestionSummary | null, busy = false): TerminalAttentionEvent {
+/**
+ * Tab `id`'s attention now (an empty one = nothing to show).
+ * BUG-272 / T1097: `trustSince` — the claude tab stopped at its folder trust prompt: `blockedReason: 'trust'`
+ * after a hook / osc reason and before `tower` (the prompt holds every hook, so the two never meet). Only this
+ * push carries it; `terminal:get-state` / `list` / `wait` (`stateOf`) never do (CT contract).
+ */
+export function computeTerminalAttention(id: string, blocked: BlockedState | null, questions: QuestionSummary | null, busy = false, trustSince: number | null = null): TerminalAttentionEvent {
   const pendingQuestions = questions?.pending ?? 0
   const event: TerminalAttentionEvent = { id, pendingQuestions }
   if (busy) event.busy = true // T0694: only when true (an idle tab's event is unchanged)
   if (blocked) {
     event.blockedReason = blocked.reason
     event.blockedSince = blocked.since
+  } else if (trustSince !== null) {
+    event.blockedReason = 'trust'
+    event.blockedSince = trustSince
   } else if (questions && questions.blockingSince !== null) {
     event.blockedReason = 'tower'
     event.blockedSince = questions.blockingSince
@@ -114,7 +130,7 @@ export class TerminalAttentionNotifier {
   private send(id: string): void {
     let event: TerminalAttentionEvent
     try {
-      event = computeTerminalAttention(id, this.deps.getBlockedState(id), this.deps.getQuestionSummary?.(id) ?? null, this.deps.isTurnActive?.(id) ?? false)
+      event = computeTerminalAttention(id, this.deps.getBlockedState(id), this.deps.getQuestionSummary?.(id) ?? null, this.deps.isTurnActive?.(id) ?? false, this.deps.getClaudeTrustPromptSince?.(id) ?? null)
     } catch (e) {
       this.deps.logger?.log(`[attention] terminal=${id} → not computed (${e instanceof Error ? e.message : String(e)})`)
       return
@@ -135,7 +151,7 @@ export class TerminalAttentionNotifier {
    */
   current(id: string): TerminalAttentionEvent | null {
     try {
-      return computeTerminalAttention(id, this.deps.getBlockedState(id), this.deps.getQuestionSummary?.(id) ?? null, this.deps.isTurnActive?.(id) ?? false)
+      return computeTerminalAttention(id, this.deps.getBlockedState(id), this.deps.getQuestionSummary?.(id) ?? null, this.deps.isTurnActive?.(id) ?? false, this.deps.getClaudeTrustPromptSince?.(id) ?? null)
     } catch {
       return null
     }

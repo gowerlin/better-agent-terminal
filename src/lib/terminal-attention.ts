@@ -29,17 +29,28 @@
  * workspace list sums it per workspace (`workspaceWaitingTabs`; the ⚠️ click goes to
  * `oldestWaitingTab`). Main already pushes `terminal:attention-changed` for every PTY (no Worker
  * filter), so nothing changed in main.
+ *
+ * BUG-272 / T1097 (U-178, D819): + `trust` — a claude tab stopped at its folder trust prompt (claude
+ * holds every hook there, so no hook reason can say it). Main reads the PTY output
+ * (`ClaudeTrustPromptWatcher`, electron/terminal-blocked-state.ts) and pushes `blockedReason: 'trust'`
+ * in this event only; it waits for the user (⚠️, workspace list, detached report, faded ⚠️) like the
+ * others, but it is no hook / osc reason (`isHookReason` false: the Worker alerts of T1057 do not ring
+ * for it) and never part of `terminal:get-state` (CT contract).
  */
 
 /**
  * Waits for the user (⚠️): what a claude hook reports (electron/terminal-blocked-state.ts
  * `HookBlockedReason`), or T0623: codex's `input` (OSC 7501 `state=blocked`, T0621) — same badge,
- * same batch-close rule.
+ * same batch-close rule. T1097: + `trust` (BAT's own detection of claude's folder trust prompt; not a
+ * hook reason, see `ATTENTION_HOOK_REASONS` / `ATTENTION_WAITING_REASONS`).
  */
-export type AttentionHookReason = 'permission' | 'question' | 'elicitation' | 'input'
+export type AttentionHookReason = 'permission' | 'question' | 'elicitation' | 'input' | 'trust'
 export type AttentionBlockedReason = AttentionHookReason | 'tower'
 
+/** The reasons a hook / osc reports (`isHookReason`). T1097: `trust` is not one of them. */
 export const ATTENTION_HOOK_REASONS: readonly AttentionHookReason[] = ['permission', 'question', 'elicitation', 'input']
+/** T1097: every reason that waits for the user (`waitingForUser`): the hook / osc ones plus `trust`. */
+export const ATTENTION_WAITING_REASONS: readonly AttentionHookReason[] = [...ATTENTION_HOOK_REASONS, 'trust']
 
 /**
  * `terminal:attention-changed` payload: tab `id`'s state now. No `blockedReason` and
@@ -93,6 +104,11 @@ export function isRecentlyPrinting(lastActivityTime: number | null | undefined, 
 
 export function isHookReason(reason: unknown): reason is AttentionHookReason {
   return (ATTENTION_HOOK_REASONS as readonly unknown[]).includes(reason)
+}
+
+/** T1097: a reason that waits for the user — a hook / osc reason or `trust`. */
+export function isWaitingReason(reason: unknown): reason is AttentionHookReason {
+  return (ATTENTION_WAITING_REASONS as readonly unknown[]).includes(reason)
 }
 
 /**
@@ -154,9 +170,10 @@ export interface WaitingForUser {
  * T0735 (D200 ①): whether a tab — any tab, Worker or not — waits for the user: a claude hook reason
  * (permission / question / elicitation) or codex's `input`. The same rule as the Worker ⚠️
  * (`workerAttention`'s first branch). Waiting for the Tower (`tower`, pending questions) is not.
+ * T1097: + claude's folder trust prompt (`trust`).
  */
 export function waitingForUser(attention: TerminalAttentionEvent | null | undefined): WaitingForUser | null {
-  if (!attention || !isHookReason(attention.blockedReason)) return null
+  if (!attention || !isWaitingReason(attention.blockedReason)) return null
   const since = attention.blockedSince
   return { reason: attention.blockedReason, since: typeof since === 'number' && Number.isFinite(since) ? since : null }
 }
@@ -483,14 +500,14 @@ function cleanTabBase(value: unknown): { id: string; title: string; reason: Atte
   if (!value || typeof value !== 'object') return null
   const raw = value as Record<string, unknown>
   if (typeof raw.id !== 'string' || !raw.id || raw.id.length > DETACHED_WAITING_MAX_ID) return null
-  if (!isHookReason(raw.reason)) return null
+  if (!isWaitingReason(raw.reason)) return null // T1097: + `trust`
   const title = typeof raw.title === 'string' ? raw.title.slice(0, DETACHED_WAITING_MAX_TITLE) : ''
   return { id: raw.id, title, reason: raw.reason }
 }
 
 /**
  * T0761: the report as received (main from the detached window, the parent from main) — only the
- * fields above, hook reasons only, at most `DETACHED_WAITING_MAX_TABS` per list. Not an object with
+ * fields above, waiting reasons only (T1097: `trust` included), at most `DETACHED_WAITING_MAX_TABS` per list. Not an object with
  * two arrays → null (ignored).
  */
 export function sanitizeDetachedWaitingReport(value: unknown): DetachedWaitingReport | null {
