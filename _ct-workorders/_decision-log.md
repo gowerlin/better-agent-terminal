@@ -666,6 +666,13 @@
 
 ---
 
+### D858 2026-12-10 23:43 — 使用者：T1107 功能可設定 → T1112（Settings → 通知開關，預設開）
+
+- **使用者指示**：「T1107 功能建議可設定」。
+- **塔台裁量**：預設開（維持剛合併的 T1107 行為）；關閉 = 回到 T1107 之前只 `window.focus()`，切分頁 / 打開待送照舊；設定點擊當下讀取。開 T1112（worktree 隔離）。與 T1110 同改三語檔，合併時處理（兩張皆以 `main` `01c8d8fd` 之後為 base）。
+
+---
+
 ### D857 2026-12-10 23:36 — T1111 收單：T1108 ＋ T1109 ff 進 main `117cb7a3`；T1110 派工
 
 - **T1111**（模式 ②，無衝突、無範圍外檔案）：`ct-merge/T1108` merge `fd48de7d`（parent1 `e857f1d0` = base_main、parent2 `a9e601a3` = T1108 validated）→ `5cc11611`（parent1 `fd48de7d`、parent2 `c62e6084` = T1109 validated）；在 `5cc11611` 上 typecheck 0 / 0、`test:unit` 11304 passed（無逾時）、vite build OK、e2e t1104 BUG-270 PASS。
