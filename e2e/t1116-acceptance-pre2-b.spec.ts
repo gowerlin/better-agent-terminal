@@ -6,7 +6,8 @@
 //      missing file, Markdown (heading / bold / list / code), a list first line, and the T1108 reference text.
 //      A1: 📎 N and the file links / chips open the file in the「檔案」tab; a missing file gets no chip / link;
 //      A2:「僅含檔案」keeps only the 📎 cards, off → all back;
-//      A3: the collapsed preview has no Markdown syntax (`**`, `` ` ``, a leading `- `), the open body is as written;
+//      A3: the collapsed preview drops `**` and heading marks but keeps inline code and a leading `- ` (T1110 design,
+//      BUG-225; D873), the open body is as written;
 //      A4: right sidebar at 280px and 500px: badge and chips do not overflow (`scrollWidth <= clientWidth`), shots.
 //   ② 產出文件 (T1113, docs/agent-guide/deliverables.md〈給 CT P3 聯合驗收的 BAT 端步驟〉; the CT side is replaced
 //      by temp work orders with `deliverables` in their frontmatter):
@@ -362,8 +363,9 @@ test('T1116: 📎 / 僅含檔案 (T1110), 產出文件 screens (T1113), Chinese 
     for (const token of ['T1116-MD', 'T1116-LIST']) {
       const p = previews[token]
       expect.soft(p.includes('**'), `A3: ${token} preview has no **`).toBe(false)
-      expect.soft(p.includes('`'), `A3 (work order wording): ${token} preview has no backtick`).toBe(false)
-      expect.soft(/^\s*[-*]\s/.test(p), `A3 (work order wording): ${token} preview does not start with a list marker`).toBe(false)
+      // T1110 design (D873): the preview strips only links and **bold**; inline code and list / quote markers stay (BUG-225)
+      if (token === 'T1116-MD') expect.soft(p.includes('`inline-code`'), `A3: ${token} preview keeps inline code`).toBe(true)
+      if (token === 'T1116-LIST') expect.soft(/^\s*-\s/.test(p), `A3: ${token} preview keeps the list marker`).toBe(true)
       expect.soft(/^#/.test(p), `A3: ${token} preview has no heading marks`).toBe(false)
     }
     // A1 open card: file links inside the body; a missing file is plain text
