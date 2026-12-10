@@ -3,10 +3,10 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-075
 title: "產出文件（deliverables）讀取端：讀 CT 6.10.0 工單 frontmatter `deliverables[]`，在 BAT 顯示給人審閱的產出文件（參考 PR #41 ④～⑥）"
-status: PLANNED
+status: IN_PROGRESS
 priority: medium
 created_at: "2026-12-10T23:29:12+08:00"
-updated_at: "2026-12-10T23:47:50+08:00"
+updated_at: "2026-12-10T23:49:13+08:00"
 links:
   source: "GitHub PR #41（外部貢獻）；T1106 評估（D851）；CT 回覆 `BMad-Guide/_ct-workorders/_reply-2026-12-10-pr41-deliverables-contract.md`（ACCEPTED，CT D1184 / U-72：A）"
   related: [T1106, T1108, T1109, T1110, PLAN-068, PLAN-073]
