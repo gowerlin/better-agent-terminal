@@ -26,6 +26,7 @@ affects_files:
   - _ct-workorders/T1123-fix-bug277-legacy-profile-failure-detail.md
 renew_count: 0
 worker_question_timeout: 30
+tower_question: open
 interaction:
   mode_hint: yolo
   interactive: false
@@ -65,4 +66,15 @@ T1121 驗收 BUG-275 時建了一個沒有釘選指紋的遠端 profile（指向
 
 ## 回報區
 
-（Worker 填寫）
+### 待塔台決策
+
+#### Q-1：舊式 profile 的三語字串要不要同步進 `src/locales/{en,zh-TW,zh-CN}.json`（不在 `affects_files`）？
+- **提問時間**：2026-12-11T02:32:39+08:00
+- **背景**：`getRemoteProfileFailureStrings`（T0491）註解要求與 `src/locales/*.json` 的 `remoteProfileFailure.*` 同步，`remote-profile-error.test.ts` 以 `toEqual` 比對整個物件。renderer 沒有讀這些 key（`grep` 只在 locales 命中），locales 只是鏡像。
+- **選項**：
+  - A：在 `getRemoteProfileFailureStrings` 加 `legacy` 一組（title / message / detail），並在三個 locale 檔的 `remoteProfileFailure` 加同一組（各 +5 行、純鏡像，renderer 行為不變）。需要把三個 locale 檔加進 `affects_files`。
+  - B：另寫 `getRemoteProfileLegacyStrings`，不放進 locales、不受同步測試約束；只改 `affects_files` 內的檔，但破壞 T0491「主行程字串都有 locale 鏡像」的慣例。
+  - 其他
+- **建議**：A。理由：維持既有慣例與同步測試的保護，改動只是三個 JSON 各加一組鏡像字串，不影響任何畫面。
+- **影響**：只決定字串放在哪裡；對話框文字、行為、其他原因的文字兩案相同。
+- **是否擋後續步驟**：擋單元測試與 commit（A 案不改 locales 會讓同步測試失敗）；程式其餘部分先照 A 實作。
