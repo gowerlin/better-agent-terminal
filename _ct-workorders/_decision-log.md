@@ -670,7 +670,7 @@
 
 - **使用者回答**：「U-192：A」（選單被關閉後以文字回答）。
 - **授權範圍**：T1108、T1109、T1110 符合 `merge-workorder.md` § 塔台直接合併判準五條時，塔台直接 `--no-ff` ＋ `main` `--ff-only`、事後回報；任一條不成立或有衝突 → 照規則改派合併工單並告知使用者。不 push（push 另問）。
-- **T1107 合併**：見下方補記。
+- **T1107 合併（23:15）**：`ct-merge/T1107` merge `504027ea`（parent1 `58e66c66`、parent2 `061908f0` = validated）；期間 `main` 只在 `_ct-workorders/**` 前進 → 在合併分支再 `--no-ff` 併入 `main` 一次（`c30e18f1`）→ `main` ff = `c30e18f1`；`main` 產品樹與 `061908f0` 相同（`git diff` 排除 `_ct-workorders` 為空），不重跑驗收。整合 worktree 已 detach；`.bat-worktrees/…/T1107` 乾淨、已 remove；`ct/T1107`、`ct-merge/T1107` 保留。
 
 ---
 
