@@ -3,12 +3,13 @@ schema_version: 1
 schema_kind: handover
 id: "_handover-2026-12-10-pr41-deliverables-contract"
 title: "請 CT 評估 BAT repo PR #41 的 CT 契約擴充建議：工單 / 狀態檔 `deliverables[]`、`inbox_features: deliverables`、`deliverable_categories`、Worker 收尾與 frontmatter 自檢"
-status: OPEN
+status: ACKNOWLEDGED
 from: "better-agent-terminal · Tower"
 to: "BMad-Guide · Tower"
 created_at: "2026-12-10T22:59:32+08:00"
-updated_at: "2026-12-10T22:59:32+08:00"
-related: [T1106, D849]
+updated_at: "2026-12-10T23:29:12+08:00"
+reply: "BMad-Guide `_ct-workorders/_reply-2026-12-10-pr41-deliverables-contract.md`（ACCEPTED 部分採納，CT D1184）"
+related: [T1106, D849, D856, PLAN-075]
 ---
 
 # HANDOVER：PR #41 的 CT 契約擴充建議
