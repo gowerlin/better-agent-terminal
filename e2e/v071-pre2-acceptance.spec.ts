@@ -47,6 +47,7 @@ import {
   testLogger,
   type IsolatedInstance,
 } from './fixtures/electron-isolation'
+import { expectedInstalledVersion } from './fixtures/installed-version'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyApi = any
@@ -57,7 +58,9 @@ const EVIDENCE_DIR = process.env.BAT_E2E_V071PRE2_EVIDENCE_DIR || path.join(ROOT
 const RESULTS = path.join(EVIDENCE_DIR, 'results.json')
 const ENV_SCRIPT = path.join(REPO_ROOT, 'e2e', 'real-remote', 't0663-env.mjs')
 const SSH_CONNECTION = path.join(ROOT, 'ssh-env', 'connection.json')
-const EXPECTED_VERSION = '0.7.1-pre.2'
+// T1122: BAT_E2E_EXPECT_VERSION, else the installed resources/package.json (was the literal '0.7.1-pre.2').
+const EXPECTED = expectedInstalledVersion(E2E_EXECUTABLE)
+const EXPECTED_VERSION = EXPECTED.version
 
 test.skip(!ENABLED, 'opt-in: set BAT_E2E_V071PRE2=1 (T0663)')
 test.skip(process.platform !== 'win32', 'Windows host only')
@@ -315,12 +318,20 @@ test.beforeAll(async () => {
   fs.rmSync(RESULTS, { force: true })
   const fileVersion = (await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
     `(Get-Item '${E2E_EXECUTABLE.replace(/'/g, "''")}').VersionInfo.FileVersion`], 20_000).catch(() => '?')).trim()
-  record('ENV.file-version', fileVersion === EXPECTED_VERSION, [`executable ${E2E_EXECUTABLE} FileVersion ${fileVersion} (expected ${EXPECTED_VERSION})`])
+  if (EXPECTED_VERSION === null) {
+    record('ENV.file-version', 'needs-human', [`executable ${E2E_EXECUTABLE} FileVersion ${fileVersion}; no expected version, assertion skipped: ${EXPECTED.detail}`])
+    return
+  }
+  record('ENV.file-version', fileVersion === EXPECTED_VERSION, [`executable ${E2E_EXECUTABLE} FileVersion ${fileVersion} (expected ${EXPECTED_VERSION}, ${EXPECTED.source})`])
 })
 
 async function checkAppVersion(inst: IsolatedInstance, tag: string): Promise<void> {
   const v = await inst.app.evaluate(({ app }) => app.getVersion())
-  record(`ENV.app-version.${tag}`, v === EXPECTED_VERSION, [`runtime ${inst.runtimeId}: app.getVersion() = ${v}`])
+  if (EXPECTED_VERSION === null) {
+    record(`ENV.app-version.${tag}`, 'needs-human', [`runtime ${inst.runtimeId}: app.getVersion() = ${v}; no expected version, assertion skipped: ${EXPECTED.detail}`])
+    return
+  }
+  record(`ENV.app-version.${tag}`, v === EXPECTED_VERSION, [`runtime ${inst.runtimeId}: app.getVersion() = ${v} (expected ${EXPECTED_VERSION}, ${EXPECTED.source})`])
 }
 
 // ── subject lane: V1 / V2 / V3 profiles strings / V4 menus ───────────────────
