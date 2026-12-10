@@ -666,6 +666,15 @@
 
 ---
 
+### D807 2026-12-10 19:52 — T1087 收單 DONE（PLAN-067 第 3 次週清查）；要開哪些單交 U-175；GitHub 6 個 PR＋issue #39 交 U-176
+
+- **結果**（`7c759831`，唯讀研究，Worker session `88bc624e`）：12-01 起日誌全部保留、無缺口、無新 dump；期間新功能（換新對話、關機結束紀錄、升級接回、問答、待送）紀錄正常，6 次升級全部接回 holder。新問題：關機時 Terminal Server 先死（9 次中 4 次）→ recovery 清掉 claude session id → 結束紀錄只剩名稱，12 個分頁只能用 `--resume` 選單（`SessionEndRecorder.collect()` 讀到已清空的 id）。小問題：claude Worker 派到新資料夾停在信任提示（`LAUNCH_UNCONFIRMED` 1 次）、helper 連線重試不寫日誌（T1044 無法驗證）、關機時的 recovery 記成 ERROR。BUG-270 次數交 T1086（已收）。
+- **塔台核對**：狀態 DONE、只改工單檔；改善計畫第 1 項的程式位置有讀碼依據；T1042 的 5 項 4 項生效、1 項無法驗證。
+- **處置**：PLAN-067 `last_review_at` → `2026-12-10T19:51:28+08:00`、`last_review_workorder: T1087`、〈清查紀錄〉加一列；reminder `weekly-log-review` 下次 12-17；`--close-worker T1087` exit 0。開單範圍交 U-175。
+- **GitHub**（使用者 19:51 提醒）：open issue #39（日誌分析：BUG-269 的 macOS Skia Graphite，另提輸入法組字時 11～14 秒無回應）、open PR #34 / #40（同一位外部貢獻者）、#35～#38（#39 的提出者）。依 D119 / D752 慣例（先評估、可採的自行實作、留言致謝後關閉）交 U-176。
+
+---
+
 ### D806 2026-12-10 19:50 — U-174：A，BUG-270 修正單 T1088
 
 - **來源**：使用者回覆「U-174：A」（原生選單被使用者關掉，改以文字回答）。

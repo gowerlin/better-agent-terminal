@@ -4,17 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T19:50:27+08:00"
-session: "2026-12-10 19:39 第一百五十八 session：BUG-270 修正 T1088 派工（U-174：A，D806）、週清查 T1087 進行中"
+updated_at: "2026-12-10T19:52:21+08:00"
+session: "2026-12-10 19:39 第一百五十八 session：T1087 週清查 DONE（D807）、BUG-270 修正 T1088 進行中；U-175 / U-176 待決"
 next_ids:
   workorder: "T1089"
-  decision: "D807"
+  decision: "D808"
   bug: "BUG-271"
   plan: "PLAN-075"
-  user: "U-175"
+  user: "U-177"
   action: "A-41"
 todo:
-  - "BUG-270（FIXING，medium）：T1086 DONE（D805）找到原因（↑ 等鍵設起草稿、輸入框被清空 BAT 看不到）；U-174：A → 修正單 T1088（worktree `ct/T1088`，D806）派工中；T1087（PLAN-067 第 3 次週清查，D804）進行中"
+  - "BUG-270（FIXING，medium）：T1086 DONE（D805）找到原因（↑ 等鍵設起草稿、輸入框被清空 BAT 看不到）；U-174：A → 修正單 T1088（worktree `ct/T1088`，D806）進行中"
+  - "T1087 週清查 DONE（D807，PLAN-067 下次 12-17）：要開哪些單見 U-175；GitHub open PR #34～#38、#40 與 issue #39 見 U-176"
   - "T1085 DONE（D798，`4dcbbc2d`）：`docs/log-self-check.md`＋issue 範本 `log-analysis-report.yml`＋README 連結；U-170 / U-171：A，改寫未推送歷史後 push（D799 / D800）"
   - "BUG-269（OPEN，medium，D797）：macOS 預設 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成退回軟體繪圖；等外部測試者半天實測與 GitHub issue，再決定改預設或設定頁加開關；回報者外部測試者A"
   - "自動驗收批次（D776～D791，已結）：BUG-248 / 259～265 / 268 CLOSED；PLAN-038 / 043 / 052 / 058 / 064 / 065 / 073 DONE；BUG-266 / 267 隨 `v0.8.2` 正式版發佈 CLOSED（D793）；已合併的 `ct/*`、`ct-merge/*` 分支 11 個已刪除（D802）"
@@ -27,12 +28,37 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版已發佈（2026-12-09，D793，Latest）；下一個預覽版線 `0.8.3-pre.N`（發前確認，`-pre.N` 最多到 pre.9）"
+awaiting_user:
+  - id: "U-175"
+    workorder: "T1087"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1087 週清查的改善計畫要開哪些單？（可複選）"
+    options:
+      - "A 開 BUG：關機時 Terminal Server 先死，結束紀錄遺失 claude session id（併入關機 recovery 記成 ERROR 的小修）（推薦）"
+      - "B 開 BUG：claude Worker 派到新資料夾停在信任提示（先查 claude 有沒有只信任該次 cwd 的方式）（推薦）"
+      - "C 小修：helper 連線重試寫 bat-scripts 日誌（推薦）"
+      - "D 開觀察單：每小時唯讀取樣主行程 / renderer / holder 記憶體"
+    recommended: "A、B、C"
+    multi: true
+    created_at: "2026-12-10T19:52:21+08:00"
+  - id: "U-176"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "GitHub open PR #34～#38、#40 與 issue #39（BUG-269 日誌＋輸入法組字時 11～14 秒無回應）怎麼處理？"
+    options:
+      - "A 開研究工單逐一評估 6 個 PR 與 #39，照 D119 / D752 慣例（可採的自行實作、留言草稿先給你看再致謝關閉），並提 BUG-269 處置建議（推薦）"
+      - "B 只先處理 issue #39 與 BUG-269，PR 之後再說"
+      - "C 暫不處理"
+    recommended: "A"
+    created_at: "2026-12-10T19:52:21+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
     ref: "PLAN-067"
-    last_at: "2026-12-03"
-    due_at: "2026-12-10"
+    last_at: "2026-12-10"
+    due_at: "2026-12-17"
 ---
 # Tower State — better-agent-terminal
 

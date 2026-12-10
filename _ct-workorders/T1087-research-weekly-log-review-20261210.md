@@ -5,6 +5,7 @@ id: T1087
 title: "研究：每週日誌清查（PLAN-067 第 3 次）：2026-12-03 之後的 BAT 日誌、程序記憶體與 CI 失敗紀錄（唯讀）"
 type: research
 status: DONE
+waiting_user: "U-175"
 repo: better-agent-terminal
 project: maintenance
 priority: P2
