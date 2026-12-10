@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-10T20:00:05+08:00"
-session: "2026-12-10 19:39 第一百五十八 session：T1092 DONE（D810）；T1088 / T1089 / T1090 / T1091 / T1093 進行中"
+updated_at: "2026-12-10T20:01:56+08:00"
+session: "2026-12-10 19:39 第一百五十八 session：T1091 / T1092 DONE（D810 / D811），T1091 合併待 ff（U-177）；T1088 / T1089 / T1090 / T1093 進行中"
 next_ids:
   workorder: "T1094"
-  decision: "D811"
+  decision: "D812"
   bug: "BUG-273"
   plan: "PLAN-075"
-  user: "U-177"
+  user: "U-178"
   action: "A-41"
 todo:
   - "BUG-270（FIXING，medium）：T1086 DONE（D805）找到原因（↑ 等鍵設起草稿、輸入框被清空 BAT 看不到）；U-174：A → 修正單 T1088（worktree `ct/T1088`，D806）進行中"
-  - "T1087 週清查 DONE（D807，PLAN-067 下次 12-17）→ U-175：A、B、C、D（D808）：BUG-271 修正 T1089（worktree）、BUG-272 研究 T1090、重試日誌 T1091（worktree）；記憶體取樣 T1092 DONE（D810，排程 `BAT-mem-sampling` 每小時到 12-17，CSV 在 `%LOCALAPPDATA%/BAT-mem-sampling/`；12-17 清查單讀完後移除排程與目錄，指令見 T1092）；CLAUDE.md 可能三單撞檔，合併時依序"
+  - "T1087 週清查 DONE（D807，PLAN-067 下次 12-17）→ U-175：A、B、C、D（D808）：BUG-271 修正 T1089（worktree）、BUG-272 研究 T1090、重試日誌 T1091 DONE（D811，前提更正：T1044 起就有日誌；`ct-merge/T1091` `9bea48d2` 待 ff，U-177）；記憶體取樣 T1092 DONE（D810，排程 `BAT-mem-sampling` 每小時到 12-17，CSV 在 `%LOCALAPPDATA%/BAT-mem-sampling/`；12-17 清查單讀完後移除排程與目錄，指令見 T1092）；CLAUDE.md 可能三單撞檔，合併時依序"
   - "GitHub PR #34～#38、#40 與 issue #39 → U-176：A，研究 T1093（D809）；留言草稿先給使用者看，BUG-269 處置等 T1093 建議"
   - "T1085 DONE（D798，`4dcbbc2d`）：`docs/log-self-check.md`＋issue 範本 `log-analysis-report.yml`＋README 連結；U-170 / U-171：A，改寫未推送歷史後 push（D799 / D800）"
   - "BUG-269（OPEN，medium，D797）：macOS 預設 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成退回軟體繪圖；等外部測試者半天實測與 GitHub issue，再決定改預設或設定頁加開關；回報者外部測試者A"
@@ -29,6 +29,17 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.2` 正式版已發佈（2026-12-09，D793，Latest）；下一個預覽版線 `0.8.3-pre.N`（發前確認，`-pre.N` 最多到 pre.9）"
+awaiting_user:
+  - id: "U-177"
+    workorder: "T1091"
+    kind: "decision"
+    source: "breakpoint-E"
+    summary: "T1091（helper 重試日誌補欄位）已在 ct-merge/T1091 合併好（9bea48d2，產品檔與驗收 SHA 相同），要 ff 進 main 嗎？"
+    options:
+      - "A 現在 ff 進 main（推薦）"
+      - "B 暫不合併，等 T1088 / T1089 完成再一起"
+    recommended: "A"
+    created_at: "2026-12-10T20:01:56+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

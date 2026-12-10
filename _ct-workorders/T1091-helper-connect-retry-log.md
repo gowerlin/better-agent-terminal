@@ -5,6 +5,7 @@ id: T1091
 title: "小修：helper 連線被拒的重試寫進 bat-scripts.log（次數、總等待、最後結果），輸出與 exit code 不變"
 type: improvement
 status: DONE
+waiting_user: "U-177"
 repo: better-agent-terminal
 priority: P3
 sizing: XS

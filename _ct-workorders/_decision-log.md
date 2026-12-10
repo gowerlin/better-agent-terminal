@@ -666,6 +666,14 @@
 
 ---
 
+### D811 2026-12-10 20:01 — T1091 收單 DONE＋模式 ① 合併準備（`ct-merge/T1091` `9bea48d2`），ff 前斷點 E 交 U-177
+
+- **結果**（`ea38d382`，Worker session `64db3f89`）：**前提更正**——T1044 起重試就有日誌（helper 經 `onRetry` / `onDone` 寫 `connect-retry` 與 `connect-retry-end`），T1087〈改善計畫〉5 只看了 `_bat-connect-retry.mjs` 檔頭而誤判；T1087 期間 0 筆代表重試沒被觸發。本單補 `connect-retry-end` 的 `retries` 欄位、`connected` 也帶被拒錯誤碼、第一次就連上不寫的端到端測試、docs / CLAUDE.md 一句。保留逐次的 `connect-retry` 行（t1074 e2e 依賴；只在重試時出現），與工單「只寫一筆」的差異塔台接受。`npm run test:unit` 10,973 passed / 613 檔；只改 scripts 與文件，typecheck 不適用。
+- **合併**：`--worktree-status` 五條判準全成立（`main` 只在 `_ct-workorders/**` 前進、`validated_sha` = head、`outOfScopeFiles` []、`conflicts` []、`dirty` []、主 checkout 髒檔與 `changedFiles` 不重疊）→ 模式 ①。整合 worktree `ct-merge/T1091`：`base_main_sha` `868b667b`，merge `9bea48d2`（parent1 `868b667b`、parent2 `ea38d382`），產品檔與 `ea38d382` 相同。`--close-worker T1091 --worktree keep` exit 0。
+- **待決**：塔台 `auto-session: on`（非 yolo）→ 斷點 E，ff 交 U-177。T1087〈改善計畫〉5 的結論更正為「已有日誌，本期未觸發」。
+
+---
+
 ### D810 2026-12-10 20:00 — T1092 收單 DONE：BAT 記憶體每小時取樣已排程到 2026-12-17
 
 - **結果**（`5c414c5d`，Worker session `784f760b`）：`%LOCALAPPDATA%\BAT-mem-sampling\sample.ps1` 只讀 `Win32_Process` 欄位（命令列只在記憶體取 `--type=` 分類，不寫出），每次追加一列到 `samples.csv`；目前使用者的排程工作 `BAT-mem-sampling`（Interactive、Limited、每小時、錯過略過、`EndBoundary` 2026-12-17 23:59）。手動觸發 `LastTaskResult = 0`，第一列：主行程 Private 119.7 MB（與 T1042 同量級）、`bat_total_priv_mb` 969.9。
