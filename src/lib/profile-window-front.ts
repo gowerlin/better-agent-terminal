@@ -1,6 +1,7 @@
 // T0750 (BUG-183 / BUG-184): a profile's existing window when the profile is opened again, and
 // the windows a deleted profile leaves behind. Shared by main (`electron/main.ts`) and the
-// renderer (`src/App.tsx`); imports neither electron nor the DOM.
+// renderer (`src/App.tsx`); imports neither electron nor the DOM. T1107: also a renderer's own
+// window brought to the front by main (`window:bring-self-to-front`, notification clicks).
 
 /** The BrowserWindow methods `bringWindowToFront` uses (a BrowserWindow satisfies it). */
 export interface FrontableWindow {
@@ -33,6 +34,58 @@ export function bringWindowToFront(win: FrontableWindow): BringToFrontResult {
   win.focus()
   if (win.isDestroyed() || !win.isVisible()) return 'not-shown'
   return wasHidden || wasMinimized ? 'restored' : 'focused'
+}
+
+/**
+ * T1107 (U-189: A, BUG-270): `window:bring-self-to-front` — main brings the **calling** renderer's own
+ * window to the front (`BrowserWindow.fromWebContents(event.sender)`; no window / tab id argument).
+ * `no-window`: the sender has no live BrowserWindow.
+ */
+export type BringSelfToFrontResult = BringToFrontResult | 'no-window'
+
+export function bringSenderWindowToFront(win: FrontableWindow | null | undefined): BringSelfToFrontResult {
+  if (!win) return 'no-window'
+  return bringWindowToFront(win)
+}
+
+/**
+ * What the renderer logs after asking main (`front=<…>`): main's answer, or the fallback it took —
+ * `fallback-no-ipc` (an older preload without the function), `fallback-error` (the IPC failed / timed out),
+ * `fallback-no-window` (main found no window of this renderer). Every fallback calls `window.focus()`.
+ */
+export type OwnWindowFrontResult = BringToFrontResult | 'fallback-no-ipc' | 'fallback-error' | 'fallback-no-window'
+
+/** How long the renderer waits for main before falling back (the click's other steps wait for it). */
+export const OWN_WINDOW_FRONT_TIMEOUT_MS = 2_000
+
+/**
+ * T1107: a notification click asks main to restore / show / focus this renderer's window; anything but a
+ * known answer falls back to `focus()` (the pre-T1107 `window.focus()`). Never throws.
+ */
+export async function requestOwnWindowFront(
+  bring: (() => Promise<unknown>) | undefined,
+  focus: () => void,
+  timeoutMs = OWN_WINDOW_FRONT_TIMEOUT_MS,
+): Promise<OwnWindowFrontResult> {
+  const fallback = (result: OwnWindowFrontResult): OwnWindowFrontResult => {
+    try { focus() } catch { /* the click's other steps still run */ }
+    return result
+  }
+  if (typeof bring !== 'function') return fallback('fallback-no-ipc')
+  let timer: ReturnType<typeof setTimeout> | undefined
+  try {
+    const answer = await Promise.race([
+      Promise.resolve().then(() => bring()),
+      new Promise<'timeout'>((resolve) => { timer = setTimeout(() => resolve('timeout'), timeoutMs) }),
+    ])
+    if (answer === 'focused' || answer === 'restored' || answer === 'not-shown') return answer
+    if (answer === 'no-window') return fallback('fallback-no-window')
+    return fallback('fallback-error')
+  } catch {
+    return fallback('fallback-error')
+  } finally {
+    if (timer !== undefined) clearTimeout(timer)
+  }
 }
 
 /** `app:open-new-instance` answer, as far as the renderer's notice depends on it. */

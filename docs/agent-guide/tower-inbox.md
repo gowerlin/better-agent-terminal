@@ -214,6 +214,7 @@
 
 - 只加日誌（不改保留 / 送出）：`draft cleared … cause=enter|ctrl-c|history`（含草稿存在多久、設起的類別、期間的按鍵類別×次數）、hook 清除時另一行 `draft keys … cause=hook`（T0964 的行不變）、`release … release=<原因>`、Enter 清掉 hook 塔台的草稿後 2 s 內沒有 `user-prompt-submit` 的 `draft stale? … enter-without-submit`。格式見 [notify-hold.md](notify-hold.md)「日誌」。只記契約 2 塔台、只有類別 / 次數 / 秒數 / 分頁 id 前 8 碼。
 - 草稿提醒 `NOTIFY_HOLD_DRAFT_REMIND_MS` = 90 s（只有 `draft` 有提醒）；事件 `terminal:notify-hold-reminder` 多選用欄位 `waitedMs` / `draftCause` / `draftAgeMs`（都由 host 量，視窗不拿自己的時鐘比 `heldSince`）。🔴 不做逾時自動放行（D228）。
+- 點提醒把視窗帶到前面（T1107 / U-189：A）：T1104 驗收時 renderer 的 `window.focus()` 叫不回背景 / 最小化的視窗（Blink 只在真的通知點擊裡才肯）。點擊改先呼叫本機 IPC `window:bring-self-to-front`（preload `app.bringSelfToFront()`，不帶參數），主行程以 `bringSenderWindowToFront(BrowserWindow.fromWebContents(event.sender))`（沿用 BUG-183 的 `bringWindowToFront`：隱藏 → `show()`、最小化 → `restore()`、再 `focus()`）只處理**呼叫者自己的視窗**，日誌 `[window-front] bring self to front → focused|restored|not-shown|no-window`；renderer 端 `requestOwnWindowFront`（`src/lib/profile-window-front.ts`）在沒有函式 / IPC 失敗 / 2 s 沒回 / `no-window` 時退回 `window.focus()`，其餘步驟（切工作區與分頁、打開「📨 待送」）照舊，日誌 `reminder clicked … front=<結果>`。🔴 本機 `ipcMain.handle`，不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`（`src/lib/__tests__/window-bring-self-to-front.test.ts` source guard）。renderer 其他 Web `Notification`（`App.tsx` 塔台自動換新對話的提示）沒有點擊處理，不動。
 
 #### claude 取走輸入框時清掉草稿（T0964 / BUG-235）
 
@@ -291,7 +292,7 @@ host：`setReading(id, reporter, reading)`，`reporter` = `conn:<connectionId>` 
 
 - `terminal:notify-hold-changed` 多 `reason`（只有契約 2 塔台；其他分頁的事件與 T0788 相同，沒有這個欄位）、項目多 `kind: 'answer'`。renderer `notify-hold-store` 以 `useNotifyHoldReason` / `sendNowNotifyHold` 提供給縮圖；「待辦」分頁的 👷 Worker 等你以 `useNotifyHoldVersion` 跟著重畫。
 - 縮圖選單顯示原因（你在輸入 / 你在閱讀 / 等你回答對話框 / 排隊）；原因是 `draft` / `reading` 時有「立即送出」（本機 IPC `terminal:notify-hold-send-now`，`sendNow`）：該分頁所有項目（依序）不再受 `draft` / `reading` 擋；🔴 prompt 仍擋（Enter 會作答，BUG-196）。有草稿時立即送出的文字會接在草稿後面一起送出（使用者自己的選擇，tooltip 說明）。
-- 草稿提醒（T1088 起 90 s，之前 5 分鐘）：主行程送 `terminal:notify-hold-reminder`（本機視窗），持有該分頁的視窗（`TerminalPanel`）以系統通知（Web `Notification`）顯示一次。T1088：標題帶實際等待時間（「塔台有 N 則通知等了 1 分 30 秒」）、內文說明草稿怎麼判定（「BAT 依 3 分 28 秒前的 ↑ 鍵判斷塔台輸入框有字…輸入框若是空的，按 Enter 或在「📨 待送」按「立即送出」即可」），舊 host 沒有欄位時用通用文字；文字唯一實作 `notifyHoldReminderText`（`src/lib/notify-hold-reminder.ts`）。點通知：聚焦視窗、切到該分頁的工作區與分頁，再以 renderer 內的 DOM 事件 `bat:open-notify-hold-list`（只帶分頁 id，🔴 不是 IPC）請該縮圖在 📨 標記處打開「📨 待送」；縮圖不在畫面上就只聚焦。
+- 草稿提醒（T1088 起 90 s，之前 5 分鐘）：主行程送 `terminal:notify-hold-reminder`（本機視窗），持有該分頁的視窗（`TerminalPanel`）以系統通知（Web `Notification`）顯示一次。T1088：標題帶實際等待時間（「塔台有 N 則通知等了 1 分 30 秒」）、內文說明草稿怎麼判定（「BAT 依 3 分 28 秒前的 ↑ 鍵判斷塔台輸入框有字…輸入框若是空的，按 Enter 或在「📨 待送」按「立即送出」即可」），舊 host 沒有欄位時用通用文字；文字唯一實作 `notifyHoldReminderText`（`src/lib/notify-hold-reminder.ts`）。點通知：聚焦視窗（T1107 起由主行程還原並聚焦，見「診斷日誌與草稿提醒（T1088）」）、切到該分頁的工作區與分頁，再以 renderer 內的 DOM 事件 `bat:open-notify-hold-list`（只帶分頁 id，🔴 不是 IPC）請該縮圖在 📨 標記處打開「📨 待送」；縮圖不在畫面上就只聚焦。
 
 ### 日誌
 

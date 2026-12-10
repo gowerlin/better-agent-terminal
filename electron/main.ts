@@ -48,7 +48,7 @@ import { NOTIFY_HOLD_CHANGED_CHANNEL, NOTIFY_HOLD_REMINDER_CHANNEL, NotifyHoldCo
 import { registerTowerNewConversationHandlers, TowerNewConversationController } from './tower-new-conversation'
 import { normalizeTowerAutoNewConversationConfig } from '../src/types/tower-new-conversation'
 import { normalizeUsageLimitConfig } from '../src/lib/usage-limit'
-import { bringWindowToFront, planDeletedProfileWindows } from '../src/lib/profile-window-front'
+import { bringSenderWindowToFront, bringWindowToFront, planDeletedProfileWindows } from '../src/lib/profile-window-front'
 import { DETACHED_WAITING_MAX_ID, sanitizeDetachedWaitingReport } from '../src/lib/terminal-attention'
 import { trayWindowLabels } from '../src/lib/tray-window-labels'
 import { WizardOperationRegistry } from '../src/components/setup-wizard/wizard-operation-registry'
@@ -4800,6 +4800,15 @@ function registerLocalHandlers() {
   // Get the profile ID this instance was launched with (--profile= argument)
   ipcMain.handle('app:get-launch-profile', () => launchProfileId)
   ipcMain.handle('app:get-window-id', (event) => getWindowIdByWebContents(event.sender))
+  // T1107 (U-189: A, BUG-270): a notification click in a renderer — main restores / shows / focuses that
+  // renderer's own window (Blink's window.focus() raises nothing outside a real toast click). 🔴 Local only
+  // (ipcMain.handle, not registerHandler / PROXIED_CHANNELS / HELPER_CHANNEL_ROLES); only the sender's
+  // window, no argument; the log has the result only.
+  ipcMain.handle('window:bring-self-to-front', (event) => {
+    const front = bringSenderWindowToFront(event.sender.isDestroyed() ? null : BrowserWindow.fromWebContents(event.sender))
+    logger.log(`[window-front] bring self to front → ${front}`)
+    return front
+  })
   // Get the profile ID bound to this window's registry entry
   // (T0446: a detached workspace window reports its parent window's binding.)
   ipcMain.handle('app:get-window-profile', async (event) =>
