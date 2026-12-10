@@ -4,11 +4,15 @@ schema_kind: workorder
 id: T1111
 title: "合併 T1108 ＋ T1109 → main（PR #41 參考實作 ①②；main 已含 T1107 產品變更，需重跑驗證）"
 type: chore
-status: PENDING
+status: DONE
 repo: better-agent-terminal
 project: "PR #41 參考實作"
 created_at: "2026-12-10T23:28:45+08:00"
-updated_at: "2026-12-10T23:28:45+08:00"
+updated_at: "2026-12-10T23:35:52+08:00"
+started_at: "2026-12-10T23:30:32+08:00"
+completed_at: "2026-12-10T23:35:52+08:00"
+session_ids:
+  - "b1f23934-a884-4630-ba28-ffefc9f6acc9"
 kind: merge
 merges:
   - T1108
@@ -79,4 +83,71 @@ memory_overrides:
 
 ## 回報區
 
-> 由 Worker 填寫。
+### 完成狀態
+
+- **狀態**：DONE（模式 ② 合併完成，兩個 merge 皆無衝突；驗收全綠；沒有範圍外檔案）
+- **session_id**：b1f23934-a884-4630-ba28-ffefc9f6acc9
+- 未 ff `main`、未 push；主 checkout 與 `ct/T1108` / `ct/T1109` 的 worktree 未動。
+
+### 落點檢查
+
+- 結果：**PASS**
+- C-0：`repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal` → PASS（`REPO_ROOT` = `D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/better-agent-terminal`）
+- C-1：工單在 `REPO_ROOT/_ct-workorders/` 之下 → PASS
+- C-3：抽查 `CLAUDE.md`、`src/lib/inbox-file-refs.ts`、`src/components/FileTree.tsx`、`src/locales/en.json`、`docs/agent-guide/tower-inbox.md` 皆存在 → PASS（C-0 已通過，僅參考）
+- C-2：工單無 `branch` 欄位；主 checkout 在 `main`
+- `CT_HOME` 未設定（非隔離派工）；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`；`CT_MODE` = `yolo`、`CT_INTERACTIVE` = `0`
+
+### 合併結果
+
+- 整合 worktree：`D:/ForgejoGit/@Gower_Labs/BMad-Guide/better-agent-terminal/.ct-integration/better-agent-terminal`；開工前 `status --porcelain` 為空（原為 detached `c30e18f1`）
+- 合併分支：`ct-merge/T1108`，從 `base_main_sha` `e857f1d0172b86151b611f59bc972bef731a693c` 開出（開工前不存在）
+- 所有 git 指令帶 `-c core.longpaths=true`
+
+| merge | commit | parent1 | parent2 | 預期 parent2 |
+|---|---|---|---|---|
+| T1108 | `fd48de7dae7bd008952383d7cefad38ff6792463` | `e857f1d0172b86151b611f59bc972bef731a693c`（= base_main_sha） | `a9e601a31ea5cfbea1aaa705e39725421b4a5132` | ✅ 相符 |
+| T1109 | `5cc116110b77530fe683393196ba163b1730c429` | `fd48de7dae7bd008952383d7cefad38ff6792463`（T1108 merge） | `c62e60848a44ae20498e16f89c08ab1bbac70511` | ✅ 相符 |
+
+- 最終 head（`ct-merge/T1108`）：`5cc116110b77530fe683393196ba163b1730c429`
+- 合併時 `ct/T1108` / `ct/T1109` 的 ref 分別等於 `a9e601a3…` / `c62e6084…`（開工前以 `rev-parse` 確認）
+
+### 衝突與解法
+
+- **無衝突**。兩次 `merge --no-ff` 都由 ort 自動合併：
+  - T1108：`CLAUDE.md`、`docs/agent-guide/tower-inbox.md` 自動合併（`main` 端是 T1107 的改動，T1108 改的是不同段落）。合併後確認兩邊內容都在：`CLAUDE.md` 含 T1107 與 T1108 各 1 處、`tower-inbox.md` 含 T1107 2 處與 T1108 6 處；兩檔無衝突標記。
+  - T1109：只改自己的檔案，沒有與 T1108 / T1107 重疊（T1109 沒有改 `CLAUDE.md`）。
+
+### 範圍外檔案
+
+- **無**。`git diff --name-only e857f1d0..5cc11611` 共 18 個檔案，與工單 `affects_files` 18 項完全相同（無 `_ct-workorders/**`）。
+
+### 驗收（全部在 `5cc116110b77530fe683393196ba163b1730c429` 上，= 最終 merge commit）
+
+| 項目 | 結果 |
+|---|---|
+| `npm ci` | exit 0 |
+| `node node_modules/electron/install.js` | exit 0 |
+| `npx vite build` | exit 0 |
+| `npm run typecheck` | exit 0，0 個 error（基線 0） |
+| `npm run typecheck:electron` | exit 0，0 個 error（基線 0） |
+| `npm run test:unit` 全套 | exit 0：Test Files 630 passed / 2 skipped（632）；Tests 11304 passed / 44 skipped（11348）；無逾時、不需重跑 |
+| e2e `e2e/t1104-acceptance-pre1-a.spec.ts -g "BUG-270"`（隔離實例＋fake API，原始碼建置，未設 `BAT_E2E_EXECUTABLE`）1 次 | exit 0，`1 passed (2.4m)`：D1、D2 前景 / 背景 / 最小化 × call / gesture 共 6 項、D3-release-d1、D3a、D3b 全 PASS；D2-real-toast SKIP（Windows 系統 toast 無法由 Playwright 點擊，spec 原本設計） |
+
+- 未觸發任何 GitHub workflow；未碰使用者正在用的 BAT。驗收用的暫存日誌放在整合 worktree 上層，結束時已刪除。
+
+### 收單 SHA 比對參考
+
+- 目前主 checkout `main` = `de97a5dfdace2cd732c15b580d4a107e6766ea12`，已比 `base_main_sha`（`e857f1d0`）前進；Worker 查 `git diff --name-only e857f1d0 main` 只有 `_ct-workorders/**`（6 檔），依〈收單 SHA 比對五步〉第 5 步可在整合分支再 `merge --no-ff main` 一次後 ff（產品樹相同，不需重跑驗收）。
+
+### 遭遇問題
+
+- 無。
+
+### 互動紀錄
+
+- 無（yolo，未向塔台提問）。
+
+### 後續建議
+
+- ff 後依〈合併完成後清理〉：整合 worktree `switch --detach`；`ct/T1108`、`ct/T1109`、`ct-merge/T1108` 保留至使用者同意刪除。
