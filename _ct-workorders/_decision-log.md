@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D895 | 2026-12-11 | `v0.8.3-pre.4` 發佈完成 | BUG-277 |
 | D894 | 2026-12-11 | 決策日誌收斂：D621～D860 搬到 `_archive/decisions/_decision-log-D621-D860.md`，補齊索引表 | — |
 | D893 | 2026-12-11 | 使用者指示「發 0.8.3-pre.4」：push `main` 並觸發預覽版 | — |
 | D892 | 2026-12-11 | T1123 收單 DONE、BUG-277 FIXED，直接合併（U-208：A） | T1123 / BUG-277 / U-208 |
@@ -872,6 +873,17 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D895 2026-12-11 03:19 — `v0.8.3-pre.4` 發佈完成
+
+- **CI**：pre-release run `48619873640`。第 1 次 macOS 兩個 job 因 GitHub macOS arm64 runner 容量不足、排不到機器被取消（0 個 step），release skipped；`gh run rerun --failed` 第 2 次全綠，release 與 `server-bundle-v0.8.3-pre.4` 建立（2026-12-11 03:15 (UTC+8)，prerelease，4 個安裝檔）。
+- **更版重點**：`gh release edit --notes-file`（修正 BUG-277、待驗收、已知事項），已確認不是自動內容。
+- **repo 文件**：`CHANGELOG.md` 新增 `[0.8.3-pre.4] — 2026-12-11`、`release-note.md` 新增本版，`eeecf356` 已 push；README 無需更新。
+- **網站**：Pages run `48626386964` build / link-check / deploy 全綠，link-check 0 錯誤；首頁下載區版號 `0.8.3-pre.4`。
+- **NSIS 重裝驗收**：本版不需要（未改安裝程式路徑），直接以 .exe 安裝即可。
+- **流程更正**：push 前的金鑰樣式檢查與 push 寫在同一行（`;` 串接），檢查命中也不會擋下 push。這次命中 1 筆是誤判（封存決策原文列出檢查樣式名稱 `PRIVATE KEY` 等），但之後要先看檢查結果、確認 0 筆才 push。
 
 ---
 

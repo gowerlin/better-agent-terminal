@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T02:47:57+08:00"
-session: "2026-12-11 02:15 第一百六十一 session（CT 6.10.0）：開工；上一 session（第一百六十）發佈 `v0.8.3-pre.3`（D886），BUG-274～276 待驗收；選 1 → T1121 安裝版驗收 PASS，BUG-274～276 CLOSED（D887）；U-206：A `ct/T1121` 併入 `main` `971d57de`（D888）；U-207：A、B → T1122 spec 版號、BUG-277 → T1123（D889）；T1122 DONE（D890），T1123 DONE、BUG-277 FIXED、併入 `main` `d57ac553`（D892）；發 `0.8.3-pre.4`：push、CI run `48619873640` 進行中（D893）；決策日誌收斂 D621～D860 → 約 207 KB、索引補齊（D894）；U-208：A T1122 併入 `main` `cb81f964`，T1123 通過即直接合併（D891）"
+updated_at: "2026-12-11T03:19:02+08:00"
+session: "2026-12-11 02:15 第一百六十一 session（CT 6.10.0）：開工；上一 session（第一百六十）發佈 `v0.8.3-pre.3`（D886），BUG-274～276 待驗收；選 1 → T1121 安裝版驗收 PASS，BUG-274～276 CLOSED（D887）；U-206：A `ct/T1121` 併入 `main` `971d57de`（D888）；U-207：A、B → T1122 spec 版號、BUG-277 → T1123（D889）；T1122 DONE（D890），T1123 DONE、BUG-277 FIXED、併入 `main` `d57ac553`（D892）；`v0.8.3-pre.4` 已發佈（D893 / D895，BUG-277 待驗收）；決策日誌收斂 D621～D860 → 約 207 KB、索引補齊（D894）；U-208：A T1122 併入 `main` `cb81f964`，T1123 通過即直接合併（D891）"
 next_ids:
   workorder: "T1124"
-  decision: "D895"
+  decision: "D896"
   bug: "BUG-278"
   plan: "PLAN-076"
   user: "U-209"
@@ -29,7 +29,7 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板）；PLAN-043 Phase 3（從零安裝＋重開機接續，W5～W8，需驗收 VM，要做時另開 PLAN，D779）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844）、`pre.2`（2026-12-11，D866）、`pre.3`（2026-12-11，D886；BUG-274～276 安裝版驗收 T1121 PASS → CLOSED，D887），`-pre.N` 最多到 pre.9。`pre.2` 新畫面自動驗收：U-198：A → T1115 / T1116 DONE 全 PASS（D872 / D873），spec 已併入 `main` `4365cbe8`（U-200：A，D874；分支 `ct/T1115` / `ct/T1116` 保留待授權刪除）；觀察開 BUG-274 / 275 / 276（U-201，D875）→ U-202：A 修正：T1118 DONE、BUG-274 FIXED、併入 `main` `9f885f0b`（D881）；T1120 DONE、BUG-276 FIXED、併入 `main` `eebb8665`（D882；候選：指揮塔其他頁內聯組路徑）；T1119 DONE、BUG-275 FIXED、併入 `main` `be1dda7c`（D883；renderer 沒存語言 = settings 預設 zh-TW，不看系統語系）；本批全部合併，分支 `ct/T1115`～`ct/T1120` 已刪（U-205：A，D885）；CT 6.10.0 fixture 同步 T1117 DONE、併入 `main` `6aa42785`（D879 / D880）；U-203：A 本批 T1118～T1120 收單通過即直接合併，衝突或驗收沒過才問；A-43 略過，改由 12-17 週清查看 `front=` 日誌（D876）"
+  - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844）、`pre.2`（2026-12-11，D866）、`pre.3`（2026-12-11，D886；BUG-274～276 安裝版驗收 T1121 PASS → CLOSED，D887）、`pre.4`（2026-12-11，D895：BUG-277 待驗收），`-pre.N` 最多到 pre.9。`pre.2` 新畫面自動驗收：U-198：A → T1115 / T1116 DONE 全 PASS（D872 / D873），spec 已併入 `main` `4365cbe8`（U-200：A，D874；分支 `ct/T1115` / `ct/T1116` 保留待授權刪除）；觀察開 BUG-274 / 275 / 276（U-201，D875）→ U-202：A 修正：T1118 DONE、BUG-274 FIXED、併入 `main` `9f885f0b`（D881）；T1120 DONE、BUG-276 FIXED、併入 `main` `eebb8665`（D882；候選：指揮塔其他頁內聯組路徑）；T1119 DONE、BUG-275 FIXED、併入 `main` `be1dda7c`（D883；renderer 沒存語言 = settings 預設 zh-TW，不看系統語系）；本批全部合併，分支 `ct/T1115`～`ct/T1120` 已刪（U-205：A，D885）；CT 6.10.0 fixture 同步 T1117 DONE、併入 `main` `6aa42785`（D879 / D880）；U-203：A 本批 T1118～T1120 收單通過即直接合併，衝突或驗收沒過才問；A-43 略過，改由 12-17 週清查看 `front=` 日誌（D876）"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -147,8 +147,8 @@ reminders:
 |------|------|
 | **專案** | better-agent-terminal |
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
-| **目前版號** | `main` `package.json` **0.8.2**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.3-pre.N`，下一版 `pre.4`（從 `main` 發，D344） |
-| **最新 release** | `v0.8.3-pre.3`（2026-12-11 02:10 (UTC+8)，run `48607376246` 第 2 次（第 1 次 macOS runner 容量不足被取消），D886，prerelease）；前一 tag `v0.8.3-pre.2`；最新正式版 `v0.8.2`（D793） |
+| **目前版號** | `main` `package.json` **0.8.2**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.3-pre.N`，下一版 `pre.5`（從 `main` 發，D344） |
+| **最新 release** | `v0.8.3-pre.4`（2026-12-11 03:15 (UTC+8)，run `48619873640` 第 2 次（第 1 次 macOS runner 容量不足被取消），D895，prerelease）；前一 tag `v0.8.3-pre.3`；最新正式版 `v0.8.2`（D793） |
 | **目前主軸** | 無派工中工單；BUG-274～276 隨 pre.3 待驗收；PLAN-067 週清查 12-17 |
 | **工單最大編號** | **T1114** DONE；熱區全部終態 |
 | **BUG 最大編號** | **BUG-276** FIXING；熱區 Open 1（273）/ Fixing 0 / Fixed 5（269 / 271 / 274～276）/ Closed 133 / WONTFIX 1 |
