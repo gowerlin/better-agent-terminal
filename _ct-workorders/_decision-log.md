@@ -666,6 +666,15 @@
 
 ---
 
+### D839 2026-12-10 20:58 — U-185：A，T1102 ff 進 `main`；塔台直接修 `docs/log-self-check.md`；push 前檢查全 0
+
+- **T1102**：`ct-merge/T1102` 先 `merge --no-ff main`（只多 `_ct-workorders/**`）→ `main` ff 到 `8da0a8bb`；產品樹與驗收過的 `c45fa1e4` 相同。整合 worktree 已 detach，`ct/T1102` worktree 已 remove；分支 `ct/T1102` / `ct-merge/T1102` 保留到使用者同意刪除。
+- **文件小修**（塔台直接處理：文件、非邏輯）：`docs/log-self-check.md` 的 `[gpu] skia graphite` 說明改成新字串（`source=default / setting / env`、Settings 開關、env 優先），範例節註明是 0.8.2 以前的情境；產品 commit `f5b75447`（先於本塔台 commit）。
+- **push 前檢查**：`.private/` 對照表全部檢查樣式對追蹤檔 0 筆；要推的 92 個 commit 新增行與 commit 訊息的金鑰樣式、家目錄路徑、真名 0 筆。
+- **本 session R-G001 違規 2 次**（BUG-269 / 273 的 `updated_at`、D838 標題先手打時間）都已改成系統時間。
+
+---
+
 ### D838 2026-12-10 20:46 — T1103 收單 DONE：T1102 在 `ct-merge/T1102` 合併、驗收全綠，ff 前斷點 E 交 U-185
 
 - **結果**：merge `c45fa1e4`（parent1 `ec7de745` = `base_main_sha`、parent2 `9c877946` = T1102 `validated_sha`），無衝突（`CLAUDE.md`、`tower-inbox.md`、三語系由 git 自動合併，與塔台試算一致），範圍外檔案無。驗收在 `c45fa1e4`：typecheck 0 / 0、`test:unit` 11,157 passed / 626 檔、`vite build` exit 0、inbox 與 i18n 測試 18 檔 241 passed。

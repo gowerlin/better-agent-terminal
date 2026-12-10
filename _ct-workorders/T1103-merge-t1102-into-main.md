@@ -5,7 +5,6 @@ id: T1103
 title: "合併 T1102（PR #34 參考實作：待辦分頁已送出自動收合）→ main"
 type: chore
 status: DONE
-waiting_user: "U-185"
 repo: better-agent-terminal
 project: "PR #34 / U-182"
 created_at: "2026-12-10T20:42:49+08:00"
