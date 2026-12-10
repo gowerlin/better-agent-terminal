@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T01:23:56+08:00"
-session: "2026-12-11 01:03 第一百六十 session（CT 6.10.0）：PLAN-075 DONE（D870）；pre.2 自動驗收 T1115 / T1116 全 PASS、spec 併入 main（D871～D874）；開 BUG-274～276（D875）；A-43 略過改週清查（D876）；CT 6.10.0 fixture 同步 T1117（D877）；待你決定 U-202"
+updated_at: "2026-12-11T01:25:18+08:00"
+session: "2026-12-11 01:03 第一百六十 session（CT 6.10.0）：PLAN-075 DONE（D870）；pre.2 自動驗收 T1115 / T1116 全 PASS、spec 併入 main（D871～D874）；開 BUG-274～276（D875）；A-43 略過改週清查（D876）；CT 6.10.0 fixture 同步 T1117（D877）；BUG-274～276 修正 T1118～T1120（D878）"
 next_ids:
-  workorder: "T1118"
-  decision: "D878"
+  workorder: "T1121"
+  decision: "D879"
   bug: "BUG-277"
   plan: "PLAN-076"
   user: "U-203"
@@ -29,16 +29,7 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板）；PLAN-043 Phase 3（從零安裝＋重開機接續，W5～W8，需驗收 VM，要做時另開 PLAN，D779）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844）、`pre.2`（2026-12-11，D866），`-pre.N` 最多到 pre.9。`pre.2` 新畫面自動驗收：U-198：A → T1115 / T1116 DONE 全 PASS（D872 / D873），spec 已併入 `main` `4365cbe8`（U-200：A，D874；分支 `ct/T1115` / `ct/T1116` 保留待授權刪除）；觀察開 BUG-274 / 275 / 276（U-201，D875），修正與否交 U-202；A-43 略過，改由 12-17 週清查看 `front=` 日誌（D876）"
-awaiting_user:
-  - id: "U-202"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "BUG-274（280px 標題直排）/ 275（確認對話框語言）/ 276（路徑斜線混用）要開修正單嗎"
-    options: ["A 三張一起開修正單（推薦）", "B 只修 BUG-274 / 275", "C 先不修，留到下一批"]
-    recommended: "A"
-    created_at: "2026-12-11T01:22:59+08:00"
+  - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844）、`pre.2`（2026-12-11，D866），`-pre.N` 最多到 pre.9。`pre.2` 新畫面自動驗收：U-198：A → T1115 / T1116 DONE 全 PASS（D872 / D873），spec 已併入 `main` `4365cbe8`（U-200：A，D874；分支 `ct/T1115` / `ct/T1116` 保留待授權刪除）；觀察開 BUG-274 / 275 / 276（U-201，D875）→ U-202：A 修正 T1118 / T1119 / T1120 進行中（D878）；CT 6.10.0 fixture 同步 T1117 進行中（D877）；A-43 略過，改由 12-17 週清查看 `front=` 日誌（D876）"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -122,7 +113,7 @@ reminders:
 - **`v0.8.2` 正式版**（D793）
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-1. U-202（BUG-274～276 修正單）
+1. 收單 T1117（CT 6.10.0 fixture）、T1118～T1120（BUG-274～276）→ 合併 → 下一個預覽版 `0.8.3-pre.3`
 2. PLAN-067 週清查 2026-12-17（開工提示；讀 `BAT-mem-sampling` CSV 後移除排程；BUG-271 看日誌驗收；`test:unit` 負載逾時本 session 4 次）
 3. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
 
@@ -158,9 +149,9 @@ reminders:
 | **最新 release** | `v0.8.3-pre.2`（2026-12-11 00:47 (UTC+8)，run `48591179696`，D866，prerelease）；前一 tag `v0.8.3-pre.1`；最新正式版 `v0.8.2`（D793） |
 | **目前主軸** | 無派工中工單；等 CT 6.10.0 正式版（PLAN-075 收尾）；PLAN-067 週清查 12-17 |
 | **工單最大編號** | **T1114** DONE；熱區全部終態 |
-| **BUG 最大編號** | **BUG-276** OPEN；熱區 Open 4（273～276）/ Fixing 0 / Fixed 2（269 / 271）/ Closed 133 / WONTFIX 1 |
+| **BUG 最大編號** | **BUG-276** FIXING；熱區 Open 1（273）/ Fixing 3（274～276）/ Fixed 2（269 / 271）/ Closed 133 / WONTFIX 1 |
 | **PLAN 最大編號** | **PLAN-075** DONE（D870）；IN_PROGRESS 1（PLAN-067 常設）；PLANNED 0；IDEA 3；DONE 34 |
-| **決策最大編號** | **D877**（CT 6.10.0 fixture 同步 T1117） |
+| **決策最大編號** | **D878**（U-202：A，BUG-274～276 修正 T1118～T1120） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.9.0**（第一百五十七 session 起；CT 6.10.0 正式版定稿中，下次開工以實裝版本為準；BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `prefix`） |
 | **unit test 基線** | `main`：**11371 passed / 636 files**（T1114 合併結果 `f69f01e1`）；typecheck 0 / 0 |

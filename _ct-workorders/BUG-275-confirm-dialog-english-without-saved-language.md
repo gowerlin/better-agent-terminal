@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-275
 title: "沒存過語言設定時，含巨集 Office / 執行檔的開檔確認對話框是英文，介面卻依系統語系顯示繁中"
-status: OPEN
+status: FIXING
 severity: low
 reproducibility: "穩定：settings.json 沒有 `language`（新安裝、從沒改過語言）的 BAT，在中文系統開含巨集 Office 檔或執行檔"
 created_at: "2026-12-11T01:21:53+08:00"
-updated_at: "2026-12-11T01:21:53+08:00"
+updated_at: "2026-12-11T01:25:18+08:00"
 impact:
   - i18n
   - security-prompt
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（安全確認仍會出現，只是語言不一致） |
 | 可重現 | 穩定（沒有 `language` 設定時） |
-| **狀態** | 📂 OPEN |
+| **狀態** | 🔧 FIXING（T1119） |
 | 回報者 | 塔台（T1115 自動驗收） |
 
 ## 現象
@@ -37,3 +37,4 @@ links:
 ## 處置
 
 - 2026-12-11 01:21 開單（U-201，D875）。
+- 2026-12-11 01:25 → FIXING：修正單 T1119（U-202：A，D878）。

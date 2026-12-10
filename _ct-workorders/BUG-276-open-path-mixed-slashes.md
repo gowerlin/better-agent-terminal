@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-276
 title: "指揮塔「📦 產出」的「以系統程式開啟」「開啟所在資料夾」送給 `shell:open-path` 的路徑混用反斜線與正斜線"
-status: OPEN
+status: FIXING
 severity: low
 reproducibility: "穩定：Windows 本機視窗，指揮塔「📦 產出」頁籤卡片"
 created_at: "2026-12-11T01:21:53+08:00"
-updated_at: "2026-12-11T01:21:53+08:00"
+updated_at: "2026-12-11T01:25:18+08:00"
 impact:
   - windows
   - file-open
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（Windows 的 `shell.openPath` 一般接受，沒有實際開檔失敗的紀錄） |
 | 可重現 | 穩定 |
-| **狀態** | 📂 OPEN |
+| **狀態** | 🔧 FIXING（T1120） |
 | 回報者 | 塔台（T1116 自動驗收） |
 
 ## 現象
@@ -33,3 +33,4 @@ links:
 ## 處置
 
 - 2026-12-11 01:21 開單（U-201，D875）。
+- 2026-12-11 01:25 → FIXING：修正單 T1120（U-202：A，D878）。

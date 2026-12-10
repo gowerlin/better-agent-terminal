@@ -666,6 +666,14 @@
 
 ---
 
+### D878 2026-12-11 01:25 — U-202：A，BUG-274 / 275 / 276 一起修 → T1118 / T1119 / T1120
+
+- **使用者回答**：「A 三張一起修」。
+- **拆單**：T1118（BUG-274，待辦分頁窄側欄區塊標題，CSS）、T1119（BUG-275，主行程對話框預設語言與介面一致，唯一實作）、T1120（BUG-276，`shell:open-path` 路徑分隔符正規化，注意已閱 key 不失效）。三張 `--mode yolo --no-interactive --isolation worktree` 並行；BUG → FIXING。
+- **重疊**：T1118 / T1120 都可能在 `e2e/t1116-acceptance-pre2-b.spec.ts` 相加斷言；T1120 與 T1117 可能同改 `docs/agent-guide/deliverables.md` / `src/lib/ct-deliverables.ts`——都只做最小改動，合併時依序處理。修完隨下一個預覽版發佈。
+
+---
+
 ### D877 2026-12-11 01:23 — CT 6.10.0 正式版通知（CT D1192）：同步產出文件範例 fixture → T1117
 
 - **來源**：CT 塔台（`BMad-Guide · Tower`）跨 session 通知：`ct-v6.10.0` 正式版 2026-12-11 01:12 發布；條文改成 BAT 實際讀法；請 BAT 同步範例 fixture（`workorder-deliverables-shorthand.md` 試算表那筆加 `series: "wbs-inventory"`、新增 `workorder-deliverables-dotname.md`）。README 對照表已於 D870 改成正式版號，不需再動。
