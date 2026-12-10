@@ -666,6 +666,14 @@
 
 ---
 
+### D835 2026-12-10 20:40 — T1102 收單 DONE（PR #34 參考實作：已送出自動收合）；T1101 合併後接著合併
+
+- **結果**（`d25bdf94`、`9c877946`，Worker session `2fb87a93`）：⏸ / 🙋 已送出（`sent` / `held`）的列收合成精簡狀態卡片（膠囊「✓ 已送出 · 時間」/「✓ 已排入待送」、「回答：…」、「修改 / 重送 ▾」），卡片視覺與三語系字串照 PR。三點補強：收合卡片在 `dismiss` 時保留批次勾選框；選項文字只在「選了該選項」時代換（以既有 `selection.other` 判斷，store 不加欄位）；展開後標記照 T0942 顯示整行（前綴下短形）。展開狀態以「展開時的那筆紀錄」判斷，任何新送出（含塔台選擇列、批次行）都會收合。送出路徑、`checkInboxAnswer`、IPC、`menu_open`、已送出紀錄 key、既有 `data-inbox-*`、`HeldAnswerReason`、只用文字節點全部不變；D412 / T1073 的文件、CLAUDE.md 一句與 7 個測試檔照新行為改。驗證（`9c877946`）：typecheck 0、`test:unit` 10,993 passed / 614 檔、`vite build` exit 0。
+- **待驗收**：實機看一次卡片版面（深 / 淺色主題）——列入發版後待驗收。PR #34 的留言草稿要改寫成「採用方案 C＋三點補強」。
+- **處置**：`--close-worker T1102 --worktree keep` exit 0；`ct/T1102` 與 T1101 的 T1088 / T1097 可能撞 locales / `tower-inbox.md` / CLAUDE.md，等 T1101 ff 後再派合併工單（模式 ②）。
+
+---
+
 ### D834 2026-12-10 20:32 — T1101 Q-1（結構化提問）塔台答 A：第 3 個衝突檔 `docs/agent-guide/logging.md` 照解法合併
 
 - **提問**：T1100 合併多出 `docs/agent-guide/logging.md` 衝突（T1096 改「單一 userData 目錄」行、T1100 在其上方插入停頓診斷段落，相鄰不重疊）；前六個 merge 乾淨（`65b1b366`），`CLAUDE.md`、`main.ts` 衝突與塔台試算相同。
