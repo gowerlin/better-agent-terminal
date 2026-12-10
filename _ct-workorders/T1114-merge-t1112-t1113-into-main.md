@@ -4,11 +4,12 @@ schema_kind: workorder
 id: T1114
 title: "合併 T1112 ＋ T1113 → main（點提醒拉到前面可設定、產出文件讀取端；兩張 base 不同、三語檔與 CLAUDE.md 重疊，需重跑驗證）"
 type: chore
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: "0.8.3-pre.2 批次"
 created_at: "2026-12-11T00:08:25+08:00"
-updated_at: "2026-12-11T00:08:25+08:00"
+started_at: "2026-12-11T00:09:18+08:00"
+updated_at: "2026-12-11T00:09:18+08:00"
 kind: merge
 merges:
   - T1112
