@@ -18,6 +18,8 @@
 //       isMinimized, the active workspace / tab, whether "📨 Held" opened. Only the tab switch and the list are
 //       asserted: Blink raises a window from `window.focus()` only inside a real notification click (window
 //       interaction token), which a test cannot produce; a real Windows toast click is SKIP.
+//       T1107 (U-189: A): the click now asks main (`window:bring-self-to-front`) to restore / focus the window,
+//       so also asserted: background → isFocused; minimized → not isMinimized and isFocused.
 //   D3  ↑ / ↓ back to where browsing started → no draft: a held notify is released (D3a) and a notify after ↑↓ is
 //       not held at all (D3b).
 // BUG-272 (test 2):
@@ -517,6 +519,14 @@ test('T1104 BUG-270: draft reminder after 90 s, its click in three window states
             expect(after.activeTab ?? '', 'the Tower tab is selected').toContain('Tower')
             expect(after.heldListOpen, '「📨 待送」 opened').toBe(true)
             expect(after.heldListItems).toBe(1)
+            // T1107 (U-189: A): main brings the window to the front (window:bring-self-to-front), so a plain call
+            // raises it too — a background window gets the focus, a minimized one is restored and focused
+            ev(`click log: ${towerLines(mark, /\[notify-hold\] reminder clicked/).join(' | ')}`)
+            if (state === 'background') expect(after.isFocused, 'background → the main window is focused').toBe(true)
+            if (state === 'minimized') {
+              expect(after.isMinimized, 'minimized → restored').toBe(false)
+              expect(after.isFocused, 'minimized → the main window is focused').toBe(true)
+            }
           })
         }
       }

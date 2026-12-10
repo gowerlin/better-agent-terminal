@@ -31,6 +31,7 @@ import { getTowerContract, useTowerContract } from '../stores/tower-contract-sto
 import { submitEnterWithoutFocus, towerSubmitEnterPath } from '../lib/tower-submit-enter'
 import { TowerReadingTracker, isModifierOnlyKey, wheelRows } from '../lib/tower-reading-state'
 import { OPEN_NOTIFY_HOLD_LIST_EVENT, notifyHoldReminderText } from '../lib/notify-hold-reminder'
+import { requestOwnWindowFront, type OwnWindowFrontResult } from '../lib/profile-window-front'
 import { registerTerminalScreen } from '../lib/terminal-screen-preview'
 import { attachTerminalStickToBottom, type TerminalStickToBottom } from '../lib/terminal-stick-to-bottom'
 import '@xterm/xterm/css/xterm.css'
@@ -1458,8 +1459,12 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
         const { title, body } = notifyHoldReminderText(info, tabTitle, t)
         const notification = new Notification(title, { body })
         notification.onclick = () => {
+          // T1107 (U-189: A): main restores / shows / focuses this window (a background or minimized window
+          // too); an older preload or a failed IPC falls back to window.focus(). Then the steps below, as before.
+          void requestOwnWindowFront(window.electronAPI.app?.bringSelfToFront, () => window.focus()).then((front) => onReminderClick(front))
+        }
+        const onReminderClick = (front: OwnWindowFrontResult) => {
           try {
-            window.focus()
             const state = workspaceStore.getState()
             const terminal = state.terminals.find(tm => tm.id === terminalId)
             if (!terminal) return
@@ -1470,7 +1475,7 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
             window.setTimeout(() => {
               window.dispatchEvent(new CustomEvent(OPEN_NOTIFY_HOLD_LIST_EVENT, { detail: { terminalId } }))
             }, 100)
-            dlog(`[notify-hold] reminder clicked terminal=${terminalId}`)
+            dlog(`[notify-hold] reminder clicked terminal=${terminalId} front=${front}`)
           } catch (e) {
             dlog(`[notify-hold] reminder click failed terminal=${terminalId}: ${e instanceof Error ? e.message : String(e)}`)
           }

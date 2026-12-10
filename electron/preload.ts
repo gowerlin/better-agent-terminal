@@ -286,6 +286,8 @@ const electronAPI = {
     newWindow: () => ipcRenderer.invoke('app:new-window') as Promise<string>,
     restart: () => ipcRenderer.invoke('app:restart') as Promise<boolean>,
     setDockBadge: (count: number) => ipcRenderer.invoke('app:set-dock-badge', count),
+    /** T1107: main restores / shows / focuses this renderer's own window (notification clicks; local only, no argument). */
+    bringSelfToFront: () => ipcRenderer.invoke('window:bring-self-to-front') as Promise<'focused' | 'restored' | 'not-shown' | 'no-window'>,
   },
   // T0863 / BUG-212 (D287): main checks GitHub (once at startup, or Help › Check for Updates…); windows never do.
   update: {

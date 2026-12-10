@@ -321,6 +321,8 @@ interface ElectronAPI {
     newWindow: () => Promise<string>
     restart: () => Promise<boolean>
     setDockBadge: (count: number) => Promise<void>
+    /** T1107: main restores / shows / focuses this renderer's own window (local only; optional: an older preload lacks it). */
+    bringSelfToFront?: () => Promise<import('../lib/profile-window-front').BringSelfToFrontResult>
   }
   update: {
     /** T0863: the startup check's newer version, for the first window that asks; otherwise null. */
