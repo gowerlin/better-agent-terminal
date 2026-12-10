@@ -666,6 +666,15 @@
 
 ---
 
+### D887 2026-12-11 02:28 — T1121 收單：`v0.8.3-pre.3` 安裝版驗收 PASS，BUG-274 / 275 / 276 CLOSED
+
+- **來源**：使用者在開工面板選建議 1（比照 T1115 / T1116 以安裝版驗收 pre.3）→ T1121（yolo、worktree，無提問）。
+- **結果**：安裝版 `0.8.3-pre.3` 隔離實例。BUG-274 PASS（`t1116` 兩次，280 / 500px 標題一行）；BUG-276 PASS（D2 路徑全部 `\`）；BUG-275 PASS（含巨集 Office、執行檔、離開確認、遠端 profile 失敗對話框：沒存語言 → 繁中、存 `en` → 英文）；回歸 `t1105` 2 passed、`t1115` T1107 / T1112 passed。唯一紅字是 `t1116` spec 寫死版號 `0.8.3-pre.2`（spec 問題，不是產品問題）。
+- **處置**：BUG-274 / 275 / 276 → CLOSED（依據：pre.3 安裝版驗收 T1121）；`_bug-tracker.md` Fixed 5 → 2、Closed 133 → 136。新增 spec `e2e/t1121-acceptance-pre3.spec.ts` 在 `ct/T1121` `4d248c1f`，未合併。
+- **交使用者**：U-206 合併 `ct/T1121`；U-207 後續（`t1116` 版號斷言改讀安裝版版號、沒有釘選指紋的舊式遠端 profile 失敗說明寫成「可以連到…但憑證或權杖遭拒」與實際不符）。
+
+---
+
 ### D886 2026-12-11 02:13 — `v0.8.3-pre.3` 發佈完成
 
 - **CI**：pre-release run `48607376246`。第 1 次 macOS build 因 GitHub macOS arm64 runner 容量不足、排不到機器被取消（`The job was not acquired by Runner … capacity constraints`），release skipped；`gh run rerun --failed` 第 2 次全綠，release 與 `server-bundle-v0.8.3-pre.3` 建立（2026-12-11 02:10 (UTC+8)，prerelease，4 個安裝檔，與 pre.2 同組）。
