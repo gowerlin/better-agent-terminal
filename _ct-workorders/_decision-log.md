@@ -666,6 +666,15 @@
 
 ---
 
+### D863 2026-12-11 00:08 — T1113 收單：產出文件讀取端 DONE；合併工單 T1114（T1112 ＋ T1113）；通知 CT 條文不一致
+
+- **結論**（`ct/T1113` `323dd546` = validated，`Refs #41`）：只讀工單（熱區＋歸檔）`deliverables[]`；指揮塔「📦 產出」頁籤＋待辦分頁精簡區；CT 三個範例複製成 fixture；新 docs `deliverables.md`；typecheck 0、`test:unit` 11356 passed、vite build OK；沒有實機 smoke（元件測試驗證）。
+- **Worker 偏離（塔台接受）**：① `path` 超長整筆略過不截斷（截斷會指到別的檔，與 CT 條文一致），`summary` / `version` / `categories` 截斷；② `path` 擋反斜線（CT 條文）；③ `series` 格式不符只丟該欄；④ 指揮塔頁籤不加未閱徽章、只在顯示時讀檔；⑤ 待辦精簡卡片不放外部開啟。
+- **轉 CT**：CT 6.10.0-pre.1 `work-order-template.md` § `deliverables` 寫「BAT 讀到超長欄位丟掉該欄、不是截斷」，與 CT 回覆 § 3 第 7 點及 BAT 實作相反，請 CT 在 P3 / P4 改為「截斷（`path` 超長整筆略過）」。P3 聯合驗收 BAT 端步驟在 `docs/agent-guide/deliverables.md`。合併進 main 後再通知 CT 開 P3。
+- **合併**：派合併工單 T1114（② 合 T1112 ＋ T1113，重疊 CLAUDE.md 與三語檔，在結果上重跑驗證）。`--close-worker T1113 --delay-ms 10000 --worktree keep` exit 0。
+
+---
+
 ### D862 2026-12-10 23:52 — T1112 收單：點提醒拉到前面可設定（DONE）；與 T1113 一起走合併工單
 
 - **結論**（`ct/T1112` `80a88e71` = validated）：設定 `notifyHoldReminderBringToFront`（未設定 = 開），Settings → 通知勾選框、三語；關閉 → 只 `window.focus()`、日誌 `front=disabled`；typecheck 0、`test:unit` 11314 passed、vite build OK、e2e t1104 BUG-270 PASS（T1104 D1～D3、T1107 D2 斷言成立）。後續：安裝版人工確認可與 T1107 真 toast 一起（關掉後點一次看 `front=disabled`）。
