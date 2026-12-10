@@ -7,7 +7,7 @@ status: OPEN
 severity: low
 reproducibility: "派工到 claude 從沒信任過的資料夾時（例 CT 驗收的暫存 repo）；T1087 期間 1 次（12-08 02:55Z）"
 created_at: "2026-12-10T19:53:54+08:00"
-updated_at: "2026-12-10T19:53:54+08:00"
+updated_at: "2026-12-10T20:07:41+08:00"
 impact:
   - dispatch
   - claude-cli
@@ -33,3 +33,4 @@ links:
 ## 處置
 
 - 2026-12-10 19:53 開單（OPEN，low，U-175：B，D808）；先研究 claude CLI 的信任機制（T1090），有安全的單次信任方式再開修正單。
+- 2026-12-10 20:07 T1090 DONE（`131e9c41`，D816）：claude 2.1.331 / 2.1.339 **沒有**只對該次 cwd、不寫使用者設定的信任方式（`--settings`、`--dangerously-skip-permissions` 都無效；只有未記載的內部 env，範圍過大）。提示期間 hooks 被擋，故 `--wait-started` 回 `unconfirmed`。已信任 repo 的子目錄與 worktree 不受影響。建議：日誌辨識＋文件已知限制；`--wait-started` 帶提示需 CT 協調；代按 Yes 需使用者決定。修法待 U-178。
