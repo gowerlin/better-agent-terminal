@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T01:04:01+08:00"
-session: "2026-12-11 01:03 第一百六十 session 開工（CT 6.10.0）：熱區無進行中工單；待你決定 U-198、U-199"
+updated_at: "2026-12-11T01:05:02+08:00"
+session: "2026-12-11 01:03 第一百六十 session（CT 6.10.0）：U-199：A → PLAN-075 DONE、README 對照表改正式版號（D870）；待你決定 U-198"
 next_ids:
   workorder: "T1115"
-  decision: "D870"
+  decision: "D871"
   bug: "BUG-274"
   plan: "PLAN-076"
   user: "U-200"
   action: "A-43"
 todo:
-  - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版（T0663）發佈通知後：PLAN-075 DONE、README 對照表改正式版號；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
+  - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版已裝 → PLAN-075 DONE、README 對照表改正式版號（U-199：A，D870）；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
   - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；兩個 spec 已合併進 `main` `71bea9c2`（U-188：A，D848）；點通知時視窗前景 / 還原 → U-189：A → T1107 DONE PASS（D853，已合併進 `main` `c30e18f1`（U-192：A，D854）；進 0.8.3-pre.2；使用者要求可設定 → T1112 DONE、經 T1114 進 `main` `2cb70be2`（D864）；候選：主行程 `createElectronNotifier` 點擊沒 `restore()`）。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
   - "BUG-270 CLOSED（D847）延後項：Esc Esc / Ctrl+U 清空的過時草稿未做（看 `draft stale?` 日誌發生率再決定）"
   - "BUG-271 FIXED（T1089 `b42d0317`，D813）：T1091 已進 main `6271eefa`，T1089 經合併工單 T1094 在 `ct-merge/T1089` `1222c8d7` 合併、驗收全綠（D818），U-179：A ff 進 main `4e7bd99f`（D820）；A-41 使用者略過（D815），改由發版後的週清查看日誌驗收。範圍外候選：agy 分頁 id 在安裝程式結束紀錄被當成 claude id、關機 recovery 後 agy id 不補"
@@ -39,14 +39,6 @@ awaiting_user:
     options: ["A 安排自動驗收（推薦）", "B 不用，日常使用觀察即可"]
     recommended: "A"
     created_at: "2026-12-11T01:00:46+08:00"
-  - id: "U-199"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "本機已裝 CT 6.10.0 正式版：現在收 PLAN-075（DONE）並把 README 版本對照表改成正式版號嗎"
-    options: ["A 現在收（推薦）", "B 等 CT 塔台正式通知再收"]
-    recommended: "A"
-    created_at: "2026-12-11T01:04:01+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -131,9 +123,8 @@ reminders:
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
 1. U-198（pre.2 是否安排自動驗收）
-2. CT 6.10.0 正式版通知後：PLAN-075 DONE、README 版本對照表改正式版號
-3. PLAN-067 週清查 2026-12-17（開工提示；讀 `BAT-mem-sampling` CSV 後移除排程；BUG-271 看日誌驗收；`test:unit` 負載逾時本 session 4 次）
-4. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
+2. PLAN-067 週清查 2026-12-17（開工提示；讀 `BAT-mem-sampling` CSV 後移除排程；BUG-271 看日誌驗收；`test:unit` 負載逾時本 session 4 次）
+3. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
 
 ### ⚠️ 鐵則
 - **所有 `gh` 指令必須帶 `-R gowerlin/better-agent-terminal`**（L122）
@@ -168,8 +159,8 @@ reminders:
 | **目前主軸** | 無派工中工單；等 CT 6.10.0 正式版（PLAN-075 收尾）；PLAN-067 週清查 12-17 |
 | **工單最大編號** | **T1114** DONE；熱區全部終態 |
 | **BUG 最大編號** | **BUG-273** OPEN；熱區 Open 1 / Fixing 0 / Fixed 2（269 / 271）/ Closed 133 / WONTFIX 1 |
-| **PLAN 最大編號** | **PLAN-075** IN_PROGRESS；IN_PROGRESS 2（PLAN-067 常設、PLAN-075）；PLANNED 0；IDEA 3；DONE 33 |
-| **決策最大編號** | **D867**（PR #41 留言關閉、CT P3 PASS） |
+| **PLAN 最大編號** | **PLAN-075** DONE（D870）；IN_PROGRESS 1（PLAN-067 常設）；PLANNED 0；IDEA 3；DONE 34 |
+| **決策最大編號** | **D870**（CT 6.10.0 正式版：PLAN-075 DONE） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.9.0**（第一百五十七 session 起；CT 6.10.0 正式版定稿中，下次開工以實裝版本為準；BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `prefix`） |
 | **unit test 基線** | `main`：**11371 passed / 636 files**（T1114 合併結果 `f69f01e1`）；typecheck 0 / 0 |

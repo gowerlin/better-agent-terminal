@@ -3,10 +3,10 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-075
 title: "產出文件（deliverables）讀取端：讀 CT 6.10.0 工單 frontmatter `deliverables[]`，在 BAT 顯示給人審閱的產出文件（參考 PR #41 ④～⑥）"
-status: IN_PROGRESS
+status: DONE
 priority: medium
 created_at: "2026-12-10T23:29:12+08:00"
-updated_at: "2026-12-10T23:49:13+08:00"
+updated_at: "2026-12-11T01:05:02+08:00"
 links:
   source: "GitHub PR #41（外部貢獻）；T1106 評估（D851）；CT 回覆 `BMad-Guide/_ct-workorders/_reply-2026-12-10-pr41-deliverables-contract.md`（ACCEPTED，CT D1184 / U-72：A）"
   related: [T1106, T1108, T1109, T1110, PLAN-068, PLAN-073]
@@ -16,7 +16,7 @@ links:
 
 ## 元資料
 
-- **狀態**：PLANNED（CT 6.10.0-pre.1 已出，CT D1185；等使用者選方案 A / B 後開單，U-193）
+- **狀態**：DONE（2026-12-11 01:05 (UTC+8)，D870：讀取端 T1113 隨 `v0.8.3-pre.2` 發佈（D866），CT P3 聯合驗收 T0662 PASS（CT D1190，D867），CT 6.10.0 正式版已發佈；PR #41 已留言關閉）。歷程：PLANNED（CT 6.10.0-pre.1 已出，CT D1185；U-193：C → T1113）
 - **CT 條文與範例**（2026-12-10 23:47 通知）：`BMad-Guide/BMad-Control-Tower/BMad-Control-Tower-v6.10.0-pre.1/skills/control-tower/references/work-order-template.md` § `deliverables`（約 1291～1384 行）；範例 `…/skills/control-tower/scripts/tests/fixtures/frontmatter/good/workorder-deliverables.md`（mapping 兩筆，含 `series` 與 `_ct-workorders/research/` 一筆）與 `workorder-deliverables-shorthand.md`（同兩份的純字串簡寫，路徑須讀出相同）、`workorder-deliverables-empty-list.md`。CT 自檢代碼 `deliverables` / `deliverables-empty-list`；CT 寫入端另擋反斜線與任何 `..` / `~`（BAT 讀取端照擋路徑段即可）；單行 `deliverables: ["a.md"]` CT 自檢報錯但 BAT 照讀；時間用工單 `completed_at`，沒有則 `created_at`。讀取端完成後通知 CT 開 P3 聯合驗收（新 / 舊 CT 工單 × 新 / 舊 BAT、Claude / Codex / agy Worker 實寫，BAT 端 B1 / B2 可能要協作）。
 - **優先級**：🟡 Medium
 - **類型**：功能（BAT ↔ CT 契約 v2 延伸；不升 `bat_contract`、不加 `inbox_features` 旗標）

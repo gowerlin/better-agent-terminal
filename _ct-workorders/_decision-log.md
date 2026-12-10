@@ -666,6 +666,14 @@
 
 ---
 
+### D870 2026-12-11 01:05 — U-199：A，CT 6.10.0 正式版：PLAN-075 DONE、README 對照表改正式版號
+
+- **使用者回答**：「U-199：A」（選單以 Esc 關閉後在終端回答；U-198 仍待決）。
+- **依據**：本機安裝的 control-tower skill 版本標記 `6.10.0`（無 pre 後綴）、control-tower-guide 描述為「v6.10.0 stable (replaces 6.9.0)」；CT P3 聯合驗收 T0662 已 PASS（D867）。
+- **處置**：PLAN-075 → DONE；README「與 BMad Control Tower 協作」版本對照表的產出文件列去掉「目前 `6.10.0-pre.1`」；`_tower-state.md` `ct_version` 改 `6.10.0`（開工時已改）。`CHANGELOG.md` / `release-note.md` 的 `0.8.3-pre.2` 段是發佈當時的紀錄，不改。
+
+---
+
 ### D869 2026-12-11 01:01 — U-197：A，刪除 10 條已合併舊分支
 
 - **使用者回答**：「U-197：A」。`git branch -d` 刪除 `ct/T1088`、`T1089`、`T1091`、`T1095`～`T1099`、`ct-merge/T1089`、`T1091`（皆已合併）；本機只剩 `ct/T0885` / `ct/T0886`（PLAN-066 保留）。
