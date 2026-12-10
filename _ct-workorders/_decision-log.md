@@ -666,6 +666,30 @@
 
 ---
 
+### D828 2026-12-10 20:23 — T1088 收單 DONE：BUG-270 FIXED（`e7dc3ffd`）
+
+- **結果**（Worker session `e1bfc009`）：① 日誌：`draft cleared … cause=enter|ctrl-c|history`（含草稿存在秒數、設起類別、期間按鍵類別×次數）、hook 清除另記 `draft keys`、放行記 `release … release=<原因>`；② 事後偵測 `draft stale? … enter-without-submit`（只對 hook 塔台、附 `turn=`）；③ ↑↓ 回原位恢復「沒有草稿」——claude 2.1.331 一般與全螢幕模式實測成立才實作，另加「只在塔台回合確定未進行時套用」的保守保護（回合中 ↑ 會叫出排隊訊息）；④ 草稿提醒 5 分鐘 → 90 s，標題帶實際時間、內文說明類別與多久前、點通知帶出「📨 待送」（renderer 內 DOM 事件、只帶分頁 id，Q-1 條件全部符合）。三語系同步。
+- **驗證**（`e7dc3ffd`）：typecheck 0 / 0；`test:unit` 11,036 passed / 615 檔；`vite build` 成功；e2e `t0787-notify-into-blocked-tower` 2 passed（隔離實例）；`notify-hold.test.ts` 未改全過。T0566 / T0788 / T0940 / T0964 / T0972 / T0978 / T0965 / T0968 / T1021 不變式逐條確認。
+- **未實測 / 範圍外**：點系統通知能否把背景 BAT 帶到前景依 OS 而定（列入發版後待驗收）；Esc Esc / Ctrl+U 清空仍會留下過時草稿（T1086 方向 2，未做），可用 `draft stale?` 量發生率。`shared-conout.test.ts` 偶發失敗第 2 次出現（T1096 也有），單跑通過。
+- **處置**：BUG-270 → FIXED；`--close-worker T1088 --worktree keep` exit 0；`ct/T1088` 進批次合併。
+
+---
+
+### D827 2026-12-10 20:23 — T1099 收單 DONE（PR #36 參考實作）
+
+- **結果**（`8a0ff1c2` Hide 選單、`c94b9458` 快捷鍵，Worker session `33eb5af2`）：行為與 PR 相同；測試較嚴（App.tsx 恰好 3 個 window keydown handler 都經 `appShortcutModifier`、不再直接讀 `.metaKey` / `.ctrlKey`；選單展開位置與分隔線）。`main.ts` 只改 2 行（import＋`buildMenu()` 展開），與 T1098 的 GPU 區段不相鄰。驗證：typecheck 0 / 0、`test:unit` 10,997 passed / 616 檔、`vite build` exit 0。沒有 macOS 實機：驗收步驟列入發版後待驗收。面板自己的 `metaKey || ctrlKey`（Claude / Codex 面板、PathLinker 共 15 處）留待後續候選。
+- **處置**：`--close-worker T1099 --worktree keep` exit 0；`ct/T1099` 進批次合併。
+
+---
+
+### D826 2026-12-10 20:22 — U-182：採 PR #34 作者在外部討論提出的方案 C（送出後自動收合），等作者改版 PR
+
+- **來源**：使用者貼上外部討論群組的紀錄與 PR #34 作者畫的三方案對照圖（成員以代稱記錄，不寫姓名；圖中範例資料屬其他專案，不記錄）。作者的方案：A 順序調整＋分隔線、B 卡片容器＋已送出狀態、C 送出後自動收合（精簡狀態列，保留答案與「修改 / 重送」，焦點自然落在未作答的題目）；使用者與另一位成員選 C，作者表示會照 C 修改後送 PR。
+- **判斷**：作者的 C 約等於 U-182 選項 B（收合、答案顯示選項文字、改選要先展開），即修訂 D412（送出後保留表單）與 T1073 的已送出顯示。視為 U-182 的答案。
+- **處置**：塔台不自行實作，等作者更新 PR #34 後再評估（屆時一併修訂 D412 / T1073 文件與測試；檢查 T1093 指出的三點：收合時批次放棄、自由回答剛好等於選項代碼時的顯示、與 T1088 / T1097 撞 locales / `tower-inbox.md`）。
+
+---
+
 ### D825 2026-12-10 20:18 — T1095 收單 DONE（PR #35 / #38 / #40 參考實作）；等批次合併
 
 - **結果**（`161a43d9` #35、`9387d793` #38、`05695c51` #40，Worker session `f8f515a1`）：#35、#38 與 PR 相同（#38 多 2 個測試）；#40 照 PR，另加同檔背景刷新讀檔失敗保留舊內容（只有換檔或手動 ↻ 顯示錯誤），並有突變檢查。Worker 範圍內判斷：`File too large` 不算暫時性失敗、背景刷新也照常顯示——塔台接受（避免一直顯示過時內容）。commit 皆註明參考 PR、無外部 `Co-authored-by`。驗證在 `05695c51`：typecheck 0、`test:unit` 10,987 passed / 615 檔、`vite build` exit 0；T0667 上限與 flush 未改。

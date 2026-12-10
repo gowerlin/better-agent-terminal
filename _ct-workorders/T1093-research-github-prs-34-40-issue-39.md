@@ -5,7 +5,6 @@ id: T1093
 title: "研究：評估 GitHub open PR #34～#38、#40 與 issue #39（BUG-269 處置建議、輸入法組字時無回應），提出採用方式與留言草稿（唯讀）"
 type: research
 status: DONE
-waiting_user: "U-182"
 repo: better-agent-terminal
 project: maintenance
 priority: P2
