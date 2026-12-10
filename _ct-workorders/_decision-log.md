@@ -666,6 +666,13 @@
 
 ---
 
+### D862 2026-12-10 23:52 — T1112 收單：點提醒拉到前面可設定（DONE）；與 T1113 一起走合併工單
+
+- **結論**（`ct/T1112` `80a88e71` = validated）：設定 `notifyHoldReminderBringToFront`（未設定 = 開），Settings → 通知勾選框、三語；關閉 → 只 `window.focus()`、日誌 `front=disabled`；typecheck 0、`test:unit` 11314 passed、vite build OK、e2e t1104 BUG-270 PASS（T1104 D1～D3、T1107 D2 斷言成立）。後續：安裝版人工確認可與 T1107 真 toast 一起（關掉後點一次看 `front=disabled`）。
+- **合併**：base `23acf161` 早於 T1110 合併，`main` 之後有產品變更（三語檔、CLAUDE.md、`tower-inbox.md` 等）→ 判準第 1 條不成立；T1113 進行中、合併時同樣需要合併工單 → 塔台決定等 T1113 完成後開一張合併工單合 T1112 ＋ T1113，只重跑一次驗證。`--close-worker T1112 --delay-ms 10000 --worktree keep`。
+
+---
+
 ### D861 2026-12-10 23:49 — U-193：C → T1113 產出文件讀取端（待辦分頁＋指揮塔頁籤一起做）
 
 - **使用者回答**：「U-193：C」（選單由待辦分頁回答時 BAT 以 Esc 關閉，文字送入）。
