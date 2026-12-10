@@ -70,7 +70,7 @@ describe('_bat-connect-retry.mjs (BUG-260)', () => {
     expect(n).toBe(3)
     expect(slept).toEqual([10, 20])
     expect(retries).toEqual([{ attempt: 1, waitMs: 10, code: 'ECONNREFUSED' }, { attempt: 2, waitMs: 20, code: 'ECONNREFUSED' }])
-    expect(done).toEqual([{ attempts: 3, waitedMs: 30, result: 'connected' }])
+    expect(done).toEqual([{ attempts: 3, retries: 2, waitedMs: 30, result: 'connected', code: 'ECONNREFUSED' }])
   })
 
   it('connected at once → no wait, no onDone', async () => {
@@ -93,7 +93,7 @@ describe('_bat-connect-retry.mjs (BUG-260)', () => {
     const caught = await p.catch((e) => e)
     expect(n).toBe(4)
     expect(caught).toBe(errors.at(-1))
-    expect(done).toEqual([{ attempts: 4, waitedMs: 6, result: 'gave-up', code: 'ECONNREFUSED' }])
+    expect(done).toEqual([{ attempts: 4, retries: 3, waitedMs: 6, result: 'gave-up', code: 'ECONNREFUSED' }])
   })
 
   it('another error is never retried (first attempt, or after a refused one → failed)', async () => {
@@ -109,7 +109,7 @@ describe('_bat-connect-retry.mjs (BUG-260)', () => {
       delays: [1, 1, 1], sleep: async () => {}, onDone: (r) => done.push(r),
     })).rejects.toBe(timeout)
     expect(n).toBe(2)
-    expect(done).toEqual([{ attempts: 2, waitedMs: 1, result: 'failed', code: null }])
+    expect(done).toEqual([{ attempts: 2, retries: 1, waitedMs: 1, result: 'failed', code: null }])
   })
 
   it('delays: [] = one attempt (the modes that never retry); callback errors are swallowed', async () => {
@@ -176,9 +176,12 @@ function expectRetryLog(dir, script, mode, result) {
     expect(typeof e.waitMs).toBe('number')
     expect(Object.keys(e).sort()).toEqual(['attempt', 'code', 'event', 'mode', 'pid', 'script', 'ts', 'waitMs'])
   })
+  // T1091: one summary line per run that retried — script, retries, total wait, result, code
   const end = helperEvents(dir, script, 'connect-retry-end')
   expect(end).toHaveLength(1)
-  expect(end[0]).toMatchObject({ mode, result, attempts: retries.length + 1 })
+  expect(end[0]).toMatchObject({ script, mode, result, attempts: retries.length + 1, retries: retries.length, code: 'ECONNREFUSED' })
+  expect(end[0].waitedMs).toBe(retries.reduce((a, e) => a + e.waitMs, 0))
+  expect(Object.keys(end[0]).sort()).toEqual(['attempts', 'code', 'event', 'mode', 'pid', 'result', 'retries', 'script', 'ts', 'waitedMs'])
   // no token, no message text in the log lines of the retry
   for (const e of [...retries, ...end]) expect(JSON.stringify(e)).not.toContain('test-token')
 }
@@ -225,6 +228,30 @@ describe('refused, then accepted → success, sent once (BUG-260)', () => {
     expect(remote.invokes.map(i => i.channel)).toEqual(['question:answer'])
     expect(r.stdout.trim().split(/\r?\n/)).toEqual([`✓ Question answered: ${QID}`, `  answered: ${QID}`])
     expectRetryLog(dir, 'bat-terminal', 'answer', 'connected')
+  }, 20000)
+})
+
+describe('connected at once → no retry lines, output unchanged (T1091)', () => {
+  it('bat-notify and bat-terminal --close-worker / --answer write no connect-retry / connect-retry-end', async () => {
+    const ok = { result: { ok: true, terminalId: 'w'.repeat(32), closeAt: 123, delayMs: 10000 } }
+    const answered = { result: { ok: true, questionId: QID, status: 'answered', answeredAt: 5, masked: 0 } }
+    const remote = await startMockRemote({ 'terminal:close-worker': ok, 'question:answer': answered })
+    try {
+      const notify = await fast('bat-notify.mjs', ['--source', 'T1091', '--submit', 'T1091 完成'], remote.env)
+      expect(notify.code, notify.stderr).toBe(0)
+      const close = await fast('bat-terminal.mjs', ['--close-worker', 'T1091', '--notify-id', 'tower-1'], remote.env)
+      expect(close.code, close.stderr).toBe(0)
+      const answer = await fast('bat-terminal.mjs', ['--answer', QID, '--notify-id', 'tower-1'], remote.env, 'B')
+      expect(answer.code, answer.stderr).toBe(0)
+      expect(answer.stdout.trim().split(/\r?\n/)).toEqual([`✓ Question answered: ${QID}`, `  answered: ${QID}`])
+      expect(remote.connections).toBe(3)
+      for (const name of ['bat-notify', 'bat-terminal']) {
+        expect(helperEvents(remote.dir, name, 'connect-retry')).toEqual([])
+        expect(helperEvents(remote.dir, name, 'connect-retry-end')).toEqual([])
+      }
+    } finally {
+      await remote.close()
+    }
   }, 20000)
 })
 

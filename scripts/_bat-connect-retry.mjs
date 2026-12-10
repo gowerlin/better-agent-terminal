@@ -18,7 +18,10 @@
 //     error is thrown and the caller fails exactly as before (same stderr / exit code).
 //   - No environment variable or command-line flag changes these values. Tests pass `delays` /
 //     `sleep` to connectWithRetry() directly (in-process); the helpers always use the defaults.
-//   - The caller logs one line per retry (attempt, wait, error code) — never content or tokens.
+//   - The caller logs one line per retry (attempt, wait, error code) and, only when at least one
+//     retry happened, one summary line at the end (T1091: attempts, retries, total wait, result,
+//     the refused / final error code) — never content, tokens or anything but the port. A connect
+//     that succeeds at once logs nothing here.
 //
 // Zero dependencies, no I/O of its own: the helpers stay runnable from <resources>/scripts and
 // <installRoot>/scripts (listed in build.extraResources and serverBundleHelperScripts).
@@ -66,8 +69,10 @@ const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
  * `attempt()` resolved with; otherwise rejects with the LAST error, unchanged.
  *
  * `onRetry({ attempt, waitMs, code })` runs before each wait (`attempt` = the 1-based attempt that
- * was refused); `onDone({ attempts, waitedMs, result })` runs once at the end when at least one
- * retry happened (`result`: 'connected' | 'gave-up' | 'failed'). Callback errors are swallowed.
+ * was refused); `onDone({ attempts, retries, waitedMs, result, code })` runs once at the end when
+ * at least one retry happened (`retries` = attempts − 1; `result`: 'connected' | 'gave-up' |
+ * 'failed'; `code`: the last refused code when connected, else the code of the error rethrown,
+ * `null` when it has none). Callback errors are swallowed.
  */
 export async function connectWithRetry(attempt, {
   delays = connectRetryDelays(),
@@ -76,18 +81,20 @@ export async function connectWithRetry(attempt, {
   onDone = null,
 } = {}) {
   let waitedMs = 0
+  let refusedCode = null
   for (let n = 1; ; n++) {
     try {
       const value = await attempt()
-      if (n > 1) safeCall(onDone, { attempts: n, waitedMs, result: 'connected' })
+      if (n > 1) safeCall(onDone, { attempts: n, retries: n - 1, waitedMs, result: 'connected', code: refusedCode })
       return value
     } catch (err) {
       const waitMs = delays[n - 1]
       if (!isConnectRefused(err) || waitMs === undefined) {
-        if (n > 1) safeCall(onDone, { attempts: n, waitedMs, result: isConnectRefused(err) ? 'gave-up' : 'failed', code: errCode(err) })
+        if (n > 1) safeCall(onDone, { attempts: n, retries: n - 1, waitedMs, result: isConnectRefused(err) ? 'gave-up' : 'failed', code: errCode(err) })
         throw err
       }
-      safeCall(onRetry, { attempt: n, waitMs, code: errCode(err) })
+      refusedCode = errCode(err)
+      safeCall(onRetry, { attempt: n, waitMs, code: refusedCode })
       await sleep(waitMs)
       waitedMs += waitMs
     }
