@@ -666,6 +666,22 @@
 
 ---
 
+### D856 2026-12-10 23:29 — CT 回覆 PR #41 契約：部分採納（CT 6.10.0 只納入工單 `deliverables[]`）→ 開 PLAN-075（BAT 讀取端）
+
+- **CT 回覆**（BMad-Guide `_ct-workorders/_reply-2026-12-10-pr41-deliverables-contract.md`，ACCEPTED，CT D1184 / U-72：A）：採納工單 frontmatter 選用 `deliverables[]`、Worker 收尾寫入、自檢（皆修改後）；狀態檔版＋`inbox_features: deliverables`、`deliverable_categories` 延後；`user_actions` / `reminders` 的 `deliverable` / `file` 不採納。不加旗標（比照工單 `waiting_user`），`bat_contract` 2、`summary_version` 1 不變。與 T1106 唯一差異：`path` 允許 `_ct-workorders/research/**`。格式：每單 ≤ 20 筆、`path` ≤ 500、`summary` ≤ 300（BAT 超長截斷）、`series` `^[a-z0-9][a-z0-9-]{0,79}$` 由塔台指定、不收 `category` 別名。時程：CT PLAN-031 P1 T0661（6.10.0-pre.1 條文＋範例工單）今天派工，完成後通知 BAT → BAT P2 讀取端 → P3 聯合驗收 → P4 正式版。
+- **處置**：HANDOVER 改 ACKNOWLEDGED；開 PLAN-075（PLANNED，等 CT T0661）；P2 開單前問使用者方案 A / B 先做哪個。PR #41 留言可轉述 CT 回覆 § 1。
+
+---
+
+### D855 2026-12-10 23:29 — T1108 / T1109 收單（DONE）；`main` 已含 T1107 產品變更 → 派合併工單 T1111
+
+- **T1108**（`ct/T1108` `a9e601a3` = validated，`Refs #41`）：中文路徑段、Markdown 連結（顯示說明文字，U-190：A）、修「路徑後接中文」；typecheck 0、`test:unit` 11172 passed（第一輪 `headless-terminal.test.ts` 5 s 逾時、單獨重跑通過）、vite build OK。後續候選：指令欄 `<code>` 可加「不顯示 label」參數。
+- **T1109**（`ct/T1109` `c62e6084` = validated）：檔案預覽非文字檔卡片「以系統程式開啟」＋「開啟所在資料夾」、主行程確認加入含巨集 Office（U-191：A），呼叫者清單在回報區；typecheck 0 / 0、`test:unit` 11272 passed（第一輪 3 個負載逾時重跑通過）、vite build OK。後續候選：檔案樹右鍵「Open in Explorer」在遠端視窗也顯示（既有）。
+- **合併**：兩張 base `15f843a9` 之後 `main` 多了 T1107 的產品變更（判準第 1 條不成立）→ 依規則派合併工單 T1111（② 衝突解決：兩張合進 `ct-merge/T1108`，在結果上重跑 typecheck / unit / build / t1104 BUG-270）；通過 SHA 比對後依 U-192：A 由塔台 ff。`--close-worker T1108 / T1109 --delay-ms 10000 --worktree keep` exit 0。
+- **觀察**：`test:unit` 全套負載逾時本 session 已出現 4 次（`headless-terminal`、`shared-conout`、`headless-blocked-state-e2e` ×2），單跑都過；留給週清查。
+
+---
+
 ### D854 2026-12-10 23:14 — U-192：A，T1107 ff 進 main；本批 T1108～T1110 授權塔台直接合併
 
 - **使用者回答**：「U-192：A」（選單被關閉後以文字回答）。
