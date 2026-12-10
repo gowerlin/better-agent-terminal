@@ -666,6 +666,14 @@
 
 ---
 
+### D825 2026-12-10 20:18 — T1095 收單 DONE（PR #35 / #38 / #40 參考實作）；等批次合併
+
+- **結果**（`161a43d9` #35、`9387d793` #38、`05695c51` #40，Worker session `f8f515a1`）：#35、#38 與 PR 相同（#38 多 2 個測試）；#40 照 PR，另加同檔背景刷新讀檔失敗保留舊內容（只有換檔或手動 ↻ 顯示錯誤），並有突變檢查。Worker 範圍內判斷：`File too large` 不算暫時性失敗、背景刷新也照常顯示——塔台接受（避免一直顯示過時內容）。commit 皆註明參考 PR、無外部 `Co-authored-by`。驗證在 `05695c51`：typecheck 0、`test:unit` 10,987 passed / 615 檔、`vite build` exit 0；T0667 上限與 flush 未改。
+- **待驗收**：#35 是純 CSS，沒有自動化驗證——合併發版後列入待驗收清單（snippet 面板停靠左 / 右側欄拖寬拖窄、外框單線、回到分頁不變）。
+- **處置**：`--close-worker T1095 --worktree keep` exit 0；照 D824 等批次合併工單。
+
+---
+
 ### D824 2026-12-10 20:16 — T1096 收單 DONE（PR #37 參考實作）；合併延後與其他分支一起做
 
 - **結果**（`b0b158cd`，Worker session `359747a5`）：桌面版登入 shell PATH 以每次隨機標記框住、只取最後一組、只丟非絕對項目並去重、換行 / CR / NUL 整段不用、沒有可用值走既有 Homebrew / nvm fallback（行為變更已寫明）；fish 用 `(string join : $PATH)`；不 import `crypto`（`Math.random` / `Date.now`，白名單不動）。commit 註明參考 PR #37、無外部 `Co-authored-by`。`typecheck:electron` 0；`test:unit` 全綠一次、commit 後重跑 `shared-conout.test.ts` 真 node-pty 案例偶發失敗 1 次、單獨重跑 23 / 23 通過（列觀察）。沒有 macOS 實機。
