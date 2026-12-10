@@ -26,6 +26,11 @@ export interface RemoteProfileFailure {
   error?: string
   /** `limit` only: the concurrent remote profile cap that refused this profile. */
   limit?: number
+  /**
+   * `trust` only (T1123 / BUG-277): the profile has no pinned server fingerprint (legacy pairing),
+   * so BAT refused before connecting at all; the dialog says so instead of "reachable, but rejected".
+   */
+  legacy?: boolean
 }
 
 /** Errors RemoteClient.invoke raises when the transport — not the server — failed. */
@@ -85,7 +90,8 @@ export function getRemoteProfileLimitStrings(lang: string | undefined) {
 }
 
 /**
- * T0491: strings for the other failure reasons (`unreachable` / `trust` / `protocol`),
+ * T0491: strings for the other failure reasons (`unreachable` / `trust` / `protocol`;
+ * `legacy` = `trust` with `legacy: true`, T1123 / BUG-277),
  * the localized prefix of the raw error line and the dialog's button. Same contract as
  * `getRemoteProfileLimitStrings`: keep in sync with src/locales/{en,zh-TW,zh-CN}.json
  * `remoteProfileFailure.*` (a unit test checks).
@@ -103,6 +109,11 @@ export function getRemoteProfileFailureStrings(lang: string | undefined) {
         title: '遠端配置未受信任',
         message: '無法通過遠端配置「{{label}}」的驗證',
         detail: '可以連到位於 {{host}}:{{port}} 的遠端伺服器，但其憑證指紋或存取權杖遭拒。請重新配對此配置（釘選預期的指紋／更新權杖）後再試。',
+      },
+      legacy: {
+        title: '遠端配置未受信任',
+        message: '沒有連線到遠端配置「{{label}}」',
+        detail: '此配置是舊版配對，沒有記錄位於 {{host}}:{{port}} 的遠端伺服器的憑證指紋，為了安全，BAT 沒有連線到該伺服器。請刪除此配置後重新配對。',
       },
       protocol: {
         title: '遠端伺服器不相容',
@@ -125,6 +136,11 @@ export function getRemoteProfileFailureStrings(lang: string | undefined) {
         message: '无法通过远程配置“{{label}}”的验证',
         detail: '可以连接到位于 {{host}}:{{port}} 的远程服务器，但其证书指纹或访问令牌被拒绝。请重新配对此配置（钉选预期的指纹/更新令牌）后重试。',
       },
+      legacy: {
+        title: '远程配置不受信任',
+        message: '没有连接到远程配置“{{label}}”',
+        detail: '此配置是旧版配对，没有记录位于 {{host}}:{{port}} 的远程服务器的证书指纹，为了安全，BAT 没有连接到该服务器。请删除此配置后重新配对。',
+      },
       protocol: {
         title: '远程服务器不兼容',
         message: '已连接到远程配置“{{label}}”，但服务器无法处理请求',
@@ -144,6 +160,11 @@ export function getRemoteProfileFailureStrings(lang: string | undefined) {
       title: 'Remote profile not trusted',
       message: 'Cannot authenticate to remote profile "{{label}}"',
       detail: 'The remote server at {{host}}:{{port}} is reachable, but its certificate fingerprint or access token was rejected. Re-pair the profile (pin the expected fingerprint / update the token) and try again.',
+    },
+    legacy: {
+      title: 'Remote profile not trusted',
+      message: 'Did not connect to remote profile "{{label}}"',
+      detail: 'This profile was paired by an older version and has no pinned certificate fingerprint for the remote server at {{host}}:{{port}}, so BAT did not connect to it, for security. Delete this profile and pair it again.',
     },
     protocol: {
       title: 'Remote server incompatible',
@@ -191,7 +212,9 @@ export function describeRemoteProfileFailure(
       ok: strings.ok,
     }
   }
-  const s = failure.reason === 'trust' || failure.reason === 'protocol' ? strings[failure.reason] : strings.unreachable
+  const s = failure.reason === 'trust' && failure.legacy
+    ? strings.legacy
+    : failure.reason === 'trust' || failure.reason === 'protocol' ? strings[failure.reason] : strings.unreachable
   const values = { label, host, port }
   const suffix = error ? `\n\n${fillPlaceholders(strings.error, { error })}` : ''
   return {

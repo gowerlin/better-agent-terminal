@@ -2169,6 +2169,7 @@ async function loadProfileSnapshotDetailed(profileId: string): Promise<SnapshotL
       return {
         kind: 'remote-unreachable',
         reason: 'trust',
+        legacy: true, // T1123 / BUG-277: refused before connecting — the dialog must not say "reachable"
         host: profileEntry.remoteHost,
         port: profileEntry.remotePort || 9876,
         label: profileEntry.name || profileId,
@@ -2200,7 +2201,8 @@ async function loadProfileSnapshotDetailed(profileId: string): Promise<SnapshotL
       }
       case 'reject':
         logger.warn(`[profile] remote connect refused for profile ${profileId} (${host}:${port}) [${outcome.errorCode}]: ${outcome.error}`)
-        return { kind: 'remote-unreachable', reason: 'trust', host, port, label, error: outcome.error }
+        // T1123 / BUG-277: `planRemoteConnect`'s no-pin refusal never connected either
+        return { kind: 'remote-unreachable', reason: 'trust', ...(outcome.errorCode === 'fingerprint-missing' ? { legacy: true } : {}), host, port, label, error: outcome.error }
       case 'limit':
         logger.warn(`[profile] remote connect refused for profile ${profileId} (${host}:${port}): ${outcome.cap} remote profiles already connected`)
         return { kind: 'remote-unreachable', reason: 'limit', host, port, label, limit: outcome.cap, error: `Too many remote profiles connected at once (limit ${outcome.cap})` }
@@ -2494,7 +2496,7 @@ app.whenReady().then(async () => {
   const restoreFromSnapshot = async (profileId: string): Promise<{ count: number; unreachable?: RemoteProfileFailure }> => {
     const result = await loadProfileSnapshotDetailed(profileId)
     if (result.kind === 'remote-unreachable') {
-      return { count: 0, unreachable: { reason: result.reason, host: result.host, port: result.port, label: result.label, error: result.error, limit: result.limit } }
+      return { count: 0, unreachable: { reason: result.reason, host: result.host, port: result.port, label: result.label, error: result.error, limit: result.limit, legacy: result.legacy } }
     }
     if (!result.snapshot) return { count: 0 }
     return { count: await applySnapshot(profileId, result.snapshot) }
