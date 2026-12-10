@@ -297,6 +297,7 @@ T1042 / T1043：Windows 關機、重新開機、登出（每晚關機、電源�
 
 - win32：`app.on('browser-window-created')` 為每個視窗掛 `session-end`（`electron/main.ts`），交給 `SessionEndRecorder`（`electron/session-end-record.ts`）。Electron 把一次 `WM_ENDSESSION` 送給所有視窗，recorder 一個行程只寫一次（guard）。
 - 內容（schema 1）：`version`、`at`、`reasons`（只收 `shutdown` / `close-app` / `critical` / `logoff`）、`ptys`（id / cwd）、`claudeSessions`（同 `InstallerQuitController.collect`：執行中 PTY 的 claude session）。id / cwd / session 的清理沿用 `buildInstallerQuitRecord`。
+- 關機時 holder 先被結束（BUG-271 / T1089）：T1087 實測 9 次關機有 4 次 PTY holder 比主行程的 `session-end` 早 20–40 ms 被系統結束，主行程先走 recovery（`clearAll` 清掉 claude session id），紀錄只剩名稱。兩個紀錄（`session-end`、安裝程式結束）共用 main 的 `collectEndedTerminals` → `ClaudeSessionPersistence.endRecordEntries`：執行中、沒有 claude session id 的分頁改用 recovery 先記下的 id（`interruptedEntries()`，即 `InterruptedAgentsStore`）；有現值的照現值、agy 項目不動、沒有 recovery 時結果與 T1089 前相同。recovery 在 `session-end` 前 `SESSION_END_RECOVERY_WINDOW_MS`（5 s）內開始的，多記一行說明它來自關機（`recoveryBeforeSessionEnd`，`PtyManager.getLastServerDeath` 只記錄、不改 recovery 步驟與判死條件）。
 - 🔴 只在 `session-end` 寫，不在 `query-session-end` 寫（之後可能 `WM_ENDSESSION(FALSE)` 取消關機，會留下錯的紀錄）；🔴 不呼叫 `preventDefault`（會擋使用者關機）、不做 flush-save（非同步不會執行）。同步 temp＋rename（POSIX 0600），任何例外都吞掉。
 - 讀取：whenReady 在 `noteInstallerQuit` 之後、`startTerminalServer()` 之前 `takeSessionEndRecord`（讀一次即刪），交給 `UpgradeInterruptionCheck.noteSessionEnd`。
 - 🔴 只在**孤兒清理**路徑採用：這次啟動沒有跑孤兒清理（Terminal Server 存活：Recovery 提示、接回、靜默重連；或根本沒有 pid 檔）→ 紀錄丟棄並記一行。例：Restart Manager（`close-app`）只關了 BAT、holder 還活著，shell 沒有中斷，不該列。
@@ -323,7 +324,9 @@ T1042 / T1043：Windows 關機、重新開機、登出（每晚關機、電源�
 
 | 行 | 時機 |
 |---|---|
-| `[session-end] reasons=<…> ptys=<n> claude-sessions=<n> result=written\|write-failed\|failed` | 關機時寫紀錄 |
+| `[session-end] reasons=<…> ptys=<n> claude-sessions=<n> [from-interrupted=<n>] result=written\|write-failed\|failed` | 關機時寫紀錄（`from-interrupted` 只在 recovery 已清掉 id、改從被中斷清單取時出現，T1089） |
+| `[session-end] the Terminal Server recovery <ms> ms earlier (reason=<r>) came from this session end — Windows ended the PTY holder first; not a crash` | recovery 在 `session-end` 前 5 s 內開始（T1089；同一次的 `[PtyManager] Terminal Server died …` ERROR 不是當機） |
+| `[installer-quit] <n> claude session id(s) taken from the interrupted-agents list` | 安裝程式結束時同樣從被中斷清單補 id（T1089） |
 | `[session-end] record found: version=<v> reasons=<…> ptys=<n> claude-sessions=<n>` / `… unreadable — ignored` | 下次啟動讀紀錄 |
 | `[shutdown-interruption] detected: evidence=session-end\|boot-time [reasons=<…>] ended-ptys=<n> agent-tabs=<n> previous=<v> current=<v>` | 判定為關機中斷 |
 | `[shutdown-interruption] record discarded: no orphan cleanup …` | 有紀錄但 Terminal Server 存活 |
@@ -339,9 +342,11 @@ T1042 / T1043：Windows 關機、重新開機、登出（每晚關機、電源�
 - 登出（`logoff`）與 Restart Manager 連 holder 一起結束的情況，文字仍是「關機或重新開機」。
 - (b′) 的誤判：holder 在開機後 30 s 內啟動、之後單獨當掉、而開機時間的牆鐘誤差又超過 30 s 時，會被說成關機（agent 確實被中斷，只是原因說錯）；快速啟動加上非有序結束時抓不到。
 - 真實關機時 Windows 是否對 BAT 的隱藏視窗送 `WM_ENDSESSION` 只在實驗（自己對自己的視窗送訊息）驗證過；真實關機列為待實機驗收。
+- 關機中的 recovery 本身沒有停用（T1089 只評估）：holder 比 `session-end` 早死，收到 `query-session-end` / `session-end` 才停死亡偵測擋不住；`wsl-keepalive` 判到 `0x40010004` 的時間點與 holder 結束是同一毫秒，也不一定在前。補 id 才是可靠的修法，recovery 只多一段無害的清理與日誌。
 
 ### 驗證
 
+- 單元（T1089）：`electron/__tests__/session-end-recovery-bug271.test.ts`（真 PtyManager 的 recovery 停在 re-fork 前時寫紀錄 → 帶 session id、`from-interrupted=1`、關機說明行；沒有 recovery → 紀錄與日誌不變；安裝程式紀錄同樣帶 id；`endRecordEntries` 現值優先 / agy 不動 / 只取執行中；`recoveryBeforeSessionEnd` 邊界；main 共用 `collectEndedTerminals`、recovery 步驟順序不變的 source guard）。
 - 單元：`electron/__tests__/session-end-record.test.ts`（`reasons` 對應、寫 / 讀 / 刪、無效紀錄、清理規則、recorder 只寫一次、例外與寫入失敗都吞掉、日誌不含 cwd / session id、(b′) 邊界（剛好寬限 = 否、多 1 ms = 是）、未知值、pid 檔 mtime 只讀、main.ts source guard：只 win32、每個視窗、只 `session-end`、讀紀錄在 installer 紀錄之後與 Terminal Server 之前、開機證據在孤兒清理的 note 之後與刪 pid 檔之前）；`electron/__tests__/shutdown-interruption.test.ts`（紀錄＋孤兒 → `kind: 'shutdown'`、N 的聯集、紀錄的 session 優先；server 存活 → 丟棄；接回 → 不使用；升級同時成立 → 升級 notice 逐字不變；N = 0；沒有版本檔；只收第一份；(b′) 成立 / 寬限內不記日誌 / 未知值 / 版本變仍是升級；store 的 `shutdown` 來源與 `session-start` 規則）；`src/components/__tests__/shutdown-interruption.test.tsx`（三語字串、notice 解析、toast key 與文字、agent 行與點擊、對話框標題 / 說明、縮圖 tooltip 與 App.tsx 日誌 source guard）。
 - e2e：`e2e/t1046-shutdown-interrupted-agents.spec.ts`（Windows、隔離 runtime、需先 `npx vite build`）：一個 shell 分頁 → 只對隔離實例自己的視窗送 `WM_QUERYENDSESSION`＋`WM_ENDSESSION(TRUE)`（送前以 `GetWindowThreadProcessId` 確認 HWND 屬於該實例的 pid）→ Electron 自己結束、紀錄 `reasons=shutdown ptys=1`、日誌沒有 `[quit]` → 結束該實例的 Terminal Server 樹（命令列比對本 repo）→ 同 runtime 重開：孤兒清理、toast `app.shutdownInterrupted` N=1、`detected: evidence=session-end`、紀錄已刪。
 - 〈待實機驗收〉使用者真的關機一次（有 claude 分頁）後重開：toast 與清單、claude 一鍵 resume 成功；日誌有 `[session-end] … result=written` 與 `[shutdown-interruption] detected`。

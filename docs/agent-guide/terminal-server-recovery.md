@@ -127,6 +127,7 @@ recovery 以同 id 重建的是 shell，分頁裡原本的 claude / codex 已經
 **流程**
 
 1. recovery 時 main 建快照（`claudeSessionName` 取 `claudeSessionNameRecords`），沒有 agent 分頁只記一行；有則記進清單。同 id 第二次 recovery 若沒有 session id，沿用第一次的。
+   BUG-271 / T1089：Windows 關機時 holder 可能比主行程的 `session-end` 先被結束，recovery 先跑；結束紀錄（`session-end`、安裝程式結束）的 claude session id 從這份清單補回（`ClaudeSessionPersistence.endRecordEntries`），見 [upgrade-interruption.md](upgrade-interruption.md)「Windows 關機」。recovery 的開始時間與原因記在 `PtyManager.getLastServerDeath`（只記錄，步驟與判死條件不變）。
 2. 每次清單變動 main 以 `terminal-server:agents-interrupted`（`{ reason: 'recovery' | 'update', agents }`）送給本 BAT 的視窗（不送 broadcastHub），並 `claudeSessionPersistence.persist()`。renderer 掛載時以 `terminal-server:query-interrupted-agents` 補拿（T0111 模式）。
 3. renderer 只保留自己 store 裡有的分頁（主視窗排除已分離到 detached 視窗的工作區）。`reason: 'recovery'` 且本視窗有分頁 → 自動開對話框；縮圖顯示 ⏸（點擊開對話框）；`recovered` toast 補一行「N 個 agent 分頁已中斷」，點擊開對話框（N = 0 時 toast 與 T0766 前相同）。
 4. 對話框（`ModalOverlay`、[X]、Esc = 關閉、不 resume）：依工作區分組，組內 塔台 → 一般分頁 → Worker，同時有塔台與 Worker 時提示先恢復塔台。claude 列：有 session id →「恢復」（`--resume=<id>`），沒有 →「開啟 resume 選單」（`--resume` 不帶值，claude 自己的 picker，依 cwd 篩選）；codex 列（T0767）→「開啟 resume 選單」（`codex resume`，codex 自己的選單，預設以 cwd 篩選）；unknown 列沒有恢復按鈕。每列「略過」；底部「全部恢復」（claude 與 codex，依序、塔台先；T0767 前只算 claude）與「關閉」。

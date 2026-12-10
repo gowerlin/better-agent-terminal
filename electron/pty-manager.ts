@@ -588,6 +588,9 @@ export class PtyManager implements CloseWorkerPtyManager {
   private lastPongAt = 0
   private missedPongs = 0
   private isRecovering = false
+  // BUG-271 / T1089: when (`performance.now()`, monotonic) and why the last recovery started — read only by
+  // main's `session-end` log line (a shutdown that ended the PTY holder first is not a crash)
+  private lastServerDeath: { reason: ServerDeathReason; at: number } | null = null
   // T0150 (BUG-035): set by main.ts before graceful shutdown so the watchdog
   // does not mistake the intentional TCP close / IPC exit for a crash and
   // re-fork an orphan Terminal Server.
@@ -2729,6 +2732,15 @@ export class PtyManager implements CloseWorkerPtyManager {
    * still runs. Left alive it reported the exits of the PTYs killed below under the rebuilt ids
    * (`$` + `[Process exited with code 1]`) and removed their rows from the shared registry.
    */
+  /**
+   * BUG-271 / T1089: when (`performance.now()`) and why the last Terminal Server recovery of this process
+   * started; null = none. main's `session-end` handler logs that a recovery right before it came from the
+   * session end (Windows ended the PTY holder first), not from a crash.
+   */
+  getLastServerDeath(): { reason: ServerDeathReason; at: number } | null {
+    return this.lastServerDeath ? { ...this.lastServerDeath } : null
+  }
+
   private async handleServerDeath(reason: ServerDeathReason = 'unspecified'): Promise<void> {
     // T0150 (BUG-035): defense-in-depth guard at the recovery entry. All four
     // call sites already check isShuttingDown, but if a future caller forgets,
@@ -2740,6 +2752,7 @@ export class PtyManager implements CloseWorkerPtyManager {
     if (this.isRecovering) return
     this.isRecovering = true
     try {
+      this.lastServerDeath = { reason, at: performance.now() } // BUG-271 / T1089: recorded only, no step changes
       logger.error(`[PtyManager] Terminal Server died — attempting recovery... (reason=${reason})`)
       // T0704: from here on nothing the old server sends is handled (BUG-244 / T1006: shared with the fresh start)
       const oldServer = this.cutOffServer()

@@ -284,8 +284,11 @@ describe('source guards', () => {
   it('main.ts: the recorder collects like the installer quit (running PTYs and their claude sessions)', () => {
     const at = main.indexOf('const sessionEndRecorder = new SessionEndRecorder({')
     const block = main.slice(at, main.indexOf('})\n', main.indexOf('logger,', at)))
-    expect(block).toContain('ptyManager?.listTerminalIds()')
-    expect(block).toContain('claudeSessionPersistence.entries().filter(session => running.has(session.terminalId))')
+    // BUG-271 / T1089: one shared snapshot (session-end-recovery-bug271.test.ts guards its body)
+    expect(block).toContain('collect: collectEndedTerminals,')
+    const fn = main.slice(main.indexOf('function collectEndedTerminals() {'), at)
+    expect(fn).toContain('ptyManager?.listTerminalIds()')
+    expect(fn).toContain('claudeSessionPersistence.endRecordEntries(ids)')
     expect(block).toContain('writeSessionEndRecord(path.join(app.getPath(\'userData\'), SESSION_END_RECORD_FILE), record)')
   })
 })
