@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1112
 title: "T1107 可設定：Settings → 通知加開關「點草稿提醒時把 BAT 視窗拉到前面」（預設開）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 isolation: worktree
 created_at: "2026-12-10T23:43:59+08:00"
-updated_at: "2026-12-10T23:43:59+08:00"
+started_at: "2026-12-10T23:44:43+08:00"
+updated_at: "2026-12-10T23:44:43+08:00"
 depends_on: []
 related:
   - "使用者指示（D858，2026-12-10）：「T1107 功能建議可設定」"
