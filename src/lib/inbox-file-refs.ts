@@ -54,7 +54,10 @@ export type RefLookup =
 /** A resolved reference: the file to open and its path relative to the workspace root. */
 export interface ResolvedRef { abs: string; rel: string }
 
-/** Upper bound of distinct references one list checks (T0930: no unbounded fs calls). */
+/**
+ * Upper bound of distinct references one list checks (T0930: no unbounded fs calls). T1110: the「💬 塔台訊息」
+ * section fills it with the shown references first and its 📎 candidates after (`towerCardRefsToCheck`).
+ */
 export const INBOX_FILE_REF_MAX = 40
 
 export const CT_DIR = '_ct-workorders'

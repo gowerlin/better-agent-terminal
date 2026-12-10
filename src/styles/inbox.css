@@ -368,6 +368,73 @@
   padding: 0 12px 2px 30px;
 }
 
+/* T1110 (ref. PR #41): 「📎 僅含檔案」filter, 📎 badge and file chips */
+.inbox-filter-pill {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.inbox-filter-pill:hover {
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
+
+.inbox-filter-pill.active {
+  border-color: var(--accent-color, #3b82f6);
+  color: var(--accent-color, #3b82f6);
+  background: rgba(59, 130, 246, 0.12);
+  font-weight: 600;
+}
+
+.tower-card-attach-badge {
+  flex-shrink: 0;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--accent-color, #3b82f6);
+  white-space: nowrap;
+}
+
+.tower-card-attach-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 12px 6px 30px;
+}
+
+.inbox-file-chip {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-file-chip:hover,
+.inbox-file-chip:focus-visible {
+  border-color: var(--accent-color, #3b82f6);
+  color: var(--accent-color, #3b82f6);
+}
+
+.inbox-muted-inline {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
 /* T0934: a file reference inside a card line keeps the line's wrapping (`pre-wrap`) */
 .tower-card-line .inbox-file-link {
   white-space: inherit;
