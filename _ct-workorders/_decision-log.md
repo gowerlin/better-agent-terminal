@@ -666,6 +666,14 @@
 
 ---
 
+### D893 2026-12-11 02:45 — 使用者指示「發 0.8.3-pre.4」：push `main` 並觸發預覽版
+
+- push 前檢查：`.private/` 去識別化樣式 9 組、本次推送 diff 的金鑰樣式與家目錄路徑，全部 0 筆。
+- `main` push 到 `origin`（`5aa03f0a`）；`gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.3-pre.4` → run `48619873640`。
+- 本版內容：BUG-277（T1123）；另含驗收 spec（T1121 / T1122，只動 e2e）。NSIS 重裝驗收：本版不需要（未改安裝程式路徑）。
+
+---
+
 ### D892 2026-12-11 02:40 — T1123 收單 DONE、BUG-277 FIXED，直接合併（U-208：A）
 
 - `ct/T1123` `3924a7f5` / `ec49173f`：失敗物件多帶 `legacy: true`（沒有 `remoteFingerprint` 的提前拒絕、`errorCode: 'fingerprint-missing'` 的 reject、啟動還原三處），對話框用新的三語 `legacy` 說明（BAT 沒有連線、舊版配對、請刪除後重新配對）；標題、按鈕、`reason`、`errorCode`、IPC 與其他原因的文字不變；三個 locale 檔只相加鏡像（Q-1：A）。

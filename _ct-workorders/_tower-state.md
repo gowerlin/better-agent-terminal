@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T02:40:30+08:00"
-session: "2026-12-11 02:15 第一百六十一 session（CT 6.10.0）：開工；上一 session（第一百六十）發佈 `v0.8.3-pre.3`（D886），BUG-274～276 待驗收；選 1 → T1121 安裝版驗收 PASS，BUG-274～276 CLOSED（D887）；U-206：A `ct/T1121` 併入 `main` `971d57de`（D888）；U-207：A、B → T1122 spec 版號、BUG-277 → T1123（D889）；T1122 DONE（D890），T1123 DONE、BUG-277 FIXED、併入 `main` `d57ac553`（D892）；U-208：A T1122 併入 `main` `cb81f964`，T1123 通過即直接合併（D891）"
+updated_at: "2026-12-11T02:45:27+08:00"
+session: "2026-12-11 02:15 第一百六十一 session（CT 6.10.0）：開工；上一 session（第一百六十）發佈 `v0.8.3-pre.3`（D886），BUG-274～276 待驗收；選 1 → T1121 安裝版驗收 PASS，BUG-274～276 CLOSED（D887）；U-206：A `ct/T1121` 併入 `main` `971d57de`（D888）；U-207：A、B → T1122 spec 版號、BUG-277 → T1123（D889）；T1122 DONE（D890），T1123 DONE、BUG-277 FIXED、併入 `main` `d57ac553`（D892）；發 `0.8.3-pre.4`：push、CI run `48619873640` 進行中（D893）；U-208：A T1122 併入 `main` `cb81f964`，T1123 通過即直接合併（D891）"
 next_ids:
   workorder: "T1124"
-  decision: "D893"
+  decision: "D894"
   bug: "BUG-278"
   plan: "PLAN-076"
   user: "U-209"
