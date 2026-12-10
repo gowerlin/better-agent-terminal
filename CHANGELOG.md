@@ -4,6 +4,21 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.3-pre.2] — 2026-12-11
+
+### Added
+- 產出文件讀取端：讀工單 frontmatter `deliverables[]`（CT 6.10.0 契約；熱區與歸檔，`_ct-workorders/research/` 放行），待辦分頁「📦 產出文件」精簡區（只在契約相符時）與指揮塔「📦 產出」頁籤（搜尋、含歸檔、依時間 / 分類分組、版本歷史、舊版橫幅）；已閱存本機、覆寫或新版復亮、未閱不計入分頁標題（PLAN-075，T1113，參考外部 PR #41）。
+- 檔案預覽非文字檔卡片：「以系統程式開啟」（安全文件白名單、只限本機視窗）與「開啟所在資料夾」（T1109，參考外部 PR #41）。
+- 塔台訊息卡 `📎 N` 徽章、「📎 僅含檔案」篩選與檔案 chip；顯示中的參照先排、📎 候選後補，不擠掉原本會連結的行；收合預覽去 `**` 與 Markdown 連結語法（T1110，參考外部 PR #41）。
+- 設定 → 通知「點草稿提醒通知時，把 BAT 視窗還原並拉到前面」（`notifyHoldReminderBringToFront`，預設開；關閉時日誌 `front=disabled`）（T1112）。
+
+### Fixed
+- 點草稿提醒通知時，由主行程把持有分頁的視窗還原並聚焦（本機 IPC `window:bring-self-to-front`，只作用於自己的視窗）；背景 / 最小化的視窗也會到前面（T1107，BUG-270 後續）。
+- 檔案參考：第一層 `/` 之後的中文路徑段、Markdown `[說明](file:///…)` / `[說明](相對路徑)` 連結（只顯示說明、`title` 為路徑）；路徑後緊接中文不再失去連結（T1108，參考外部 PR #41）。
+
+### Changed
+- 主行程開檔確認加入含巨集 Office 副檔名（`.xlsm .xltm .xlam .docm .dotm .pptm .potm .ppsm .ppam .sldm`），所有 `shell:open-path` / `shell:open-external` 呼叫者適用（T1109）。
+
 ## [0.8.3-pre.1] — 2026-12-10
 
 ### Added

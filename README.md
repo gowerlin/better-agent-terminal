@@ -159,6 +159,7 @@ BAT 與 CT 分工明確：**BAT 提供終端機、分頁與權限這些基礎設
 | 用量限制自動繼續 | yolo 分頁撞到 5 小時限制後自動續行（設定預設關閉） | 塔台以 `--mode yolo` 宣告後適用 |
 | 待辦分頁（契約 v2） | `--set-role tower --bat-contract 2`（stdout 多 `  bat-contract: 2` 與 `  hooks: …`）；右側欄「待辦」分頁讀 `_tower-state.md` 的 `awaiting_user` / `user_actions` / `reminders`，回答時對塔台送一行 `U-n：…` / `A-n：完成`；塔台回合訊息卡；送通知不搶捲動、不混進你打到一半的字 | CT 6.1.0 宣告契約、寫入清單、解析回答（見下方〈待辦分頁〉） |
 | 工單看板與總覽 | 側欄塔台面板：總覽（塔台狀態、設定的生效值與來源）、看板、Sprint 進度、一鍵 `ct-exec` / `ct-done` | 讀取 `_ct-workorders/`；總覽的下一個編號與待辦讀 `_tower-state.md` 開頭的摘要（`schema_kind: tower-state`、`summary_version: 1`）；單檔上限 512 KB，超過時該頁顯示「無法讀取」（`>= 0.7.1-pre.9`）；總覽修改設定時只改 `_tower-config.yaml` 或使用者層設定檔（`${CLAUDE_CONFIG_DIR:-~/.claude}/control-tower-data/config.yaml`）裡的那一個鍵，保留原本的寫法（扁平或 `control-tower:` 底下）與註解，不通知執行中的塔台（`>= 0.8.2-pre.7`） |
+| 產出文件 | 待辦分頁「📦 產出文件」與指揮塔「📦 產出」頁籤讀工單 frontmatter 的 `deliverables[]`（含歸檔工單），列出給人審閱的文件、版本與未閱；只讀，不寫 CT 檔（`>= 0.8.3-pre.2`） | CT 6.10.0 起 Worker 依工單〈預期產出〉在收尾時寫入 `deliverables[]` 並自檢；舊工單沒有這個欄位時畫面不變 |
 | CT 的安裝方式（zip / plugin） | Codex Worker 的派工字串依分頁 `CODEX_HOME` 的實際安裝決定：有手動安裝 → `$ct-exec`，只有啟用中的 `ct@*` plugin → `$ct:ct-exec`，判斷不了 → `$ct-exec`（helper 派工與一鍵派工共用；遠端由遠端主機判斷）；總覽「預設」層與 Claude CLI 面板的 skill 清單認得 plugin；兩種都裝時總覽提示實際生效的是 zip 那份 | 派工命令不變（仍只傳 `--skill ct-exec`），前綴由 BAT 決定 |
 | 遠端 | WSL / SSH / Docker 視窗裡的塔台與 Worker 用同一套 helper（`"${BAT_HELPER_NODE:-node}"`） | 遠端需另裝 CT skill |
 
@@ -295,6 +296,8 @@ agy 1.5.20 起可在 `/config` → Rendering Mode 選 `native terminal (inline)`
 | 自動換新對話倒數結束時終端還有輸出（例如切回分頁、縮放視窗造成的重畫），先等輸出安靜（最多 30 秒）再重新檢查後送 `/clear`；被取消時橫幅與系統通知顯示原因（BUG-265） | `>= 0.8.2-pre.8` | 不需要（`--new-conversation` 命令與結束碼不變） |
 | 待辦分頁與總覽的待決 / 待執行題號帶專案前綴（`_tower-state.md` 頂層 `id_prefix`＋`inbox_features` 含 `prefix` 才顯示 `XX-U-48`；送出的回答照舊短形 `U-48：A`，PLAN-074） | `>= 0.8.2-pre.9` | `>= v6.8.0`（舊 CT 或沒設前綴照舊顯示短形） |
 | Worker 的完成通知不再因過時的草稿判斷卡在塔台「📨 待送」，草稿提醒提早到 90 秒並說明原因、點提醒打開「📨 待送」（BUG-270）；claude Worker 停在「信任這個資料夾？」時分頁顯示「等待使用者」⚠️（`--wait-started` 照舊回 `unconfirmed`，BUG-272）；待辦分頁已送出的題目收合成精簡卡片（送出的回答不變） | `>= 0.8.3-pre.1` | 不需要（命令、輸出、查詢欄位與回答格式不變） |
+| 待辦清單與塔台訊息的檔案連結支援中文路徑與 Markdown `[說明](路徑)`；塔台訊息 `📎` 附件篩選；點草稿提醒把 BAT 視窗拉到前面（可在設定關閉） | `>= 0.8.3-pre.2` | 不需要（回答格式與通知不變） |
+| 待辦分頁「📦 產出文件」與指揮塔「📦 產出」頁籤（讀工單 `deliverables[]`，PLAN-075） | `>= 0.8.3-pre.2` | `>= v6.10.0`（目前 `6.10.0-pre.1`；舊 CT 的工單沒有這個欄位，畫面不變） |
 
 <!-- #endregion compatibility -->
 
