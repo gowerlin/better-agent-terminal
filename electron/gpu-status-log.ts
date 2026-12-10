@@ -13,9 +13,12 @@
  *   `child-process-gone`, following the unchanged `[CRASH]` line
  * - `feature status changed: <changes> | <key=value …>` — on `gpu-info-update`, only when the
  *   status differs from the last one logged
- * - `skia graphite: …` — T0669: whether main.ts disabled Skia Graphite at startup, and why
- *   (`decideSkiaGraphite`, the one thing in this file that decides a rendering switch)
+ * - `skia graphite: …` — T0669 / T1098: whether main.ts disabled Skia Graphite at startup, and the
+ *   source of that decision (`decideSkiaGraphite`, the one thing in this file that decides a rendering switch)
  */
+
+import * as fs from 'fs'
+import * as path from 'path'
 
 /** main.ts: log the baseline anyway if no `gpu-info-update` arrives within this time. */
 export const GPU_BASELINE_FALLBACK_MS = 15_000
@@ -166,33 +169,85 @@ export function createGpuStatusLog(deps: GpuStatusLogDeps): GpuStatusLog {
 }
 
 /**
- * T0669 / BUG-164: Electron 41 (Chromium 146) crashes the GPU process on a CHECK in Skia Graphite's
- * `GraphiteSharedContext` (`kOutOfOrderRecording`). Graphite is on by default only on Apple, so
- * main.ts adds `--disable-skia-graphite` on darwin (Ganesh / ANGLE Metal instead). It is its own
- * switch on purpose: a second `appendSwitch('disable-features', …)` would replace the existing
- * `disable-features=ServiceWorker`. Setting this env to `1` keeps Graphite on (escape hatch).
+ * T0669 / BUG-164 → T1098 / BUG-269: Electron 41 (Chromium 146) crashed the GPU process on a CHECK in
+ * Skia Graphite's `GraphiteSharedContext` (`kOutOfOrderRecording`), so T0669 disabled Graphite on darwin
+ * by default. On Electron 45 (Chromium 156) that default made GPU compositing fall back to software
+ * with the GPU process at 76–100 % CPU while idle (issue #39), so Graphite now stays on by default and
+ * `--disable-skia-graphite` (Ganesh / ANGLE Metal) is opt-in. Graphite is on by default only on Apple;
+ * Windows / Linux never get the switch.
+ *
+ * Order (darwin only): ① env `BAT_SKIA_GRAPHITE` — `0` disables, `1` keeps it on (other values are
+ * ignored); ② Settings `disableSkiaGraphite` (`settings.json`, read once at startup); ③ not set or
+ * unreadable → not disabled. It is its own switch on purpose: a second
+ * `appendSwitch('disable-features', …)` would replace the existing `disable-features=ServiceWorker`.
  */
 export const SKIA_GRAPHITE_ENV = 'BAT_SKIA_GRAPHITE'
+
+/** The `settings.json` key (AppSettings `disableSkiaGraphite`, Settings → Advanced, macOS only). */
+export const SKIA_GRAPHITE_SETTING = 'disableSkiaGraphite'
 
 export interface SkiaGraphiteDecision {
   /** true → main.ts appends `disable-skia-graphite` */
   disable: boolean
-  reason: 'darwin-default' | 'env-override' | 'not-darwin'
+  source: 'env' | 'setting' | 'default' | 'not-darwin'
 }
 
-export function decideSkiaGraphite(platform: string, env: Readonly<Record<string, string | undefined>>): SkiaGraphiteDecision {
-  if (platform !== 'darwin') return { disable: false, reason: 'not-darwin' }
-  if (env[SKIA_GRAPHITE_ENV]?.trim() === '1') return { disable: false, reason: 'env-override' }
-  return { disable: true, reason: 'darwin-default' }
+/**
+ * darwin only. `readSetting` is called only when the env does not decide, so Windows / Linux never
+ * read the settings file. It returns the `disableSkiaGraphite` value, or undefined when unset / unreadable.
+ */
+export function decideSkiaGraphite(
+  platform: string,
+  env: Readonly<Record<string, string | undefined>>,
+  readSetting: () => boolean | undefined = () => undefined,
+): SkiaGraphiteDecision {
+  if (platform !== 'darwin') return { disable: false, source: 'not-darwin' }
+  const envValue = env[SKIA_GRAPHITE_ENV]?.trim()
+  if (envValue === '0') return { disable: true, source: 'env' }
+  if (envValue === '1') return { disable: false, source: 'env' }
+  let setting: boolean | undefined
+  try {
+    setting = readSetting()
+  } catch {
+    setting = undefined
+  }
+  if (setting === true) return { disable: true, source: 'setting' }
+  if (setting === false) return { disable: false, source: 'setting' }
+  return { disable: false, source: 'default' }
 }
 
-/** The startup `[gpu]` line for the decision. */
+/**
+ * Synchronous on purpose: the switch must be appended before app ready. main.ts calls it with the
+ * userData app-paths-bootstrap already fixed (no `getPath` here, nothing at import time).
+ * Only a boolean counts; a missing file, bad JSON or any other value → undefined.
+ */
+export function readSkiaGraphiteSetting(
+  userDataPath: string,
+  readFile: (file: string) => string = file => fs.readFileSync(file, 'utf-8'),
+): boolean | undefined {
+  try {
+    const parsed: unknown = JSON.parse(readFile(path.join(userDataPath, 'settings.json')))
+    if (!parsed || typeof parsed !== 'object') return undefined
+    const value = (parsed as Record<string, unknown>)[SKIA_GRAPHITE_SETTING]
+    return typeof value === 'boolean' ? value : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** The startup `[gpu]` line for the decision (names where it came from). */
 export function formatSkiaGraphiteDecision(decision: SkiaGraphiteDecision, platform: string): string {
-  switch (decision.reason) {
-    case 'darwin-default':
-      return `[gpu] skia graphite: disabled (darwin default, --disable-skia-graphite; ${SKIA_GRAPHITE_ENV}=1 keeps it on)`
-    case 'env-override':
-      return `[gpu] skia graphite: not disabled (${SKIA_GRAPHITE_ENV}=1)`
+  switch (decision.source) {
+    case 'env':
+      return decision.disable
+        ? `[gpu] skia graphite: disabled (source=env, ${SKIA_GRAPHITE_ENV}=0, --disable-skia-graphite)`
+        : `[gpu] skia graphite: not disabled (source=env, ${SKIA_GRAPHITE_ENV}=1)`
+    case 'setting':
+      return decision.disable
+        ? `[gpu] skia graphite: disabled (source=setting, ${SKIA_GRAPHITE_SETTING}=true, --disable-skia-graphite)`
+        : `[gpu] skia graphite: not disabled (source=setting, ${SKIA_GRAPHITE_SETTING}=false)`
+    case 'default':
+      return `[gpu] skia graphite: not disabled (source=default; Settings or ${SKIA_GRAPHITE_ENV}=0 disables it)`
     case 'not-darwin':
       return `[gpu] skia graphite: not disabled (platform=${platform})`
   }

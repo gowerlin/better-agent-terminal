@@ -1297,6 +1297,23 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
               </div>
             </div>
           )}
+          {/* T1098 / BUG-269: Skia Graphite on macOS — local macOS windows only (main.ts reads it at startup) */}
+          {platform === 'darwin' && !targetOS && (
+            <div className="settings-section skia-graphite-settings">
+              <h3>{t('settings.skiaGraphiteTitle')}</h3>
+              <div className="settings-group checkbox-group">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={settings.disableSkiaGraphite === true}
+                    onChange={e => settingsStore.setDisableSkiaGraphite(e.target.checked)}
+                  />
+                  {t('settings.disableSkiaGraphite')}
+                </label>
+                <p className="settings-hint">{t('settings.disableSkiaGraphiteHint')}</p>
+              </div>
+            </div>
+          )}
           <div className="settings-section">
             <h3>{t('settings.debugLogging')}</h3>
 

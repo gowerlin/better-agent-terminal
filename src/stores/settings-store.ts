@@ -437,6 +437,13 @@ class SettingsStore {
     this.save()
   }
 
+  // T1098 / BUG-269: main.ts reads it synchronously at startup (macOS only; takes effect after a restart)
+  setDisableSkiaGraphite(disabled: boolean): void {
+    this.settings = { ...this.settings, disableSkiaGraphite: disabled }
+    this.notify()
+    this.save()
+  }
+
   // PLAN-064 / T0827: "don't show again" of the Linux missing-font hint
   setLinuxFontHintDismissed(dismissed: boolean): void {
     this.settings = { ...this.settings, linuxFontHintDismissed: dismissed }
