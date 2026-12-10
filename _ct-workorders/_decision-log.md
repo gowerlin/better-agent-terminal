@@ -666,6 +666,14 @@
 
 ---
 
+### D866 2026-12-11 00:51 — `v0.8.3-pre.2` 發佈完成；通知 CT；PR #41 留言稿交使用者（U-196）
+
+- **發佈**：push `285620ee..f85d047b`（去識別化掃描 0 筆，修正見 D865）→ `pre-release.yml` run `48591179696` 全綠（typecheck、tests、三平台 build、三個 server-bundle、release）→ GitHub Release `v0.8.3-pre.2`（prerelease，2026-12-10T16:47:24Z，4 個安裝檔）＋ `server-bundle-v0.8.3-pre.2`；`gh release edit --notes-file` 更版重點（新增 4、修正 2、更新 1、待驗收 BUG-269 / 271、已知事項）→ `CHANGELOG.md` / `release-note.md` / `README.md`（CT 整合點表「產出文件」列、版本對照表 2 列）`9862a259` push → Pages run `48597572773` build / deploy / link-check 綠（lychee 1788 / 1788、0 錯誤），首頁版號 `0.8.3-pre.2`。NSIS 重裝驗收：本版未改安裝程式路徑，不需要。
+- **CT**：跨 session 通知已發佈（安裝版可做 6.10.0 實機觀察；CT 6.10.0 正式版後 BAT 改 README 對照表版號）。CT P3 T0662 進行中（CT D1187），條文「丟掉不是截斷」CT P4 定稿時改。
+- **PR #41**：依最終實作改寫留言稿（四塊：檔案參考、檔案預覽、📎、產出文件＋CT 決定；差異與修正點），交使用者確認（U-196）。
+
+---
+
 ### D865 2026-12-11 00:18 — U-194：A 發 `0.8.3-pre.2`；U-195：A 刪 18 條已合併分支；push 前去識別化修正
 
 - **使用者回答**（選單）：U-194：A（push main 並發 `0.8.3-pre.2`，發佈後回覆 PR #41）；U-195：A（刪除已合併本機分支）。
