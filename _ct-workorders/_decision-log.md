@@ -666,6 +666,55 @@
 
 ---
 
+### D836 2026-12-10 20:41 — T1101 收單 DONE：7 個分支在 `ct-merge/T1101` 合併、驗收全綠，ff 前斷點 E 交 U-184
+
+- **結果**（Worker session `550f7d6b`）：依序 T1088 `599f85a2` → T1097 `32a38209` → T1098 `0e92fb9a` → T1099 `1ef55161` → T1095 `a4edf08d` → T1096 `65b1b366` → T1100 `3fffa3e7`；塔台以 `git log --first-parent` 核對每個 merge 的 parent1 = 前一個、parent2 = 各分支 `validated_sha`（第 1 個 parent1 = `base_main_sha` `37de4648`）。衝突只在 #7：`CLAUDE.md`（Logging 節：T1098 的 `[gpu]` 新句子＋T1100 新增一行）、`electron/main.ts`（兩個 import 都留）、`docs/agent-guide/logging.md`（Q-1，相鄰插入，兩邊都留）。範圍外檔案無（57 個變更檔都在 `affects_files`）。
+- **驗收**（`3fffa3e7`）：typecheck 0 / 0；`test:unit` 11,151 passed / 626 檔，無失敗；`vite build` exit 0；8 個新測試檔單跑 102 passed；e2e t0787 2 passed（隔離實例）。
+- **SHA 比對**：①～③ 成立；`main` 之後只多 `_ct-workorders/**` → ff 前在 `ct-merge/T1101` 再合一次 `main`（第 5 步）。`--close-worker T1101` exit 0。
+- **待決**：塔台 `on`（非 yolo）→ 斷點 E，U-184。之後 T1102（PR #34）再派合併工單。
+
+---
+
+### D835 2026-12-10 20:40 — T1102 收單 DONE（PR #34 參考實作：已送出自動收合）；T1101 合併後接著合併
+
+- **結果**（`d25bdf94`、`9c877946`，Worker session `2fb87a93`）：⏸ / 🙋 已送出（`sent` / `held`）的列收合成精簡狀態卡片（膠囊「✓ 已送出 · 時間」/「✓ 已排入待送」、「回答：…」、「修改 / 重送 ▾」），卡片視覺與三語系字串照 PR。三點補強：收合卡片在 `dismiss` 時保留批次勾選框；選項文字只在「選了該選項」時代換（以既有 `selection.other` 判斷，store 不加欄位）；展開後標記照 T0942 顯示整行（前綴下短形）。展開狀態以「展開時的那筆紀錄」判斷，任何新送出（含塔台選擇列、批次行）都會收合。送出路徑、`checkInboxAnswer`、IPC、`menu_open`、已送出紀錄 key、既有 `data-inbox-*`、`HeldAnswerReason`、只用文字節點全部不變；D412 / T1073 的文件、CLAUDE.md 一句與 7 個測試檔照新行為改。驗證（`9c877946`）：typecheck 0、`test:unit` 10,993 passed / 614 檔、`vite build` exit 0。
+- **待驗收**：實機看一次卡片版面（深 / 淺色主題）——列入發版後待驗收。PR #34 的留言草稿要改寫成「採用方案 C＋三點補強」。
+- **處置**：`--close-worker T1102 --worktree keep` exit 0；`ct/T1102` 與 T1101 的 T1088 / T1097 可能撞 locales / `tower-inbox.md` / CLAUDE.md，等 T1101 ff 後再派合併工單（模式 ②）。
+
+---
+
+### D834 2026-12-10 20:32 — T1101 Q-1（結構化提問）塔台答 A：第 3 個衝突檔 `docs/agent-guide/logging.md` 照解法合併
+
+- **提問**：T1100 合併多出 `docs/agent-guide/logging.md` 衝突（T1096 改「單一 userData 目錄」行、T1100 在其上方插入停頓診斷段落，相鄰不重疊）；前六個 merge 乾淨（`65b1b366`），`CLAUDE.md`、`main.ts` 衝突與塔台試算相同。
+- **判斷**：純文件相鄰插入、兩邊都保留、不改邏輯，屬模式 ② 衝突解決範圍（斷點 C，塔台直接裁決）。`--answer --choice 1` exit 0。
+- **塔台檢討**：D832 的試算把 T1100 疊在 T1099 之後試、沒有疊上 T1095 / T1096，所以漏掉這個檔；之後試算照工單的實際順序串接。
+
+---
+
+### D833 2026-12-10 20:30 — 更正 D826：PR #34 已是方案 C 的實作，直接參考實作 T1102
+
+- **來源**：使用者指出 PR #34 已有實作可參考（附 `6693cd7b` 連結）。查證：PR #34 只有一個 commit `6693cd7b`（2026-12-09，「auto-collapse sent items into compact status cards」），就是 T1093 評估的版本，也就是外部討論圖上的方案 C。D826「等作者改版 PR」是塔台誤判。
+- **處置**：開 T1102（worktree）參考 PR #34 自行實作，補 T1093 指出的三點（收合時可批次放棄、自由回答等於代碼時照原文、收合後看得到實際送出的那一行），並修訂 D412（T0942）/ T1073 的文件與測試。base 為目前 `main`，與 T1101 內的 T1088 / T1097 可能撞 locales / `tower-inbox.md` / CLAUDE.md，合併時處理。
+
+---
+
+### D832 2026-12-10 20:28 — 批次合併工單 T1101（7 個分支，模式 ②）
+
+- **分支**：`ct/T1088` `e7dc3ffd`、`ct/T1097` `5f33d6a9`、`ct/T1098` `f23a9a32`、`ct/T1099` `c94b9458`、`ct/T1095` `05695c51`、`ct/T1096` `b0b158cd`、`ct/T1100` `bb2d5820`；`base_main_sha` `37de4648`。
+- **試算**（`git merge-tree` 串接暫時 commit，只寫物件庫）：依 T1088 → T1097 → T1098 → T1099 → T1095 → T1096 乾淨；T1100 與 T1098 在 `CLAUDE.md`（Logging 節相鄰行）與 `electron/main.ts`（`gpu-status-log` import 附近與 Skia / 接線段）衝突 → 排在最後，工單寫明兩邊都保留的解法。
+- **驗收**：一次完整驗收（typecheck ×2、`test:unit`、`vite build`、e2e t0787）＋各單新測試單跑；已知偶發（`shared-conout`、`headless-terminal` 5 s）單跑通過即記錄。ff 前斷點 E 交使用者。
+
+---
+
+### D831 2026-12-10 20:28 — T1097 收單 DONE：BUG-272 FIXED（`5f33d6a9`）
+
+- **結果**（Worker session `4f09e424`）：`ClaudeTrustPromptWatcher`（BAT 寫入 claude 啟動命令後 5 分鐘、第一個 hook 前；同時認出兩個提示字串才算，常數附 claude 版本）→ attention 推送 `blockedReason: 'trust'`（優先序在 hook / osc 之後、tower 之前），renderer `isWaitingReason` 接上「等待使用者」⚠️，其他工作區與 detached 都看得到；T1057 Worker／塔台提示不為它響。查詢回傳（`terminal:get-state` / `list` / `wait`）、`TerminalBlockedTracker` 的 reason 值域、`--wait-started` 都不變（source guard）。驗證：typecheck 0 / 0、`test:unit` 11,017 passed / 617 檔、`vite build` exit 0。沒有實機驗證（列入發版後待驗收）。
+- **偏離（塔台接受）**：`electron/main.ts`、`electron/remote/headless-entry.ts` 各多一行接線（超出 `affects_files`，比照 T0694 接法、有 source guard）；為配合既有 recovery source guard 調整 `claudeTrust.clearAll()` 位置（`5f33d6a9`）。Worker 把工單寫成 FIXED，塔台改 DONE（L177）。
+- **後續候選**：契約 2 塔台本身停在信任提示時，Worker 的 `--submit` Enter 會替使用者回答（預設「No, exit」）——評估 notify-hold 是否也保留 `trust`（低：塔台通常開在已信任的 repo）。
+- **處置**：BUG-272 → FIXED；`--close-worker T1097 --worktree keep` exit 0；進批次合併 T1101。
+
+---
+
 ### D830 2026-12-10 20:24 — T1098 收單 DONE：BUG-269 FIXED（`f23a9a32`）
 
 - **結果**（Worker session `511f3b80`）：macOS 依 env `BAT_SKIA_GRAPHITE`（`0` 停用 / `1` 不停用）→ 設定 `disableSkiaGraphite`（Settings 進階，只在本機 macOS 視窗顯示，遠端 profile 視窗不顯示——它的設定寫在遠端主機，本機讀不到）→ 預設不停用；Windows / Linux 不變。啟動時在 `main.ts` 本體以 bootstrap 匯出的 `resolvedUserData` 同步讀 `settings.json` 單一鍵：不在 import 期、不呼叫 `app.getPath('userData')`、白名單不動，與 `logger.readSettings` 先例一致——塔台接受。仍只有一個 `disable-features`；日誌帶 `source=`。驗證：typecheck 0 / 0、`vite build` exit 0、`test:unit` 第一輪全綠、`f23a9a32` 重跑 `headless-terminal.test.ts` 一個 5 s 逾時、單跑兩次通過（偶發，列觀察）。
