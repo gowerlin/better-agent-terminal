@@ -15,6 +15,10 @@
  * 🔴 Only `session-end` writes, never `query-session-end` (it may be followed by `WM_ENDSESSION(FALSE)`: a
  * cancelled shutdown would leave a wrong record). Never `preventDefault`, no flush-save (asynchronous work does
  * not run there), every exception is swallowed: nothing may hold up the shutdown.
+ * BUG-271 / T1089: Windows may end the PTY holder before BAT's `session-end`; the Terminal Server recovery has then
+ * cleared the claude session ids, and the snapshot takes them from the interrupted-agents list instead
+ * (`ClaudeSessionPersistence.endRecordEntries`). A recovery that started within `SESSION_END_RECOVERY_WINDOW_MS`
+ * gets one more log line saying it came from the session end.
  *
  * The next start reads it once and deletes it (`takeSessionEndRecord`, whenReady before the Terminal Server
  * starts); electron/upgrade-interruption.ts uses it only when that start ran the orphan cleanup — a Terminal
@@ -167,15 +171,39 @@ export function takeSessionEndRecord(filePath: string, logger: SessionEndLogger)
   return record
 }
 
+/**
+ * BUG-271 / T1089: a Terminal Server recovery that started at most this long before `session-end` is taken as
+ * caused by the session end (T1087 measured 20–40 ms: Windows ended the PTY holder first). Only a log line.
+ */
+export const SESSION_END_RECOVERY_WINDOW_MS = 5_000
+
+/**
+ * BUG-271 / T1089: the recovery started within `SESSION_END_RECOVERY_WINDOW_MS` before `nowMs` (both monotonic,
+ * `performance.now()`) → how long before, else null. A missing / later / unusable value → null.
+ */
+export function recoveryBeforeSessionEnd(last: { reason: string; at: number } | null | undefined, nowMs: number, windowMs = SESSION_END_RECOVERY_WINDOW_MS): { reason: string; msBefore: number } | null {
+  if (!last || typeof last.at !== 'number' || !Number.isFinite(last.at) || !Number.isFinite(nowMs)) return null
+  const msBefore = nowMs - last.at
+  if (msBefore < 0 || msBefore > windowMs) return null
+  return { reason: /^[a-z-]{1,32}$/.test(last.reason) ? last.reason : 'unknown', msBefore: Math.round(msBefore) }
+}
+
 export interface SessionEndRecorderDeps {
   version: string
-  /** The running PTYs and their claude sessions (main: the same snapshot as the installer quit's `collect`). */
-  collect(): { ptys: readonly unknown[]; claudeSessions: readonly unknown[] }
+  /**
+   * The running PTYs and their claude sessions (main: `collectEndedTerminals`, shared with the installer quit).
+   * T1089: `fromInterrupted` = claude session ids taken from the interrupted-agents list (logged as a count).
+   */
+  collect(): { ptys: readonly unknown[]; claudeSessions: readonly unknown[]; fromInterrupted?: number }
   /** `writeSessionEndRecord` to `<userData>/session-end-record.json`. */
   writeRecord(record: SessionEndRecord): boolean
   logger: SessionEndLogger
+  /** BUG-271 / T1089: `PtyManager.getLastServerDeath` (`at` = `performance.now()`); absent = no recovery line. */
+  lastRecovery?(): { reason: string; at: number } | null
   /** Tests only (default `Date.now`). */
   now?(): number
+  /** Tests only (default `performance.now`): compared with `lastRecovery().at`. */
+  monotonicNow?(): number
 }
 
 /**
@@ -200,13 +228,22 @@ export class SessionEndRecorder {
     let ptyCount = 0
     let sessionCount = 0
     let normalized: SessionEndReason[] = []
+    let fromInterrupted = 0
+    // BUG-271 / T1089: read first (the session-end time), logged after the record line
+    let recovery: { reason: string; msBefore: number } | null = null
+    try {
+      recovery = recoveryBeforeSessionEnd(this.deps.lastRecovery?.() ?? null, this.deps.monotonicNow ? this.deps.monotonicNow() : performance.now())
+    } catch { /* only a log line */ }
     try {
       normalized = normalizeSessionEndReasons(reasons)
-      let snapshot: { ptys: readonly unknown[]; claudeSessions: readonly unknown[] }
+      let snapshot: { ptys: readonly unknown[]; claudeSessions: readonly unknown[]; fromInterrupted?: number }
       try {
         snapshot = this.deps.collect()
       } catch {
         snapshot = { ptys: [], claudeSessions: [] }
+      }
+      if (typeof snapshot?.fromInterrupted === 'number' && Number.isFinite(snapshot.fromInterrupted) && snapshot.fromInterrupted > 0) {
+        fromInterrupted = Math.floor(snapshot.fromInterrupted)
       }
       const record = buildSessionEndRecord({
         version: this.deps.version,
@@ -222,7 +259,11 @@ export class SessionEndRecorder {
       result = 'failed'
     }
     try {
-      this.deps.logger.log(`[session-end] reasons=${normalized.join(',') || 'none'} ptys=${ptyCount} claude-sessions=${sessionCount} result=${result}`)
+      // T1089: `from-interrupted=N` only when a recovery had cleared N ids (the line is unchanged otherwise)
+      this.deps.logger.log(`[session-end] reasons=${normalized.join(',') || 'none'} ptys=${ptyCount} claude-sessions=${sessionCount}${fromInterrupted > 0 ? ` from-interrupted=${fromInterrupted}` : ''} result=${result}`)
+      if (recovery) {
+        this.deps.logger.log(`[session-end] the Terminal Server recovery ${recovery.msBefore} ms earlier (reason=${recovery.reason}) came from this session end — Windows ended the PTY holder first; not a crash`)
+      }
     } catch { /* never in the way of the shutdown */ }
   }
 }

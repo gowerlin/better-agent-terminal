@@ -291,6 +291,41 @@ export class ClaudeSessionPersistence {
     return [...out.values()]
   }
 
+  /**
+   * BUG-271 / T1089: the running PTYs' claude sessions for an end record (`session-end`, the installer quit).
+   * When Windows ends the PTY holder before BAT's `session-end`, a Terminal Server recovery has already run and
+   * cleared the tracker's session ids (`clearAll`) — `entries()` then has the name only. The recovery listed
+   * those ids first (`collectInterruptedAgentSources` → `InterruptedAgentsStore`): a running PTY without a claude
+   * session id takes its listed one (`interruptedEntries`). An agy entry (`kind`) is left as is. Without a
+   * listed id the result is `entries()` filtered to the running PTYs, as before. `fromInterrupted` = how many
+   * ids came from the list (logged as a count). Never throws.
+   */
+  endRecordEntries(runningIds: Iterable<string>): { sessions: PersistedClaudeSession[]; fromInterrupted: number } {
+    const running = new Set(runningIds)
+    const sessions = this.entries().filter(session => running.has(session.terminalId))
+    let fromInterrupted = 0
+    const listed = new Map<string, string>()
+    for (const entry of this.interruptedEntries()) {
+      if (running.has(entry.terminalId)) listed.set(entry.terminalId, entry.sessionId)
+    }
+    if (listed.size === 0) return { sessions, fromInterrupted }
+    const seen = new Set<string>()
+    const out = sessions.map(session => {
+      seen.add(session.terminalId)
+      const sessionId = listed.get(session.terminalId)
+      if (session.sessionId !== null || session.kind || !sessionId) return session
+      fromInterrupted++
+      return { ...session, sessionId }
+    })
+    // a listed tab without a name record (entries() skips a PTY with neither name nor session id)
+    for (const [terminalId, sessionId] of listed) {
+      if (seen.has(terminalId)) continue
+      fromInterrupted++
+      out.push({ terminalId, name: this.opts.records.get(terminalId)?.name ?? null, sessionId })
+    }
+    return { sessions: out, fromInterrupted }
+  }
+
   /** T0766: the listed interrupted tabs' session ids to store (validated; none = `[]`). */
   interruptedEntries(): PersistedInterruptedSession[] {
     try {

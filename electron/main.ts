@@ -2770,20 +2770,28 @@ function runCleanupOnce(): Promise<void> {
 // Prevents recursion when user confirms quit and app.quit() re-triggers before-quit.
 let _quitConfirmed = false
 
+// BUG-271 / T1089: the running PTYs and their claude sessions for an end record — one snapshot for `session-end`
+// and the installer quit. A Terminal Server recovery that already ran (Windows ended the PTY holder first) cleared
+// the session ids; `endRecordEntries` takes them from the interrupted-agents list. `fromInterrupted` = how many.
+function collectEndedTerminals() {
+  const ids = ptyManager?.listTerminalIds() ?? []
+  const { sessions, fromInterrupted } = claudeSessionPersistence.endRecordEntries(ids)
+  return {
+    ptys: ids.map(id => ({ id, cwd: ptyManager?.getCwd(id) ?? undefined })),
+    claudeSessions: sessions,
+    fromInterrupted,
+  }
+}
+
 // PLAN-072 #1 / T1046: what this BAT writes when Windows ends the session (electron/session-end-record.ts) —
 // the same snapshot as the installer quit's `collect` below; never throws.
 const sessionEndRecorder = new SessionEndRecorder({
   version: app.getVersion(),
-  collect: () => {
-    const ids = ptyManager?.listTerminalIds() ?? []
-    const running = new Set(ids)
-    return {
-      ptys: ids.map(id => ({ id, cwd: ptyManager?.getCwd(id) ?? undefined })),
-      claudeSessions: claudeSessionPersistence.entries().filter(session => running.has(session.terminalId)),
-    }
-  },
+  collect: collectEndedTerminals,
   writeRecord: record => writeSessionEndRecord(path.join(app.getPath('userData'), SESSION_END_RECORD_FILE), record),
   logger,
+  // BUG-271 / T1089: a recovery right before the session end gets a log line saying so (not a crash)
+  lastRecovery: () => ptyManager?.getLastServerDeath() ?? null,
 })
 
 // PLAN-063 子項 3 / T0823: the NSIS installer asked this BAT to quit (`--installer-quit-request` of a
@@ -2795,12 +2803,9 @@ const installerQuit = new InstallerQuitController({
   version: app.getVersion(),
   isQuitting: () => isAppQuitting,
   collect: () => {
-    const ids = ptyManager?.listTerminalIds() ?? []
-    const running = new Set(ids)
-    return {
-      ptys: ids.map(id => ({ id, cwd: ptyManager?.getCwd(id) ?? undefined })),
-      claudeSessions: claudeSessionPersistence.entries().filter(session => running.has(session.terminalId)),
-    }
+    const snapshot = collectEndedTerminals() // BUG-271 / T1089: shared with session-end
+    if (snapshot.fromInterrupted > 0) logger.log(`[installer-quit] ${snapshot.fromInterrupted} claude session id(s) taken from the interrupted-agents list`)
+    return snapshot
   },
   writeRecord: record => writeInstallerQuitRecord(path.join(app.getPath('userData'), INSTALLER_QUIT_RECORD_FILE), record),
   quit: () => {
