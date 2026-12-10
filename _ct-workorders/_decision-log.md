@@ -666,6 +666,23 @@
 
 ---
 
+### D873 2026-12-11 01:19 — T1116 收單：pre.2 驗收 B，T1113 / T1108 PASS、T1110 依設計 PASS（A3 工單寫法過嚴）
+
+- **結果**：安裝版 `0.8.3-pre.2` 隔離實例，`ct/T1116` `445a7b3c`（只新增 `e2e/t1116-acceptance-pre2-b.spec.ts`），各跑 2 次。T1113 D1～D7 PASS（含覆寫復亮、系列 🕒2 與舊版橫幅、歸檔、格式錯誤一行、已閱跨重開）；T1108 L1 / L2 PASS（中文路徑段、路徑後接中文停在副檔名、兩種 Markdown 連結、壞連結保留原文）；T1110 A1 / A2 / A4 PASS。
+- **A3 裁示（塔台）**：收合預覽保留行內反引號與開頭 `- ` 是 T1110 的設計（`stripPreviewInline` 只去連結與粗體，清單 / 引用記號依 BUG-225 保留），是 T1116 驗收寫法過嚴，不是產品問題 → 判 PASS。spec 的兩個 soft 斷言（反引號、清單記號）合併前改成依設計斷言。
+- **觀察**：280px 時「💬 塔台訊息」「📦 產出文件」區塊標題被右側按鈕擠成一字一行；指揮塔開檔路徑工作區根目錄反斜線＋相對路徑正斜線；壞 Markdown 連結在收合預覽只剩說明文字（設計如此）。前兩項與 D872 的確認對話框語言一起交使用者決定要不要開 BUG（U-201）。
+- **處置**：`--close-worker T1116 --delay-ms 10000 --worktree keep` exit 0；session 快照已寫；回報區截圖路徑的家目錄改成 `<使用者資料夾>`（D176）；兩個 spec 是否合併進 `main` 交 U-200。
+
+---
+
+### D872 2026-12-11 01:19 — T1115 收單：pre.2 驗收 A 全 PASS（真 toast、遠端卡片 SKIP）
+
+- **結果**：安裝版 `0.8.3-pre.2` 隔離實例，`ct/T1115` `3a47b875`（只新增 `e2e/t1115-acceptance-pre2-a.spec.ts`）。T1107 PASS（前景 / 背景 / 最小化點擊都切到塔台、帶出待送、最小化已還原，`front=focused|restored`）；T1112 PASS（預設開、UI 關閉 → `front=disabled` 維持最小化、重開 → `restored`）；T1109 PASS（卡片按鈕白名單、含巨集 Office 經 `shell:open-path` 與終端 `file:///` 連結都先確認、取消不開）。SKIP：真的 Windows toast 點擊、F3 遠端視窗卡片。
+- **觀察（候選，未開單）**：含巨集 Office 確認對話框在沒存過語言設定時是英文（主行程讀 `readPersistedSettingsSync()?.language`，renderer 依系統語系），T0460 執行檔確認同一套，既有行為。
+- **處置**：`--close-worker T1115 --delay-ms 10000 --worktree keep` exit 0；session 快照已寫；真 toast 人工確認列 A-43（可略過）；spec 合併與 T1116 一起問。
+
+---
+
 ### D871 2026-12-11 01:08 — U-198：A，`v0.8.3-pre.2` 新畫面安裝版自動驗收 → T1115 / T1116
 
 - **使用者回答**：「U-198：A」。

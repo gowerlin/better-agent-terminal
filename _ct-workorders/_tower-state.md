@@ -4,15 +4,15 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T01:08:16+08:00"
-session: "2026-12-11 01:03 第一百六十 session（CT 6.10.0）：U-199：A → PLAN-075 DONE（D870）；U-198：A → T1115 / T1116 pre.2 自動驗收派工（D871）"
+updated_at: "2026-12-11T01:19:51+08:00"
+session: "2026-12-11 01:03 第一百六十 session（CT 6.10.0）：U-199：A → PLAN-075 DONE（D870）；U-198：A → T1115 / T1116 pre.2 自動驗收（D871）；T1115 / T1116 DONE 全 PASS（D872 / D873）；待你決定 U-200、U-201"
 next_ids:
   workorder: "T1117"
-  decision: "D872"
+  decision: "D874"
   bug: "BUG-274"
   plan: "PLAN-076"
-  user: "U-200"
-  action: "A-43"
+  user: "U-202"
+  action: "A-44"
 todo:
   - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版已裝 → PLAN-075 DONE、README 對照表改正式版號（U-199：A，D870）；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
   - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；兩個 spec 已合併進 `main` `71bea9c2`（U-188：A，D848）；點通知時視窗前景 / 還原 → U-189：A → T1107 DONE PASS（D853，已合併進 `main` `c30e18f1`（U-192：A，D854）；進 0.8.3-pre.2；使用者要求可設定 → T1112 DONE、經 T1114 進 `main` `2cb70be2`（D864）；候選：主行程 `createElectronNotifier` 點擊沒 `restore()`）。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
@@ -29,7 +29,31 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板）；PLAN-043 Phase 3（從零安裝＋重開機接續，W5～W8，需驗收 VM，要做時另開 PLAN，D779）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844）、`pre.2`（2026-12-11，D866），`-pre.N` 最多到 pre.9。`pre.2` 新畫面自動驗收：U-198：A → T1115（提醒拉前景＋設定、檔案預覽開檔）/ T1116（📎、產出文件、檔案參考）派工中（D871）"
+  - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（2026-12-10，D844）、`pre.2`（2026-12-11，D866），`-pre.N` 最多到 pre.9。`pre.2` 新畫面自動驗收：U-198：A → T1115 DONE 全 PASS（`ct/T1115` `3a47b875`，worktree 保留待合併，D872；候選：含巨集確認對話框沒存語言時是英文）/ T1116 DONE（`ct/T1116` `445a7b3c`，T1110 A3 依設計判 PASS，D873）；合併交 U-200、觀察開 BUG 交 U-201"
+awaiting_user:
+  - id: "U-200"
+    workorder: "T1116"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1115 / T1116 的驗收 spec 要合併進 main 嗎（T1116 A3 的兩個斷言先改成依 T1110 設計：收合預覽保留反引號與清單記號）"
+    options: ["A 合併兩個 spec（推薦）", "B 不合併，只留分支"]
+    recommended: "A"
+    created_at: "2026-12-11T01:19:51+08:00"
+  - id: "U-201"
+    workorder: "T1116"
+    kind: "decision"
+    source: "tower-question"
+    summary: "驗收觀察要開哪些 BUG（可複選）"
+    options: ["A 待辦分頁 280px 時區塊標題被按鈕擠成一字一行", "B 含巨集 Office 確認對話框在沒存過語言設定時是英文", "C 指揮塔開檔路徑反斜線與正斜線混用"]
+    recommended: "A、B"
+    multi: true
+    created_at: "2026-12-11T01:19:51+08:00"
+user_actions:
+  - id: "A-43"
+    title: "安裝版點真的草稿提醒通知：背景、最小化各一次應拉到前面；設定關閉後再點，日誌 front=disabled（可略過）"
+    ref: "T1115"
+    kind: "verify"
+    created_at: "2026-12-11T01:19:03+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -113,7 +137,7 @@ reminders:
 - **`v0.8.2` 正式版**（D793）
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-1. T1115 / T1116（pre.2 自動驗收，D871）收單
+1. U-200（合併驗收 spec）、U-201（觀察開 BUG）；A-43 真 toast 人工確認（可略過）
 2. PLAN-067 週清查 2026-12-17（開工提示；讀 `BAT-mem-sampling` CSV 後移除排程；BUG-271 看日誌驗收；`test:unit` 負載逾時本 session 4 次）
 3. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
 
@@ -151,7 +175,7 @@ reminders:
 | **工單最大編號** | **T1114** DONE；熱區全部終態 |
 | **BUG 最大編號** | **BUG-273** OPEN；熱區 Open 1 / Fixing 0 / Fixed 2（269 / 271）/ Closed 133 / WONTFIX 1 |
 | **PLAN 最大編號** | **PLAN-075** DONE（D870）；IN_PROGRESS 1（PLAN-067 常設）；PLANNED 0；IDEA 3；DONE 34 |
-| **決策最大編號** | **D871**（U-198：A，pre.2 自動驗收 T1115 / T1116） |
+| **決策最大編號** | **D873**（T1115 / T1116 收單） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.9.0**（第一百五十七 session 起；CT 6.10.0 正式版定稿中，下次開工以實裝版本為準；BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `prefix`） |
 | **unit test 基線** | `main`：**11371 passed / 636 files**（T1114 合併結果 `f69f01e1`）；typecheck 0 / 0 |

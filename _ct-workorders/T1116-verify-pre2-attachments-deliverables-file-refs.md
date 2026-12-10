@@ -115,27 +115,27 @@ worktree 內 `npm ci`（跑 source build 時另 `npx vite build`），然後新�
 - **第 2 次執行**（修正 D1 的讀取時機後，36.2 s）：只剩 A3 兩項失敗（工單字面），其餘全部通過。上表「×2」= 兩次結果相同；D1 的選取列只有第 2 次通過。
 - T1115 可能同時在跑隔離 e2e：本單兩次執行都沒有出現與它相關的失敗，所以沒有另外單獨重跑。
 
-### 截圖（保留給塔台，`C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\`）
+### 截圖（保留給塔台，`<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\`）
 
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\a4-cards-files-only-right-280.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\a4-cards-all-right-280.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\a4-cards-files-only-right-500.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\a4-cards-all-right-500.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\l1-summary-u1.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\l1-card-links.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d-inbox-deliverables-default.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d-inbox-deliverables-right-280.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d-inbox-deliverables-right-500.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d-inbox-deliverables-main.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d-ct-deliverables-right-280.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d-ct-deliverables-right-500.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d-ct-deliverables-main.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d2-ct-by-category.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d4-old-version-banner.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d5-ct-with-archived.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d7-ct-after-relaunch.png`
-- `C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\d7-inbox-after-relaunch.png`
-- 量測結果：`C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\results.json`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\a4-cards-files-only-right-280.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\a4-cards-all-right-280.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\a4-cards-files-only-right-500.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\a4-cards-all-right-500.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\l1-summary-u1.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\l1-card-links.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d-inbox-deliverables-default.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d-inbox-deliverables-right-280.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d-inbox-deliverables-right-500.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d-inbox-deliverables-main.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d-ct-deliverables-right-280.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d-ct-deliverables-right-500.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d-ct-deliverables-main.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d2-ct-by-category.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d4-old-version-banner.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d5-ct-with-archived.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d7-ct-after-relaunch.png`
+- `<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\d7-inbox-after-relaunch.png`
+- 量測結果：`<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\results.json`
 
 ### 觀察（版面上看到、不屬驗收範圍）
 
@@ -164,7 +164,7 @@ worktree 內 `npm ci`（跑 source build 時另 `npx vite build`），然後新�
 ### 清理
 
 - 兩次執行的隔離實例都已關閉：Terminal Server `alive after teardown: false`，runtime userData 已刪除（`runtime userData removed: true`）。執行後沒有 `runtime=e2e-t1116` 的程序（Win32_Process 查詢 0 筆）。
-- temp 工作區 `bat-t1116-*` 已由 spec 刪除，npm 記錄檔也已刪除；只留截圖目錄，兩次執行的 log 也移進去了：`C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\t1116-run1.log`、`C:\Users\Gower\AppData\Local\Temp\bat-t1116-shots\t1116-run2.log`。
+- temp 工作區 `bat-t1116-*` 已由 spec 刪除，npm 記錄檔也已刪除；只留截圖目錄，兩次執行的 log 也移進去了：`<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\t1116-run1.log`、`<使用者資料夾>\AppData\Local\Temp\bat-t1116-shots\t1116-run2.log`。
 - 沒有用到使用者的 BAT 與設定（`BAT_*` / `CT_*` 不傳給受測實例，RemoteServer 用空閒埠），沒有用 API 金鑰。
 - worktree `git status --porcelain` 為空。
 
