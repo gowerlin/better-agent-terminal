@@ -4,14 +4,17 @@ schema_kind: workorder
 id: T1126
 title: "修 BUG-279：待辦分頁回答早於塔台選單出現時選單卡住——新問題的回答在回合中先扣住、選單題號都已回答就自動 Esc"
 type: bugfix
-status: IN_PROGRESS
+status: FIXED
 repo: better-agent-terminal
 priority: P1
 sizing: M
 isolation: worktree
 created_at: "2026-12-12T03:04:43+08:00"
 started_at: "2026-12-12T03:06:48+08:00"
-updated_at: "2026-12-12T03:06:48+08:00"
+updated_at: "2026-12-12T03:39:45+08:00"
+completed_at: "2026-12-12T03:39:45+08:00"
+session_ids:
+  - "eba798ec-9e42-427f-9ede-0a13304614c3"
 depends_on: []
 related:
   - "BUG-279（FIXING，medium）：〈日誌判讀〉是本單的依據，動工前先讀；U-212：A（D904）"
@@ -44,7 +47,6 @@ affects_files:
   - src/types/electron.d.ts
   - src/lib/inbox-answer.ts
 renew_count: 0
-tower_question: open
 worker_question_timeout: 30
 interaction:
   mode_hint: yolo
@@ -108,3 +110,98 @@ memory_overrides:
 - Worker 建議：[A]。首見時間只有讀 `_tower-state.md` 的視窗知道（主機不讀狀態檔），`options: []` 也只有視窗知道；preload 現在只轉傳 `{ terminalId, text, menu }`，不改就傳不過去。三處都是加一個選用欄位，舊主機 / 舊視窗行為不變。
 - 影響範圍：任務 1 (a)、任務 3（提示行）、相關測試；(b)、hook、文件不受影響
 - 阻塞：否（先做 (b)、hook、tracker、主機端 (a) 的判斷；視窗接線等答覆）
+
+### 完成狀態
+
+- **狀態**：FIXED（實作與自動驗證完成，待實機驗收：BUG-279 四種時序在真塔台上是否不再卡選單）
+- **session_id**：eba798ec-9e42-427f-9ede-0a13304614c3
+- **落點檢查**：PASS — C-0 `repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal`；C-1 工單在 `$CT_HOME/_ct-workorders/` 下；C-3 抽查的 `affects_files` 皆存在；C-2 工單沒有 `branch` 欄位。`CT_HOME` = 主 checkout、`CT_WORKTREE_BRANCH` = `ct/T1126`、`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）。
+- **branch**：`ct/T1126`
+- **base_sha**：`36510d39fc34e15785d07614c756e01f88fa7831`
+- **validated_sha**：`00639c183140ff9e20ff679554235211670bd910`
+- **head_sha**：`00639c183140ff9e20ff679554235211670bd910`
+- **Commit**（worktree，未 push、未合併）：`23fdcc70` fix(T1126): BUG-279 inbox answer before the Tower's menu opens；`00639c18` fix(T1126): new log lines name the tab by its first 8 characters
+
+### 實作摘要
+
+- **(a) 新問題的回答先扣住**（`electron/notify-hold.ts`）：新常數 `NOTIFY_HOLD_FRESH_QUESTION_MS` = 60 s；`freshQuestionIds`（有選項、首見 < 60 s、不在 `menu_open.ids`，只在 CT 宣告 `menu` 且視窗送了 `questions` 時）、`freshPendingFor`（`menuPendingFor` 的條件去掉 `menu_open`，上限沿用 `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS` 5 分鐘，從保留起算）、`menuPending` 併入；選單打開時 `freshMenuEscDecision` 決定能不能送 T0965 的 Esc（紀錄的題號有這題；hook 沒帶題號 → 照 T0965；紀錄早於這題被看到 / 晚於保留起 5 分鐘 → 不送）。T1021 的判斷、日誌原文與計時不動（只有「不是因 `menu_open` 而扣住」時改走新日誌與以保留時間起算的計時器）。
+- **(b) 已回答的選單自動關閉**：新常數 `NOTIFY_HOLD_ANSWERED_MENU_MS` = 10 分鐘；回答的 Enter 發出後記下題號（`noteAnswered`）；`onBlockedChange` → `considerAnsweredMenu`：每題有題號、都回答過、沒有待送的回答、沒有草稿、使用者沒動 → 照 T0965 的輸入 / 輸出安靜條件送一個 Esc；PTY 回應 → `closeQuestionMenu('BAT Esc (already answered)')`；3 s 沒回應記一行、不重試；使用者輸入 / 點擊 → 放棄。PTY 結束、recovery、dispose 清掉。
+- **hook**（`scripts/bat-hook.mjs`）：`askMenuIds` 只讀 `tool_input.questions[].header`，符合 `MENU_HEADER_PATTERN` = `^(?:[A-Z]{2,4}-)?(U-\d{1,9})$` 的轉短形、去重，連同題數 `menuQuestions` 送出；**至少一題是題號才送**（其他選單的回報與修正前逐字相同）；`bat-scripts.log` 多 `menuIds` / `menuQuestions`。
+- **tracker / handler / PtyManager**（`electron/terminal-blocked-state.ts`、`electron/pty-manager.ts`）：`parseHookMenuIds` 檢查（不合 → 忽略、不報錯）；選單紀錄存 `menuIds`（`questionMenuIds`、`getQuestionMenuIds`）；下一個 `ask-user-question` 取代、沒帶就清掉；沒帶時 `reportHookEvent` / `report` 呼叫仍是 6 個參數（既有 `toHaveBeenCalledWith` 不變）。
+- **視窗**（Q-1：A）：`src/lib/tower-inbox.ts` 新增 `InboxQuestionInfo`、`checkInboxQuestionInfos`（非負整數、≤ 24 h、`U-n`、≤ 20 筆、不重複；不合 → 整個當作沒帶）、`AwaitingFirstSeen` / `awaitingFirstSeen`（本視窗單調時鐘、只在記憶體）、`inboxQuestionInfos`、`freshQuestionCandidates`；`useInboxModel` 渲染時記首見；`AwaitingList` 只在目標塔台分頁 attention `busy` 且題目是候選時附 `questions`；preload 新增 `answerWithQuestions` / `menuHintWithQuestions`（`answer` / `menuHint` 原簽名與傳送物件逐字不變，既有原始碼守門照過）；`sendInboxAnswer` 第 4 參數；`src/types/electron.d.ts`、`src/types/notify-hold.ts`（`fresh?`）。
+- **提示行**：`menuEscPreview(id, menu | null, questions?)` 回 `fresh`（有 `questions` 時才有這個鍵）；`tower-inbox:menu-hint` 在有 `questions` 時接受 `menu: null`；新 hook `src/components/inbox/useInboxFreshHint.ts` 顯示「塔台剛提出此題、選單即將打開：在這裡回答會先保留，選單打開後先關掉選單再送出」（`inbox.answer.menuPendingHint`，三語系）。T0971 的 `useInboxMenuHint` 未改。
+- **文件**：`docs/agent-guide/tower-inbox.md` 新節「回答早於選單出現（T1126 / BUG-279…）」（規則、常數、日誌、已知限制、測試）；`docs/agent-guide/blocked-state.md` 的 hook 欄位與選單紀錄兩處；CLAUDE.md「塔台等使用者回答時保留 Worker 通知」節加一點（兩句）。
+- **`BAT_HOOK_SET` 不升**：事件清單不變（`BAT_CLAUDE_HOOKS`、`hooks.json`、`PLUGIN_HOOK_LIST` 都不用改）；plugin 的 launcher 執行同一支 `bat-hook.mjs`，新欄位自動帶上；升版會讓已裝 plugin 的使用者被誤標 `plugin-outdated`。
+
+### 變更檔案
+
+`electron/notify-hold.ts`、`electron/terminal-blocked-state.ts`、`electron/pty-manager.ts`、`electron/preload.ts`、`scripts/bat-hook.mjs`、`src/lib/tower-inbox.ts`、`src/lib/inbox-answer.ts`、`src/types/notify-hold.ts`、`src/types/electron.d.ts`、`src/components/inbox/InboxLists.tsx`、`src/components/inbox/useInboxModel.ts`、`src/components/inbox/useInboxFreshHint.ts`（新）、`src/locales/{en,zh-TW,zh-CN}.json`、`docs/agent-guide/tower-inbox.md`、`docs/agent-guide/blocked-state.md`、`CLAUDE.md`；新測試 `electron/__tests__/notify-hold-answer-before-menu-t1126.test.ts`、`electron/__tests__/terminal-blocked-menu-ids-t1126.test.ts`、`scripts/__tests__/bat-hook-menu-ids-t1126.test.mjs`、`src/lib/__tests__/tower-inbox-question-age-t1126.test.ts`、`src/components/inbox/__tests__/inbox-answer-before-menu-t1126.test.tsx`。未動 `electron/handlers/pty.ts`、`electron/bat-mcp-launch.ts`、`plugins/bat-hooks/`、`src/lib/hooks-status.ts`、`docs/agent-guide/notify-hold.md`、`tests/`。
+
+### 驗證
+
+| 閘門 | 結果 |
+|---|---|
+| `npm ci`（worktree） | exit 0 |
+| `npm run typecheck`（`00639c18`） | 0 |
+| `npm run typecheck:electron`（`00639c18`） | 0 |
+| `npm run test:unit`（`00639c18`，清掉 `BAT_*` / `CT_*` / session 變數） | 645 檔 passed / 2 skipped；11574 passed / 44 skipped / 0 failed |
+| 新測試 | 5 檔 44 項全過（notify-hold 23、tracker 4、hook 4、tower-inbox 4、元件 9；tracker 在第二個 commit 多一個斷言） |
+| 既有 T0965 / T0968 / T1021 / T1022 / T0971 / T1125 / T0908 / T1073 測試 | 未修改，全過（`notify-hold.test.ts` 未改） |
+| e2e `e2e/t0787-notify-into-blocked-tower.spec.ts`（隔離 runtime `e2e-t0788c-…`，`npx vite build` 後、清掉 `BAT_*` / `CT_*`） | 2 passed（6.8 min）；Terminal Server 已結束、runtime userData 已移除 |
+| `npm run test:legacy` | 未跑：本單沒動 `tests/` |
+
+- e2e 跑在 `23fdcc70` 的內容（當時未 commit 的工作樹）上；之後的 `00639c18` 只改 3 行日誌的分頁 id 寫法、一個測試斷言與文件一個字樣，產品行為沒變，未重跑 e2e（單元與型別閘門已在 `00639c18` 重跑）。
+- 開發中曾有 11 個既有測試失敗（視窗在 T0968 的情境多送參數、preload 原始碼守門逐字比對、hook 對非題號選單多送欄位）。處置都是改實作、不改舊測試：只在塔台回合中且題目是候選時才帶 `questions`、新增 preload 方法而不改舊方法、hook 只在有題號時才多送。
+
+### hook payload 形狀：實測與推斷分開
+
+- **推斷**（內嵌 `@anthropic-ai/claude-code` 2.1.331 `claude.exe` 二進位字串）：AskUserQuestion 的輸入 schema 為 `questions: I(e).min(1).max(4)`，每題 `question: string`、`header: r().describe("Very short label displayed as a chip/tag (max ${cxl} chars)…")`、`cxl=12`、`options` 2–4 項；PreToolUse hook 的 `tool_input` 即工具輸入。`header` 只有描述寫 12 字、schema 未見長度限制，`askMenuIds` 另以 ≤ 32 字防禦。`XXXX-U-12345` 等長形題號剛好 12 字。
+- **實測**：未以真模型觸發 AskUserQuestion（照 T1125 / T1088 的隔離方式用假 API key 無法產生工具呼叫）；`scripts/__tests__/bat-hook-menu-ids-t1126.test.mjs` 以 claude 的 payload 形狀餵整支腳本：exit 0、stdout 空、`bat-scripts.log` 只有 `menuIds` / `menuQuestions`，不含問題、選項與非題號 header。真塔台的 `header` 是否寫題號取決於 CT（CT 端慣例），未在本單驗證。
+
+### 日誌樣本（以假分頁 id 執行 `NotifyHoldController` 產生，tsx）
+
+```
+[tower-inbox] answer menu terminal=0123abcd-ffff-4444-8888-000000000000 menu_open=none
+[notify-hold] held terminal=0123abcd-ffff-4444-8888-000000000000 source=answer reason=menu-pending part=text len=6 queued=1
+[notify-hold] menu pending terminal=0123abcd holdId=h-1 (fresh question, no menu_open yet: U-59 age=2140ms; held until the menu opens or the turn ends)
+[notify-hold] menu pending ended terminal=0123abcd-ffff-4444-8888-000000000000 holdId=h-1 (the menu opened)
+[notify-hold] menu esc terminal=0123abcd-ffff-4444-8888-000000000000 holdId=h-1 (question; fresh question U-59)
+[notify-hold] menu esc answered terminal=0123abcd-ffff-4444-8888-000000000000 holdId=h-1 (the menu closed)
+[notify-hold] sent terminal=0123abcd-ffff-4444-8888-000000000000 source=answer reason=menu-pending part=text len=6
+[notify-hold] menu esc (already answered: U-10) terminal=0123abcd
+[notify-hold] menu esc answered terminal=0123abcd ids=U-10 (already answered; the menu closed)
+[blocked] terminal=0123abcd question menu ids=U-9 questions=1
+```
+
+（`held` / `menu pending ended` / `menu esc … (question…)` / `menu esc answered … holdId` / `sent` 是 T0788 / T0965 / T1021 既有的日誌行，格式未改；本單只在 `menu esc` 行尾加 `; fresh question U-n`。）
+
+### memory_overrides 逐條確認
+
+1. ✅ 只影響契約 2 塔台的待辦分頁回答：(a) 只在 `enqueueAnswer` 與 answer 項目上判斷，(b) 只在契約 2、PtyManager 有 `closeQuestionMenu` / `getQuestionMenuIds` 時動作；Worker 通知、`permission` / `elicitation` / `input` 不送 Esc（(b) 只在 `question` 或選單紀錄時看）。T0965 / T0968 / T1021 / T0971 路徑未改、測試未改且全過；`notify-hold.test.ts` 未改，新測試都是新檔。(a) 的扣住到回合結束 / 5 分鐘 / 立即送出就照常送，沒有其他自動送出；(b) 只送 Esc、不送回答。
+2. ✅ hook：一律 exit 0、stdout 不輸出、總時限不變（整支腳本測試）；只收符合 `^(?:[A-Z]{2,4}-)?U-\d+$` 的 header（前綴形式轉短形），其他 header、問題文字、選項不送不記；`BAT_HOOK_SET`、`hooks.json`、`PLUGIN_HOOK_LIST` 判斷後不升（理由見實作摘要）；舊 hook（不帶題號）時 (b) 記 `no menu ids` 不動作，其他照舊。
+3. ✅ 新日誌行只記題號、數量、毫秒、分頁 id 前 8 碼（`00639c18` 把 (a) 的新日誌、`answer questions ignored`、tracker 的 `question menu ids` 改成前 8 碼），不記回答內容與選單內容。沿用的既有日誌行維持原格式（完整 id）。
+
+### 相關通過案例判定
+
+工單沒有〈相關通過案例〉段落；BAT 沒有客戶驗收案例表，不適用。
+
+### 遭遇問題
+
+- 子元件的 effect 先於父元件執行：首見時間原本在 `useInboxModel` 的 effect 記，提示行第一次查詢時還沒記到 → 改在渲染時記（同一清單重複記結果不變）。
+- `affects_files` 原本缺 preload／型別／`inbox-answer.ts`：以 Q-1 問塔台，答 A（附三個條件，已照做：只傳時間長度、主行程範圍檢查、channel 照舊拒絕 helper 且沒帶新欄位逐字不變）。
+
+### 已知限制與後續
+
+- 「首見」以本視窗為準：視窗重新載入 / 待辦分頁首次載入後 60 s 內，回合進行中回答舊題也會被扣住到選單打開 / 回合結束 / 5 分鐘。
+- 視窗的 `busy` 晚到時不帶 `questions`，(a) 不成立，改由 (b) 在選單打開後關掉。
+- (b) 依 CT 把題號寫在 AskUserQuestion 的 `header`；CT 若以同一題號重開選單要使用者重答，也會被關掉。建議 CT 端照 `_handover-2026-12-12-menu-open-same-write.md` 讓 `menu_open` 與 `awaiting_user` 同一筆寫入，並把題號寫進 header（本單未改 CT）。
+- 實機驗收建議（塔台步驟）：真塔台上 ① 題目出現就立刻回答（`menu_open` 未寫、回合中）→ 待辦分頁顯示新提示、選單打開後自動 Esc 再送；② 回合結束後回答、CT 新回合開同一題 → 選單自動關閉；看日誌 `menu pending … fresh question` 與 `menu esc (already answered: …)`。
+
+### 子代理與 Workflow 使用
+
+未使用。
+
+### 互動紀錄
+
+- [03:06] 開工：落點檢查 PASS，工單改 IN_PROGRESS（`c9cc7eb7`）。
+- [03:10] Q-1（範圍：preload／型別／inbox-answer）以 BAT 通道 `--ask --submit` 送出 → 等待 16 s → 塔台答 A（同意擴大，條件：只傳時間長度、主行程範圍檢查、照舊拒絕 helper 且沒帶新欄位逐字不變並有測試）→ Action：照條件實作，`tower_question` 移除，塔台已把三個檔加進 `affects_files`。
