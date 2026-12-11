@@ -40,6 +40,9 @@ affects_files:
   - docs/agent-guide/blocked-state.md
   - CLAUDE.md
   - _ct-workorders/T1126-fix-bug279-answer-before-menu-opens.md
+  - electron/preload.ts
+  - src/types/electron.d.ts
+  - src/lib/inbox-answer.ts
 renew_count: 0
 tower_question: open
 worker_question_timeout: 30
