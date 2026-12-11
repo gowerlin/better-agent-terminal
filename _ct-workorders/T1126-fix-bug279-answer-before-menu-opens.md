@@ -4,14 +4,14 @@ schema_kind: workorder
 id: T1126
 title: "修 BUG-279：待辦分頁回答早於塔台選單出現時選單卡住——新問題的回答在回合中先扣住、選單題號都已回答就自動 Esc"
 type: bugfix
-status: FIXED
+status: DONE
 repo: better-agent-terminal
 priority: P1
 sizing: M
 isolation: worktree
 created_at: "2026-12-12T03:04:43+08:00"
 started_at: "2026-12-12T03:06:48+08:00"
-updated_at: "2026-12-12T03:39:45+08:00"
+updated_at: "2026-12-12T03:40:13+08:00"
 completed_at: "2026-12-12T03:39:45+08:00"
 session_ids:
   - "eba798ec-9e42-427f-9ede-0a13304614c3"
@@ -205,3 +205,12 @@ memory_overrides:
 
 - [03:06] 開工：落點檢查 PASS，工單改 IN_PROGRESS（`c9cc7eb7`）。
 - [03:10] Q-1（範圍：preload／型別／inbox-answer）以 BAT 通道 `--ask --submit` 送出 → 等待 16 s → 塔台答 A（同意擴大，條件：只傳時間長度、主行程範圍檢查、照舊拒絕 helper 且沒帶新欄位逐字不變並有測試）→ Action：照條件實作，`tower_question` 移除，塔台已把三個檔加進 `affects_files`。
+
+### 塔台收單補記
+
+- **時間**：2026-12-12T03:40:13+08:00（D909）
+- 工單狀態 Worker 寫 `FIXED` → 塔台改 `DONE`（L177：`FIXED` 是 BUG 的狀態；工單範圍已完成）。BUG-279 → FIXED，待合併、發版與實機驗收。
+- 核對：`--worktree-status` `ct/T1126` ahead 2（`00639c18` = validated_sha）、乾淨、`outOfScopeFiles` 空、無衝突。
+- `BAT_HOOK_SET` 不升的判斷接受（事件清單不變，升版會讓已裝 plugin 的使用者被誤標 `plugin-outdated`）。(b) 依賴的 header 題號約定已由 CT 6.10.1 定為契約（D906）。
+- 回收：`--close-worker T1126 --delay-ms 10000 --worktree keep` exit 0。
+- 合併與發版由 U-213 決定。

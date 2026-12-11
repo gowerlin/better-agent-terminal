@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-279
 title: "待辦分頁的回答早於塔台選單出現（menu_open 還沒寫、或回合已結束）時 BAT 直接送出，之後選單才打開，BAT 不送 Esc，選單卡住"
-status: FIXING
+status: FIXED
 severity: medium
 reproducibility: "時機相關：CT 寫入 awaiting_user 到打開原生選單之間的幾秒內，從待辦分頁回答"
 created_at: "2026-12-12T03:04:43+08:00"
-updated_at: "2026-12-12T03:04:43+08:00"
+updated_at: "2026-12-12T03:40:13+08:00"
 impact:
   - notify-hold
   - tower-inbox
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（回答有送進塔台，但選單擋住終端，要使用者手動點掉） |
 | 可重現 | 時機相關 |
-| **狀態** | 🔧 FIXING（T1126） |
+| **狀態** | ✅ FIXED（T1126 `00639c18`，待合併、發版與實機驗收） |
 | 回報者 | 使用者（專案E 塔台；本塔台也發生過一次） |
 
 ## 現象
@@ -48,3 +48,12 @@ links:
 ## 處置
 
 - 2026-12-12 03:04 開單並 → FIXING：修正單 T1126（U-212：A，D904）。另以 `_handover-2026-12-12-menu-open-same-write.md` 建議 CT 在同一筆寫入加 `menu_open`。
+- 2026-12-12 03:13 CT 採納兩項，出 CT 6.10.1（同一筆寫入、AskUserQuestion header 只放題號，D906）。
+- 2026-12-12 03:40 → FIXED：T1126 `23fdcc70` / `00639c18`（`ct/T1126`，D909）。
+  - (a) 視窗首見 < 60 s 的新題、回合中 → 先扣住，選單打開時送 Esc 再送回答。
+  - (b) hook 回報選單 header 題號；每題都已回答並送出 → BAT 送 Esc 關選單。
+  - 待辦分頁顯示「選單即將打開」提示。
+- **驗收**（實機，CLOSED 依據）：
+  - ① 題目一出現就在待辦分頁回答（`menu_open` 還沒寫、回合中）→ 出現新提示，選單打開後自動關掉再送出。
+  - ② 回合結束後才回答、CT 新回合又開同一題選單 → 選單自動關閉。
+  - 日誌看 `menu pending … fresh question` 與 `menu esc (already answered: …)`。
