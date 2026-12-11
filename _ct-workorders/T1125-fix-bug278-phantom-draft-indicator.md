@@ -4,14 +4,17 @@ schema_kind: workorder
 id: T1125
 title: "修 BUG-278：空的塔台輸入框被判定有草稿而扣住 Worker 通知——修兩種誤判、卡住時明顯標示、「我沒在輸入」回報寫日誌檢查點"
 type: bugfix
-status: IN_PROGRESS
+status: FIXED
 repo: better-agent-terminal
 priority: P1
 sizing: M
 isolation: worktree
 created_at: "2026-12-12T02:12:51+08:00"
 started_at: "2026-12-12T02:14:47+08:00"
-updated_at: "2026-12-12T02:14:47+08:00"
+updated_at: "2026-12-12T02:48:49+08:00"
+completed_at: "2026-12-12T02:48:49+08:00"
+session_ids:
+  - "13966237-b680-4c11-817c-2764606e1e71"
 depends_on: []
 related:
   - "BUG-278（FIXING，medium）：〈日誌判讀〉是本單的依據，動工前先讀；U-210：A（D898）"
@@ -165,4 +168,126 @@ memory_overrides:
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：FIXED（任務 1～8 與三則補充完成；驗證關卡全過；修正待使用者實機驗收 BUG-278 → CLOSED）
+- **branch**：`ct/T1125`
+- **base_sha**：`13faf4bc06c06f9a5b066bcd06bd5ae4e4a329c3`
+- **validated_sha**：`382ea098cedb60e5d49a09bb78d5adc8fa159b5d`
+- **head_sha**：`382ea098cedb60e5d49a09bb78d5adc8fa159b5d`（= validated_sha；驗證後沒有產品 commit）
+- **session_id**：13966237-b680-4c11-817c-2764606e1e71
+
+### 落地檢查
+
+PASS。C-0：`repo` = `better-agent-terminal`、`basename "$CT_HOME"` = `better-agent-terminal`；C-1：工單在 `$CT_HOME/_ct-workorders/` 下；C-3：`affects_files` 都在；C-2：工單沒有 `branch`。`CT_HOME` = 主 checkout、`CT_WORKTREE_BRANCH` = `ct/T1125`；`BAT_WORKSPACE_ID` 有設定（只作紀錄）。
+
+### claude 行為：實測與推斷（claude 2.1.331，BAT 內嵌）
+
+實測方式（照 `memory_overrides` 第 4 點）：暫存 cwd、暫存 `CLAUDE_CONFIG_DIR`（`.claude.json` 只設 onboarding 完成、信任、核可假金鑰）、假 API key、`CLAUDE_CODE_SANDBOXED=1`、清掉 `BAT_*` / `CT_*` / `CLAUDE*` / `ANTHROPIC*` / session 變數；`@lydell/node-pty` 起內嵌 claude、jsdom＋真 `@xterm/xterm` 讀畫面；不送 prompt、Ctrl+C 結束、暫存目錄已刪、跑完確認沒有殘留 claude 程序。一般模式（`CLAUDE_CODE_NO_FLICKER=0`＋`CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1`）與全螢幕（`CLAUDE_CODE_NO_FLICKER=1`）結果相同。沒有用使用者的 BAT 或分頁。
+
+| 項目 | 結果 | 來源 |
+|---|---|---|
+| 打字後 Backspace 刪到空、Ctrl+H 刪到空 | 回到空白輸入框（佔位提示） | 實測 |
+| Ctrl+U（短行、游標在行尾） | 清空 | 實測 |
+| ← 移到最前、Delete×3 | 清空 | 實測 |
+| `你好`（一次寫入）→ Backspace×2 | 清空（一個 CJK 字一次 Backspace） | 實測 |
+| `ab cd` → Ctrl+W×2 | 清空（BAT 不推算，保守） | 實測 |
+| Esc Esc（相隔 100 ms） | 清空 | 實測 |
+| Esc、約 800 ms 後再 Esc | **不**清空 | 實測 |
+| 雙擊時間窗 800 ms（`hpe` 預設 `Qtr=800`） | — | 推斷（二進位） |
+| AskUserQuestion 的「Type something…」是選單自己的文字欄（`focus: true`），選單開著時主輸入框不接收按鍵 | 選單內打的字不進主輸入框 | 推斷（二進位；選單要模型呼叫工具，假金鑰觸發不了） |
+| 調查列的數字 hook 先把輸入框那一字做 NFKC（全形 `１` = `1`），不是有效鍵再查 AZERTY 對照表（`&` = `1` …） | 全形 / AZERTY 數字也會答調查 | 推斷（二進位 `zS` / `J6e`；調查列隨機出現，觸發不了） |
+| 調查列選項可滑鼠點選（`onAction … "click"`） | 點選項也會答調查 | 推斷（二進位） |
+
+BUG-278 情境 2 的原因（推斷，日誌沒有記這類寫入）：① 按數字前點了塔台分頁（claude 開著滑鼠追蹤 → 左鍵按下回報 → T0940 的 `onMousePress` 忘掉調查紀錄）；② 輸入法全形模式送出 `１`（`bytes=1`；claude 正規化後接受，所以之後的 Enter 沒有 submit；BAT 原本只認 ASCII）。兩者都修，並加診斷日誌讓下次能分辨。焦點回報本來就被 `isTerminalAutoReply` 濾掉、不會消耗紀錄。
+
+### 處理方式（實作摘要）
+
+1. **情境 1（任務 1）**：採「選單關閉時清掉」。選單開著（提示中且有 `hasOpenQuestionMenu` 紀錄）時由「沒有草稿」設起的草稿記為選單草稿；之後在選單裡的最後一下若是 Enter / 單獨 Esc / 滑鼠按下 → 選單關閉（沒有提示、選單紀錄也關）時清掉，`draft cleared … cause=menu-closed … menuClose=<原因>`；最後一下是文字 → 保留（`draft kept … (menu closed: …; text was the last write in the menu)`）。檢查點：下一次使用者輸入、PTY 輸出、`blocked` 變化、保留判斷（`settleMenuDraft`）。沒採「選單內輸入不設草稿」：選單紀錄可能過時，一律不設會漏掉真的草稿。
+2. **情境 2（任務 2）**：滑鼠按下不再忘掉調查紀錄；有效鍵以 `surveyKeyOf`（NFKC＋AZERTY，對照表抄自 claude，只有這一份）比對；`singleKeyAnswerVerdict` 給原因，日誌 `single-key not answer … reason=<not-a-key|too-early|too-old|draft-before|in-paste>`，紀錄被非使用者寫入丟掉後的下一個單鍵 `reason=consumed-by=<helper|submit|system-line|held-item|menu-esc>`。
+3. **橫條與縮圖（任務 3）**：`src/components/NotifyHoldBanner.tsx`（終端區下方，`TerminalPanel.tsx` 接線）；縮圖 `draft` 保留時 ⏸＋警示底色。三語系同步。
+4. **「我沒在輸入」（任務 4）**：proxied `terminal:notify-hold-report-false-draft` → `NotifyHoldController.reportFalseDraft`：寫 CHECKPOINT、清草稿狀態、同「立即送出」放行；不進 `HELPER_CHANNEL_ROLES`，handler 拒 `ctx.helper`。
+5. **任務 7（D899）**：終端自己的寫入（焦點、滑鼠、游標位置 / 狀態 / 屬性 / 視窗 / 模式回報、kitty 旗標、OSC / DCS 回覆）整筆時由 `pty.ts` 交給 `onTerminalReply`，只計入 CHECKPOINT 的 `keysSinceDraft`（`focus` / `mouse` / `report`）；跟按鍵黏在同一筆時 `scanDraft` 也當中性（不設、不清、不結束 ↑↓ 瀏覽）。`lastUserInputAt` / `--close-worker` / 用量限制 / `blocked` 清除的判斷沒動（`noteUserInput` / `noteMousePress` 照舊，兩者沒有共用判斷，所以不需問塔台）。切分頁時的 resize 是 `pty:resize`、不寫 PTY；renderer 其他 `pty.write` 呼叫點都是使用者動作（貼上、語音、PromptBox）或 `{ auto }`。
+6. **任務 8（D900）**：採 **(a) 按鍵推算**。`trackDraft(..., { edit: true })`（只有控制器傳；不傳時與 T1125 前相同）從「沒有草稿、沒在瀏覽」開始追蹤一行的字數與游標：BMP 可列印字元、Backspace / Ctrl+H、← / →、Delete、Ctrl+U（游標在行尾且 ≤ 30 字）。Esc Esc 由控制器判斷（兩次單獨 Esc ≤ 500 ms、回合確定閒置、這行沒打過 `/` `@`）。其他鍵放棄推算。沒採 (b)：要讀 xterm 畫面並和 claude 版面綁定，(a) 已涵蓋實測成立的方式（Ctrl+W 未納入）。日誌 `draft cleared … cause=backspace|delete|kill-line|esc-esc`。BUG-270 延後項（D847）由本單完成，寫在 `tower-inbox.md`。
+7. **補充 #3（D901）**：清空後等連續 `NOTIFY_HOLD_DRAFT_EMPTIED_QUIET_MS` = 5,000 ms 沒有使用者輸入（任何按鍵重算；中性寫入不算）才放行，`release … release=draft-emptied(<鍵>) waited=<ms>`；期間打字 → `draft set … (after emptied <n>ms)`。橫條倒數用事件的 `emptiedRemainingMs`＋本視窗 `performance.now()`。
+
+### 修改檔案
+
+範圍內：`src/lib/tower-input-draft.ts`、`src/lib/__tests__/tower-input-draft.test.ts`、`electron/notify-hold.ts`、`electron/handlers/pty.ts`、`electron/__tests__/notify-hold-false-draft-t1125.test.ts`（新）、`electron/__tests__/notify-hold-single-key.test.ts`、`src/types/notify-hold.ts`、`src/stores/notify-hold-store.ts`、`src/components/TerminalThumbnail.tsx`、`src/components/TerminalPanel.tsx`、`src/components/NotifyHoldBanner.tsx`（新）、`src/components/__tests__/notify-hold-banner-t1125.test.tsx`（新）、`src/components/__tests__/notify-hold-reason-menu.test.tsx`、`src/locales/{zh-TW,zh-CN,en}.json`、`docs/agent-guide/notify-hold.md`、`docs/agent-guide/tower-inbox.md`、`CLAUDE.md`（一條）。
+
+超出 `affects_files`（任務 4 的 IPC 與 CHECKPOINT 欄位必需，記在這裡供塔台確認）：
+
+| 檔案 | 理由 |
+|---|---|
+| `electron/preload.ts`、`src/types/electron.d.ts` | 新 IPC 的 preload 函式與型別（任務 4） |
+| `electron/remote/protocol.ts`、`electron/remote/path-aware-channels.ts` | 「沿用 notify-hold 的 proxied channel 慣例」：加進 `PROXIED_CHANNELS` 與其說明表（既有守門測試要求每個 proxied channel 有說明） |
+| `electron/terminal-blocked-state.ts`、`electron/pty-manager.ts` | CHECKPOINT 的 `lastMenuClose`：tracker 記選單紀錄最後一次關閉的原因 / 時間（只記錄，`blocked` 與選單判斷不變），PtyManager 轉出 |
+| `src/styles/panels.css` | 橫條與縮圖標記的樣式 |
+
+### 驗證（@ `382ea098`）
+
+| 項目 | 結果 |
+|---|---|
+| `npm run typecheck` | 0（exit 0） |
+| `npm run typecheck:electron` | 0（exit 0） |
+| `npm run test:unit` | 640 檔通過、2 skipped；11525 通過、49 skipped，exit 0 |
+| `npx vite build` | 成功 |
+| e2e `e2e/t0787-notify-into-blocked-tower.spec.ts`（隔離實例 runtime `e2e-t0788c-…`，清掉 `BAT_*` / `CT_*` 執行） | 2 passed（6.8 min）；Terminal Server 已結束、runtime userData 已移除，事後確認沒有 worktree 路徑下的殘留程序 |
+| 新測試 | `tower-input-draft.test.ts` T1125 三段（152 個中新增約 48）；`notify-hold-false-draft-t1125.test.ts` 31 個；`notify-hold-banner-t1125.test.tsx` 7 個；`notify-hold-reason-menu.test.tsx` +1 |
+| 既有相關 | `notify-hold*.test.ts`（17 檔）、`tower-input-draft*`、`tower-inbox-answer`、`terminal-blocked*` 全過；`notify-hold.test.ts` 未改 |
+
+既有測試的改動：`notify-hold-single-key.test.ts` 兩個案例原本斷言「滑鼠按下忘掉調查紀錄 → `0` 是草稿」，正是補充 #1（D899）要改的行為；改成「滑鼠按下（直接或經 `pty:write`）保留紀錄 → `0` 答調查」。
+
+測試涵蓋的中性寫入（任務 7，每種：無草稿不設、有草稿不清、↑↓ 瀏覽不結束、推算中的行不中斷）：焦點 in / out、SGR 滑鼠按下 / 放開 / 滾輪、X10 滑鼠、游標位置回報、DSR、DA、XTWINOPS、DECRQM、kitty 旗標回覆、OSC（BEL / ST）、DCS；另測「跟按鍵黏在一起」與看起來像但其實是按鍵的 kitty 鍵、Alt+]、Alt+P；調查紀錄在焦點回報、滑鼠按下 / 放開之後不被消耗。
+
+任務 8 反例（仍是草稿）：剩 1 字、清空後又打字、Home、行尾 →、貼上、Tab、換行、↑、Alt＋鍵、emoji（代理對）、組合字元、Ctrl+U 不在行尾、Ctrl+U 長行、Ctrl+W、T1125 前就有的草稿、瀏覽歷史後打字；Esc Esc 在回合中 / 打過 `/` 不清；800 ms 間隔不清。T1088 ↑↓、T0940 案 A 的既有測試不變並通過。
+
+### 橫條（文字描述，隔離的元件測試 render；英文語系）
+
+- `draft`：`⏸ Worker notifications paused (1): BAT judged the input box has text from typed text 5 s ago`＋按鈕〔Send now〕〔I'm not typing (report a false draft)〕；中文：「⏸ Worker 通知暫停中（1 則）：BAT 依 5 秒前的輸入文字判斷輸入框有字」。60 s 後同一行變成「1 min 5 s ago」（本視窗時鐘遞增）。
+- 清空後：`⏸ Input box cleared: Worker notifications (1) go in 5 s; any key restarts the wait`，2.1 s 後顯示 3 s；只有〔Send now〕。
+- `reading`：原因＋〔Send now〕；`permission`：只有原因、沒有按鈕；`queued` / `new-conversation` / 非契約 2 分頁：不顯示。
+- 縮圖：`draft` 時「⏸ 待送 1」警示底色，其他原因照舊「📨 待送 1」。
+- 按鈕 `tabIndex=-1`、`mouseDown` 被 preventDefault（焦點留在 xterm）。沒有在隔離 BAT 視窗截圖：e2e 隔離實例的流程不經過草稿保留，畫面以元件測試的 DOM 驗證；建議實機驗收時看一次。
+
+### 日誌樣本（測試輸出，去識別；分頁 id 為測試用的 `tower`）
+
+```
+[notify-hold] draft set terminal=tower cause=printable bytes=3 (during prompt)
+[notify-hold] draft cleared terminal=tower cause=menu-closed draftAge=0s setBy=printable menuClose=hook-ask-user-question-done keys: enter×1
+[notify-hold] draft kept terminal=tower (menu closed: hook-stop; text was the last write in the menu)
+[notify-hold] single-key not answer terminal=tower legend=rating reason=too-early
+[notify-hold] single-key not answer terminal=tower legend=rating reason=consumed-by=helper
+[notify-hold] draft cleared terminal=tower cause=backspace draftAge=0s setBy=printable keys: bs×2
+[notify-hold] draft set terminal=tower cause=printable bytes=1 (after emptied 3000ms)
+[notify-hold] release terminal=tower held=draft release=draft-emptied(backspace) waited=5000 heldFor=5s count=1
+[notify-hold] CHECKPOINT false-draft terminal=tower draftCause=printable draftAgeMs=3000 heldCount=1 heldForMs=1000 keysSinceDraft=focus×2 duringPrompt=yes lastPrompt=question@3000 lastMenuClose=hook-ask-user-question-done@1000
+[notify-hold] CHECKPOINT false-draft terminal=tower draftCause=none draftAgeMs=-1 heldCount=0 heldForMs=0 keysSinceDraft=- duringPrompt=no lastPrompt=none lastMenuClose=none
+[notify-hold] terminal:notify-hold-report-false-draft refused: helper capability terminal=tower
+```
+
+CHECKPOINT 判讀方式寫在 `docs/agent-guide/notify-hold.md`「卡住時的標示與「我沒在輸入」（T1125）」。
+
+### `memory_overrides` 逐條確認
+
+1. 只影響契約 2 塔台：草稿只在 `isContractTower` 後讀（`holdReason` / `headHold`），橫條與事件 `draft` 只在 host 送 `reason` 時（契約 2）出現，測試「非契約 2 分頁不顯示 / 事件沒有 `draft`」。T0566、T0788 的 hold 規則未改（`notify-hold.test.ts` 未改、全過）。不做逾時自動放行：清空後 5 s 是「使用者清空＋停手」的放行（D901 指定），選單關閉清除是「已確定輸入框為空」的事件，「我沒在輸入」是使用者動作。T0940（案 A、案 B 除滑鼠按下外）、T0964 / T0972、T0978、T0965 / T0968 / T1021、T1088 的測試全過；新測試放新檔。
+2. 日誌、通知、畫面只有類別、次數、毫秒 / 秒、分頁 id（新日誌用前 8 碼）；測試斷言 CHECKPOINT 行不含打進去的中文字、調查日誌不含按鍵。
+3. 公開 repo：回報區、commit、測試、文件只寫「專案E」；日誌樣本只有測試分頁 id，沒有路徑。BAT 使用者日誌沒有讀取或修改（本單依 BUG-278 已整理的判讀）。
+
+### 遭遇問題
+
+- 補充 #1 要求「點擊塔台分頁或輸入區不得消耗調查紀錄」，但 claude 的調查選項可以用滑鼠點選作答（推斷）；照補充實作後的殘留：點選項作答後 30 min 內，若使用者在空輸入框的第一個鍵剛好是有效數字、而且只打這一鍵，那一鍵會被當成答調查，之後到下一鍵之前送達的通知會接在它後面。寫在 `tower-inbox.md` 殘留。
+- claude vim 模式下 Esc 不清空；選單紀錄過時（hook 晚到）時在主輸入框打字、最後一下是 Enter / Esc / 點擊，會在選單紀錄關閉時誤清。都寫在文件殘留。
+- 第一次加測試時有兩個預期寫錯（T1088 瀏覽回到 0 時狀態仍帶 `history: 0`；← 後 Delete 會刪到字），改測試預期，不是產品行為問題。
+
+### 互動紀錄
+
+- [02:17] 📥 塔台補充（執行中 #1）於〈跨 session 通知〉讀到 → 加任務 7：終端自己的寫入中性化、滑鼠按下不消耗調查紀錄、CHECKPOINT 分得出 `focus` 等。
+- [02:22] 📥 塔台補充（執行中 #2）於〈跨 session 通知〉讀到 → 先隔離實測清空方式，採 (a) 按鍵推算，加 Esc Esc。
+- [02:28] 📥 塔台補充（執行中 #3）於〈跨 session 通知〉讀到 → 清空後 5 s 無輸入才放行、橫條倒數。
+
+### 後續建議
+
+- 實機驗收（BUG-278 → CLOSED 依據）：① 選單用中文自由回答並送出後，Worker 回報不再被扣；② 評分調查用（全形）數字回答、或先點分頁再按數字，不再被扣；③ 打字後 Backspace 刪光，5 秒後 Worker 回報送出；④ 故意讓它卡住按「我沒在輸入」，日誌有 `CHECKPOINT false-draft`。
+- 週清查搜尋 `CHECKPOINT false-draft` 與 `single-key not answer`，看是否還有其他誤判來源（例 Ctrl+W、`/` 選單）。
+- claude 升版時重跑上表的清空實測（本單腳本未提交；方式寫在 `tower-inbox.md`）。
