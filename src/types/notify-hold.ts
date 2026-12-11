@@ -94,7 +94,11 @@ export type TowerInboxAnswerResult =
  * is open (`question`, or the menu record alone: `menu`; null = no menu BAT could close); `decision` = why
  * (diagnostics only). `FORBIDDEN` = a helper capability; `INVALID_ARGS` = not `{ terminalId, menu }` with a
  * well-formed menu object; `unavailable` = this host has no controller.
+ * T1126 / BUG-279: with the optional `questions` (`InboxQuestionInfo[]`, src/lib/tower-inbox.ts) — `menu` may then
+ * be `null` — the answer also has `fresh`: the `U-n` whose answer this host would hold now because their menu has
+ * not opened yet (a fresh question during the Tower's turn, `NOTIFY_HOLD_FRESH_QUESTION_MS`). Without `questions`
+ * the answer is exactly as before (no `fresh` key).
  */
 export type TowerInboxMenuHintResult =
-  | { ok: true; ids: string[]; via: 'question' | 'menu' | null; decision: string }
+  | { ok: true; ids: string[]; via: 'question' | 'menu' | null; decision: string; fresh?: string[] }
   | { ok: false; reason: 'FORBIDDEN' | 'INVALID_ARGS' | 'unavailable' }

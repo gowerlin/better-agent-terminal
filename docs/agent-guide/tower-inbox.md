@@ -696,6 +696,36 @@ T0965 只知道「有選單」，不知道選單裡是哪幾題，所以任何�
   - **已知限制**（agy 更明顯）：空窗超過 `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS`（5 分鐘）時，回答在到期時送出，之後選單開了 `menuEscDecision` = `stale` 不送 Esc（常數不改；CT D986 的寫入順序可縮短空窗）；agy 回合中 60 s 完全沒有輸出時回合由 `AGENT_TURN_QUIET_END_MS` 結束、回答照一般條件送出。
   - **測試**：`electron/__tests__/notify-hold-menu-pending-agy-t1022.test.ts`（真 PtyManager＋`antigravity-cli` 分頁＋agy OSC 序列，各送兩次：報告的時間線、空窗中的 `kind=permission`、使用者在 agy 選單作答、OSC `idle` 結束、`opened_at` 到期、已過期時直接送、60 s 安靜）。T1021 前的 `notify-hold.ts` 6 / 7 失敗，T1021 之上 7 / 7 通過；隔離實例（假 agy、「以塔台開啟 Antigravity」、待辦分頁 UI 作答）同樣 T1021 前 `sent`、之後 `held` → 一次 Esc → 送達。
 
+### 回答早於選單出現（T1126 / BUG-279，U-212：A，D904）
+
+- **現象**（BAT `0.8.3-pre.3` / `pre.4`，4 次，時間 UTC）：從待辦分頁回答時，CT 還沒寫 `menu_open`（3 次）或塔台回合已結束（1 次），BAT 判定可以直接送出（`answer … (sending)`、`reason=none`）；2.7～9.3 s 後選單才開（`blocked reason=question`），BAT 手上沒有待送的回答，不送 Esc，選單停到使用者用滑鼠點掉。
+
+  | 回答 | `menu_open`（BAT 讀到的） | 回合 | 選單打開 | 結束 |
+  |---|---|---|---|---|
+  | U-10（12-11 11:18:49） | `U-10` | 已結束（11:17:56 stop） | +5.2 s | +30 s 滑鼠 |
+  | U-59（12-11 18:41:59） | none | 進行中 | +2.7 s | +16 s 滑鼠 |
+  | U-61（12-11 18:54:00） | none | — | +9.3 s | +39 s 滑鼠（其間 U-62 因 `no-menu-open` 不送 Esc） |
+  | U-209（12-10 19:25:22） | none | 進行中 | +4.8 s | +11 s 滑鼠 |
+
+- **原因**：① CT 6.5.1 先寫 `awaiting_user`、commit，再另一筆寫 `menu_open`、開選單；待辦分頁第一筆就顯示題目，到 `menu_open` 前有數秒空檔，T1021 的 `menu-pending` 以 `menu_open` 為前提。② T1021 只在回合進行中成立；回合已結束時回答直接送出並開新回合，新回合裡又開同一題的選單。
+- **(a) 新問題的回答先扣住**（唯一實作 `freshQuestionIds` / `freshPendingFor` / `freshMenuEscDecision`，`electron/notify-hold.ts`）：
+  - 視窗在回答時多送 `questions`（`InboxQuestionInfo[]`：`id`、`ageMs` = 本視窗第一次看到這題至今的毫秒數、`withOptions`）。🔴 只送**時間長度**（本視窗 `performance.now()` 算出，`awaitingFirstSeen`），主行程不拿任何一邊的時鐘和另一邊比；主行程以 `checkInboxQuestionInfos` 做範圍檢查（非負整數、≤ `INBOX_QUESTION_AGE_MAX_MS` = 24 h、id 為 `U-n`、≤ 20 筆、不重複），不合理就當作沒帶（日誌 `answer questions ignored (malformed)`）。
+  - 視窗只在**目標塔台分頁回合進行中**（attention `busy`）、而且題目是候選（有選項、不在 `menu_open.ids`，`freshQuestionCandidates`）時才送；其他情況呼叫逐字照 T0968（`answer(id, text[, menu])`）。新欄位走新的 preload 方法 `towerInbox.answerWithQuestions` / `menuHintWithQuestions`，舊方法的簽名與傳送物件不變；舊 preload 沒有新方法 → 照舊。
+  - 主行程條件：契約 2 塔台、CT 宣告 `menu`（`menu` 不是 undefined）、回答的 `U-n` 有選項、`ageMs < NOTIFY_HOLD_FRESH_QUESTION_MS`（60 s）、不在 `menu_open.ids`（沒有 `menu_open` 或別的選單）、沒有 prompt 也沒有選單紀錄、塔台回合進行中 → 照 T1021 的 `menu pending` 保留（原因顯示 `question`，日誌 `held … reason=menu-pending` 與 `menu pending terminal=<前 8 碼> holdId=<h> (fresh question, no menu_open yet: U-59 age=<ms>ms; held until the menu opens or the turn ends)`）。
+  - 放行：選單打開 → T0965 的 Esc（`freshMenuEscDecision`：選單紀錄的題號（hook 的 `menuIds`）有這題才送；hook 沒帶題號 → 照 T0965 送；紀錄早於這題被看到、或晚於保留起 5 分鐘 → 不送，等選單關），Esc 後 PTY 有回應才送文字，日誌 `menu esc … (question; fresh question U-59)`；回合結束、保留滿 `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS`（5 分鐘，沿用 T1021；`menu pending ended … (held too long)`）、「立即送出」→ 照常送出。`options: []`（自由回答）、看到超過 60 s、回合沒在進行、非契約 2 → 不扣住。
+- **(b) 已回答的選單自動關閉**（唯一實作 `considerAnsweredMenu`，同檔）：
+  - hook `ask-user-question`（PreToolUse AskUserQuestion）多回報 `menuIds`（每題 `tool_input.questions[].header` 符合 `^(?:[A-Z]{2,4}-)?U-\d+$` 的，轉成短形、去重）與 `menuQuestions`（題數）；只有至少一題是題號時才送，其他 header、問題文字、選項不讀不送不記（`askMenuIds`，`scripts/bat-hook.mjs`）。tracker 存在選單紀錄（`questionMenuIds`）。
+  - 主行程記住每個分頁從待辦分頁送出、Enter 已發出的回答題號（`NOTIFY_HOLD_ANSWERED_MENU_MS` = 10 分鐘內）。選單打開時（`onBlockedChange`），每一題都有題號（`menuIds` 數 = `menuQuestions`）、每一題都在 10 分鐘內回答過、佇列裡沒有待送的回答、沒有草稿、使用者從 BAT 第一次看這個選單起沒有輸入或點擊 → 照 T0965 的時機（輸入安靜 2 s、輸出安靜 1 s）送一個 Esc，不重送回答。日誌 `menu esc (already answered: U-10) terminal=<前 8 碼>`；PTY 有回應 → `menu esc answered … (already answered; the menu closed)`、`closeQuestionMenu('BAT Esc (already answered)')`；3 s 沒回應 → `menu esc no effect … (already answered; not retried)`，不重試。
+  - 不動作（每個選單記一次 `menu esc skipped … (already answered? <why>)`）：沒有題號（`no menu ids`，舊 hook）、有題沒題號（`a question without a number (n/m)`）、有題沒回答過（`not answered: U-n`）、還有待送的回答（`an answer is still held`，交給 T0965 / T0968）、使用者輸入 / 點擊（`user input` / `mouse press`）、草稿。沒有任何最近回答的選單不記日誌。
+- **提示行**：`tower-inbox:menu-hint` 多收選用的 `questions`（有它時 `menu` 可以是 `null`），回答多 `fresh`（主機現在會因 (a) 扣住的題號）；有選單開著且紀錄點名該題時，該題也進 `ids`。視窗的 `useInboxFreshHint`（`src/components/inbox/`）只對回合進行中的塔台分頁、只在有候選題時問，`fresh` 的題顯示「塔台剛提出此題、選單即將打開：在這裡回答會先保留，選單打開後先關掉選單再送出」（`inbox.answer.menuPendingHint`，三語系），顯示期間每 2 s 再問（60 s 到期沒有事件）。沒帶 `questions` 的呼叫回答逐字不變（沒有 `fresh` 鍵）；舊主機回絕 `menu: null` → 不顯示。T0971 的 `useInboxMenuHint` 不變。
+- 🔴 不變：Worker 通知、`permission` / `elicitation` / `input` 不送 Esc；T0965 / T0968 / T1021 / T0971 的路徑與 `electron/__tests__/notify-hold.test.ts`；`tower-inbox:answer` / `menu-hint` 照舊拒絕 `ctx.helper`、不進 `HELPER_CHANNEL_ROLES`；`BAT_HOOK_SET` 不升（事件清單、`hooks.json`、`PLUGIN_HOOK_LIST` 不變：plugin 的 launcher 執行同一支 `bat-hook.mjs`，新欄位自動帶上）；日誌只記題號、數量、毫秒、分頁 id，不記回答與選單內容。
+- **已知限制**：
+  - 「第一次看到」以本視窗為準：視窗重新載入、或待辦分頁第一次載入時，清單上所有題目都從那一刻算起，60 s 內回答舊題（回合進行中）也會被扣住到選單打開 / 回合結束 / 5 分鐘。
+  - 視窗的 `busy` 晚於主機時（attention 推送延遲）可能不帶 `questions`，(a) 不成立，改由 (b) 在選單打開後關掉。
+  - (b) 依 hook 的 `header` 判斷題號：CT 沒把題號寫進 header、或 claude 改欄位名 → 不動作（照修正前，使用者手動關選單）。CT 若刻意以同一題號再開選單要使用者重答，(b) 也會關掉它。
+  - hook 欄位形狀依內嵌 claude 2.1.331 二進位推斷（`header: string`、描述「max 12 chars」，`questions` 1–4 題），未以真模型觸發 AskUserQuestion 實測。
+- **測試**：`electron/__tests__/notify-hold-answer-before-menu-t1126.test.ts`（純函式；(a) U-59 時間線、別的 `menu_open`、舊 hook、選單是別題、回合結束、5 分鐘、立即送出、不扣住的 5 種、非契約 2；(b) U-10 / U-59 / U-61＋U-62 / U-209 時間線、部分回答、題號不足、舊 hook、舊 PtyManager、待送中、使用者輸入 / 點擊、等輸出安靜、3 s 不重試、10 分鐘、非契約 2、PTY 結束；提示行；channel 的範圍檢查與 helper 拒絕）、`electron/__tests__/terminal-blocked-menu-ids-t1126.test.ts`、`scripts/__tests__/bat-hook-menu-ids-t1126.test.mjs`（整支腳本 exit 0、無 stdout、日誌只有題號與題數）、`src/lib/__tests__/tower-inbox-question-age-t1126.test.ts`、`src/components/inbox/__tests__/inbox-answer-before-menu-t1126.test.tsx`。
+
 ### 專案前綴（PLAN-074 / T1073）
 
 CT 6.8.0（6.8.0-pre.1 起；CT D1125～D1134，GitHub #32；BAT `>= 0.8.2-pre.9`）：多個專案塔台同時有待決時，待辦分頁只看到 `U-48` 分不出是哪個專案的題。CT 在 `_tower-state.md` frontmatter **頂層**加選填 `id_prefix`（`^[A-Z]{2,4}$`，值取自 CT 設定 `project-prefix`），並在 `inbox_features` 加 `prefix`。原則：**機器欄位存短形，給人看的文字寫長形**。契約唯一權威：CT `memory-protocol.md` § 契約 v2 欄位〈專案前綴〉、頂層欄位表 `id_prefix` / `inbox_features`、〈回答格式與解析〉〈前綴〉。

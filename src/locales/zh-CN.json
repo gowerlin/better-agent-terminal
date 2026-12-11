@@ -2046,6 +2046,7 @@
       "other": "其他（自由回答）",
       "otherDismissHint": "以「放棄」或「略過」开头的回答，塔台会当成放弃。",
       "menuOpenHint": "塔台正以选单询问此题：在这里回答会先关掉选单",
+      "menuPendingHint": "塔台刚提出此题、选单即将打开：在这里回答会先保留，选单打开后先关掉选单再送出",
       "multiHint": "可多选",
       "resend": "重新发送",
       "sentMarker": "✓ 已发送：{{text}}（{{time}}）",

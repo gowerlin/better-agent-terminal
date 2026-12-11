@@ -64,6 +64,10 @@
  * `inbox_features: menu`) so the host closes the menu only for an item in it; an item the Tower asks in its
  * open menu now (`menuHintIds`) shows one line「塔台正以選單詢問此題：在這裡回答會先關掉選單」. Buttons unchanged.
  *
+ * T1126 / BUG-279: an answer also carries how long this window has seen its `U-n` and whether they have options
+ * (`inboxQuestionInfos`, only when CT declares `menu`), so the host can hold an answer to a question whose menu CT has
+ * not opened yet; such an item shows「選單即將打開，回答會先保留」(`useInboxFreshHint`).
+ *
  * PLAN-074 / T1073 (CT 6.8.0 `id_prefix`): with a project prefix (`idPrefix`) every place that says which item
  * it is shows `XX-U-48` / `XX-A-3` (`displayInboxId`: the row's id, its check box / option group label, the
  * batch confirmation, 最近已結); what is sent and every `data-*` hook stay short (`U-48：A`, the「✓ 已送出」line).
@@ -80,15 +84,22 @@ import {
   displayInboxId,
   formatCtTime,
   formatSentClock,
+  awaitingFirstSeen,
+  freshQuestionCandidates,
+  inboxAnswerIds,
+  inboxQuestionInfos,
   isDismissAnswer,
   multiAnswerText,
   userActionKindLabelKey,
   type AwaitingItem,
   type InboxMenuInfo,
+  type InboxQuestionInfo,
   type DueReminder,
   type UserAction,
 } from '../../lib/tower-inbox'
 import { sendInboxAnswer, type InboxAnswerOutcome } from '../../lib/inbox-answer'
+import { useInboxFreshHint } from './useInboxFreshHint'
+import { getTerminalAttention } from '../../stores/terminal-attention-store'
 import { InboxRefTag, InboxRefText, RefLink } from './InboxRefText'
 import { commandFileRefs, itemFileRefs, useInboxFileRefs, type InboxRefLinks } from './useInboxFileRefs'
 import { fileRefKey, soleFileRef } from '../../lib/inbox-file-refs'
@@ -124,13 +135,17 @@ interface SentInfo {
  * first (`pending`); with none, nothing is sent. T0942: a line that went out (`sent` / `held`) is
  * recorded under `scope` (the workspace folder) for the「已送出」mark.
  */
-function useAnswerSender(targets: Targets, scope: string, menu?: InboxMenuInfo) {
+function useAnswerSender(targets: Targets, scope: string, menu?: InboxMenuInfo, questionsFor?: (text: string, target: InboxAnswerTarget) => InboxQuestionInfo[]) {
   const [statuses, setStatuses] = useState<Record<string, Status>>({})
   const [pending, setPending] = useState<{ itemId: string; text: string; info: SentInfo } | null>(null)
 
   const deliver = async (itemId: string, text: string, info: SentInfo, target: InboxAnswerTarget): Promise<boolean> => {
     setStatuses(prev => ({ ...prev, [itemId]: { status: 'sending' } }))
-    const outcome = await sendInboxAnswer(target, text, menu) // T0968: `menu` only when CT declares it
+    // T1126: the line's question infos, only when CT declares `menu` (sent only when non-empty)
+    const questions = menu !== undefined ? questionsFor?.(text, target) : undefined
+    const outcome = questions && questions.length > 0
+      ? await sendInboxAnswer(target, text, menu, questions)
+      : await sendInboxAnswer(target, text, menu) // T0968: `menu` only when CT declares it
     setStatuses(prev => ({ ...prev, [itemId]: outcome }))
     if (outcome.status !== 'sent' && outcome.status !== 'held') return false
     const at = Date.now()
@@ -542,12 +557,14 @@ function SkippedLine({ count }: { count: number }) {
   return <div className="inbox-muted" data-inbox-skipped={count}>{t('inbox.skipped', { count })}</div>
 }
 
-function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links, menuHint = false, idPrefix }: {
+function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links, menuHint = false, menuPendingHint = false, idPrefix }: {
   item: AwaitingItem & { waitingOrders: string[] }
   /** T1073: the project prefix the id is shown with (`XX-U-48`); answers stay short. */
   idPrefix?: string
   /** T0968: the Tower asks this item in its open menu now (`inboxMenuHintIds`) → one hint line. */
   menuHint?: boolean
+  /** T1126: the host would hold an answer to this item now (its menu is about to open) → one hint line. */
+  menuPendingHint?: boolean
   /** T0930: the found file references (links in the tag and the summary). */
   links: InboxRefLinks
   /** T0942: `selection` = what the row showed when sent (recorded with the「已送出」mark). */
@@ -681,6 +698,8 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
       <div className="inbox-entry-summary" data-inbox-summary={item.id}><InboxRefText text={item.summary} links={links} /></div>
       {/* T0968: a hint only — the buttons and the send path are unchanged */}
       {menuHint && <div className="inbox-muted inbox-menu-hint" data-inbox-menu-hint={item.id}>{t('inbox.answer.menuOpenHint')}</div>}
+      {/* T1126: the menu of a question just asked has not opened yet; an answer waits for it */}
+      {!menuHint && menuPendingHint && <div className="inbox-muted inbox-menu-hint" data-inbox-menu-pending-hint={item.id}>{t('inbox.answer.menuPendingHint')}</div>}
       {item.options && multi ? (
         // T0938: multiple choice — check boxes (`role="group"`), every recommended code checked by default
         <div className="inbox-answer-block inbox-options">
@@ -926,7 +945,18 @@ export function AwaitingList({ items, skipped, targets, dismiss = false, folder 
   /** T0930: the workspace root the file references resolve against; none → plain text. */
   folder?: string | null
 }) {
-  const sender = useAnswerSender(targets, folder ?? '', menu)
+  // T1126 / BUG-279: how long this window has seen each `U-n` of a line (durations; `awaitingFirstSeen`)
+  const scope = folder ?? ''
+  // — only for a Tower tab in a turn (attention `busy`: the host holds nothing otherwise) and only the `U-n` whose
+  // menu CT has not announced (`freshQuestionCandidates`); anything else goes exactly as before (no 4th argument)
+  const questionsFor = (text: string, target: InboxAnswerTarget): InboxQuestionInfo[] => {
+    if (target.kind !== 'tab' || getTerminalAttention(target.id)?.busy !== true) return []
+    const candidates = freshQuestionCandidates(items, menu)
+    const ids = inboxAnswerIds(text).filter(id => candidates.includes(id))
+    return inboxQuestionInfos(items, ids, id => awaitingFirstSeen.ageMs(scope, id, performance.now()))
+  }
+  const sender = useAnswerSender(targets, scope, menu, questionsFor)
+  const freshHint = useInboxFreshHint(items, menu, targets.targets, scope)
   const sentMap = useInboxSentMap(folder ?? '')
   const batch = useChecked()
   const listed = items.slice(0, INBOX_LIST_RENDER_MAX)
@@ -960,7 +990,8 @@ export function AwaitingList({ items, skipped, targets, dismiss = false, folder 
             checked={batch.checked.has(item.id)}
             onCheck={batch.onCheck}
             links={links}
-            menuHint={menuHintIds.includes(item.id)}
+            menuHint={menuHintIds.includes(item.id) || freshHint.open.includes(item.id)}
+            menuPendingHint={freshHint.fresh.includes(item.id)}
             idPrefix={idPrefix}
           />
         ))}

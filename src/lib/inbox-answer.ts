@@ -13,9 +13,13 @@
  * only when given (undefined: the call is exactly T0908's), so it can tell whether the line answers the open
  * menu (Esc, then the line) or must wait for the menu to close. A panel Tower ignores it.
  *
+ * T1126 / BUG-279: `questions` = how long this window has seen the line's `U-n` and whether they have options
+ * (`inboxQuestionInfos`) — passed only when given and non-empty, so the host can hold an answer to a question whose
+ * menu CT has not opened yet. Without them the call is exactly T0968's.
+ *
  * 🔴 Logs ids, lengths and results only, never the line.
  */
-import { checkInboxAnswer, inboxAnswerLogIds, type InboxMenuInfo } from './tower-inbox'
+import { checkInboxAnswer, inboxAnswerLogIds, type InboxMenuInfo, type InboxQuestionInfo } from './tower-inbox'
 import type { InboxAnswerTarget } from './inbox-model'
 
 /** Window event a Claude Agent panel (its `sessionId` = the tab id) answers synchronously. */
@@ -61,14 +65,18 @@ export function sendPanelTowerAnswer(sessionId: string, text: string): InboxAnsw
 }
 
 /** Sends one answer line to `target`. Never throws. */
-export async function sendInboxAnswer(target: InboxAnswerTarget, text: string, menu?: InboxMenuInfo): Promise<InboxAnswerOutcome> {
+export async function sendInboxAnswer(target: InboxAnswerTarget, text: string, menu?: InboxMenuInfo, questions?: InboxQuestionInfo[]): Promise<InboxAnswerOutcome> {
   const check = checkInboxAnswer(text)
   if (check !== 'ok') return { status: 'failed', reason: check }
   if (target.kind === 'panel') return sendPanelTowerAnswer(target.id, text)
   const api = window.electronAPI?.towerInbox
   if (!api?.answer) return { status: 'failed', reason: 'unsupported' }
   try {
-    const result = menu === undefined ? await api.answer(target.id, text) : await api.answer(target.id, text, menu)
+    // T1126: with question infos through `answerWithQuestions` (an older preload: as before, without them)
+    const withQuestions = questions !== undefined && questions.length > 0 && typeof api.answerWithQuestions === 'function'
+    const result = withQuestions
+      ? await api.answerWithQuestions!(target.id, text, menu, questions)
+      : menu === undefined ? await api.answer(target.id, text) : await api.answer(target.id, text, menu)
     const outcome: InboxAnswerOutcome = result?.ok
       ? (result.held ? { status: 'held', ...(typeof result.holdId === 'string' ? { holdId: result.holdId } : {}) } : { status: 'sent' })
       : { status: 'failed', reason: result?.reason ?? 'unknown' }
