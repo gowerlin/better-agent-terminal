@@ -41,6 +41,7 @@ affects_files:
   - CLAUDE.md
   - _ct-workorders/T1126-fix-bug279-answer-before-menu-opens.md
 renew_count: 0
+tower_question: open
 worker_question_timeout: 30
 interaction:
   mode_hint: yolo
@@ -96,4 +97,11 @@ memory_overrides:
 
 ## 回報區
 
-（Worker 填寫）
+### 待塔台決策
+
+#### Q-1：任務 1 (a) 與任務 3 的提示行需要視窗把「題目首見多久、有沒有選項」傳給主機，要改 3 個不在 `affects_files` 的檔，可以擴大範圍嗎？
+- 提問時間：2026-12-12T03:09:57+0800
+- 選項：[A] 擴大：加入 `electron/preload.ts`（`towerInbox.answer` / `menuHint` 多傳一個選用的 `questions`）、`src/types/electron.d.ts`（型別）、`src/lib/inbox-answer.ts`（`sendInboxAnswer` 轉傳）；舊主機忽略新欄位 / [B] 不擴大：(a) 只在主機判斷（不知道首見時間與 `options: []`，回合中所有不在 `menu_open` 的回答都扣住），偏離任務 1 的條件 / [C] 其他：________
+- Worker 建議：[A]。首見時間只有讀 `_tower-state.md` 的視窗知道（主機不讀狀態檔），`options: []` 也只有視窗知道；preload 現在只轉傳 `{ terminalId, text, menu }`，不改就傳不過去。三處都是加一個選用欄位，舊主機 / 舊視窗行為不變。
+- 影響範圍：任務 1 (a)、任務 3（提示行）、相關測試；(b)、hook、文件不受影響
+- 阻塞：否（先做 (b)、hook、tracker、主機端 (a) 的判斷；視窗接線等答覆）
