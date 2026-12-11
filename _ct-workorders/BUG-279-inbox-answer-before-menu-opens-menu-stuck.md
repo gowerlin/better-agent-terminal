@@ -1,0 +1,50 @@
+---
+schema_version: 1
+schema_kind: bug
+id: BUG-279
+title: "待辦分頁的回答早於塔台選單出現（menu_open 還沒寫、或回合已結束）時 BAT 直接送出，之後選單才打開，BAT 不送 Esc，選單卡住"
+status: FIXING
+severity: medium
+reproducibility: "時機相關：CT 寫入 awaiting_user 到打開原生選單之間的幾秒內，從待辦分頁回答"
+created_at: "2026-12-12T03:04:43+08:00"
+updated_at: "2026-12-12T03:04:43+08:00"
+impact:
+  - notify-hold
+  - tower-inbox
+links:
+  discovered_in: "使用者回報（2026-12-12）：CT 寫入問題、BAT 已顯示，但終端還沒出現選單時 BAT 就送出回答，之後選單出現並卡住；U-212：A（D904）"
+  related: [T1126, BUG-250, T1021, T0965, T0968, BUG-278]
+---
+# BUG-279 — 回答早於選單出現，選單卡住
+
+| 欄位 | 內容 |
+|------|------|
+| 嚴重度 | 🟡 medium（回答有送進塔台，但選單擋住終端，要使用者手動點掉） |
+| 可重現 | 時機相關 |
+| **狀態** | 🔧 FIXING（T1126） |
+| 回報者 | 使用者（專案E 塔台；本塔台也發生過一次） |
+
+## 現象
+
+- 預期：使用者在待辦分頁回答 `U-n` 後，若塔台接著打開同一題的原生選單，BAT 先送 Esc 關掉選單，再送回答，或回答已送出時直接把選單關掉（T0965 / T0968 / T1021 的設計）。
+- 實際：BAT 判定可以直接送出（`[notify-hold] answer … (sending)`、`reason=none`）。2～9 秒後選單才打開（`blocked reason=question`），BAT 沒有待送的回答，也就不送 Esc，選單一直停著，直到使用者用滑鼠點掉（`cleared (mouse press)`）。
+
+## 日誌判讀（BAT `0.8.3-pre.3` / `0.8.3-pre.4`，時間為 UTC）
+
+| 回答 | 塔台 | `menu_open`（BAT 讀到的） | 回合 | 選單打開 | 結束方式 |
+|---|---|---|---|---|---|
+| U-10（12-11 11:18:49） | 專案E | `U-10` | **已結束**（11:17:56 stop） | +5.2 s | +30 s 滑鼠 |
+| U-59（12-11 18:41:59） | 專案E | **none** | 進行中 | +2.7 s | +16 s 滑鼠 |
+| U-61（12-11 18:54:00） | 專案E | **none** | — | +9.3 s | +39 s 滑鼠（其間 U-62 的回答因 `no-menu-open` 不送 Esc） |
+| U-209（12-10 19:25:22） | 本塔台 | **none** | 進行中 | +4.8 s | +11 s 滑鼠 |
+
+同期其他回答（U-5～U-9、U-14～U-17、U-22 等）在 `menu_open` 已寫、回合進行中，走 T1021 `menu-pending`：選單打開後 BAT 送 Esc，再送回答，全部正常。
+
+兩個原因：
+
+1. **`menu_open` 還沒寫**：CT 6.5.1 的建議順序是先寫 `awaiting_user`，檢查後再 commit（`auto_commit: on`），然後另一個 Edit 加 `menu_open`，接著開選單。待辦分頁在第一筆寫入時就顯示題目，到 `menu_open` 寫入前有數秒空檔。
+2. **回合已結束**：T1021 的 `menu-pending` 只在塔台回合進行中成立；回合結束時 `menu_open` 仍在，回答被直接送出並開新回合，新回合裡又打開選單。
+
+## 處置
+
+- 2026-12-12 03:04 開單並 → FIXING：修正單 T1126（U-212：A，D904）。另以 `_handover-2026-12-12-menu-open-same-write.md` 建議 CT 在同一筆寫入加 `menu_open`。
