@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-12T02:22:29+08:00"
+updated_at: "2026-12-12T02:28:36+08:00"
 session: "2026-12-12 02:04 第一百六十三 session（CT 6.10.0）開工；02:12 BUG-278（空的塔台輸入框被判定有草稿而扣住 Worker 通知）→ T1125（U-210：A，D898）；第一百六十二 session（2026-12-11 14:16 開工）無收工快照；上一 session 2026-12-11 02:15～03:29 第一百六十一 session 收工：pre.3 安裝版驗收 PASS、BUG-274～276 CLOSED（D887）；BUG-277 → T1123 修正（D889 / D892）；T1122 spec 版號改讀安裝版（D890）；`v0.8.3-pre.4` 發佈（D893 / D895）；pre.4 安裝版驗收 PASS、BUG-277 CLOSED（D896）；決策日誌收斂（D894）；T1121～T1124 全部合併、已 push"
 next_ids:
   workorder: "T1126"
-  decision: "D901"
+  decision: "D902"
   bug: "BUG-279"
   plan: "PLAN-076"
   user: "U-211"
