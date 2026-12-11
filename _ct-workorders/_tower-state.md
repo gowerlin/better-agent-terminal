@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-11T14:16:57+08:00"
-session: "2026-12-11 14:16 第一百六十二 session（CT 6.10.0）開工；上一 session 2026-12-11 02:15～03:29 第一百六十一 session 收工：pre.3 安裝版驗收 PASS、BUG-274～276 CLOSED（D887）；BUG-277 → T1123 修正（D889 / D892）；T1122 spec 版號改讀安裝版（D890）；`v0.8.3-pre.4` 發佈（D893 / D895）；pre.4 安裝版驗收 PASS、BUG-277 CLOSED（D896）；決策日誌收斂（D894）；T1121～T1124 全部合併、已 push"
+updated_at: "2026-12-12T02:04:01+08:00"
+session: "2026-12-12 02:04 第一百六十三 session（CT 6.10.0）開工；第一百六十二 session（2026-12-11 14:16 開工）無收工快照；上一 session 2026-12-11 02:15～03:29 第一百六十一 session 收工：pre.3 安裝版驗收 PASS、BUG-274～276 CLOSED（D887）；BUG-277 → T1123 修正（D889 / D892）；T1122 spec 版號改讀安裝版（D890）；`v0.8.3-pre.4` 發佈（D893 / D895）；pre.4 安裝版驗收 PASS、BUG-277 CLOSED（D896）；決策日誌收斂（D894）；T1121～T1124 全部合併、已 push"
 next_ids:
   workorder: "T1125"
   decision: "D898"
@@ -39,6 +39,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🚀 **第一百六十三 session 開工**（2026-12-12 02:04 (UTC+8)，CT v6.10.0；塔台 session `232558af-b5b5-434c-b3a4-a93f7da17b02`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.4`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-10（未到期，下次 12-17）；`main` 領先 `origin/main` 2（`f1fd9ade` / `57f6786b` 未 push）；`_tower-state.md` 約 34.5 KB（> 30 KB 軟警告）。
+>
 > 🚀 **第一百六十二 session 開工**（2026-12-11 14:16 (UTC+8)，CT v6.10.0；塔台 session `44290198-c311-4ffb-9331-f59b724a7030`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.4`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-10（未到期，下次 12-17）；`main` 領先 `origin/main` 1（`f1fd9ade` 收工 commit 未 push）；`_decision-log.md` 211,280 bytes。
 >
 > 🚀 **第一百六十一 session 開工**（2026-12-11 02:15 (UTC+8)，CT v6.10.0；塔台 session `12ee2f3c-e76b-417b-810c-1e8beb7665d2`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.3`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-10（未到期）；`main` 領先 `origin/main` 1（`e30d2e9b` 發佈記帳 commit 未 push）；`_decision-log.md` 408,017 bytes（400 KB 預算的 99.6%）。上一 session（第一百六十）沒有收工快照，摘要見 frontmatter `todo` 與 D870～D886。
