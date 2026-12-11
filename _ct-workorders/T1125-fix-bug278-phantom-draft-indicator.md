@@ -38,6 +38,13 @@ affects_files:
   - docs/agent-guide/tower-inbox.md
   - CLAUDE.md
   - _ct-workorders/T1125-fix-bug278-phantom-draft-indicator.md
+  - electron/preload.ts
+  - src/types/electron.d.ts
+  - electron/remote/protocol.ts
+  - electron/remote/path-aware-channels.ts
+  - electron/terminal-blocked-state.ts
+  - electron/pty-manager.ts
+  - src/styles/panels.css
 renew_count: 0
 worker_question_timeout: 30
 interaction:
@@ -298,4 +305,4 @@ CHECKPOINT 判讀方式寫在 `docs/agent-guide/notify-hold.md`「卡住時的�
 - 工單狀態 Worker 寫 `FIXED` → 塔台改 `DONE`（L177：`FIXED` 是 BUG 的狀態；工單範圍已完成）。BUG-278 → FIXED，待實機驗收。
 - 核對：`--worktree-status` `ct/T1125` ahead 1（`382ea098`）、乾淨、無衝突。超出 `affects_files` 的 7 檔（preload / 型別 / proxied channel 表 / tracker 記錄 / 樣式）是任務 4 必需，接受。
 - 回收：`--close-worker T1125 --delay-ms 10000 --worktree keep` exit 0。
-- 合併與發版由 U-211 決定。
+- 合併與發版由 U-211 決定。U-211：A（D903）；超出範圍的 7 檔經塔台核對後補進 `affects_files`（收單時接受的範圍）。
