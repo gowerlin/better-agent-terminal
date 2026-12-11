@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1126
 title: "修 BUG-279：待辦分頁回答早於塔台選單出現時選單卡住——新問題的回答在回合中先扣住、選單題號都已回答就自動 Esc"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P1
 sizing: M
 isolation: worktree
 created_at: "2026-12-12T03:04:43+08:00"
-updated_at: "2026-12-12T03:04:43+08:00"
+started_at: "2026-12-12T03:06:48+08:00"
+updated_at: "2026-12-12T03:06:48+08:00"
 depends_on: []
 related:
   - "BUG-279（FIXING，medium）：〈日誌判讀〉是本單的依據，動工前先讀；U-212：A（D904）"
