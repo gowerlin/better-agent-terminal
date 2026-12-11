@@ -492,6 +492,8 @@ export class TerminalBlockedTracker {
    * host can tell whether CT's `menu_open.opened_at` belongs to this menu.
    */
   private readonly questionMenus = new Map<string, { at?: bigint; openedAt: number }>()
+  /** T1125 (diagnostics, NotifyHoldController's CHECKPOINT line): PTY id → why / when (`now`) its menu record last closed. */
+  private readonly questionMenuCloses = new Map<string, { cause: string; at: number }>()
   /**
    * T0694: running PTY id → its agent's turn (start time, the quiet fallback's timer).
    * T0791: + `startedAt` — the latest `at` of the `user-prompt-submit` reports that started / kept it
@@ -646,6 +648,13 @@ export class TerminalBlockedTracker {
     if (!ends) return
     if (at !== undefined && menu.at !== undefined && at < menu.at) return
     this.questionMenus.delete(id)
+    this.questionMenuCloses.set(id, { cause: `hook ${event}`, at: this.now() }) // T1125
+  }
+
+  /** T1125 (diagnostics only): why and when (ms epoch, this tracker's clock) PTY `id`'s menu record last closed, or null. */
+  lastQuestionMenuClose(id: string): { cause: string; at: number } | null {
+    const close = this.questionMenuCloses.get(id)
+    return close ? { ...close } : null
   }
 
   /**
@@ -673,7 +682,10 @@ export class TerminalBlockedTracker {
     const hadMenu = this.questionMenus.delete(id)
     // T0988: an OSC `question` (agy) is cleared by its OSC only
     const cleared = this.states.get(id)?.reason === 'question' && !this.blockedByOsc(id) ? this.clearAnswered(id, cause) : false
-    if (hadMenu) this.logger?.log(`[blocked] terminal=${id} question menu closed (${cause})`)
+    if (hadMenu) {
+      this.logger?.log(`[blocked] terminal=${id} question menu closed (${cause})`)
+      this.questionMenuCloses.set(id, { cause: `bat-esc`, at: this.now() }) // T1125
+    }
     return hadMenu || cleared
   }
 
@@ -957,6 +969,7 @@ export class TerminalBlockedTracker {
       if (!this.questionMenus.has(id)) this.questionMenus.set(id, { openedAt: this.now() })
     } else if (this.questionMenus.delete(id)) {
       this.logger?.log(`[blocked] terminal=${id} question menu closed (osc ${state})`)
+      this.questionMenuCloses.set(id, { cause: `osc ${state}`, at: this.now() }) // T1125
     }
     if (state !== 'blocked') return this.clear(id, `osc ${state}`) ? 'cleared' : 'unchanged'
     // T0988 (H-4 (a)): agy's kind gives `permission` / `question`; codex / claude always `input`
@@ -1000,6 +1013,7 @@ export class TerminalBlockedTracker {
   clearForUserInput(id: string, data?: string): boolean {
     if (typeof data === 'string' && (data === '\x1b' || data.includes('\x03')) && this.questionMenus.delete(id)) {
       this.logger?.log(`[blocked] terminal=${id} question menu closed (user ${data === '\x1b' ? 'Esc' : 'Ctrl+C'})`)
+      this.questionMenuCloses.set(id, { cause: data === '\x1b' ? 'user-esc' : 'user-ctrl-c', at: this.now() }) // T1125
     }
     if (this.blockedByOsc(id)) return false // T0988: was `reason === 'input'` (only OSC entered it)
     if (this.keptForQueuedPrompts(id, 'user input')) return false
@@ -1051,6 +1065,7 @@ export class TerminalBlockedTracker {
     this.hookOrigins.clear() // T0905
     this.answeredQuestions.clear() // T0926
     this.questionMenus.clear() // T0965
+    this.questionMenuCloses.clear() // T1125
     this.agyHooks.clear() // T0988
     this.restoredAgySessions.clear() // T0988
     this.agyOsc.clear() // T0993
@@ -1088,6 +1103,7 @@ export class TerminalBlockedTracker {
     this.hookOrigins.delete(id) // T0905
     this.answeredQuestions.delete(id) // T0926
     this.questionMenus.delete(id) // T0965
+    this.questionMenuCloses.delete(id) // T1125
     this.agyHooks.delete(id) // T0988
     this.restoredAgySessions.delete(id) // T0988
     this.agyOsc.delete(id) // T0993
@@ -1213,6 +1229,7 @@ export class TerminalBlockedTracker {
     this.questionHooks.clear() // T0926
     this.answeredQuestions.clear() // T0926
     this.questionMenus.clear() // T0965
+    this.questionMenuCloses.clear() // T1125
     this.started.clear()
     this.codexStates.clear()
     this.sessionIds.clear()

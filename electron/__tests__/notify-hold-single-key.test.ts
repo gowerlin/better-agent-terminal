@@ -5,7 +5,7 @@
  *
  *   - 案 B: claude's single-key survey in the output (onPtyOutput, read only) + exactly one of its keys
  *     → no draft; the answer goes at once. Survey < 1 s, another key, a draft before, any other write
- *     (helper, mouse press, user) since, a v1 / undeclared Tower → as before (held by `draft`)
+ *     (helper, user; T1125: no longer a mouse press) since, a v1 / undeclared Tower → as before (held by `draft`)
  *   - 案 A: one key while a hook / osc prompt is shown leaves the draft as it was (pty.ts asks before
  *     `noteUserInput` clears the prompt); a paste / several characters → as before
  *   - T0904 / T0788 suites are unchanged (notify-hold*.test.ts)
@@ -149,7 +149,6 @@ describe('案 B: claude\'s single-key survey (BUG-227)', () => {
     ['the user\'s other key', (s: ReturnType<typeof setup>) => { s.userTypes(`${ESC}[D`) }],
     ['a helper write', (s: ReturnType<typeof setup>) => { s.controller.interceptWrite(WORKER, 'tower', 'T0001 完成') }],
     ['BAT\'s own `{ auto }` write', (s: ReturnType<typeof setup>) => { s.controller.afterSubmitWrite('tower', '\r') }],
-    ['a mouse press', (s: ReturnType<typeof setup>) => { s.controller.onMousePress('tower') }],
   ])('after %s the survey record is gone → `0` is a draft', (_name, between) => {
     const s = setup()
     s.output(RATING_SURVEY)
@@ -159,13 +158,16 @@ describe('案 B: claude\'s single-key survey (BUG-227)', () => {
     expect(s.controller.hasDraft('tower')).toBe(true)
   })
 
-  it('a mouse press through pty:write forgets the survey', () => {
+  // T1125 / BUG-278 (D899): a click into the tab (e.g. to give it the focus) no longer forgets the survey
+  it('T1125: a mouse press (direct or through pty:write) keeps the survey → `0` answers it', () => {
     const s = setup()
     s.output(RATING_SURVEY)
     vi.advanceTimersByTime(SINGLE_KEY_PROMPT_SETTLE_MS)
+    s.controller.onMousePress('tower')
     s.userTypes(`${ESC}[<0;10;5M`)
+    s.userTypes(`${ESC}[<0;10;5m`)
     s.userTypes('0')
-    expect(s.controller.hasDraft('tower')).toBe(true)
+    expect(s.controller.hasDraft('tower')).toBe(false)
   })
 
   it('claude\'s echo frame right after the key is not a new survey', () => {

@@ -2169,7 +2169,14 @@
     "draftCauseShiftTab": " Shift+Tab",
     "draftCauseOther": "按鍵（{{cause}}）",
     "reasonNewConversation": "塔台正在換新對話：Worker 通知先保留，等新塔台宣告（--set-role tower）後依序送出。",
-    "sendNowNewConversationTooltip": "換新對話卡住了：不再等它，現在依序送出通知。"
+    "sendNowNewConversationTooltip": "換新對話卡住了：不再等它，現在依序送出通知。",
+    "bannerDraft": "Worker 通知暫停中（{{count}} 則）：BAT 依 {{ago}}前的{{cause}}判斷輸入框有字",
+    "bannerDraftNoCause": "Worker 通知暫停中（{{count}} 則）：BAT 判斷輸入框有字",
+    "bannerEmptied": "輸入框已清空，{{seconds}} 秒後送出 Worker 通知（{{count}} 則）；這段期間按鍵會重新計時",
+    "bannerReading": "Worker 通知暫停中（{{count}} 則）：你在閱讀，停手或捲回後送出",
+    "bannerPrompt": "Worker 通知暫停中（{{count}} 則）：塔台在等你回答對話框，答完後送出",
+    "reportFalseDraft": "我沒在輸入（回報誤判）",
+    "reportFalseDraftTooltip": "輸入框其實是空的：BAT 記一行檢查點日誌（只有類別與時間，不含內容），清掉草稿判斷，馬上送出 Worker 通知。若其實有字，通知會接在你的文字後面。"
   },
   "towerNewConversation": {
     "bannerCountdown": "{{seconds}} 秒後換新對話（送 /clear，再開 /control-tower）。倒數期間在此分頁打字或按「取消」都會取消。",

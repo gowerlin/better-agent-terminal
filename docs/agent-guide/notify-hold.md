@@ -64,6 +64,51 @@ T1088（BUG-270，U-174：A）：過時草稿讓 Worker 回報卡在待送（使
 
 T0964（BUG-235）：閒置塔台的回答被 `draft` 擋住、要等使用者下一次送出才送達。原因查證、修正（claude `user-prompt-submit` 時清掉送出前的草稿，送出後打的字不清）、診斷日誌與相同回答去重，見 [tower-inbox.md](tower-inbox.md)「claude 取走輸入框時清掉草稿」。T0972（D503 ①）：啟動參數回合（`/control-tower`）的 `user-prompt-submit` 早於塔台宣告契約 2，清除改為所有分頁都做（條件不變；只有契約 2 塔台讀草稿、重新排程佇列），同一節「宣告契約前送出的回合」。T0978（D516）：啟動命令以 `/control-tower` 結尾的 PTY，第一個 `user-prompt-submit`（啟動參數回合）不套 2 s Enter 保護窗（`PtyManager.isLaunchPromptTurn`；300 ms 輸入窗、括號貼上與其他回合不變），同一節「啟動參數回合不套 2 s Enter 保護窗」。
 
+## 卡住時的標示與「我沒在輸入」（T1125 / BUG-278）
+
+使用者回報「Worker 幾乎每次都卡住、要到塔台按一下 Enter」，當時沒在輸入（草稿誤判的修正見 [tower-inbox.md](tower-inbox.md)「選單內輸入、調查單鍵、焦點與清空」）。另要求卡住時畫面明顯、可一鍵回報並寫日誌檢查點。只影響契約 2 塔台（host 只對它送 `reason`）。
+
+**畫面**
+
+- 塔台分頁終端區下方的橫條 `NotifyHoldBanner`（`src/components/NotifyHoldBanner.tsx`，`TerminalPanel.tsx` 只接線）：有項目被保留、而且原因是 `draft` / `reading` / 提示（`permission` / `question` / `elicitation` / `input`）時出現；`queued`、`new-conversation`（`TowerNewConversationBanner` 已顯示）不出現。
+  - `draft`：「⏸ Worker 通知暫停中（N 則）：BAT 依 <多久前>前的<類別>判斷輸入框有字」＋「立即送出」＋「我沒在輸入（回報誤判）」。類別沿用 T1088 的 `draftCauseLabel`。
+  - 清空後等待（D901）：「輸入框已清空，N 秒後送出 Worker 通知（N 則）；這段期間按鍵會重新計時」＋「立即送出」（沒有回報鈕）。
+  - `reading`：原因＋「立即送出」；提示：只有原因。
+  - 🔴 不搶焦點、不攔 xterm 鍵盤：沒有按鍵監聽，按鈕 `tabIndex={-1}`、`onMouseDown` preventDefault；只有文字節點。🔴 「多久前」與倒數 = host 量的毫秒（事件 `draft.ageMs` / `draft.emptiedRemainingMs`）＋本視窗 `performance.now()` 自收到事件起經過的時間；不拿 host 時鐘比。
+- 縮圖：`draft` 保留時「📨 待送」標記改成 ⏸、警示底色（`.notify-hold-badge.draft`）；其他原因照舊 📨。「📨 待送」清單與 90 s 提醒不變。
+- 事件 `terminal:notify-hold-changed` 多選用欄位 `draft: { cause, ageMs, emptiedRemainingMs? }`（只在 `reason: 'draft'` 時；舊 host 沒有 → 橫條顯示不含類別的句子）。內容只有類別與毫秒。
+
+**「我沒在輸入（回報誤判）」**
+
+- IPC `terminal:notify-hold-report-false-draft`（參數只有分頁 id；proxied，遠端視窗打到 bat-server；`registerNotifyHoldHandlers`）。🔴 不進 `HELPER_CHANNEL_ROLES`，handler 另拒 `ctx.helper`（記 `… refused: helper capability terminal=<id>`）。preload `pty.notifyHoldReportFalseDraft`，store `reportFalseDraftNotifyHold`。
+- `NotifyHoldController.reportFalseDraft(id)`：先寫一行檢查點，再清掉該分頁的草稿狀態（草稿、選單草稿、Esc 紀錄、清空等待），然後同「立即送出」放行（提示原因仍擋，BUG-196）。使用者明確動作，不違反 D228。按下時其實有草稿（誤按）→ 行為同「立即送出」，通知接在使用者的字後面，不另擋。
+
+**CHECKPOINT 行**（固定前綴，週清查以 `CHECKPOINT false-draft` 搜尋）：
+
+```
+[notify-hold] CHECKPOINT false-draft terminal=<id 前 8 碼> draftCause=<類別|emptied:<鍵>|unknown|none> draftAgeMs=<n|-1> heldCount=<n> heldForMs=<n> keysSinceDraft=<類別×次數,…|-> duringPrompt=<yes|no> lastPrompt=<question|permission|…|single-key:<legend>|none>@<距今 ms> lastMenuClose=<原因|none>@<距今 ms>
+```
+
+- `draftCause` / `draftAgeMs`：設起草稿的輸入類別與多久前（`-1` = 不知道）；`keysSinceDraft`：之後的按鍵類別（T1088 的 `keys:`）＋終端自己的寫入（`focus` / `mouse` / `report`，D899），以 `,` 連接；`duringPrompt`：草稿是不是在提示期間設起；`lastPrompt`：最後看到的提示（選單 `question`、hook 原因、調查列 `single-key:<legend>`）；`lastMenuClose`：AskUserQuestion 選單紀錄最後一次關閉的原因（`hook-ask-user-question-done`、`hook-stop`、`user-esc`、`user-ctrl-c`、`bat-esc`、`osc-<state>`；`TerminalBlockedTracker.lastQuestionMenuClose`）。值裡的空白換成 `-`。
+- 判讀：`duringPrompt=yes` ＋ `lastMenuClose` 在草稿之後 → 選單內輸入的殘留（情境 1 沒清到，看 `draft kept … (menu closed …)`）；`lastPrompt=single-key:*` 且 `draftCause=printable` → 調查單鍵沒判成回答（往前找 `single-key not answer … reason=`）；`keysSinceDraft` 只有 `focus` / `mouse` → 使用者只切換或點擊過；有 `bs` / `c0` / `csi:*` 而沒有清除 → 推算放棄的清空方式（例 Home、Ctrl+W），可再加進推算。
+- 🔴 只記類別、次數、毫秒、分頁 id 前 8 碼；不記草稿內容、按鍵內容、選單答案（D155 / T0964）。
+
+**新增日誌**（都只記契約 2 塔台相關的類別與數字）：
+
+```
+[notify-hold] draft cleared terminal=<id 前 8 碼> cause=backspace|delete|kill-line|esc-esc|menu-closed|user-report draftAge=<s>s setBy=<類別>[ menuClose=<原因>] keys: …   ← T1125
+[notify-hold] draft kept terminal=<id 前 8 碼> (menu closed: <原因>; text was the last write in the menu)                       ← T1125
+[notify-hold] draft set terminal=<分頁> cause=<類別> bytes=<n>[ (during prompt)][ (after emptied <n>ms)]                        ← T1125 加後綴
+[notify-hold] release terminal=<id 前 8 碼> held=draft release=draft-emptied(<鍵>) waited=<ms> heldFor=<s>s count=<N>           ← T1125
+[notify-hold] single-key not answer terminal=<id 前 8 碼> legend=<…> reason=<not-a-key|too-early|too-old|draft-before|in-paste|consumed-by=<類別>>   ← T1125
+[notify-hold] CHECKPOINT false-draft …                                                                                       ← T1125（上面）
+[notify-hold] false-draft reported terminal=<分頁> released=<N>                                                              ← T1125 renderer
+```
+
+常數：`NOTIFY_HOLD_ESC_ESC_MS` = 500、`NOTIFY_HOLD_DRAFT_EMPTIED_QUIET_MS` = 5,000（`electron/notify-hold.ts`）；`KILL_LINE_MAX_CHARS` = 30（`src/lib/tower-input-draft.ts`）。
+
+測試：`electron/__tests__/notify-hold-false-draft-t1125.test.ts`、`src/components/__tests__/notify-hold-banner-t1125.test.tsx`、`src/components/__tests__/notify-hold-reason-menu.test.tsx`（縮圖標記）。`notify-hold.test.ts` 未改。
+
 ## 實作位置
 
 - 唯一實作：`NotifyHoldController`（`electron/notify-hold.ts`）—— 保留佇列、合併、上限、送出排程（不設逾時，D228）。不 import electron，Electron main 與 headless 共用，deps 注入比照 `close-worker.ts` / `usage-limit-continue.ts`。只讀 `TerminalBlockedTracker`（經 PtyManager 的 `getBlockedState` / `getBlockedDetection`），不改它的判斷規則（T0590 / T0757 / T0621）。

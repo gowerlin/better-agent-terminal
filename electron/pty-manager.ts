@@ -1620,6 +1620,11 @@ export class PtyManager implements CloseWorkerPtyManager {
     return this.instances.has(id) && this.blockedTracker.hasOpenQuestionMenu(id)
   }
 
+  /** T1125 (diagnostics): why / when tab `id`'s AskUserQuestion menu record last closed (NotifyHoldController CHECKPOINT). */
+  getLastQuestionMenuClose(id: string): { cause: string; at: number } | null {
+    return this.blockedTracker.lastQuestionMenuClose(id)
+  }
+
   /** T0968: ms epoch PTY `id`'s AskUserQuestion menu record began (`TerminalBlockedTracker`), or null. */
   getQuestionMenuOpenedAt(id: string): number | null {
     return this.instances.has(id) ? this.blockedTracker.questionMenuOpenedAt(id) : null

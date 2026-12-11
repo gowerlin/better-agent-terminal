@@ -879,6 +879,59 @@
   background: var(--bg-hover);
 }
 
+/* T1125 / BUG-278: a contract-2 Tower's held Worker notifications — a bar at the bottom of the tab
+   (NotifyHoldBanner); never takes the focus (its buttons keep it in xterm). */
+.terminal-panel .notify-hold-banner {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 72px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm, 4px);
+  border: 1px solid var(--accent-color);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.4;
+  z-index: 16;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.terminal-panel .notify-hold-banner.warning {
+  border-color: var(--warning-color, #e8a838);
+}
+
+.terminal-panel .notify-hold-banner-text {
+  min-width: 0;
+  white-space: normal;
+}
+
+.terminal-panel .notify-hold-banner-btn {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm, 4px);
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.terminal-panel .notify-hold-banner-btn:hover {
+  background: var(--bg-hover);
+}
+
+/* T1125: the thumbnail's 📨 badge while BAT judges the Tower's input box has text */
+.thumbnail .notify-hold-badge.draft {
+  color: #1e1e1e;
+  background: var(--warning-color, #e8a838) !important;
+  font-weight: 600;
+}
+
 /* T1064 (T1053): the Tower's auto new conversation — a bar on top of the tab (TowerNewConversationBanner),
    the thumbnail's 🔄 mark and countdown overlay. The overlay never takes a click (the thumbnail switches). */
 .terminal-panel .tower-new-conv-banner {

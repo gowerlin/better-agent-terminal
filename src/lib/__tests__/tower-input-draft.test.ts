@@ -3,7 +3,21 @@
  * unsent text" from the bytes the user sends (src/lib/tower-input-draft.ts).
  */
 import { describe, expect, test } from 'vitest'
-import { NO_DRAFT, draftKeyDiagnostics, formatDraftKeyCounts, trackDraft, trackDraftDuringPrompt, type DraftState } from '../tower-input-draft'
+import {
+  KILL_LINE_MAX_CHARS,
+  NO_DRAFT,
+  SINGLE_KEY_PROMPT_MAX_AGE_MS,
+  SINGLE_KEY_PROMPT_SETTLE_MS,
+  answersSingleKeyPrompt,
+  draftKeyDiagnostics,
+  formatDraftKeyCounts,
+  singleKeyAnswerVerdict,
+  surveyKeyOf,
+  terminalReplyKinds,
+  trackDraft,
+  trackDraftDuringPrompt,
+  type DraftState,
+} from '../tower-input-draft'
 
 const ESC = '\x1b'
 
@@ -182,4 +196,157 @@ test('T1088: `history: false` (a running turn) = the rules before T1088', () => 
   expect(state).toEqual({ draft: true, inPaste: false })
   // a browsing state from before the turn began is not continued
   expect(trackDraft(feed(`${ESC}[A`), `${ESC}[B`, { history: false })).toEqual({ draft: true, inPaste: false })
+})
+
+// ── T1125 / BUG-278 ──
+
+describe('T1125 (D899): the terminal\'s own writes are neutral, also inside a write with keys', () => {
+  const REPLIES: Array<[string, string, string]> = [
+    ['focus in', `${ESC}[I`, 'focus'],
+    ['focus out', `${ESC}[O`, 'focus'],
+    ['an SGR mouse press', `${ESC}[<0;10;5M`, 'mouse'],
+    ['an X10 mouse report', `${ESC}[M !!`, 'mouse'],
+    ['a cursor position report', `${ESC}[12;40R`, 'report'],
+    ['a device status report', `${ESC}[0n`, 'report'],
+    ['a device attributes reply', `${ESC}[?1;2c`, 'report'],
+    ['a window report', `${ESC}[8;30;120t`, 'report'],
+    ['a mode report', `${ESC}[?2004;1$y`, 'report'],
+    ['a kitty keyboard flags reply', `${ESC}[?0u`, 'report'],
+    ['an OSC colour reply (BEL)', `${ESC}]11;rgb:0000/0000/0000\x07`, 'report'],
+    ['an OSC colour reply (ST)', `${ESC}]10;rgb:ffff/ffff/ffff${ESC}\\`, 'report'],
+    ['a DCS reply', `${ESC}P1$r0m${ESC}\\`, 'report'],
+  ]
+
+  test.each(REPLIES)('%s: no draft from an empty box, kind `%s`', (_name, data, kind) => {
+    expect(trackDraft(NO_DRAFT, data)).toEqual(NO_DRAFT)
+    expect(draftKeyDiagnostics(NO_DRAFT, data).kinds).toEqual([kind])
+    expect(terminalReplyKinds(data)).toEqual([kind])
+  })
+
+  test.each(REPLIES)('%s: a draft stays a draft (no clear)', (_name, data) => {
+    expect(trackDraft({ draft: true, inPaste: false }, data)).toEqual({ draft: true, inPaste: false })
+  })
+
+  test.each(REPLIES)('%s: the ↑ / ↓ browsing goes on (T1088)', (_name, data) => {
+    expect(feed(`${ESC}[A`, data, `${ESC}[B`).draft).toBe(false)
+  })
+
+  test.each(REPLIES)('%s: the line BAT follows stays followed', (_name, data) => {
+    const steps = ['ab', data, '\x7f', '\x7f']
+    expect(steps.reduce((s, c) => trackDraft(s, c, { edit: true }), NO_DRAFT)).toEqual(NO_DRAFT)
+  })
+
+  test('a reply glued to a key: only the key counts', () => {
+    expect(trackDraft(NO_DRAFT, `${ESC}[Ia`)).toEqual({ draft: true, inPaste: false })
+    expect(draftKeyDiagnostics(NO_DRAFT, `${ESC}[I${ESC}[O1`).kinds).toEqual(['focus', 'focus', 'printable'])
+  })
+
+  test('keys that look alike stay keys: a kitty key, Alt+] / Alt+P without a terminator', () => {
+    expect(trackDraft(NO_DRAFT, `${ESC}[13;2u`).draft).toBe(true)
+    expect(trackDraft(NO_DRAFT, `${ESC}]`).draft).toBe(true)
+    expect(trackDraft(NO_DRAFT, `${ESC}P`).draft).toBe(true)
+  })
+})
+
+describe('T1125 (D900): the input box emptied again (`edit: true`)', () => {
+  const run = (...chunks: string[]): DraftState => chunks.reduce((s, c) => trackDraft(s, c, { edit: true }), NO_DRAFT)
+  const cleared = (prev: DraftState, data: string) => draftKeyDiagnostics(prev, data, { edit: true }).clearedBy
+
+  test.each([
+    ['Backspace one by one', ['z', 'q', '\x7f', '\x7f']],
+    ['Ctrl+H one by one', ['abc', '\x08', '\x08', '\x08']],
+    ['an IME commit, then Backspace per character', ['你好', '\x7f', '\x7f']],
+    ['Ctrl+U at the end of a short line', ['abc', '\x15']],
+    ['← to the start, then Delete', ['abc', `${ESC}[D`, `${ESC}[D`, `${ESC}[D`, `${ESC}[3~`, `${ESC}[3~`, `${ESC}[3~`]],
+    ['← in the middle, Delete and Backspace', ['abc', `${ESC}[D`, `${ESC}[3~`, '\x7f', '\x7f']],
+    ['→ back after ←, then Backspace', ['ab', `${ESC}[D`, `${ESC}[C`, '\x7f', '\x7f']],
+  ])('%s → no draft', (_name, chunks) => {
+    expect(run(...chunks)).toEqual(NO_DRAFT)
+  })
+
+  test('which key emptied it (log cause)', () => {
+    expect(cleared(run('a'), '\x7f')).toBe('backspace')
+    expect(cleared(run('a'), '\x08')).toBe('backspace')
+    expect(cleared(run('ab'), '\x15')).toBe('kill-line')
+    expect(cleared(run('a', `${ESC}[D`), `${ESC}[3~`)).toBe('delete') // the cursor is before `a`
+    expect(cleared(run('ab', `${ESC}[D`, '\x7f'), `${ESC}[3~`)).toBe('delete')
+  })
+
+  test.each([
+    ['one character left', ['abc', '\x7f', '\x7f']],
+    ['typed again after emptying', ['ab', '\x7f', '\x7f', 'c']],
+    ['Home (not followed)', ['abc', `${ESC}[H`, `${ESC}[3~`, `${ESC}[3~`, `${ESC}[3~`]],
+    ['→ at the end (may take a suggestion)', ['abc', `${ESC}[C`, '\x7f', '\x7f', '\x7f']],
+    ['a paste', [`${ESC}[200~abc${ESC}[201~`, '\x7f', '\x7f', '\x7f']],
+    ['a paste after typing', ['a', `${ESC}[200~b${ESC}[201~`, '\x7f']],
+    ['Tab (completion)', ['ab', '\t', '\x7f', '\x7f']],
+    ['a new line', ['a', '\n', '\x7f']],
+    ['↑ (history)', ['a', `${ESC}[A`, '\x7f']],
+    ['Alt + key', ['a', `${ESC}b`, '\x7f']],
+    ['an emoji (two UTF-16 units)', ['😀', '\x7f']],
+    ['a combining mark', ['é', '\x7f']],
+    ['Ctrl+U not at the end', ['abc', `${ESC}[D`, '\x15']],
+    ['Ctrl+U on a long line', ['a'.repeat(KILL_LINE_MAX_CHARS + 1), '\x15']],
+    ['Ctrl+W (not followed)', ['ab cd', '\x17', '\x17']],
+  ])('%s → still a draft', (_name, chunks) => {
+    expect(run(...chunks).draft).toBe(true)
+  })
+
+  test('a draft from before T1125 followed nothing (no `edit`): Backspace keeps it', () => {
+    const state = ['\x7f', '\x7f'].reduce((s, c) => trackDraft(s, c, { edit: true }), { draft: true, inPaste: false } as DraftState)
+    expect(state.draft).toBe(true)
+  })
+
+  test('browsing history then typing is not followed (the recalled text is unknown)', () => {
+    expect(run(`${ESC}[A`, 'x', '\x7f').draft).toBe(true)
+  })
+
+  test('`/` or `@` marks the line (Esc Esc is then not trusted)', () => {
+    expect(run('/co').edit).toEqual({ len: 3, pos: 3, trigger: true })
+    expect(run('hi').edit).toEqual({ len: 2, pos: 2, trigger: false })
+  })
+
+  test('without `edit: true` the rules are the ones before T1125 (no `edit` in the state)', () => {
+    expect(feed('ab', '\x7f', '\x7f')).toEqual({ draft: true, inPaste: false })
+    expect(feed('ab', '\x15')).toEqual({ draft: true, inPaste: false })
+  })
+
+  test('T0940 案 A: one key during a prompt keeps the followed line as it was', () => {
+    const typed = run('ab')
+    expect(trackDraftDuringPrompt(typed, '1', { edit: true })).toEqual(typed)
+    expect(trackDraftDuringPrompt(typed, '1')).toEqual({ draft: true, inPaste: false })
+  })
+})
+
+describe('T1125 / BUG-278: survey keys as claude reads them', () => {
+  const rec = (legend: string, keys: string[], shownAt = 0) => ({ legend, keys, shownAt })
+  const rating = rec('rating', ['0', '1', '2', '3'])
+
+  test.each([
+    ['a full-width digit (IME)', '１', '1'],
+    ['a full-width zero', '０', '0'],
+    ['an AZERTY 1', '&', '1'],
+    ['an AZERTY 0', 'à', '0'],
+    ['a plain digit', '2', '2'],
+  ])('%s is taken as `%s`', (_name, key, as) => {
+    expect(surveyKeyOf('rating', key, rating.keys)).toBe(as)
+    expect(singleKeyAnswerVerdict(rating, NO_DRAFT, key, SINGLE_KEY_PROMPT_SETTLE_MS)).toBe('answer')
+  })
+
+  test('the transcript survey compares as is', () => {
+    expect(surveyKeyOf('transcript', 'ｙ', ['y', 'n', 'd'])).toBe('ｙ')
+  })
+
+  test.each([
+    ['no record', null, NO_DRAFT, '1', SINGLE_KEY_PROMPT_SETTLE_MS, 'no-record'],
+    ['in a paste', rating, { draft: false, inPaste: true }, '1', SINGLE_KEY_PROMPT_SETTLE_MS, 'in-paste'],
+    ['a draft before', rating, { draft: true, inPaste: false }, '1', SINGLE_KEY_PROMPT_SETTLE_MS, 'draft-before'],
+    ['another key', rating, NO_DRAFT, '7', SINGLE_KEY_PROMPT_SETTLE_MS, 'not-a-key'],
+    ['two keys', rating, NO_DRAFT, '12', SINGLE_KEY_PROMPT_SETTLE_MS, 'not-a-key'],
+    ['too early', rating, NO_DRAFT, '1', SINGLE_KEY_PROMPT_SETTLE_MS - 1, 'too-early'],
+    ['too old', rating, NO_DRAFT, '1', SINGLE_KEY_PROMPT_MAX_AGE_MS + 1, 'too-old'],
+  ] as const)('%s → %s', (_name, record, prev, key, now, verdict) => {
+    expect(singleKeyAnswerVerdict(record, prev as DraftState, key, now)).toBe(verdict)
+    expect(answersSingleKeyPrompt(record, prev as DraftState, key, now)).toBe(false)
+  })
 })
