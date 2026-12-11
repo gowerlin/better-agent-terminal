@@ -4,17 +4,29 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-12T02:28:36+08:00"
+updated_at: "2026-12-12T02:49:23+08:00"
 session: "2026-12-12 02:04 第一百六十三 session（CT 6.10.0）開工；02:12 BUG-278（空的塔台輸入框被判定有草稿而扣住 Worker 通知）→ T1125（U-210：A，D898）；第一百六十二 session（2026-12-11 14:16 開工）無收工快照；上一 session 2026-12-11 02:15～03:29 第一百六十一 session 收工：pre.3 安裝版驗收 PASS、BUG-274～276 CLOSED（D887）；BUG-277 → T1123 修正（D889 / D892）；T1122 spec 版號改讀安裝版（D890）；`v0.8.3-pre.4` 發佈（D893 / D895）；pre.4 安裝版驗收 PASS、BUG-277 CLOSED（D896）；決策日誌收斂（D894）；T1121～T1124 全部合併、已 push"
 next_ids:
   workorder: "T1126"
-  decision: "D902"
+  decision: "D903"
   bug: "BUG-279"
   plan: "PLAN-076"
-  user: "U-211"
+  user: "U-212"
   action: "A-44"
+awaiting_user:
+  - id: "U-211"
+    workorder: "T1125"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1125（BUG-278 修正＋卡住橫條＋「我沒在輸入」檢查點）DONE，`ct/T1125` 乾淨無衝突：要合併進 main 並發 `v0.8.3-pre.5` 嗎？"
+    options:
+      - "A 合併進 main 並發 v0.8.3-pre.5（推薦）"
+      - "B 只合併進 main，先不發版"
+      - "C 先不合併"
+    recommended: "A"
+    created_at: "2026-12-12T02:49:23+08:00"
 todo:
-  - "BUG-278（medium，FIXING）：專案E 塔台輸入框其實是空的，BAT 判定有草稿而扣住 Worker 通知（AskUserQuestion 選單內自由回答、評分調查單鍵）→ 修正 T1125（worktree、yolo，含卡住標示與「我沒在輸入」`CHECKPOINT false-draft` 日誌檢查點，U-210：A，D898）；週清查可搜 `CHECKPOINT false-draft` 統計誤判"
+  - "BUG-278（medium，FIXED）：專案E 塔台輸入框其實是空的，BAT 判定有草稿而扣住 Worker 通知 → T1125 DONE（`ct/T1125` `382ea098`，D902；含卡住橫條、「我沒在輸入」`CHECKPOINT false-draft`、焦點不算輸入、清空後 5 s 放行）；合併 / 發版待 U-211；實機驗收 4 項見 BUG-278〈處置〉；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`。殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵"
   - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版已裝 → PLAN-075 DONE、README 對照表改正式版號（U-199：A，D870）；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
   - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；兩個 spec 已合併進 `main` `71bea9c2`（U-188：A，D848）；點通知時視窗前景 / 還原 → U-189：A → T1107 DONE PASS（D853，已合併進 `main` `c30e18f1`（U-192：A，D854）；進 0.8.3-pre.2；使用者要求可設定 → T1112 DONE、經 T1114 進 `main` `2cb70be2`（D864）；候選：主行程 `createElectronNotifier` 點擊沒 `restore()`）。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
   - "BUG-270 CLOSED（D847）延後項：Esc Esc / Ctrl+U 清空的過時草稿 → 併入 T1125 任務 8（使用者要求，D900）"

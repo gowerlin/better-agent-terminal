@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-278
 title: "契約 2 塔台輸入框其實是空的，BAT 卻判定有草稿而扣住 Worker 通知（選單內自由回答、評分調查單鍵），要使用者按 Enter 才放行"
-status: FIXING
+status: FIXED
 severity: medium
 reproducibility: "常見：塔台的 AskUserQuestion 選單用中文打自由回答並送出後；或用數字鍵回答 claude 的「How is Claude doing this session?」評分調查後"
 created_at: "2026-12-12T02:12:51+08:00"
-updated_at: "2026-12-12T02:12:51+08:00"
+updated_at: "2026-12-12T02:49:23+08:00"
 impact:
   - notify-hold
   - tower
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（通知沒有遺失，但 Worker 回報 / 提問要等使用者按 Enter 才進塔台，看起來像 Worker 卡住） |
 | 可重現 | 常見（見下方兩種情境） |
-| **狀態** | 🔧 FIXING（T1125） |
+| **狀態** | ✅ FIXED（T1125 `382ea098`，待合併、發版與實機驗收） |
 | 回報者 | 使用者（專案E 塔台） |
 
 ## 現象
@@ -55,3 +55,12 @@ links:
 - 2026-12-12 02:17 使用者追加：切換分頁 / 工作區、聚焦輸入區而沒有打字，不得算成輸入 → T1125 執行中補充 #1（D899）。
 - 2026-12-12 02:22 使用者追加：打字後又清空輸入框，也要算沒有輸入 → T1125 執行中補充 #2（D900；併入 BUG-270 延後項）。
 - 2026-12-12 02:28 使用者追加：清空後等連續 5 秒沒有輸入才放行，不是一空即送 → T1125 執行中補充 #3（D901）。
+- 2026-12-12 02:49 → FIXED：T1125 `382ea098`（`ct/T1125`，D902）。
+  - 情境 1：選單關閉時清掉在選單裡設起的草稿。
+  - 情境 2：滑鼠按下不再消耗調查紀錄；全形 / AZERTY 數字也認得。
+  - 新增：卡住橫條與縮圖 ⏸、「我沒在輸入」寫 `CHECKPOINT false-draft`、焦點 / 滑鼠 / 終端回報不算輸入、Backspace / Delete / Ctrl+U / Esc Esc 清空後等 5 s 無輸入才放行。
+- **驗收**（實機，CLOSED 依據）：
+  - ① 選單內中文自由回答送出後，Worker 回報不被扣。
+  - ② 用（全形）數字回答評分調查、或先點分頁再按數字，Worker 回報不被扣。
+  - ③ 打字後 Backspace 刪光，5 秒後 Worker 回報送出。
+  - ④ 按「我沒在輸入」後，日誌有 `CHECKPOINT false-draft`。

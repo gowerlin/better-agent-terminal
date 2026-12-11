@@ -4,14 +4,14 @@ schema_kind: workorder
 id: T1125
 title: "修 BUG-278：空的塔台輸入框被判定有草稿而扣住 Worker 通知——修兩種誤判、卡住時明顯標示、「我沒在輸入」回報寫日誌檢查點"
 type: bugfix
-status: FIXED
+status: DONE
 repo: better-agent-terminal
 priority: P1
 sizing: M
 isolation: worktree
 created_at: "2026-12-12T02:12:51+08:00"
 started_at: "2026-12-12T02:14:47+08:00"
-updated_at: "2026-12-12T02:48:49+08:00"
+updated_at: "2026-12-12T02:49:23+08:00"
 completed_at: "2026-12-12T02:48:49+08:00"
 session_ids:
   - "13966237-b680-4c11-817c-2764606e1e71"
@@ -291,3 +291,11 @@ CHECKPOINT 判讀方式寫在 `docs/agent-guide/notify-hold.md`「卡住時的�
 - 實機驗收（BUG-278 → CLOSED 依據）：① 選單用中文自由回答並送出後，Worker 回報不再被扣；② 評分調查用（全形）數字回答、或先點分頁再按數字，不再被扣；③ 打字後 Backspace 刪光，5 秒後 Worker 回報送出；④ 故意讓它卡住按「我沒在輸入」，日誌有 `CHECKPOINT false-draft`。
 - 週清查搜尋 `CHECKPOINT false-draft` 與 `single-key not answer`，看是否還有其他誤判來源（例 Ctrl+W、`/` 選單）。
 - claude 升版時重跑上表的清空實測（本單腳本未提交；方式寫在 `tower-inbox.md`）。
+
+### 塔台收單補記
+
+- **時間**：2026-12-12T02:49:23+08:00（D902）
+- 工單狀態 Worker 寫 `FIXED` → 塔台改 `DONE`（L177：`FIXED` 是 BUG 的狀態；工單範圍已完成）。BUG-278 → FIXED，待實機驗收。
+- 核對：`--worktree-status` `ct/T1125` ahead 1（`382ea098`）、乾淨、無衝突。超出 `affects_files` 的 7 檔（preload / 型別 / proxied channel 表 / tracker 記錄 / 樣式）是任務 4 必需，接受。
+- 回收：`--close-worker T1125 --delay-ms 10000 --worktree keep` exit 0。
+- 合併與發版由 U-211 決定。
