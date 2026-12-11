@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-12T04:27:00+08:00"
-session: "2026-12-12 04:26 第一百六十五 session 開工（CT 6.10.1，BAT helper 0.8.3-pre.6）；第一百六十四 session 2026-12-12 03:58～04:24：`v0.8.3-pre.6` 發佈完成、開 A-46（D914）；2026-12-12 03:58 第一百六十四 session 開工（CT 6.10.1）；上一 session 2026-12-12 02:04～03:54 第一百六十三 session（CT 6.10.0）`*clear` 收尾：BUG-278 → T1125、`v0.8.3-pre.5` 發佈、實機驗收 → CLOSED（D898～D908）；BUG-279 → T1126 → 合併工單 T1127 → `main` `30ddcddb`、`v0.8.3-pre.6` CI 中（D909～D912）；CT 6.10.1 交接 RESOLVED（D911）；第一百六十二 session（2026-12-11 14:16 開工）無收工快照；上一 session 2026-12-11 02:15～03:29 第一百六十一 session 收工：pre.3 安裝版驗收 PASS、BUG-274～276 CLOSED（D887）；BUG-277 → T1123 修正（D889 / D892）；T1122 spec 版號改讀安裝版（D890）；`v0.8.3-pre.4` 發佈（D893 / D895）；pre.4 安裝版驗收 PASS、BUG-277 CLOSED（D896）；決策日誌收斂（D894）；T1121～T1124 全部合併、已 push"
+updated_at: "2026-12-12T04:29:00+08:00"
+session: "2026-12-12 04:26～04:29 第一百六十五 session 收工（A-46 完成 → BUG-279 CLOSED，D915；push）；第一百六十四 session 2026-12-12 03:58～04:24：`v0.8.3-pre.6` 發佈完成、開 A-46（D914）；2026-12-12 03:58 第一百六十四 session 開工（CT 6.10.1）；上一 session 2026-12-12 02:04～03:54 第一百六十三 session（CT 6.10.0）`*clear` 收尾：BUG-278 → T1125、`v0.8.3-pre.5` 發佈、實機驗收 → CLOSED（D898～D908）；BUG-279 → T1126 → 合併工單 T1127 → `main` `30ddcddb`、`v0.8.3-pre.6` CI 中（D909～D912）；CT 6.10.1 交接 RESOLVED（D911）；第一百六十二 session（2026-12-11 14:16 開工）無收工快照；上一 session 2026-12-11 02:15～03:29 第一百六十一 session 收工：pre.3 安裝版驗收 PASS、BUG-274～276 CLOSED（D887）；BUG-277 → T1123 修正（D889 / D892）；T1122 spec 版號改讀安裝版（D890）；`v0.8.3-pre.4` 發佈（D893 / D895）；pre.4 安裝版驗收 PASS、BUG-277 CLOSED（D896）；決策日誌收斂（D894）；T1121～T1124 全部合併、已 push"
 next_ids:
   workorder: "T1128"
   decision: "D916"
@@ -42,25 +42,37 @@ reminders:
 
 > 🚀 **第一百六十五 session 開工**（2026-12-12 04:26 (UTC+8)，CT v6.10.1；塔台 session `d355ceec-9f0f-4e52-89e3-c92138a4e842`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.6`（已裝 pre.6）；熱區無進行中工單；待你執行 A-46（BUG-279 實機驗收）；`main` 領先 `origin/main` 1（`bbc1be58` 塔台記帳未 push）；PLAN-067 下次 12-17。
 >
-> 🚀 **第一百六十四 session 開工**（2026-12-12 03:58 (UTC+8)，CT v6.10.1；塔台 session `2444af31-3abd-4834-b0f1-4c7c41fb6964`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.5`；熱區無進行中工單、無待你決定 / 待你執行；`v0.8.3-pre.6` run `48862924224` 進行中（unit-tests 跑、darwin server-bundle 排隊）；`main` 領先 `origin/main` 3（`f760a3f6` / `a2217e91` / `fef575d6` 塔台記帳未 push）；PLAN-067 下次 12-17。
+> 🛏 **第一百六十五 session 收工**（2026-12-12 04:29 (UTC+8)）：A-46 完成 → BUG-279 CLOSED（D915）；第一百六十三、一百六十四 session 開工紀錄、第一百六十三 session `*clear` 收尾註記與第一百六十一 session 收工快照已搬到 [`_archive/state-snapshots/2026-Q4-d.md`](_archive/state-snapshots/2026-Q4-d.md)（INDEX 181 / 182）。
 
-> 🚀 **第一百六十三 session 開工**（2026-12-12 02:04 (UTC+8)，CT v6.10.0；塔台 session `232558af-b5b5-434c-b3a4-a93f7da17b02`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.4`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-10（未到期，下次 12-17）；`main` 領先 `origin/main` 2（`f1fd9ade` / `57f6786b` 未 push）；`_tower-state.md` 約 34.5 KB（> 30 KB 軟警告）。
-
+> 最後更新:2026-12-12 04:29 (UTC+8) — **第一百六十五 session 收工**：`v0.8.3-pre.6` 已發佈（D914），A-46 實機驗收 PASS → BUG-279 CLOSED（D915）；塔台記帳已 push。
 >
-> 🛏 **第一百六十三 session `*clear` 收尾**（2026-12-12 03:51 (UTC+8)）。第一百六十一、一百六十二 session 開工紀錄、第一百六十一 session 收工註記與第一百五十九 session 收工快照已搬到 [`_archive/state-snapshots/2026-Q4-d.md`](_archive/state-snapshots/2026-Q4-d.md)（INDEX 179 / 180）。
-
-> 最後更新:2026-12-12 03:51 (UTC+8) — **第一百六十三 session 收尾**：BUG-278（空的塔台輸入框被判定有草稿）T1125 修正、隨 `v0.8.3-pre.5` 發佈、實機驗收 PASS → CLOSED；BUG-279（回答早於選單出現 → 選單卡住）T1126 DONE，經合併工單 T1127 進 `main` `30ddcddb`、已 push、`v0.8.3-pre.6` CI 執行中；CT 6.10.1 採納 `menu_open` 同一筆寫入與 header 題號（D898～D912）。
->
-> **下次起手**：🔴 **`v0.8.3-pre.6` 發版收尾**——Pre-Release run `48862924224`（`30ddcddb`）在 03:53 觸發，先 `gh run view 48862924224 -R gowerlin/better-agent-terminal` 看結果。
-> - 綠燈 → `gh release edit v0.8.3-pre.6 --notes-file`：版號行、修正 BUG-279（白話：待辦分頁回答早於塔台選單出現時，選單不再卡住）、待驗收 BUG-279 / 269 / 271、已知事項「建議 CT 6.10.1 以上」、arm64 行、Full Changelog `v0.8.3-pre.5...v0.8.3-pre.6`。
-> - 接著更新 `CHANGELOG.md` / `release-note.md`，README 協作對照表補 BUG-279 列（`>= 0.8.3-pre.6`，建議 CT >= 6.10.1）→ push 前掃描 → push → Pages 綠、首頁版號、link-check。
-> - 回報發佈完成（NSIS 不需要），並開 A-n 請使用者實機驗收 BUG-279（BUG-279〈處置〉驗收 ①②）。
-> - 紅燈 → 看失敗 job，不重跑同一指令，交使用者。
-> - 另：`ct/T1126`、`ct-merge/T1126` 已刪（U-214：A，D913）；待驗收 BUG-269 / 271；PLAN-067 週清查 12-17。
+> **下次起手**：熱區無進行中工單、無待你決定 / 待你執行。
+> - PLAN-067 週清查 2026-12-17（開工提示；讀 `BAT-mem-sampling` CSV 後移除排程；BUG-271 看日誌驗收；`test:unit` 負載逾時觀察；搜 `CHECKPOINT false-draft` / `single-key not answer`）。
+> - 待外部：BUG-269（外部測試者A macOS 驗收）、BUG-273（卡頓資料），issue #39。
+> - 可挑的低優先候選見 frontmatter `todo`（例：驗收 spec 截圖目錄寫死、重跑覆寫，T1124）。
 
 ---
 
-## 🛏 本 Session 收工快照 (第一百六十三 session, 2026-12-12 02:04 - 2026-12-12 03:51)
+## 🛏 本 Session 收工快照 (第一百六十四、一百六十五 session, 2026-12-12 03:58 - 2026-12-12 04:29)
+
+### 主軸：`v0.8.3-pre.6` 發版收尾、BUG-279 實機驗收
+
+#### 重點（時間取自系統 / git）
+
+1. 03:58 第一百六十四 session 以 CT 6.10.1 開工；Pre-Release run `48862924224` 全綠，04:16 建立 release；更版重點、`CHANGELOG.md` / `release-note.md` / README 對照表（`4e669bdc`）、Pages 綠；開 A-46（D914）
+2. 04:26 第一百六十五 session 開工（BAT helper `0.8.3-pre.6`）
+3. 04:27 使用者「A-46：完成」→ BUG-279 CLOSED（D915，`62a78aaf`）
+4. 04:29 使用者「收工 push」→ 收尾清單、封存、push
+
+### 本輪戰績
+- 工單 0；BUG CLOSED 1（279）；決策 D914～D915；發版 1（`v0.8.3-pre.6`）
+
+### 編號起始（下 session）
+- **T1128** / **BUG-280** / **PLAN-076** / **D916** / **U-215** / **A-47**
+
+---
+
+## 🛏 前 Session 收工快照 (第一百六十三 session, 2026-12-12 02:04 - 2026-12-12 03:51)
 
 ### 主軸：專案E 塔台「Worker 卡住」判讀與修正（BUG-278）、`v0.8.3-pre.5`、回答早於選單出現（BUG-279）、CT 6.10.1 協調
 
@@ -83,33 +95,9 @@ reminders:
 
 ---
 
-## 🛏 前 Session 收工快照 (第一百六十一 session, 2026-12-11 02:15 - 2026-12-11 03:29)
-
-### 主軸：`v0.8.3-pre.3` 安裝版驗收、BUG-277 修正並發 `v0.8.3-pre.4`、決策日誌收斂
-
-#### 重點（時間取自系統 / git）
-
-1. 02:15 以 CT 6.10.0 開工；`--set-role` exit 0、契約 v2、hooks ok；BAT helper `0.8.3-pre.3`
-2. 02:16 使用者選建議 1 → T1121 安裝版驗收 pre.3；02:28 全 PASS → BUG-274 / 275 / 276 CLOSED（D887）
-3. 02:29～02:31 U-206：A 合併 T1121 spec（D888）；U-207：A、B → T1122（spec 版號改讀安裝版）、開 BUG-277 → T1123（D889），並行派工
-4. 02:32 T1123 Q-1（locale 鏡像）答 A；02:36 T1122 DONE（D890），U-208：A 合併、T1123 通過即合併（D891）；02:40 T1123 DONE、BUG-277 FIXED、合併（D892）
-5. 02:45 使用者「發 0.8.3-pre.4」→ 檢查、push、觸發 CI（D893）；02:47 決策日誌收斂 D621～D860、索引補 350 列（D894）
-6. 03:15 CI 第 2 次全綠（第 1 次 macOS runner 容量不足）；03:19 更版重點、CHANGELOG / release-note、Pages 全綠（D895）
-7. 03:19 使用者已安裝 pre.4 → T1124；03:25 PASS → BUG-277 CLOSED（D896）；U-209：A 合併（D897）；push
-8. 03:29 收工
-
-### 本輪戰績
-- 工單 4（T1121 / T1124 驗收、T1122 測試、T1123 修正；皆 yolo、worktree，提問 1 次 T1123 Q-1 `--answer`）；BUG 新開 1（277）、CLOSED 4（274～277）；決策 D887～D897；發版 1（`v0.8.3-pre.4`）；push 4；直接合併 4 次
-- 流程更正：push 前檢查與 push 用 `;` 串接，命中也不擋（D895，命中是誤判）；Worker 回報區寫真實家目錄路徑，塔台改代稱並 amend 未 push commit（D896）
-
-### 編號起始（下 session）
-- **T1125** / **BUG-278** / **PLAN-076** / **D898** / **U-210** / **A-44**
-
----
-
 ## 🌅 起手式（Quick Recovery）
 
-> 最後更新：2026-12-12 03:51 UTC+8（第一百六十三 session `*clear` 收尾）
+> 最後更新：2026-12-12 04:29 UTC+8（第一百六十五 session 收工）
 
 ### 近期完成
 - **`v0.8.3-pre.5`**（D907）：BUG-278 空的塔台輸入框被判定有草稿而扣住 Worker 通知（T1125：卡住橫條、「我沒在輸入」CHECKPOINT、焦點不算輸入、清空後 5 s 放行）；實機驗收 A-45 PASS → CLOSED（D908）
