@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1125
 title: "修 BUG-278：空的塔台輸入框被判定有草稿而扣住 Worker 通知——修兩種誤判、卡住時明顯標示、「我沒在輸入」回報寫日誌檢查點"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P1
 sizing: M
 isolation: worktree
 created_at: "2026-12-12T02:12:51+08:00"
-updated_at: "2026-12-12T02:12:51+08:00"
+started_at: "2026-12-12T02:14:47+08:00"
+updated_at: "2026-12-12T02:14:47+08:00"
 depends_on: []
 related:
   - "BUG-278（FIXING，medium）：〈日誌判讀〉是本單的依據，動工前先讀；U-210：A（D898）"
