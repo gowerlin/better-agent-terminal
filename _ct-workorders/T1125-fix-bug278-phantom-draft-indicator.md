@@ -1,0 +1,104 @@
+---
+schema_version: 1
+schema_kind: workorder
+id: T1125
+title: "修 BUG-278：空的塔台輸入框被判定有草稿而扣住 Worker 通知——修兩種誤判、卡住時明顯標示、「我沒在輸入」回報寫日誌檢查點"
+type: bugfix
+status: PENDING
+repo: better-agent-terminal
+priority: P1
+sizing: M
+isolation: worktree
+created_at: "2026-12-12T02:12:51+08:00"
+updated_at: "2026-12-12T02:12:51+08:00"
+depends_on: []
+related:
+  - "BUG-278（FIXING，medium）：〈日誌判讀〉是本單的依據，動工前先讀；U-210：A（D898）"
+  - "前例：T1088（BUG-270 過時草稿，`DraftState.history`、草稿診斷日誌、90 s 提醒）、T0940 / BUG-227（提示期間單鍵、`SingleKeyPromptScanner` 案 B）、T0964 / T0972（`user-prompt-submit` 清草稿）"
+  - "CLAUDE.md「塔台等使用者回答時保留 Worker 通知（T0788 / BUG-196，D227）」節；docs `docs/agent-guide/notify-hold.md`、`docs/agent-guide/tower-inbox.md`「通知保護」「不進輸入框的按鍵」「↑ / ↓ 瀏覽歷史回到原位（T1088）」"
+  - "唯一實作：`src/lib/tower-input-draft.ts`（`trackDraft` / `trackDraftDuringPrompt` / `SingleKeyPromptScanner` / `answersSingleKeyPrompt`）、`electron/notify-hold.ts`（`NotifyHoldController`）、`src/stores/notify-hold-store.ts`、`src/components/TerminalThumbnail.tsx`（📨 待送）、`src/lib/notify-hold-reminder.ts`"
+affects_files:
+  - src/lib/tower-input-draft.ts
+  - src/lib/__tests__/tower-input-draft.test.ts
+  - electron/notify-hold.ts
+  - electron/handlers/pty.ts
+  - electron/__tests__/
+  - src/types/notify-hold.ts
+  - src/stores/notify-hold-store.ts
+  - src/components/TerminalThumbnail.tsx
+  - src/components/TerminalPanel.tsx
+  - src/components/
+  - src/lib/notify-hold-reminder.ts
+  - src/locales/
+  - docs/agent-guide/notify-hold.md
+  - docs/agent-guide/tower-inbox.md
+  - CLAUDE.md
+  - _ct-workorders/T1125-fix-bug278-phantom-draft-indicator.md
+renew_count: 0
+worker_question_timeout: 30
+interaction:
+  mode_hint: yolo
+  interactive: false
+  intervention_type: context-dependent
+memory_overrides:
+  - "🔴 不變式：只影響契約 2 塔台（`towerContractStatus` `match`）；其他分頁、T0566、T0788 的 hold 規則逐字不變。🔴 不做逾時自動放行（D228）；放行只能來自使用者的動作或已確定輸入框為空的事件。T0940、T0964 / T0972、T0978、T0965 / T0968 / T1021、T1088 行為不變。`electron/__tests__/notify-hold.test.ts` 不改（CLAUDE.md），新測試放新檔。"
+  - "🔴 日誌、通知、畫面都不記草稿內容、按鍵內容、選單答案，只記類別、次數、秒數、分頁 id 前 8 碼（D155 / T0964）。"
+  - "🔴 公開 repo（D176）：回報區、commit、測試、文件不寫外部專案名與客戶名，一律寫「專案E」；日誌樣本去掉分頁 id 以外的路徑（使用者家目錄寫 `<使用者資料夾>`）。BAT 日誌在 `%APPDATA%/BetterAgentTerminal/Logs/`，只讀、不改、不刪。"
+  - "🔴 claude 行為（任務 1 的選單自由回答、任務 2 的調查單鍵）要以實測為準：照 T1088 任務 3 的隔離方式（暫存 cwd、暫存 `CLAUDE_CONFIG_DIR`、假 API key、清掉 `BAT_*` / `CT_*` / session 變數、不送 prompt 或只觸發不呼叫 API 的畫面、Ctrl+C 結束、跑完刪除）。觸發不了的畫面就以 BUG-278 日誌與 claude 二進位字串推斷，回報區寫明哪些是實測、哪些是推斷。不得用使用者正在用的 BAT 或其中的分頁實測。"
+  - "🔴 e2e 只用隔離實例；改 `electron/**` → `npm run typecheck:electron` = 0；改 `src/**` → `npm run typecheck` = 0；`npm run test:unit` 全過（記數量）。worktree 內先 `npm ci`。"
+  - "🔴 yolo：問題依 ct-exec § Questions For Tower 問塔台，不問使用者。commit 到 `ct/T1125`，不 push、不合併。"
+---
+
+# T1125 — 修 BUG-278：空的塔台輸入框被判定有草稿而扣住 Worker 通知
+
+## 背景
+
+使用者回報專案E 塔台「Worker 幾乎每次都卡住，要到塔台按一下 Enter」，而且當時沒在輸入。塔台讀 BAT 日誌確認：Worker 的 Enter 與提問通道都正常；卡住的是契約 2 塔台的 `draft` 保留，BAT 誤判輸入框有字。兩種情境見 BUG-278〈日誌判讀〉：
+
+1. AskUserQuestion 選單開著時（含滑鼠點擊後 `blocked` 已清、選單仍開著）在選單的自由回答欄打字（`draft set … (during prompt)`），送出選單答案後草稿留著。
+2. claude 評分調查列（`legend=rating`）出現後按數字鍵回答，`answersSingleKeyPrompt` 沒有成立，被算成草稿。
+
+使用者另要求：卡住時畫面要能明顯看出來、讓使用者判斷；實際沒在輸入卻出現卡住標示時，可以一鍵回報並寫日誌檢查點。
+
+## 任務
+
+1. **修情境 1（選單內輸入）**：
+   - 先實測 claude 2.1.x 的 AskUserQuestion 選單：游標停在選項上直接打字、選「Other / Type something」後打字（含 IME 一次寫入多個字元）、按 Enter 送出後，文字有沒有進主輸入框。
+   - 依實測修正：選單開著時打進選單的文字不算主輸入框的草稿；或選單關閉（hook `question` 結束、`hasOpenQuestionMenu` 關閉、BAT Esc）時，清掉「只在選單開著期間設起、之後沒有再按會進輸入框的鍵」的草稿。採哪一種寫進回報區。
+   - 保守方向不變：判斷不出、或選單關閉後使用者又在主輸入框打字，照舊算草稿。
+2. **修情境 2（調查單鍵）**：
+   - 查出 BUG-278 那次為何沒判成回答調查。候選：按鍵前的點擊 / 焦點回報（`ESC [ I` / `ESC [ O`）、滑鼠回報、終端自動回應被當成使用者寫入而 `take()` / `drop()` 掉紀錄；全形數字或 IME；紀錄過期。
+   - 修正：不改輸入框的寫入（焦點回報、滑鼠回報、`isTerminalAutoReply` 類）不消耗調查紀錄。
+   - 補一行診斷日誌：調查紀錄存在、但這次寫入沒被判為回答時，記原因類別（例 `single-key not answer terminal=… reason=<not-a-key|too-early|too-old|draft-before|in-paste|consumed-by=<類別>>`），不記按鍵內容。
+3. **卡住時明顯標示**（契約 2 塔台，只在有 Worker 通知因 `draft` 被保留時）：
+   - 塔台分頁畫面（終端區上方或下方的橫條，不搶焦點、不攔 xterm 鍵盤）與縮圖都要醒目。
+   - 文字例：「⏸ Worker 通知暫停中（N 則）：BAT 依 <類別>（<多久前>）判斷輸入框有字」。
+   - 按鈕：「立即送出」（同既有 📨 待送）、「我沒在輸入（回報誤判）」。
+   - `reading` / `question` 等其他原因的保留，在同一橫條顯示原因即可，不加回報按鈕。
+   - 既有 📨 待送、90 s 提醒保留；三語系 `src/locales/*.json` 同步。
+4. **「我沒在輸入」回報與日誌檢查點**：
+   - 按下後主行程寫一行固定前綴、方便週清查搜尋的檢查點：`[notify-hold] CHECKPOINT false-draft terminal=<前8碼> draftCause=<類別> draftAgeMs=<n> heldCount=<n> heldForMs=<n> keysSinceDraft=<類別×次數> duringPrompt=<yes|no> lastPrompt=<question|single-key:<legend>|none>@<距今 ms> lastMenuClose=<原因|none>@<距今 ms>`。
+   - 只記類別與數字，不記內容。
+   - 然後清掉該分頁的草稿狀態並放行保留的通知（使用者確認輸入框是空的，屬使用者動作，不違反 D228）。
+   - IPC 沿用 notify-hold 的 proxied channel 慣例：🔴 不進 `HELPER_CHANNEL_ROLES`，handler 另拒 `ctx.helper`。
+   - 如果按下時其實有草稿（使用者誤按），行為同「立即送出」；不另擋。
+5. **測試**：
+   - `src/lib/__tests__/tower-input-draft.test.ts`：情境 1、2 的重現與修正；保守方向的反例（選單關閉後在主輸入框打字、調查出現前就有草稿、paste 中）。
+   - `electron/__tests__/` 新檔：選單關閉清草稿（或選單內輸入不設草稿）、焦點 / 滑鼠回報不消耗調查紀錄、診斷日誌、CHECKPOINT 行格式與放行、`ctx.helper` 被拒。
+   - renderer 元件測試：橫條只在保留時出現、文字帶類別與時間、兩個按鈕呼叫對的 IPC、非契約 2 分頁不顯示。
+   - 既有 `notify-hold.test.ts`、`tower-input-draft` 相關、T1088 診斷測試全過；e2e `e2e/t0787-notify-into-blocked-tower.spec.ts`（隔離實例，需先 `npx vite build`）不回歸。
+6. **文件**：
+   - `docs/agent-guide/notify-hold.md`、`docs/agent-guide/tower-inbox.md` 對應段落（含 CHECKPOINT 行格式與判讀方式）。
+   - CLAUDE.md「塔台等使用者回答時保留 Worker 通知」節只加必要的一兩句（T0595）。
+
+## 驗收
+
+- 任務 1～6 完成；實測結果與推斷分開寫。
+- `npm run typecheck` / `typecheck:electron` = 0 / 0；`npm run test:unit` 全過（記數量）；t0787 e2e 通過。
+- 回報區附：橫條的截圖或文字描述（隔離實例）、CHECKPOINT 與診斷日誌樣本（去識別），並逐條確認 `memory_overrides` 第 1～3 點。
+
+---
+
+## 回報區
+
+（Worker 填寫）
