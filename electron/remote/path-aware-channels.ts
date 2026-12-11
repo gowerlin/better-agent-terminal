@@ -185,6 +185,7 @@ export const PATH_FREE_CHANNELS: ReadonlyMap<string, string> = new Map([
   ['terminal:notify-hold-list', 'T0908: no args; result is ids / counts / times / reason enum (no path)'],
   ['terminal:notify-hold-cancel', 'T0908: terminal id + hold id'],
   ['terminal:notify-hold-send-now', 'T0908: terminal id + hold id'],
+  ['terminal:notify-hold-report-false-draft', 'T1125: terminal id only; result is a count (no path)'],
   ['terminal:new-conversation-list', 'T1053: no args; result is terminal ids / phase enums / remainingMs / flags (no path)'],
   ['terminal:new-conversation-cancel', 'T1053: terminal id only'],
   ['remote:resolve-client-paths', 'ALWAYS_LOCAL (never proxied); client paths are the input, the handler applies the window translator itself'],

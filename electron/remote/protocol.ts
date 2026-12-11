@@ -122,6 +122,8 @@ export const PROXIED_CHANNELS = new Set([
   // T0971 / BUG-237: read only — whether an answer would close the Tower's menu (the Inbox hint line)
   'tower-inbox:menu-hint',
   'terminal:notify-hold-list', 'terminal:notify-hold-cancel', 'terminal:notify-hold-send-now',
+  // T1125 / BUG-278:「我沒在輸入（回報誤判）」— terminal id only; never in HELPER_CHANNEL_ROLES
+  'terminal:notify-hold-report-false-draft',
   // T1053: Tower auto new conversation — the window's list / cancel of the swaps on the host that runs the
   // tab (electron/tower-new-conversation.ts); never in HELPER_CHANNEL_ROLES (the helper's is
   // `terminal:new-conversation`, registry only)

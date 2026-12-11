@@ -33,6 +33,17 @@
  *     and ≤ `SINGLE_KEY_PROMPT_MAX_AGE_MS`; nothing else written since — the caller forgets the record on
  *     every other write).
  *
+ * T1125 / BUG-278:
+ *
+ *   - 案 B keys are compared the way claude does (`surveyKeyOf`): a digit survey takes the NFKC form of the
+ *     key (a full-width `１` from an IME is `1`) or the AZERTY key of that digit (`&` → `1` …); claude
+ *     2.1.331's digit hook (`zS` / `J6e`). `singleKeyAnswerVerdict` says why a key was not taken as the
+ *     answer (diagnostics: `not-a-key` / `too-early` / `too-old` / `draft-before` / `in-paste`).
+ *   - D899: what the terminal writes on its own when the user switches a tab / window or clicks into it —
+ *     focus reports (`ESC [ I` / `ESC [ O`), mouse reports, cursor-position / status / attribute / window
+ *     reports, OSC / DCS replies — is neutral here even inside a write with keys: no draft, no clear, the
+ *     ↑ / ↓ browsing goes on. Kinds `focus` / `mouse` / `report` (`terminalReplyKinds`).
+ *
  * 🔴 No `electron` / DOM import (main and headless share it through electron/notify-hold.ts).
  */
 
@@ -47,7 +58,24 @@ export interface DraftState {
    * (`NAV_NEUTRAL_*`) in between. Back at 0 → no draft (and a further ↓ stays so); any other key ends it.
    */
   history?: number
+  /**
+   * T1125 (D900): present only while BAT can follow what the user typed into an input box it judged empty
+   * (`trackDraft(..., { edit: true })`): characters `len` and the cursor `pos` of one line edited by printable
+   * keys, Backspace, ← / →, Delete. Back to 0 characters → no draft. `trigger` = a `/` or `@` was typed (claude
+   * may show a menu, so Esc Esc is not trusted to clear). Any key it cannot follow ends it (the draft stays).
+   */
+  edit?: DraftEdit
 }
+
+/** T1125: the line BAT follows (`DraftState.edit`). */
+export interface DraftEdit {
+  len: number
+  pos: number
+  trigger: boolean
+}
+
+/** T1125: Ctrl+U clears only a line this short (claude's line kill may stop at a wrapped row). */
+export const KILL_LINE_MAX_CHARS = 30
 
 export const NO_DRAFT: DraftState = Object.freeze({ draft: false, inPaste: false })
 
@@ -72,6 +100,20 @@ const NAV_NEUTRAL_CSI_FINALS = new Set(['C', 'D', 'H', 'F', 'I', 'O', 'R'])
 const NAV_NEUTRAL_TILDE_KEYS = new Set(['1', '4', '5', '6', '7', '8'])
 const NAV_NEUTRAL_SS3 = new Set(['C', 'D', 'H', 'F'])
 
+/**
+ * T1125 (D899): a CSI the terminal writes on its own (never a key) — DSR (`n`), DA (`?`/`>`/`=` … `c`),
+ * XTWINOPS (`t`), DECRQM (`$y`), the kitty keyboard flags reply (`? … u`). Focus (`I` / `O`), mouse and
+ * cursor-position (`R`) reports are told apart by the caller. A kitty key (`CSI 13 ; 2 u`, no `?`) is a key.
+ */
+function isCsiReport(p: string, f: string): boolean {
+  if (f === 'n') return /^\??\d*$/.test(p)
+  if (f === 'c') return /^[?>=][\d;]*$/.test(p)
+  if (f === 't') return /^\d+(?:;\d+)*$/.test(p)
+  if (f === 'y') return /^\??\d+;\d+\$$/.test(p)
+  if (f === 'u') return /^\?\d*$/.test(p)
+  return false
+}
+
 /** The effect of one CSI sequence (params `p`, final byte `f`). */
 function csiEffect(p: string, f: string): Effect {
   if (p.startsWith('<') && (f === 'M' || f === 'm')) return 'none' // SGR mouse report
@@ -91,7 +133,14 @@ export type DraftCause = string
  * T1088 / BUG-270: what turned a draft into "no draft": `\r` / Ctrl+C, or ↓ back to the bottom of the prompt
  * history browsed from an empty input box (`history`).
  */
-export type DraftClearKey = 'enter' | 'ctrl-c' | 'history'
+export type DraftClearKey = 'enter' | 'ctrl-c' | 'history' | DraftEditClearKey
+
+/**
+ * T1125 (D900): the line BAT followed (`DraftState.edit`) got empty by Backspace / Ctrl+H (`backspace`),
+ * Delete (`delete`), Ctrl+U (`kill-line`), or Esc Esc (`esc-esc`, decided by the caller with the time between
+ * the two keys: electron/notify-hold.ts).
+ */
+export type DraftEditClearKey = 'backspace' | 'delete' | 'kill-line' | 'esc-esc'
 
 interface DraftScan extends DraftState {
   /** The input of the last no-draft → draft step (null = none in this write). */
@@ -101,18 +150,37 @@ interface DraftScan extends DraftState {
 }
 
 /**
+ * T1125: one character claude's input box takes as one character, one cell or two (claude deletes it with one
+ * Backspace; measured with CJK). A surrogate half, a combining mark or a format character (ZWJ …) is not: BAT
+ * stops following the line there.
+ */
+function isPlainChar(ch: string): boolean {
+  const code = ch.charCodeAt(0)
+  if (code >= 0xd800 && code <= 0xdfff) return false
+  return !/[\p{M}\p{Cf}]/u.test(ch)
+}
+
+/**
  * The scan `trackDraft` and the diagnostics share. T1088: `kinds` (optional) collects one kind per key —
  * a category, never the key's text: `printable` / `tab` / `newline` / `enter` / `ctrl-c` / `esc` / `bs` /
  * `c0` / `paste` (one per paste) / `alt-key` / `mouse` / `ss3:<f>` / `csi:<final>` / `csi~:<param>` /
  * `csi-cut`. Collecting them changes nothing else.
  */
-function scanDraft(prev: DraftState, data: string, kinds?: string[], allowHistory = true): DraftScan {
+function scanDraft(prev: DraftState, data: string, kinds?: string[], allowHistory = true, followEdit = false): DraftScan {
   let { draft, inPaste } = prev
   let history = allowHistory ? prev.history : undefined
   let cause: DraftCause | null = null
   let clearedBy: DraftClearKey | null = null
+  // T1125 (D900): the line BAT follows; undefined = not followed (the draft is kept as before)
+  let edit: DraftEdit | undefined = followEdit && prev.edit && prev.draft ? { ...prev.edit } : undefined
   let i = 0
   const note = (kind: string) => { kinds?.push(kind) }
+  /** T1125: the line got empty — no draft (`how` = the key). */
+  const emptied = (how: DraftEditClearKey) => {
+    edit = undefined
+    if (draft) clearedBy = how
+    draft = false
+  }
   /** `nav`: the key keeps the history state (T1088); otherwise the state ends (the draft stays as it is). */
   const apply = (effect: Effect, kind: () => DraftCause, nav = false) => {
     if (!nav) history = undefined
@@ -122,6 +190,17 @@ function scanDraft(prev: DraftState, data: string, kinds?: string[], allowHistor
     } else if (effect === 'clear') {
       draft = false
     }
+  }
+  /** T1125: Backspace / Ctrl+H in the line BAT follows; true = the line got empty. */
+  const backspace = (): boolean => {
+    if (!edit) return false
+    if (edit.pos > 0) {
+      edit.len -= 1
+      edit.pos -= 1
+    }
+    if (edit.len > 0) return false
+    emptied('backspace')
+    return true
   }
   /** T1088: plain ↑ / ↓ (history in claude). */
   const arrow = (up: boolean, kind: () => DraftCause) => {
@@ -150,6 +229,7 @@ function scanDraft(prev: DraftState, data: string, kinds?: string[], allowHistor
     if (data.startsWith(PASTE_START, i)) {
       inPaste = true
       history = undefined
+      edit = undefined // T1125
       note('paste')
       i += PASTE_START.length
       continue
@@ -170,6 +250,7 @@ function scanDraft(prev: DraftState, data: string, kinds?: string[], allowHistor
       const key: DraftClearKey = ch === '\r' ? 'enter' : 'ctrl-c'
       note(key)
       if (draft) clearedBy = key
+      edit = undefined
       apply('clear', () => '')
       i += 1
       continue
@@ -203,7 +284,29 @@ function scanDraft(prev: DraftState, data: string, kinds?: string[], allowHistor
         const final = data[j]
         const kind = final === '~' ? `csi~:${/^\d{1,3}/.exec(params)?.[0] ?? '?'}` : `csi:${final}`
         const mouse = params.startsWith('<') && (final === 'M' || final === 'm')
-        note(mouse ? 'mouse' : kind)
+        // T1125 (D899): the terminal's own reports — neutral, the browsing goes on
+        const focus = params === '' && (final === 'I' || final === 'O')
+        const report = !mouse && !focus && ((final === 'R' && /^\??\d+;\d+(?:;\d+)?$/.test(params)) || isCsiReport(params, final))
+        note(mouse ? 'mouse' : focus ? 'focus' : report ? 'report' : kind)
+        if (focus || report) {
+          i = j + 1
+          continue
+        }
+        // T1125 (D900): ← / → / Delete move in or edit the line BAT follows; mouse reports leave it
+        if (edit && params === '' && (final === 'C' || final === 'D')) {
+          if (final === 'D') edit.pos = Math.max(0, edit.pos - 1)
+          else if (edit.pos < edit.len) edit.pos += 1
+          else edit = undefined // → at the end may take claude's suggestion
+        } else if (edit && final === '~' && params === '3') {
+          if (edit.pos < edit.len) edit.len -= 1
+          if (edit.len === 0) {
+            emptied('delete')
+            i = j + 1
+            continue
+          }
+        } else if (!mouse) {
+          edit = undefined
+        }
         if (params === '' && (final === 'A' || final === 'B')) {
           arrow(final === 'A', () => kind) // T1088
         } else {
@@ -213,16 +316,34 @@ function scanDraft(prev: DraftState, data: string, kinds?: string[], allowHistor
         i = j + 1
         continue
       }
+      if (next === ']' || next === 'P') {
+        // T1125 (D899): an OSC reply (`ESC ] … BEL` / `ESC ] … ESC \`) or a DCS reply (`ESC P … ESC \`) — neutral.
+        // Not terminated in this write → Alt + key, as before.
+        const end = replyEnd(data, i, next === ']')
+        if (end > 0) {
+          note('report')
+          i = end
+          continue
+        }
+      }
       if (next === 'O') {
         // SS3: F1–F4 / application cursor keys (A / B = ↑ / ↓)
         const f = data[i + 2]
         note(`ss3:${f ?? '?'}`)
+        if (edit && (f === 'C' || f === 'D')) {
+          if (f === 'D') edit.pos = Math.max(0, edit.pos - 1)
+          else if (edit.pos < edit.len) edit.pos += 1
+          else edit = undefined
+        } else {
+          edit = undefined
+        }
         if (f === 'A' || f === 'B') arrow(f === 'A', () => `ss3:${f}`) // T1088
         else apply('none', () => `ss3:${f}`, f !== undefined && NAV_NEUTRAL_SS3.has(f))
         i += f === undefined ? 2 : 3
         continue
       }
       // Alt + key (Alt+Enter is a new line in claude's input)
+      edit = undefined
       note('alt-key')
       apply('draft', () => 'alt-key')
       i += 2
@@ -233,10 +354,24 @@ function scanDraft(prev: DraftState, data: string, kinds?: string[], allowHistor
       if (code !== 0x7f) {
         const kind = ch === '\t' ? 'tab' : ch === '\n' ? 'newline' : 'printable'
         note(kind)
+        // T1125 (D900): one plain character typed into the line BAT follows, or the first into an empty box
+        const plain = kind === 'printable' && isPlainChar(ch)
+        if (!plain) edit = undefined
+        else if (edit) {
+          edit.len += 1
+          edit.pos += 1
+          if (ch === '/' || ch === '@') edit.trigger = true
+        } else if (followEdit && !draft && history === undefined) {
+          edit = { len: 1, pos: 1, trigger: ch === '/' || ch === '@' }
+        }
         apply('draft', () => kind)
       } else {
         note('bs')
         history = undefined // T1088: an edit while browsing (the draft stays as it is)
+        if (backspace()) {
+          i += 1
+          continue
+        }
       }
       i += 1
       continue
@@ -244,9 +379,44 @@ function scanDraft(prev: DraftState, data: string, kinds?: string[], allowHistor
     // other C0 controls (Ctrl+L, Ctrl+D, Backspace 0x08 …): leave it (T1088: they end the history state)
     note(code === 0x08 ? 'bs' : 'c0')
     history = undefined
+    if (code === 0x08) {
+      backspace()
+    } else if (code === 0x15 && edit && edit.pos === edit.len && edit.len <= KILL_LINE_MAX_CHARS) {
+      emptied('kill-line') // T1125: Ctrl+U at the end of a short line (measured: claude 2.1.331 empties it)
+    } else {
+      edit = undefined
+    }
     i += 1
   }
-  return { draft, inPaste, cause, clearedBy, ...(history !== undefined ? { history } : {}) }
+  return { draft, inPaste, cause, clearedBy, ...(history !== undefined ? { history } : {}), ...(edit && draft ? { edit } : {}) }
+}
+
+/**
+ * T1125: the index after an OSC / DCS reply starting at `start` (`ESC ]` / `ESC P`), or 0 when it is not
+ * terminated in `data` (BEL for OSC; ST `ESC \` for both) or a DCS has no body.
+ */
+function replyEnd(data: string, start: number, osc: boolean): number {
+  for (let k = start + 2; k < data.length; k++) {
+    const c = data[k]
+    if (osc && c === '\x07') return k + 1
+    if (c === '\x1b') {
+      if (data[k + 1] !== '\\') return 0
+      return !osc && k === start + 2 ? 0 : k + 2
+    }
+  }
+  return 0
+}
+
+/**
+ * T1125 (D899): the kinds of a write the terminal made on its own (focus / mouse / cursor-position, status,
+ * attribute, window reports, OSC / DCS replies): `focus` / `mouse` / `report` per sequence; any other key in it
+ * has its usual kind. For the CHECKPOINT log only — such a write never reaches `trackDraft` (pty.ts).
+ */
+export function terminalReplyKinds(data: string): string[] {
+  if (typeof data !== 'string' || data.length === 0) return []
+  const kinds: string[] = []
+  scanDraft(NO_DRAFT, data, kinds)
+  return kinds
 }
 
 /**
@@ -255,18 +425,34 @@ function scanDraft(prev: DraftState, data: string, kinds?: string[], allowHistor
  * T1088: `opts.history: false` = ↑ / ↓ never count as history browsing (a running turn: claude's ↑ in an
  * empty box then edits a queued message, not history) — exactly the rules before T1088.
  */
-export function trackDraft(prev: DraftState, data: string, opts: { history?: boolean } = {}): DraftState {
-  const { draft, inPaste, history } = scanDraft(prev, data, undefined, opts.history !== false)
-  return history !== undefined ? { draft, inPaste, history } : { draft, inPaste }
+export function trackDraft(prev: DraftState, data: string, opts: DraftTrackOptions = {}): DraftState {
+  const { draft, inPaste, history, edit } = scanDraft(prev, data, undefined, opts.history !== false, opts.edit === true)
+  return stateOf(draft, inPaste, history, edit)
+}
+
+/**
+ * T1088 `history: false` = ↑ / ↓ never count as history browsing. T1125 `edit: true` = follow the line typed into an
+ * empty box (`DraftState.edit`, D900); absent = the rules before T1125 (the state never carries `edit`).
+ */
+export interface DraftTrackOptions {
+  history?: boolean
+  edit?: boolean
+}
+
+function stateOf(draft: boolean, inPaste: boolean, history: number | undefined, edit: DraftEdit | undefined): DraftState {
+  const state: DraftState = { draft, inPaste }
+  if (history !== undefined) state.history = history
+  if (edit !== undefined) state.edit = edit
+  return state
 }
 
 /**
  * T0964 / BUG-235 (diagnostics): when `trackDraft(prev, data)` turns "no draft" into "draft", the kind of
  * input that did it (`DraftCause`); otherwise null. Pure; for the log line only.
  */
-export function draftCause(prev: DraftState, data: string, opts: { history?: boolean } = {}): DraftCause | null {
+export function draftCause(prev: DraftState, data: string, opts: DraftTrackOptions = {}): DraftCause | null {
   if (prev.draft || typeof data !== 'string' || data.length === 0) return null
-  const scanned = scanDraft(prev, data, undefined, opts.history !== false)
+  const scanned = scanDraft(prev, data, undefined, opts.history !== false, opts.edit === true)
   return scanned.draft ? scanned.cause : null
 }
 
@@ -275,10 +461,10 @@ export function draftCause(prev: DraftState, data: string, opts: { history?: boo
  * key, categories only: see `scanDraft`) and, when it turned a draft into "no draft", which key did it.
  * Pure; never the text.
  */
-export function draftKeyDiagnostics(prev: DraftState, data: string, opts: { history?: boolean } = {}): { kinds: string[]; clearedBy: DraftClearKey | null } {
+export function draftKeyDiagnostics(prev: DraftState, data: string, opts: DraftTrackOptions = {}): { kinds: string[]; clearedBy: DraftClearKey | null } {
   if (typeof data !== 'string' || data.length === 0) return { kinds: [], clearedBy: null }
   const kinds: string[] = []
-  const scanned = scanDraft(prev, data, kinds, opts.history !== false)
+  const scanned = scanDraft(prev, data, kinds, opts.history !== false, opts.edit === true)
   return { kinds, clearedBy: prev.draft && !scanned.draft ? scanned.clearedBy : null }
 }
 
@@ -320,9 +506,10 @@ export function isSingleKeyInput(data: string): boolean {
  * paste, several characters — the prompt may be stale and the user types into the input box) is
  * tracked by `trackDraft` as before.
  */
-export function trackDraftDuringPrompt(prev: DraftState, data: string, opts: { history?: boolean } = {}): DraftState {
+export function trackDraftDuringPrompt(prev: DraftState, data: string, opts: DraftTrackOptions = {}): DraftState {
   if (prev.inPaste || !isSingleKeyInput(data)) return trackDraft(prev, data, opts)
-  return prev.history !== undefined ? { draft: prev.draft, inPaste: prev.inPaste, history: prev.history } : { draft: prev.draft, inPaste: prev.inPaste }
+  // T1125: the key went to the dialog — the line BAT follows is unchanged (kept only when following)
+  return stateOf(prev.draft, prev.inPaste, prev.history, opts.edit === true ? prev.edit : undefined)
 }
 
 // ── T0940 / BUG-227 案 B: claude's single-key surveys ──
@@ -340,17 +527,41 @@ export interface SingleKeyPromptLegend {
   pattern: RegExp
   /** The keys that answer it (claude: the input box is exactly that one key). */
   keys(match: RegExpExecArray): readonly string[]
+  /**
+   * T1125 / BUG-278: `digit` = claude reads the key through its digit hook, which normalises it
+   * (`surveyKeyOf`); absent = compared as is.
+   */
+  normalize?: 'digit'
 }
 
 export const SINGLE_KEY_PROMPT_LEGENDS: readonly SingleKeyPromptLegend[] = Object.freeze([
   // "How is Claude doing this session? (optional)", the memory / long-context / post-compact /
   // organisation surveys: `1: Bad 2: Fine 3: Good [4: Unsure] 0: Dismiss`
-  { id: 'rating', pattern: /1: Bad 2: Fine 3: Good (4: Unsure )?0: Dismiss/, keys: (m: RegExpExecArray) => (m[1] ? ['0', '1', '2', '3', '4'] : ['0', '1', '2', '3']) },
+  { id: 'rating', pattern: /1: Bad 2: Fine 3: Good (4: Unsure )?0: Dismiss/, keys: (m: RegExpExecArray) => (m[1] ? ['0', '1', '2', '3', '4'] : ['0', '1', '2', '3']), normalize: 'digit' as const },
   // "Can Anthropic look at your session transcript to help us improve Claude Code?" (lower-cased by claude)
   { id: 'transcript', pattern: /y: Yes n: No d: Don't ask again/, keys: () => ['y', 'n', 'd', 'Y', 'N', 'D'] },
   // "Why bypass permissions instead of auto mode?"
-  { id: 'bypass-reason', pattern: /1: Auto mode blocks safe work 2: Auto mode is too slow 3: Unattended runs 4: Sandboxed setup 5: Other 0: Not now/, keys: () => ['0', '1', '2', '3', '4', '5'] },
+  { id: 'bypass-reason', pattern: /1: Auto mode blocks safe work 2: Auto mode is too slow 3: Unattended runs 4: Sandboxed setup 5: Other 0: Not now/, keys: () => ['0', '1', '2', '3', '4', '5'], normalize: 'digit' as const },
 ])
+
+/**
+ * T1125 / BUG-278: claude 2.1.331's digit hook (the shared hook of the digit surveys, minified `qm`) reads the
+ * one character in the input box as its NFKC form (a full-width `１` from an IME is `1`) and, when that is no
+ * valid digit, as the AZERTY key of a digit (its `J6e` table, copied here; 🔴 the only copy — change it with
+ * the CLI). A key claude would not take stays a draft.
+ */
+const SURVEY_AZERTY_DIGITS: ReadonlyMap<string, string> = new Map([
+  ['&', '1'], ['é', '2'], ['"', '3'], ["'", '4'], ['(', '5'], ['-', '6'], ['§', '6'], ['è', '7'], ['_', '8'], ['ç', '9'], ['à', '0'],
+])
+
+/** T1125: the key `data` as survey `legend` (`SingleKeyPromptLegend.id`) takes it, given its valid `keys`. */
+export function surveyKeyOf(legend: string, data: string, keys: readonly string[]): string {
+  const def = SINGLE_KEY_PROMPT_LEGENDS.find(l => l.id === legend)
+  if (def?.normalize !== 'digit' || typeof data !== 'string' || Array.from(data).length !== 1) return data
+  const nfkc = data.normalize('NFKC')
+  if (keys.includes(nfkc)) return nfkc
+  return SURVEY_AZERTY_DIGITS.get(data) ?? nfkc
+}
 
 /** claude ignores a key for 600 ms after the survey appears (it stays in the input box); + margin. */
 export const SINGLE_KEY_PROMPT_SETTLE_MS = 1_000
@@ -440,6 +651,11 @@ export class SingleKeyPromptScanner {
     return this.shown.has(id)
   }
 
+  /** T1125: the record of tab `id` (if any), not forgotten (diagnostics). */
+  peek(id: string): SingleKeyPromptRecord | null {
+    return this.shown.get(id) ?? null
+  }
+
   forget(id: string): void {
     this.shown.delete(id)
     this.tails.delete(id)
@@ -460,8 +676,23 @@ export class SingleKeyPromptScanner {
  * (`trackDraft` decides, as before).
  */
 export function answersSingleKeyPrompt(record: SingleKeyPromptRecord | null, prev: DraftState, data: string, now: number): boolean {
-  if (!record || prev.draft || prev.inPaste) return false
-  if (!record.keys.includes(data)) return false
+  return singleKeyAnswerVerdict(record, prev, data, now) === 'answer'
+}
+
+/**
+ * T1125 / BUG-278: `answer` = `answersSingleKeyPrompt`'s yes; otherwise why not (diagnostics, a category
+ * only): `no-record`, `in-paste`, `draft-before`, `not-a-key` (several characters, or a key the survey does
+ * not take after `surveyKeyOf`), `too-early` (< `SINGLE_KEY_PROMPT_SETTLE_MS`), `too-old`.
+ */
+export type SingleKeyVerdict = 'answer' | 'no-record' | 'in-paste' | 'draft-before' | 'not-a-key' | 'too-early' | 'too-old'
+
+export function singleKeyAnswerVerdict(record: SingleKeyPromptRecord | null, prev: DraftState, data: string, now: number): SingleKeyVerdict {
+  if (!record) return 'no-record'
+  if (prev.inPaste) return 'in-paste'
+  if (prev.draft) return 'draft-before'
+  if (typeof data !== 'string' || !record.keys.includes(surveyKeyOf(record.legend, data, record.keys))) return 'not-a-key'
   const age = now - record.shownAt
-  return age >= SINGLE_KEY_PROMPT_SETTLE_MS && age <= SINGLE_KEY_PROMPT_MAX_AGE_MS
+  if (age < SINGLE_KEY_PROMPT_SETTLE_MS) return 'too-early'
+  if (age > SINGLE_KEY_PROMPT_MAX_AGE_MS) return 'too-old'
+  return 'answer'
 }

@@ -463,7 +463,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
           {heldNotifications.length > 0 && (
             <span
               ref={holdBadgeRef}
-              className="notify-hold-badge"
+              className={`notify-hold-badge${holdReason === 'draft' ? ' draft' : ''}`}
               title={holdReason
                 ? `${t('notifyHold.title', { count: heldNotifications.length })}\n${t(notifyHoldReasonKey(holdReason))}`
                 : t('notifyHold.badgeTooltip', { count: heldNotifications.length })}
@@ -476,7 +476,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
                 setHoldMenu(holdMenu ? null : { x: e.clientX, y: e.clientY })
               }}
             >
-              📨 {t('notifyHold.badge', { count: heldNotifications.length })}
+              {holdReason === 'draft' ? '⏸' : '📨'} {t('notifyHold.badge', { count: heldNotifications.length })}
             </span>
           )}
           {newConversation && <TowerNewConversationThumbnailMark entry={newConversation} />}

@@ -128,14 +128,18 @@ import { checkInboxAnswer, checkInboxMenuInfo, inboxAnswerIds, inboxAnswerLogIds
 import {
   NO_DRAFT,
   SingleKeyPromptScanner,
-  answersSingleKeyPrompt,
   draftCause,
   draftKeyDiagnostics,
   formatDraftKeyCounts,
+  isSingleKeyInput,
+  singleKeyAnswerVerdict,
+  terminalReplyKinds,
   trackDraft,
   trackDraftDuringPrompt,
   type DraftClearKey,
+  type DraftEditClearKey,
   type DraftState,
+  type DraftTrackOptions,
 } from '../src/lib/tower-input-draft'
 import type { BlockedDetection, BlockedState } from './terminal-blocked-state'
 import type { HandlerContext } from './remote/handler-registry'
@@ -168,6 +172,18 @@ export const NOTIFY_HOLD_ANSWER_MAX_CHARS = 1_000
 export const NOTIFY_HOLD_SUBMIT_QUIET_MS = 300
 /** T0964: …nor an Enter of the user's this long before it (that Enter itself submitted; what follows is new). */
 export const NOTIFY_HOLD_SUBMIT_ENTER_GUARD_MS = 2_000
+/**
+ * T1125 (D900): two lone Esc this close (and the agent known idle) clear claude's input box — claude's own window
+ * is 800 ms (2.1.331, measured: 100 ms apart cleared, 800 ms apart did not); the margin covers the IPC delay.
+ */
+export const NOTIFY_HOLD_ESC_ESC_MS = 500
+/**
+ * T1125 (D901): once BAT judged the input box emptied (Backspace / Delete / Ctrl+U / Esc Esc), a held item still
+ * waits until the user sent nothing for this long (any key starts it again); then it goes as before.
+ */
+export const NOTIFY_HOLD_DRAFT_EMPTIED_QUIET_MS = 5_000
+/** T1125: the edit keys that empty the input box (`NOTIFY_HOLD_DRAFT_EMPTIED_QUIET_MS` applies after them). */
+const EMPTYING_KEYS: readonly string[] = ['backspace', 'delete', 'kill-line', 'esc-esc']
 /**
  * T0965 / BUG-236: after BAT's Esc to an AskUserQuestion menu, the PTY must answer (claude redraws) within
  * this long; otherwise the answer stays held (the menu may still be open — its text never goes into it).
@@ -270,6 +286,11 @@ export interface NotifyHoldPtyManager {
    * Enter guard applies as before).
    */
   isLaunchPromptTurn?(id: string): boolean
+  /**
+   * T1125: the last time tab `id`'s AskUserQuestion menu record closed — why (a category) and when (ms epoch, the
+   * wall clock, as `now`). Absent / null = unknown (the CHECKPOINT line writes `none`).
+   */
+  getLastQuestionMenuClose?(id: string): { cause: string; at: number } | null
 }
 
 export interface NotifyHoldDeps {
@@ -331,6 +352,8 @@ interface TargetQueue {
   reminded: boolean
   /** T0904: the reason last told to the windows. */
   lastReason: NotifyHoldReason | null
+  /** T1125: the draft detail the windows were last told (`detailKey`). */
+  lastDetail: string
   /** T0965: the Esc BAT wrote for the head answer (one per answer), or null. */
   menuEsc: MenuEsc | null
   /** T0965: waits for the input / output quiet before the Esc. */
@@ -420,9 +443,24 @@ export class NotifyHoldController {
    * T1088 / BUG-270 (diagnostics only): per tab with a draft, the kind of input that set it, when
    * (`monotonicNow`) and the key kinds counted since (categories and counts, never the text).
    */
-  private readonly draftInfo = new Map<string, { cause: string; setAt: number; keys: Map<string, number> }>()
-  /** T1088: per tab, what last cleared its draft (the `release` log line). */
-  private readonly lastDraftClear = new Map<string, DraftClearKey | 'hook'>()
+  private readonly draftInfo = new Map<string, DraftInfo>()
+  /** T1088: per tab, what last cleared its draft (the `release` log line). T1125: + `menu-closed` / `user-report`. */
+  private readonly lastDraftClear = new Map<string, DraftClearKey | 'hook' | 'menu-closed' | 'user-report'>()
+  /**
+   * T1125 / BUG-278 情境 1: per tab, a draft set by a write while an AskUserQuestion menu was open (the menu's own
+   * text box) — whether the last write in the menu was text or one that may submit / close it (Enter, Esc, a click).
+   * When the menu is gone and the last was `submit`, the draft goes (`settleMenuDraft`).
+   */
+  private readonly menuDrafts = new Map<string, { last: 'text' | 'submit' }>()
+  /** T1125 (D900): per tab, the last lone Esc of the user's (`monotonicNow`) — Esc Esc clears the input box. */
+  private readonly loneEscAt = new Map<string, number>()
+  /** T1125 (D901): per tab, the input box BAT judged emptied by an edit key — how and when (`monotonicNow`). */
+  private readonly emptied = new Map<string, { how: DraftEditClearKey; at: number }>()
+  private readonly emptiedTimers = new Map<string, unknown>()
+  /** T1125 (diagnostics): per tab, a survey record dropped by a write that was not the user's key — by what. */
+  private readonly surveyDropped = new Map<string, { legend: string; by: string }>()
+  /** T1125 (CHECKPOINT): per tab, the last prompt seen (`question` / a hook reason / `single-key:<legend>`). */
+  private readonly lastPromptSeen = new Map<string, { kind: string; at: number }>()
   /** T1088: per hook Tower, an Enter that cleared its draft and waits for its `user-prompt-submit`. */
   private readonly staleChecks = new Map<string, unknown>()
   private seq = 0
@@ -444,7 +482,7 @@ export class NotifyHoldController {
    */
   interceptWrite(ctx: HandlerContext, targetId: string, data: string): NotifyHoldDecision | NotifyHoldWriteResult | null {
     if (!ctx.helper || typeof targetId !== 'string' || typeof data !== 'string') return null
-    this.singleKey.drop(targetId) // T0940: a helper write ends the single-key survey record
+    this.dropSurvey(targetId, 'helper') // T0940: a helper write ends the single-key survey record
     const hold = this.holdReason(ctx, targetId, 'pty:write', 'notify')
     if (!hold) {
       const pm = this.deps.getPtyManager()
@@ -637,7 +675,7 @@ export class NotifyHoldController {
     }
     const pm = this.deps.getPtyManager()
     if (!pm) return { ok: false, reason: 'pty-not-found', textWritten: false }
-    this.singleKey.drop(targetId) // T0940
+    this.dropSurvey(targetId, 'system-line') // T0940
     const written = pm.writeWithResult(targetId, text)
     if (!written.ok) {
       this.deps.logger.log(`[notify-hold] system-line write-failed terminal=${targetId} reason=${why} len=${text.length} (${written.reason ?? 'unknown'})`)
@@ -669,6 +707,9 @@ export class NotifyHoldController {
 
   /** PTY `id`'s `blocked` (or turn) changed: arm / cancel the quiet wait. */
   onBlockedChange(id: string): void {
+    const prompt = this.promptReason(id)
+    if (prompt) this.lastPromptSeen.set(id, { kind: prompt, at: this.monotonicNow() }) // T1125 (CHECKPOINT)
+    this.settleMenuDraft(id, false) // T1125: the menu may have closed
     if (this.queues.has(id)) this.schedule(id)
   }
 
@@ -680,33 +721,76 @@ export class NotifyHoldController {
    */
   onUserInput(id: string, data?: string, opts: { duringPrompt?: boolean } = {}): void {
     if (typeof data === 'string' && data.length > 0) {
+      const at = this.monotonicNow()
+      // T1125: an AskUserQuestion menu that closed before this write takes its own text with it
+      if (!opts.duringPrompt) this.settleMenuDraft(id, false)
       const prev = this.drafts.get(id) ?? NO_DRAFT
       const now = this.now()
       const survey = this.singleKey.take(id, now)
+      const dropped = this.surveyDropped.get(id)
+      this.surveyDropped.delete(id)
+      const pm = this.deps.getPtyManager()
       // T1088: ↑ / ↓ count as history browsing only while the agent is known to be idle — during a turn
-      // claude's ↑ in an empty box takes a queued message into the input box (not history)
-      const track = { history: this.deps.getPtyManager()?.isAgentTurnActive?.(id) === false }
+      // claude's ↑ in an empty box takes a queued message into the input box (not history).
+      // T1125 (D900): BAT follows the line typed into an empty box (Backspace / Delete / Ctrl+U back to empty).
+      const track: DraftTrackOptions = { history: pm?.isAgentTurnActive?.(id) === false, edit: true }
       let next: DraftState
       if (opts.duringPrompt) {
         next = trackDraftDuringPrompt(prev, data, track)
-      } else if (survey && answersSingleKeyPrompt(survey, prev, data, now)) {
-        next = prev
-        this.deps.logger.log(`[notify-hold] single-key prompt answered terminal=${id} legend=${survey.legend} (no draft)`)
+        if (this.questionMenuOpen(id)) this.lastPromptSeen.set(id, { kind: 'question', at })
       } else {
-        next = trackDraft(prev, data, track)
+        const verdict = singleKeyAnswerVerdict(survey, prev, data, now)
+        if (survey && verdict === 'answer') {
+          next = prev
+          this.deps.logger.log(`[notify-hold] single-key prompt answered terminal=${id} legend=${survey.legend} (no draft)`)
+        } else {
+          // T1125 / BUG-278 (diagnostics): a survey was there and this write did not answer it — why (a category)
+          if (survey) this.deps.logger.log(`[notify-hold] single-key not answer terminal=${shortId(id)} legend=${survey.legend} reason=${verdict}`)
+          else if (dropped && isSingleKeyInput(data)) this.deps.logger.log(`[notify-hold] single-key not answer terminal=${shortId(id)} legend=${dropped.legend} reason=consumed-by=${dropped.by}`)
+          next = trackDraft(prev, data, track)
+        }
+      }
+      // T1125 (D900): Esc Esc in a line BAT follows (no `/` / `@` menu, the agent idle) empties the input box
+      let escCleared = false
+      if (!opts.duringPrompt && data === '\x1b') {
+        const last = this.loneEscAt.get(id)
+        if (last !== undefined && at - last <= NOTIFY_HOLD_ESC_ESC_MS && next.draft && next.edit && !next.edit.trigger
+          && pm?.isAgentTurnActive?.(id) === false) {
+          next = { draft: false, inPaste: false }
+          escCleared = true
+          this.loneEscAt.delete(id)
+        } else {
+          this.loneEscAt.set(id, at)
+        }
+      } else {
+        this.loneEscAt.delete(id)
       }
       if (next.draft || next.inPaste || next.history !== undefined) this.drafts.set(id, next) // T1088: + browsing history
       else this.drafts.delete(id)
-      const at = this.monotonicNow()
       // T0964 / BUG-235 (diagnostics): what made the draft — a kind and a length, never the text
       if (!prev.draft && next.draft) {
         const cause = draftCause(prev, data, track) ?? 'unknown'
-        this.deps.logger.log(`[notify-hold] draft set terminal=${id} cause=${cause} bytes=${data.length}${opts.duringPrompt ? ' (during prompt)' : ''}`)
-        this.draftInfo.set(id, { cause, setAt: at, keys: new Map() }) // T1088
+        const emptied = this.emptied.get(id)
+        const after = emptied ? ` (after emptied ${Math.round(at - emptied.at)}ms)` : '' // T1125 (D901)
+        this.clearEmptied(id)
+        this.deps.logger.log(`[notify-hold] draft set terminal=${id} cause=${cause} bytes=${data.length}${opts.duringPrompt ? ' (during prompt)' : ''}${after}`)
+        this.draftInfo.set(id, { cause, setAt: at, keys: new Map(), replies: new Map(), duringPrompt: opts.duringPrompt === true }) // T1088
         this.lastDraftClear.delete(id)
+        // T1125 / BUG-278 情境 1: typed into the AskUserQuestion menu's own text box
+        if (opts.duringPrompt && this.questionMenuOpen(id)) this.menuDrafts.set(id, { last: 'text' })
       } else if (prev.draft) {
-        this.noteDraftKeys(id, prev, data, next, at, track.history) // T1088 / BUG-270 (diagnostics only)
+        const cleared = escCleared ? null : this.noteDraftKeys(id, prev, data, next, at, track) // T1088 / BUG-270 (diagnostics only)
+        const how = escCleared ? 'esc-esc' : cleared
+        if (escCleared) {
+          this.countDraftKeys(id, prev, data, track)
+          this.endDraftInfo(id, 'esc-esc', at)
+        }
+        if (how && EMPTYING_KEYS.includes(how)) this.emptied.set(id, { how: how as DraftEditClearKey, at }) // T1125 (D901)
+        else if (how) this.clearEmptied(id)
+        const menu = this.menuDrafts.get(id)
+        if (menu && opts.duringPrompt) menu.last = data.includes('\r') || data === '\x1b' ? 'submit' : (next.draft ? 'text' : menu.last)
       }
+      if (!next.draft) this.menuDrafts.delete(id)
       this.lastInputAt.set(id, at)
       this.lastTouchAt.set(id, at) // T0965
       if (!prev.inPaste && data.includes('\r')) this.lastEnterAt.set(id, at)
@@ -718,6 +802,19 @@ export class NotifyHoldController {
       queue.quietTimer = null
     }
     this.schedule(id)
+  }
+
+  /**
+   * T1125 (D899): a write the terminal made on its own in tab `id` (focus / mouse / cursor-position, status, window
+   * reports, OSC / DCS replies; pty.ts `isTerminalAutoReply`) — switching a tab / window or clicking into it. It
+   * neither sets nor clears a draft, nor ends the ↑ / ↓ browsing, nor touches the survey record; only counted for
+   * the CHECKPOINT line (`keysSinceDraft`, e.g. `focus×2`).
+   */
+  onTerminalReply(id: string, data: string): void {
+    if (this.disposed || typeof id !== 'string' || typeof data !== 'string' || data.length === 0) return
+    const info = this.draftInfo.get(id)
+    if (!info) return
+    for (const kind of terminalReplyKinds(data)) info.replies.set(kind, (info.replies.get(kind) ?? 0) + 1)
   }
 
   /**
@@ -755,6 +852,8 @@ export class NotifyHoldController {
       return
     }
     this.drafts.delete(id)
+    this.menuDrafts.delete(id) // T1125
+    this.clearEmptied(id)
     const tower = this.isContractTower(id)
     const enterNote = launchTurn && sinceEnter < NOTIFY_HOLD_SUBMIT_ENTER_GUARD_MS ? `; launch-prompt turn, Enter ${Math.round(sinceEnter)} ms before not guarded` : ''
     this.deps.logger.log(`[notify-hold] draft cleared terminal=${id} (user-prompt-submit${tower ? '' : '; not a contract-2 Tower yet'}${enterNote})`)
@@ -768,7 +867,7 @@ export class NotifyHoldController {
    * window's `{ auto: true }` / `{ submit: true }` write: its `\r` is the notification's Enter.
    */
   holdUserWrite(id: string, data: string, opts: { submit?: boolean } = {}): boolean {
-    if (opts.submit) this.singleKey.drop(id) // T0940: BAT's own write ends the survey record
+    if (opts.submit) this.dropSurvey(id, 'submit') // T0940: BAT's own write ends the survey record
     const atomic = this.atomics.get(id)
     if (!atomic || typeof data !== 'string') return false
     if (opts.submit && data.includes('\r')) return false
@@ -778,7 +877,7 @@ export class NotifyHoldController {
 
   /** T0904: a `{ auto: true }` / `{ submit: true }` write reached PTY `id`; its `\r` closes the atomic window. */
   afterSubmitWrite(id: string, data: string): void {
-    this.singleKey.drop(id) // T0940
+    this.dropSurvey(id, 'submit') // T0940
     if (typeof data === 'string' && data.includes('\r') && this.atomics.has(id)) this.closeAtomic(id, 'enter')
   }
 
@@ -791,18 +890,28 @@ export class NotifyHoldController {
     // T0965: the PTY answered BAT's Esc — claude closed the AskUserQuestion menu
     const queue = this.queues.get(id)
     if (queue?.menuEsc?.state === 'sent') this.menuEscAnswered(id, queue, queue.menuEsc)
+    this.settleMenuDraft(id, true) // T1125: the menu closed and claude went on
     if (!this.isContractTower(id)) {
       if (this.singleKey.has(id)) this.singleKey.forget(id)
       return
     }
     const record = this.singleKey.scan(id, data, this.now())
-    if (record) this.deps.logger.log(`[notify-hold] single-key prompt shown terminal=${id} legend=${record.legend}`)
+    if (record) {
+      this.deps.logger.log(`[notify-hold] single-key prompt shown terminal=${id} legend=${record.legend}`)
+      this.surveyDropped.delete(id)
+      this.lastPromptSeen.set(id, { kind: `single-key:${record.legend}`, at: this.monotonicNow() }) // T1125 (CHECKPOINT)
+    }
   }
 
-  /** T0940: the user pressed a mouse button in tab `id` (it may have answered the survey): forget it. */
+  /**
+   * The user pressed a mouse button in tab `id`. T1125 (D899): a click into the tab or its input box (also to give
+   * it the focus) no longer forgets claude's survey record (T0940 did: BUG-278 情境 2). A click on a menu option
+   * may submit the AskUserQuestion menu (`settleMenuDraft`).
+   */
   onMousePress(id: string): void {
-    this.singleKey.drop(id)
     this.lastTouchAt.set(id, this.monotonicNow()) // T0965: no Esc to a menu the user just clicked
+    const menu = this.menuDrafts.get(id)
+    if (menu) menu.last = 'submit'
   }
 
   /**
@@ -936,6 +1045,42 @@ export class NotifyHoldController {
     return last + 1
   }
 
+  /**
+   * T1125 / BUG-278:「我沒在輸入（回報誤判）」— the user says tab `id`'s input box is empty. One CHECKPOINT line
+   * (categories and numbers only), then the draft state goes and the held items go as「立即送出」(a prompt still
+   * holds them). A user's action (D228 unchanged). Returns how many items were released.
+   */
+  reportFalseDraft(id: string): number {
+    if (this.disposed || typeof id !== 'string' || !id) return 0
+    const at = this.monotonicNow()
+    const now = this.now()
+    const info = this.draftInfo.get(id)
+    const state = this.drafts.get(id)
+    const queue = this.queues.get(id)
+    const head = queue?.items[0]
+    const counts = new Map<string, number>(info?.keys ?? [])
+    for (const [kind, n] of info?.replies ?? []) counts.set(kind, (counts.get(kind) ?? 0) + n)
+    const keys = formatDraftKeyCounts(counts).replace(/ /g, ',')
+    const prompt = this.lastPromptSeen.get(id)
+    const close = this.deps.getPtyManager()?.getLastQuestionMenuClose?.(id) ?? null
+    const emptied = this.emptied.get(id)
+    const draftCauseValue = info?.cause ?? (state?.draft ? 'unknown' : emptied ? `emptied:${emptied.how}` : 'none')
+    this.deps.logger.log(
+      `[notify-hold] CHECKPOINT false-draft terminal=${shortId(id)} draftCause=${field(draftCauseValue)}`
+      + ` draftAgeMs=${info ? Math.max(0, Math.round(at - info.setAt)) : -1}`
+      + ` heldCount=${queue?.items.length ?? 0} heldForMs=${head ? Math.max(0, Math.round(now - head.heldAt)) : 0}`
+      + ` keysSinceDraft=${field(keys)} duringPrompt=${info?.duringPrompt ? 'yes' : 'no'}`
+      + ` lastPrompt=${prompt ? `${field(prompt.kind)}@${Math.max(0, Math.round(at - prompt.at))}` : 'none'}`
+      + ` lastMenuClose=${close ? `${field(close.cause)}@${Math.max(0, Math.round(now - close.at))}` : 'none'}`,
+    )
+    if (state) this.drafts.delete(id)
+    this.menuDrafts.delete(id)
+    this.loneEscAt.delete(id)
+    this.clearEmptied(id)
+    if (info || state?.draft) this.endDraftInfo(id, 'user-report', at)
+    return queue ? this.sendNow(id) : 0
+  }
+
   /** Items held for tab `id` (tests, logs). */
   count(id: string): number {
     return this.queues.get(id)?.items.length ?? 0
@@ -958,6 +1103,13 @@ export class NotifyHoldController {
     this.drafts.clear()
     this.draftInfo.clear() // T1088
     this.lastDraftClear.clear()
+    this.menuDrafts.clear() // T1125
+    this.loneEscAt.clear()
+    for (const timer of this.emptiedTimers.values()) this.clearTimer(timer)
+    this.emptiedTimers.clear()
+    this.emptied.clear()
+    this.surveyDropped.clear()
+    this.lastPromptSeen.clear()
     for (const timer of this.staleChecks.values()) this.clearTimer(timer)
     this.staleChecks.clear()
     this.lastInputAt.clear() // T0964
@@ -977,17 +1129,90 @@ export class NotifyHoldController {
    * A write while tab `id` had a draft: count its key kinds; when `trackDraft` cleared the draft with
    * Enter / Ctrl+C, log it (contract-2 Towers) and, for an Enter in a hook Tower, wait for its submit.
    */
-  private noteDraftKeys(id: string, prev: DraftState, data: string, next: DraftState, at: number, history: boolean): void {
+  private noteDraftKeys(id: string, prev: DraftState, data: string, next: DraftState, at: number, track: DraftTrackOptions): DraftClearKey | null {
     const info = this.draftInfo.get(id)
-    const { kinds, clearedBy } = draftKeyDiagnostics(prev, data, { history })
-    if (info) for (const kind of kinds) info.keys.set(kind, (info.keys.get(kind) ?? 0) + 1)
-    if (next.draft || !clearedBy) return
+    const clearedBy = this.countDraftKeys(id, prev, data, track)
+    if (next.draft || !clearedBy) return null
     this.endDraftInfo(id, clearedBy, at)
     if (clearedBy === 'enter') this.startStaleCheck(id, info, at)
+    return clearedBy
+  }
+
+  /** T1088: counts the key kinds of `data` into tab `id`'s draft info; returns the key that cleared it (if any). */
+  private countDraftKeys(id: string, prev: DraftState, data: string, track: DraftTrackOptions): DraftClearKey | null {
+    const info = this.draftInfo.get(id)
+    const { kinds, clearedBy } = draftKeyDiagnostics(prev, data, track)
+    if (info) for (const kind of kinds) info.keys.set(kind, (info.keys.get(kind) ?? 0) + 1)
+    return clearedBy
+  }
+
+  /** T1125 (diagnostics): tab `id`'s survey record goes because of a write that was not the user's key (`by`). */
+  private dropSurvey(id: string, by: string): void {
+    const record = this.singleKey.peek(id)
+    if (record) this.surveyDropped.set(id, { legend: record.legend, by })
+    this.singleKey.drop(id)
+  }
+
+  /**
+   * T1125 / BUG-278 情境 1: a draft set while tab `id`'s AskUserQuestion menu was open was typed into the menu's
+   * own text box (claude 2.1.331: the menu's「Type something」field has the focus; the prompt input box is not
+   * shown). Once no prompt and no menu record remain: the last write in the menu was Enter / Esc / a click (the
+   * menu answered or closed) → the draft goes, logged `draft cleared … cause=menu-closed`; the last was text →
+   * kept (the user may be typing into the input box already; BAT cannot tell). `reschedule` = schedule the queue.
+   */
+  private settleMenuDraft(id: string, reschedule: boolean): void {
+    const record = this.menuDrafts.get(id)
+    if (!record || this.promptReason(id) !== null || this.questionMenuOpen(id)) return
+    this.menuDrafts.delete(id)
+    const close = this.deps.getPtyManager()?.getLastQuestionMenuClose?.(id) ?? null
+    const cause = field(close?.cause ?? 'prompt-ended')
+    const state = this.drafts.get(id)
+    if (!state?.draft || state.inPaste) return
+    if (record.last !== 'submit') {
+      this.deps.logger.log(`[notify-hold] draft kept terminal=${shortId(id)} (menu closed: ${cause}; text was the last write in the menu)`)
+      return
+    }
+    this.drafts.delete(id)
+    this.endDraftInfo(id, 'menu-closed', this.monotonicNow(), ` menuClose=${cause}`)
+    if (reschedule && this.isContractTower(id) && this.queues.has(id)) this.schedule(id)
+  }
+
+  /**
+   * T1125 (D901): how long tab `id` must still wait after its input box was emptied (0 = not waiting): until
+   * `NOTIFY_HOLD_DRAFT_EMPTIED_QUIET_MS` without the user's input (`lastInputAt`).
+   */
+  private emptiedWait(id: string): number {
+    const emptied = this.emptied.get(id)
+    if (!emptied) return 0
+    const since = Math.max(emptied.at, this.lastInputAt.get(id) ?? -Infinity)
+    return Math.max(0, NOTIFY_HOLD_DRAFT_EMPTIED_QUIET_MS - (this.monotonicNow() - since))
+  }
+
+  private clearEmptied(id: string): void {
+    this.emptied.delete(id)
+    const timer = this.emptiedTimers.get(id)
+    if (timer === undefined) return
+    this.emptiedTimers.delete(id)
+    this.clearTimer(timer)
+  }
+
+  /** T1125 (D901): re-checks tab `id` when its emptied wait ends (one timer per tab, moved by every key). */
+  private armEmptiedTimer(id: string): void {
+    const wait = this.emptiedWait(id)
+    const old = this.emptiedTimers.get(id)
+    if (old !== undefined) this.clearTimer(old)
+    this.emptiedTimers.delete(id)
+    if (wait <= 0) return
+    const timer = this.setTimer(() => {
+      if (this.emptiedTimers.get(id) !== timer) return
+      this.emptiedTimers.delete(id)
+      if (!this.disposed && this.queues.has(id)) this.schedule(id)
+    }, wait)
+    this.emptiedTimers.set(id, timer)
   }
 
   /** The draft of tab `id` is gone (`cause`): one log line with its age and key counts (contract-2 Towers). */
-  private endDraftInfo(id: string, cause: DraftClearKey | 'hook', at: number): void {
+  private endDraftInfo(id: string, cause: DraftClearKey | 'hook' | 'menu-closed' | 'user-report', at: number, extra = ''): void {
     const info = this.draftInfo.get(id)
     this.draftInfo.delete(id)
     this.lastDraftClear.set(id, cause)
@@ -996,7 +1221,7 @@ export class NotifyHoldController {
     const keys = info ? formatDraftKeyCounts(info.keys) : '?'
     // the hook clear keeps its own `draft cleared … (user-prompt-submit)` line (T0964); this one is extra
     const head = cause === 'hook' ? 'draft keys' : 'draft cleared'
-    this.deps.logger.log(`[notify-hold] ${head} terminal=${shortId(id)} cause=${cause} draftAge=${age} setBy=${info?.cause ?? 'unknown'} keys: ${keys}`)
+    this.deps.logger.log(`[notify-hold] ${head} terminal=${shortId(id)} cause=${cause} draftAge=${age} setBy=${info?.cause ?? 'unknown'}${extra} keys: ${keys}`)
   }
 
   /**
@@ -1041,7 +1266,12 @@ export class NotifyHoldController {
     const head = queue.items[0]
     let why: string
     if (head?.forced) why = 'send-now'
-    else if (held === 'draft') why = `draft-cleared(${this.lastDraftClear.get(id) ?? 'other'})`
+    else if (held === 'draft' && this.emptied.has(id)) {
+      // T1125 (D901): the input box was emptied and the user sent nothing for NOTIFY_HOLD_DRAFT_EMPTIED_QUIET_MS
+      const emptied = this.emptied.get(id)!
+      why = `draft-emptied(${emptied.how}) waited=${Math.round(this.monotonicNow() - emptied.at)}`
+      this.clearEmptied(id)
+    } else if (held === 'draft') why = `draft-cleared(${this.lastDraftClear.get(id) ?? 'other'})`
     else if (held === 'reading') why = this.readingCapped(queue) ? 'reading-limit' : 'reading-ended'
     else if (held === 'new-conversation') why = 'swap-ended'
     else why = `prompt-ended(${held})`
@@ -1086,7 +1316,8 @@ export class NotifyHoldController {
       // T0965 / BUG-236: the menu may still be open though `question` was cleared — never typed into it
       // T0968: Worker notifications too (their Enter would pick an option); never an Esc for them
       if (this.questionMenuOpen(targetId)) return 'question'
-      if (this.hasDraft(targetId)) return 'draft'
+      this.settleMenuDraft(targetId, false) // T1125
+      if (this.hasDraft(targetId) || this.emptiedWait(targetId) > 0) return 'draft' // T1125 (D901): + emptied, waiting
       if (kind === 'notify' && this.readingActive(targetId)) return 'reading'
     }
     if (ctx && pm.getBlockedDetection(targetId) === 'none') {
@@ -1115,7 +1346,8 @@ export class NotifyHoldController {
     // T1021 / BUG-250: the menu this answer belongs to is about to open (「立即送出」releases it)
     if (this.menuPending(id, head)) return 'question'
     if (head.forced) return null
-    if (this.hasDraft(id)) return 'draft'
+    this.settleMenuDraft(id, false) // T1125
+    if (this.hasDraft(id) || this.emptiedWait(id) > 0) return 'draft' // T1125 (D901): + emptied, waiting
     if (head.kind !== 'answer' && this.readingActive(id) && !this.readingCapped(queue)) return 'reading'
     return null
   }
@@ -1136,6 +1368,7 @@ export class NotifyHoldController {
         remindTimer: null,
         reminded: false,
         lastReason: null,
+        lastDetail: '',
         menuEsc: null,
         menuTimer: null,
         menuWaitLogged: null,
@@ -1214,7 +1447,28 @@ export class NotifyHoldController {
   private eventOf(id: string): NotifyHoldChangedEvent {
     const items = this.itemsOf(id)
     const reason = this.shownReason(id, items.length > 0 ? this.headHold(id) : null)
-    return { terminalId: id, items, ...(reason ? { reason } : {}) }
+    const draft = reason === 'draft' ? this.draftDetail(id) : null
+    return { terminalId: id, items, ...(reason ? { reason } : {}), ...(draft ? { draft } : {}) }
+  }
+
+  /**
+   * T1125 / BUG-278: why a contract-2 Tower's queue waits for `draft` — the kind of input BAT judged and how long ago
+   * (ms on the host), or the emptied input box and how long it still waits. Never the text.
+   */
+  private draftDetail(id: string): NonNullable<NotifyHoldChangedEvent['draft']> | null {
+    const wait = this.emptiedWait(id)
+    const emptied = this.emptied.get(id)
+    if (wait > 0 && emptied) return { cause: emptied.how, ageMs: Math.max(0, Math.round(this.monotonicNow() - emptied.at)), emptiedRemainingMs: Math.round(wait) }
+    const info = this.draftInfo.get(id)
+    return { cause: info?.cause ?? 'unknown', ageMs: info ? Math.max(0, Math.round(this.monotonicNow() - info.setAt)) : -1 }
+  }
+
+  /** T1125: what of the draft detail the windows were last told (a new one is sent when it changes). */
+  private detailKey(id: string, reason: NotifyHoldReason | null): string {
+    if (reason !== 'draft') return ''
+    const emptied = this.emptied.get(id)
+    if (emptied && this.emptiedWait(id) > 0) return `emptied:${emptied.how}:${this.lastInputAt.get(id) ?? emptied.at}`
+    return `draft:${this.draftInfo.get(id)?.setAt ?? '?'}`
   }
 
   /** T0904: the reason the windows see — contract-2 Towers only (every other tab: as before, none). */
@@ -1226,7 +1480,10 @@ export class NotifyHoldController {
   private emitChangedEvent(id: string): void {
     const event = this.eventOf(id)
     const queue = this.queues.get(id)
-    if (queue) queue.lastReason = event.reason ?? null
+    if (queue) {
+      queue.lastReason = event.reason ?? null
+      queue.lastDetail = this.detailKey(id, event.reason ?? null) // T1125
+    }
     try {
       this.deps.emitChanged?.(event)
     } catch (e) {
@@ -1257,7 +1514,8 @@ export class NotifyHoldController {
     this.noteRelease(id, queue, reason) // T1088 (log only)
     this.noteHold(id, queue, reason)
     this.noteMenuPending(id, queue) // T1021
-    if (this.shownReason(id, reason) !== queue.lastReason) this.emitChangedEvent(id)
+    if (reason === 'draft') this.armEmptiedTimer(id) // T1125 (D901)
+    if (this.shownReason(id, reason) !== queue.lastReason || this.detailKey(id, reason) !== queue.lastDetail) this.emitChangedEvent(id)
     if (reason) {
       if (queue.quietTimer !== null) {
         this.clearTimer(queue.quietTimer)
@@ -1433,7 +1691,7 @@ export class NotifyHoldController {
       return
     }
     this.clearMenuTimer(queue)
-    this.singleKey.drop(id) // T0940: BAT's own write
+    this.dropSurvey(id, 'held-item') // T0940: BAT's own write
     const result = pm.writeWithResult(id, MENU_ESC)
     const esc: MenuEsc = { holdId: head.holdId, state: result.ok ? 'sent' : 'failed', timer: null }
     queue.menuEsc = esc
@@ -1493,7 +1751,7 @@ export class NotifyHoldController {
         const item = queue.items[0]
         if (item.text !== undefined) {
           const text = item.text
-          this.singleKey.drop(id) // T0940
+          this.dropSurvey(id, 'menu-esc') // T0940
           const result = pm.writeWithResult(id, text)
           delete item.text
           if (!result.ok) {
@@ -1582,6 +1840,11 @@ export class NotifyHoldController {
   private forgetTab(id: string): void {
     this.drafts.delete(id)
     this.draftInfo.delete(id) // T1088
+    this.menuDrafts.delete(id) // T1125
+    this.loneEscAt.delete(id)
+    this.clearEmptied(id)
+    this.surveyDropped.delete(id)
+    this.lastPromptSeen.delete(id)
     this.lastDraftClear.delete(id)
     this.endStaleCheck(id)
     this.lastInputAt.delete(id) // T0964
@@ -1650,6 +1913,24 @@ export class NotifyHoldController {
 }
 
 /** T1088: a tab id in the new diagnostics lines — its first 8 characters. */
+/**
+ * T1088 / BUG-270 (diagnostics only): a tab's draft — the kind of input that set it, when (`monotonicNow`) and the
+ * key kinds counted since. T1125: + the terminal's own writes since (`replies`: `focus` / `mouse` / `report`, D899)
+ * and whether it was set while a prompt was shown. Categories and counts, never the text.
+ */
+interface DraftInfo {
+  cause: string
+  setAt: number
+  keys: Map<string, number>
+  replies: Map<string, number>
+  duringPrompt: boolean
+}
+
+/** T1125: a CHECKPOINT value without spaces (`key=value` fields). */
+function field(value: string): string {
+  return value.replace(/\s+/g, '-')
+}
+
 function shortId(id: string): string {
   return id.slice(0, 8)
 }
@@ -1750,7 +2031,7 @@ export function registerTowerInboxMenuHintHandler(opts: {
  */
 export function registerNotifyHoldHandlers(opts: {
   registerHandler: RegisterHandler
-  getNotifyHold: () => Pick<NotifyHoldController, 'list' | 'cancel' | 'sendNow'> | null
+  getNotifyHold: () => (Pick<NotifyHoldController, 'list' | 'cancel' | 'sendNow'> & Partial<Pick<NotifyHoldController, 'reportFalseDraft'>>) | null
   logger: { log(message: string): void }
 }): void {
   const refused = (ctx: HandlerContext, channel: string): boolean => {
@@ -1773,5 +2054,12 @@ export function registerNotifyHoldHandlers(opts: {
     const controller = opts.getNotifyHold()
     if (typeof terminalId !== 'string' || !controller) return 0
     return controller.sendNow(terminalId, typeof holdId === 'string' ? holdId : undefined)
+  })
+  // T1125 / BUG-278:「我沒在輸入（回報誤判）」— a window only (never a helper), terminal id only
+  opts.registerHandler('terminal:notify-hold-report-false-draft', (ctx: HandlerContext, terminalId?: unknown) => {
+    if (refused(ctx, 'terminal:notify-hold-report-false-draft')) return 0
+    const controller = opts.getNotifyHold()
+    if (typeof terminalId !== 'string' || !terminalId || !controller?.reportFalseDraft) return 0
+    return controller.reportFalseDraft(terminalId)
   })
 }

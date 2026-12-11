@@ -184,7 +184,7 @@
 | T1088：從沒有草稿開始只按 ↑ / ↓ 與中性鍵、↑ 次數 = ↓ 次數 | 沒有草稿（下一節） |
 | 單獨 Esc、←/→/Home/End/Insert/Delete/PageUp/PageDown、focus 回報、滑鼠回報、游標位置回報、Backspace 與其他 C0 | 不變 |
 
-已知誤判：游標移動後刪光、`/` 選單選完、Tab 補完到空字串、Esc Esc / Ctrl+U 清空都還算有草稿 → 「📨 待送」顯示「你在輸入」＋「立即送出」，90 s 提醒一次（T1088）。所有分頁都追蹤（便宜、不改行為），只有契約 2 塔台用來保留。
+已知誤判：`/` 選單選完、Tab 補完到空字串、Home / End / Ctrl+W 後刪光都還算有草稿 → 「📨 待送」顯示「你在輸入」＋「立即送出」，90 s 提醒一次（T1088）；T1125 起塔台分頁另有橫條與「我沒在輸入（回報誤判）」。Backspace / Delete / Ctrl+U / Esc Esc 刪到空、焦點與滑鼠等終端自己的寫入、選單內輸入、調查單鍵（全形數字）見下方「選單內輸入、調查單鍵、焦點與清空（T1125）」。所有分頁都追蹤（便宜、不改行為），只有契約 2 塔台用來保留。
 
 #### ↑ / ↓ 瀏覽歷史回到原位（T1088 / BUG-270，U-174：A）
 
@@ -208,7 +208,7 @@
 - 只在塔台回合確定沒在進行（`PtyManager.isAgentTurnActive` 為 false）時套用：回合中 claude 在空白輸入框按 ↑ 是把排隊訊息叫進輸入框編輯（不是歷史），判斷不出（舊 PtyManager）也一樣，都照 T1088 前的規則（`trackDraft(prev, data, { history: false })`）。
 - 沒先按 ↑ 的單獨 ↓、原本就有草稿時的 ↑ / ↓：照舊算草稿。提示期間的單一按鍵照 T0940 案 A 不改變狀態（瀏覽深度也保留）。
 - 安全方向：↑ 在最舊一則不動、↓ 在最底不動，BAT 計的深度永遠 ≥ 實際深度；計數回到 0 時實際一定在最底（＝開始瀏覽時的空白輸入框）。
-- 未涵蓋：Esc Esc / Ctrl+U 清空（T1086 修正方向第 2 項，未實作）；claude 改變歷史鍵行為時重跑上表。
+- ~~未涵蓋：Esc Esc / Ctrl+U 清空（T1086 修正方向第 2 項）~~：T1125（D900）完成，見「選單內輸入、調查單鍵、焦點與清空（T1125）」；claude 改變歷史鍵行為時重跑上表。
 
 #### 診斷日誌與草稿提醒（T1088）
 
@@ -250,9 +250,41 @@
   | `y: Yes n: No d: Don't ask again` | `y` / `n` / `d`（大小寫） |
   | `1: Auto mode blocks safe work … 5: Other 0: Not now` | `0`–`5` |
 
-  使用者輸入時以下全部成立才不記草稿（`answersSingleKeyPrompt`）：① 之前沒有草稿、不在括號貼上中；② 這次輸入剛好是一個有效鍵；③ 圖例出現已 ≥ `SINGLE_KEY_PROMPT_SETTLE_MS` = 1 s、≤ `SINGLE_KEY_PROMPT_MAX_AGE_MS` = 30 min；④ 出現之後沒有其他寫入——任何使用者輸入（`take`）、helper 寫入（`interceptWrite`）、回答 / 通知送出（`send`）、BAT 的 `{ auto }` / `{ submit }` 寫入、滑鼠按下（`onMousePress`）、PTY 結束 / recovery 都先忘掉紀錄。使用者按鍵後 `SINGLE_KEY_PROMPT_REARM_MS` = 2 s 內輸出的同一圖例（claude 回顯按鍵的那一幀）不再記錄。同一圖例重繪保留第一次出現的時間。版本不符或非塔台的分頁不掃描。🔴 圖例字串只在 `src/lib/tower-input-draft.ts` 一處（取自 claude 2.1.331 二進位）；claude 改字串時同步改它與 `src/lib/__tests__/tower-input-draft-single-key.test.ts`，對不上只會退回上表（多保留）。
+  使用者輸入時以下全部成立才不記草稿（`answersSingleKeyPrompt`）：① 之前沒有草稿、不在括號貼上中；② 這次輸入剛好是一個有效鍵；③ 圖例出現已 ≥ `SINGLE_KEY_PROMPT_SETTLE_MS` = 1 s、≤ `SINGLE_KEY_PROMPT_MAX_AGE_MS` = 30 min；④ 出現之後沒有其他寫入——任何使用者輸入（`take`）、helper 寫入（`interceptWrite`）、回答 / 通知送出（`send`）、BAT 的 `{ auto }` / `{ submit }` 寫入、PTY 結束 / recovery 都先忘掉紀錄（T1125 / D899 起滑鼠按下與焦點等終端自己的寫入**不**忘掉；有效鍵以 `surveyKeyOf` 比對，全形 / AZERTY 數字也算）。使用者按鍵後 `SINGLE_KEY_PROMPT_REARM_MS` = 2 s 內輸出的同一圖例（claude 回顯按鍵的那一幀）不再記錄。同一圖例重繪保留第一次出現的時間。版本不符或非塔台的分頁不掃描。🔴 圖例字串只在 `src/lib/tower-input-draft.ts` 一處（取自 claude 2.1.331 二進位）；claude 改字串時同步改它與 `src/lib/__tests__/tower-input-draft-single-key.test.ts`，對不上只會退回上表（多保留）。
 - 日誌：`[notify-hold] single-key prompt shown terminal=<塔台> legend=rating|transcript|bypass-reason`、`[notify-hold] single-key prompt answered terminal=<塔台> legend=<…> (no draft)`（不記按鍵）。
-- 殘留誤判（保守方向）：調查列出現後先在分頁裡點一下（滑鼠按下會忘掉紀錄）再按數字、或 1 s 內就按、或使用者自訂按鍵對應（claude 認得 AZERTY 數字列，BAT 只認 ASCII 鍵），仍記成草稿 → 「📨 待送」，空輸入框按 Enter 或「立即送出」即可。反方向（把通知混進字裡）的殘留：調查列被 claude 自己收掉而沒有任何寫入、之後 30 min 內使用者在空輸入框第一個鍵剛好是有效鍵，那一鍵之後到下一鍵之前送達的通知會接在該鍵後面；BAT 看不到調查列消失，以 30 min 上限與「任何寫入都忘掉」縮小。
+- 殘留誤判（保守方向）：1 s 內就按、或使用者自訂按鍵對應（T1125 前的「先點一下再按數字」「全形 / AZERTY 數字」已修），仍記成草稿 → 「📨 待送」，空輸入框按 Enter 或「立即送出」即可。反方向（把通知混進字裡）的殘留：調查列被 claude 自己收掉而沒有任何寫入、之後 30 min 內使用者在空輸入框第一個鍵剛好是有效鍵，那一鍵之後到下一鍵之前送達的通知會接在該鍵後面；BAT 看不到調查列消失，以 30 min 上限與「任何寫入都忘掉」縮小。
+
+#### 選單內輸入、調查單鍵、焦點與清空（T1125 / BUG-278，U-210：A，D898–D901）
+
+現象（BUG-278，`0.8.3-pre.4` 日誌）：塔台輸入框是空的，Worker 通知卻以 `reason=draft` 被扣住 39～103 s，要使用者按 Enter 才放行。兩種誤判：① AskUserQuestion 選單開著時在選單自己的「Type something」欄打字（`draft set … (during prompt)`），送出選單答案後草稿留著；② 評分調查列出現後按數字回答，`answersSingleKeyPrompt` 沒成立。
+
+claude 2.1.331 的行為（「實」= 隔離實測；「推」= 讀內嵌 claude 二進位、觸發不了畫面）：
+
+| 項目 | 結果 | 來源 |
+|---|---|---|
+| AskUserQuestion 的自由回答欄是選單自己的文字欄（`focus: true`、佔位「Type something…」），選單開著時主輸入框不接收按鍵 | 選單內打的字不進主輸入框 | 推（選單需模型呼叫工具，假金鑰觸發不了） |
+| 調查列的數字鍵經共用 hook 讀取：主輸入框那一個字先 `NFKC` 正規化（全形 `１` = `1`），不是有效鍵時再查 AZERTY 對照（`&` = `1` …） | 全形數字、AZERTY 數字也會答調查並被取走 | 推 |
+| 調查列每個選項也能用滑鼠點選（`onAction … "click"`） | 點選項也會答調查 | 推 |
+| 雙擊 Esc 的時間窗 800 ms | 兩次 Esc 間隔 ≤ 800 ms 才清空 | 推（`Qtr=800`）＋實 |
+| 一般 / 全螢幕模式各一次：打字後 Backspace 刪到空、Ctrl+H 刪到空、Ctrl+U、← 移到最前再 Delete、`你好`（一次寫入）後 Backspace×2、Ctrl+W×2、Esc Esc（相隔 100 ms）、Ctrl+C | 全部變回空白輸入框（佔位提示） | 實 |
+| Esc、800 ms 後再 Esc | **不**清空 | 實 |
+
+實測方式：暫存 cwd、暫存 `CLAUDE_CONFIG_DIR`（`.claude.json` 只設 onboarding 完成、信任、已核可假金鑰）、假 API key、`CLAUDE_CODE_SANDBOXED=1`、清掉 `BAT_*` / `CT_*` / `CLAUDE*` / `ANTHROPIC*` / session 變數；`@lydell/node-pty` 起 BAT 內嵌 claude、jsdom＋真 `@xterm/xterm` 讀畫面；不送 prompt、Ctrl+C 結束、暫存目錄刪除；一般模式 `CLAUDE_CODE_NO_FLICKER=0`＋`CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN=1`，全螢幕 `CLAUDE_CODE_NO_FLICKER=1`。沒有用使用者的 BAT 或分頁。
+
+修正（唯一實作 `src/lib/tower-input-draft.ts`、`electron/notify-hold.ts` `NotifyHoldController`）：
+
+1. **選單內輸入**（情境 1）：採「選單關閉時清掉」——選單開著時（`isPromptShown` 且有 `hasOpenQuestionMenu` 紀錄）由「沒有草稿」設起的草稿記為選單草稿（`menuDrafts`）；之後在選單裡的寫入記「最後一下」：Enter / 單獨 Esc / 滑鼠按下 = `submit`，其他有字的寫入 = `text`。沒有提示、選單紀錄也關了（下一次使用者輸入、PTY 輸出、`blocked` 變化、保留判斷時檢查，`settleMenuDraft`）：最後一下是 `submit` → 清掉草稿（`draft cleared … cause=menu-closed … menuClose=<原因>`）；是 `text` → 保留（`draft kept … (menu closed: <原因>; text was the last write in the menu)`，使用者可能已在主輸入框打字）。選單前就有的草稿、選單關了之後打的字照舊。沒採「選單內輸入不設草稿」：選單紀錄可能過時（hook 晚到），一律不設會把真的草稿漏掉。
+2. **調查單鍵**（情境 2）：查到的原因候選中，焦點回報本來就被 `isTerminalAutoReply` 濾掉，會消耗紀錄的是**滑鼠按下**（T0940 的 `onMousePress` 會忘掉紀錄；點塔台分頁取得焦點時 claude 開著滑鼠追蹤就會送出），另一個是**全形數字**（輸入法全形模式；claude 會正規化，BAT 原本只認 ASCII）。改成：滑鼠按下不再忘掉紀錄（D899），有效鍵以 `surveyKeyOf`（NFKC＋AZERTY，對照表抄自 claude，🔴 只有這一份）比對。調查紀錄存在、這次寫入卻沒被判為回答時記 `single-key not answer terminal=<id 前 8 碼> legend=<…> reason=<not-a-key|too-early|too-old|draft-before|in-paste>`；紀錄被非使用者的寫入丟掉後的下一個單鍵記 `reason=consumed-by=<helper|submit|system-line|held-item|menu-esc>`。不記按鍵。
+3. **終端自己的寫入是中性的**（D899）：切換分頁 / 工作區 / 視窗、點進分頁時 xterm 寫的焦點回報（`ESC [ I` / `ESC [ O`）、滑鼠回報、游標位置 / 裝置狀態 / 屬性 / 視窗 / 模式回報、kitty 旗標回覆、OSC / DCS 回覆：整筆都是這些時本來就不進 `trackDraft`（`isTerminalAutoReply`），現在 `electron/handlers/pty.ts` 另交給 `onTerminalReply`，只計入 CHECKPOINT 的 `keysSinceDraft`（`focus` / `mouse` / `report`），不碰草稿、↑↓ 瀏覽、調查紀錄；跟按鍵黏在同一筆寫入時，`scanDraft` 也把它們當中性（不設、不清、不結束瀏覽，類別 `focus` / `mouse` / `report`）。「不算使用者輸入」的既有語意（`lastUserInputAt`、`--close-worker`、用量限制等待、`blocked` 清除）不變；滑鼠按下照舊清 hook 的 `blocked`（T0757）。
+4. **清空輸入框回到沒有草稿**（D900；BUG-270 收單時延後的項目 D847 由本單完成）：採「按鍵推算」。`trackDraft(..., { edit: true })`（只有控制器傳；不傳時規則與 T1125 前相同）從「沒有草稿、沒在瀏覽歷史」開始，追蹤一行的字數與游標：可列印字元（一個 BMP 字元算 1；代理對、組合字元、格式字元 → 放棄）、Backspace / Ctrl+H、← / →（→ 在行尾可能接受 claude 的建議 → 放棄）、Delete（`CSI 3 ~`）、Ctrl+U（游標在行尾且 ≤ `KILL_LINE_MAX_CHARS` = 30 字，避免折行）。字數回到 0 → 沒有草稿，日誌 `draft cleared … cause=backspace|delete|kill-line`。Esc Esc 由控制器判斷：兩次單獨 Esc 間隔 ≤ `NOTIFY_HOLD_ESC_ESC_MS` = 500 ms（claude 800 ms 留 IPC 餘裕）、回合確定沒在進行（回合中 Esc 會中斷回合）、正在追蹤的行沒打過 `/` 或 `@`（可能開著選單，第一個 Esc 只關選單）→ `cause=esc-esc`。其他鍵（Home / End、Tab、換行、貼上、↑ / ↓、Alt＋鍵、Ctrl+W 等）放棄推算、照舊算草稿。沒採「讀畫面」：要碰 xterm 可見畫面並跟 claude 版面綁定，按鍵推算已涵蓋實測的清空方式。
+5. **清空後等 5 秒**（D901）：上面四種清空後，被扣住的項目等**連續** `NOTIFY_HOLD_DRAFT_EMPTIED_QUIET_MS` = 5 s 沒有使用者輸入（任何按鍵重新計時；第 3 點的中性寫入不算）才放行（之後 `NOTIFY_HOLD_QUIET_MS` 1 s 照舊），日誌 `release … release=draft-emptied(<類別>) waited=<ms>`；等待中打了字 → 回到有草稿，`draft set … (after emptied <n>ms)`。Enter、Ctrl+C、`user-prompt-submit` hook、選單關閉的清除與「立即送出」「我沒在輸入」的放行時機不變。
+
+畫面與回報見 [notify-hold.md](notify-hold.md)「卡住時的標示與「我沒在輸入」（T1125）」。測試：`src/lib/__tests__/tower-input-draft.test.ts`（T1125 三段）、`electron/__tests__/notify-hold-false-draft-t1125.test.ts`、`src/components/__tests__/notify-hold-banner-t1125.test.tsx`。🔴 claude 改調查列的數字 hook、雙擊時間窗或清空鍵時，重跑上表並同步常數與測試。
+
+殘留（保守方向以外）：
+- 點選調查列的選項作答後，30 min 內使用者在空輸入框的第一個鍵剛好是有效數字、而且只打這一鍵，BAT 會把它當成答調查（不記草稿），那一鍵之後到下一鍵之前送達的通知會接在它後面。BAT 看不到調查列消失；D899 要求點擊不得消耗紀錄，以「只有第一個鍵、下一個鍵就設草稿」縮小。
+- claude 的 vim 模式：Esc 是切模式、不清空；BAT 不知道使用者開了 vim 模式。
+- 選單紀錄過時（hook 晚到）時在主輸入框打字、最後一下是 Enter / Esc / 點擊，選單紀錄關閉時會誤清。
 
 #### 閱讀信號（`src/lib/tower-reading-state.ts` `TowerReadingTracker`）
 

@@ -222,6 +222,8 @@ interface ElectronAPI {
     onNotifyHoldChanged: (callback: (info: import('./notify-hold').NotifyHoldChangedEvent) => void) => () => void
     /** PLAN-068 W2 / T0904:「立即送出」— `draft` / `reading` stop holding tab `terminalId`'s items (up to `holdId`). */
     notifyHoldSendNow?: (terminalId: string, holdId?: string) => Promise<number>
+    /** T1125 / BUG-278:「我沒在輸入（回報誤判）」— host logs a CHECKPOINT line, clears the draft state, releases the held items. */
+    notifyHoldReportFalseDraft?: (terminalId: string) => Promise<number>
     /** T0904: `terminal:notify-hold-reminder` — a notification waited for the user's draft (T1088: 90 s; + draft kind / age). */
     onNotifyHoldReminder?: (callback: (info: import('./notify-hold').NotifyHoldReminderEvent) => void) => () => void
     /** T0904: proxied `terminal:reading-state` — the user reads tab `terminalId` (a contract-2 Tower). */

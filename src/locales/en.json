@@ -2170,7 +2170,14 @@
     "draftCauseShiftTab": "Shift+Tab",
     "draftCauseOther": "a key ({{cause}})",
     "reasonNewConversation": "The Tower is switching to a new conversation: Worker notifications wait until the new Tower declares itself (--set-role tower), then go out in order.",
-    "sendNowNewConversationTooltip": "The new conversation is stuck: stop holding for it and send the notifications in order now."
+    "sendNowNewConversationTooltip": "The new conversation is stuck: stop holding for it and send the notifications in order now.",
+    "bannerDraft": "Worker notifications paused ({{count}}): BAT judged the input box has text from {{cause}} {{ago}} ago",
+    "bannerDraftNoCause": "Worker notifications paused ({{count}}): BAT judged the input box has text",
+    "bannerEmptied": "Input box cleared: Worker notifications ({{count}}) go in {{seconds}} s; any key restarts the wait",
+    "bannerReading": "Worker notifications paused ({{count}}): you are reading; they go when you stop or scroll back",
+    "bannerPrompt": "Worker notifications paused ({{count}}): the Tower waits for your answer to a dialog; they go after it",
+    "reportFalseDraft": "I'm not typing (report a false draft)",
+    "reportFalseDraftTooltip": "The input box is empty: BAT writes one checkpoint log line (categories and times only, never the text), forgets the draft and sends the Worker notifications now. If there is text after all, they follow it."
   },
   "towerNewConversation": {
     "bannerCountdown": "New conversation in {{seconds}} s (/clear, then /control-tower). Typing in this tab or Cancel stops it.",

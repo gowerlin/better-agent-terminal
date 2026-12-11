@@ -45,7 +45,7 @@ export interface PtyHandlerDeps {
    * the user's input restarts its quiet wait. Absent: written at once (before T0788).
    */
   notifyHold?: Pick<NotifyHoldController, 'interceptWrite' | 'onUserInput'>
-    & Partial<Pick<NotifyHoldController, 'holdUserWrite' | 'afterSubmitWrite' | 'setReading' | 'isPromptShown' | 'onMousePress'>>
+    & Partial<Pick<NotifyHoldController, 'holdUserWrite' | 'afterSubmitWrite' | 'setReading' | 'isPromptShown' | 'onMousePress' | 'onTerminalReply'>>
   /**
    * BUG-266 / T1078: the workspace BAT saved for tab `terminalId` (Electron: the window registry's saved tabs). A
    * saved Worker tab's rebuild reads it only for its saved tower while that tower runs declared and main does not
@@ -205,11 +205,16 @@ export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandler
       deps.notifyHold?.onUserInput(id, data, { duringPrompt })
       // T1053: after the draft state took this input (the Tower auto new conversation reads it)
       deps.onUserInput?.(id)
-    } else if (fromUser && hasMouseButtonPress(data)) {
-      // T0757 / BUG-188 (D209): a click answers a prompt like a key does — clears the hook `blocked`
-      // only; still not user input for `--close-worker` / the usage-limit wait (T0551 unchanged)
-      manager.noteMousePress(id)
-      deps.notifyHold?.onMousePress?.(id) // T0940: a click may have answered claude's survey
+    } else if (fromUser) {
+      // the terminal's own write (T0551: not user input). T1125 (D899): switching a tab / window or clicking into
+      // it — neutral for the draft and claude's survey record; only counted for the CHECKPOINT line
+      deps.notifyHold?.onTerminalReply?.(id, data)
+      if (hasMouseButtonPress(data)) {
+        // T0757 / BUG-188 (D209): a click answers a prompt like a key does — clears the hook `blocked`
+        // only; still not user input for `--close-worker` / the usage-limit wait (T0551 unchanged)
+        manager.noteMousePress(id)
+        deps.notifyHold?.onMousePress?.(id) // T1125: no longer forgets claude's survey (a click to focus the tab)
+      }
     }
     // T0904: between a notification's text and its Enter the user's input waits (written after it)
     if (!ctx.helper && deps.notifyHold?.holdUserWrite?.(id, data, { submit: auto || submit })) return { ok: true }

@@ -156,6 +156,9 @@ const electronAPI = {
       (holdId === undefined
         ? ipcRenderer.invoke('terminal:notify-hold-send-now', terminalId)
         : ipcRenderer.invoke('terminal:notify-hold-send-now', terminalId, holdId)) as Promise<number>,
+    // T1125 / BUG-278:「我沒在輸入（回報誤判）」— a CHECKPOINT log line, then the held items go (as send-now)
+    notifyHoldReportFalseDraft: (terminalId: string) =>
+      ipcRenderer.invoke('terminal:notify-hold-report-false-draft', terminalId) as Promise<number>,
     onNotifyHoldReminder: (callback: (info: NotifyHoldReminderEvent) => void) => {
       const handler = (_event: Electron.IpcRendererEvent, info: NotifyHoldReminderEvent) => callback(info)
       ipcRenderer.on('terminal:notify-hold-reminder', handler)

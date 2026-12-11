@@ -129,3 +129,18 @@ describe('the「📨 待送」menu', () => {
     }
   })
 })
+
+describe('T1125 / BUG-278: the badge stands out while `draft` holds the Tower', () => {
+  test('`draft`: class `draft` and ⏸; other reasons / none: 📨 as before', () => {
+    act(() => applyNotifyHold(event('draft')))
+    clearPreviewCache(term.id)
+    const { unmount } = render(<TerminalThumbnail terminal={term} isActive={false} onClick={vi.fn()} />)
+    const badge = document.querySelector('.notify-hold-badge') as HTMLElement
+    expect(badge.classList.contains('draft')).toBe(true)
+    expect(badge.textContent?.startsWith('⏸')).toBe(true)
+    act(() => applyNotifyHold(event('reading')))
+    expect(badge.classList.contains('draft')).toBe(false)
+    expect(badge.textContent?.startsWith('📨')).toBe(true)
+    unmount()
+  })
+})

@@ -45,6 +45,13 @@ export interface NotifyHoldChangedEvent {
   items: NotifyHoldItem[]
   /** T0904: why the first item waits now (absent: an older main, or nothing waits). */
   reason?: NotifyHoldReason
+  /**
+   * T1125 / BUG-278: with `reason: 'draft'` (contract-2 Towers only) — the kind of input BAT judged the input box
+   * has text by (`DraftCause`, or the emptying key `backspace` / `delete` / `kill-line` / `esc-esc`) and how long ago
+   * (ms measured on the host; `-1` = unknown). `emptiedRemainingMs` = the input box was emptied and the items go
+   * after this many more ms without the user's input (T1125 D901). Absent: an older host. Never the text.
+   */
+  draft?: { cause: string; ageMs: number; emptiedRemainingMs?: number }
 }
 
 /** T0904: `terminal:notify-hold-reminder` — a notification has waited for the user's draft this long. */
