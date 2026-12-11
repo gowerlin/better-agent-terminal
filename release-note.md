@@ -2,6 +2,45 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.3-pre.5（2026-12-12）
+
+版號 0.8.3-pre.5，接續 `v0.8.3-pre.4`。
+
+## 修正
+
+- 塔台輸入框其實是空的，BAT 卻當成你正在打字，把 Worker 的完成／提問通知扣住，要到塔台按一下 Enter 才送出（看起來像 Worker 卡住）。以下情況不再被當成有輸入（BUG-278）：
+  - 在塔台的提問選單裡打自由回答（包括中文）並送出之後。
+  - 用數字鍵（含全形數字）回答 Claude「How is Claude doing this session?」評分調查，或回答前先點了一下塔台分頁。
+  - 切換分頁、工作區或視窗，點一下或聚焦到輸入區但沒有打字。
+  - 打了字又清空輸入框：Backspace / Delete 刪光、Ctrl+U、Esc Esc。清空後等 5 秒沒有再按鍵才送出，避免你清空後馬上又要輸入。
+
+## 新增
+
+- 契約 2 塔台的 Worker 通知因「輸入框有字」被暫停時，塔台分頁下方出現橫條，說明 BAT 依哪一類按鍵、多久前判斷輸入框有字；縮圖改成「⏸ 待送 N」。橫條上有：
+  - 「立即送出」。
+  - 「我沒在輸入（回報誤判）」：放行通知，並在 BAT 日誌記一行 `[notify-hold] CHECKPOINT false-draft …`（只記判斷依據的類別、秒數與次數，不記打的內容），方便之後找出其他誤判來源。
+- 清空輸入框後的 5 秒等待期間，橫條顯示倒數。
+
+## 待驗收
+
+- BUG-278（本版修正），請在塔台試：
+  1. 在提問選單用中文自由回答並送出後，Worker 回報不被扣。
+  2. 用數字（含全形）回答評分調查、或先點分頁再按數字，Worker 回報不被扣。
+  3. 打字後用 Backspace 刪光，5 秒後 Worker 回報送出。
+  4. 卡住時按「我沒在輸入」，日誌出現 `CHECKPOINT false-draft`。
+- BUG-269（macOS 預設不再停用 Skia Graphite）：請 macOS 使用者確認 GPU 程序不再持續高 CPU，需要時設定 → 進階可改回停用。
+- BUG-271（Windows 關機後被中斷的 agent 分頁保留 claude session）：關機重開後若「被中斷的 agent 分頁」能一鍵恢復原本的對話即為通過，日誌每週清查時也會確認。
+- `v0.8.3-pre.4` 的 BUG-277 已在安裝版自動驗收通過。
+
+## 已知事項
+
+- 用 Ctrl+W 刪字清空、或 claude 的 vim 模式，仍可能被當成有輸入；遇到時按「我沒在輸入」或「立即送出」即可，日誌會記下這次誤判。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.3-pre.4...v0.8.3-pre.5
+
 ## v0.8.3-pre.4（2026-12-11）
 
 版號 0.8.3-pre.4，接續 `v0.8.3-pre.3`。

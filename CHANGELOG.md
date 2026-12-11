@@ -4,6 +4,20 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.3-pre.5] — 2026-12-12
+
+### Fixed
+- 契約 2 塔台輸入框其實是空的，卻被判定有草稿而扣住 Worker 通知（BUG-278，T1125）。以下情況不再算成草稿：
+  - AskUserQuestion 選單內打的自由回答：選單關閉時清掉在選單裡設起的草稿。
+  - 評分調查的數字鍵：滑鼠按下不再消耗調查紀錄；全形 / AZERTY 數字也認得。
+  - 終端自己的寫入：焦點、滑鼠與各類回報在草稿判斷上是中性的。
+- 打字後清空輸入框（Backspace / Delete 刪到空、Ctrl+U、Esc Esc）回到沒有草稿；清空後連續 5 秒沒有輸入才放行（`NOTIFY_HOLD_DRAFT_EMPTIED_QUIET_MS`）。這完成 BUG-270 延後的項目（BUG-278，T1125）。
+
+### Added
+- Worker 通知因草稿暫停時，塔台分頁下方顯示橫條（判斷依據的類別與時間、清空後的倒數），縮圖顯示「⏸ 待送 N」（BUG-278，T1125）。
+- 橫條上的「我沒在輸入（回報誤判）」按鈕：寫一行 `[notify-hold] CHECKPOINT false-draft …`（只記類別、毫秒與次數）並放行；proxied channel `terminal:notify-hold-report-false-draft`，拒絕 helper 權杖（BUG-278，T1125）。
+- 診斷日誌 `single-key not answer … reason=…`，以及 `draft cleared … cause=menu-closed|backspace|delete|kill-line|esc-esc`（BUG-278，T1125）。
+
 ## [0.8.3-pre.4] — 2026-12-11
 
 ### Fixed
