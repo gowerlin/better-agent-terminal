@@ -4,24 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-12T03:17:53+08:00"
+updated_at: "2026-12-12T03:24:09+08:00"
 session: "2026-12-12 02:04 第一百六十三 session（CT 6.10.0）開工；02:12 BUG-278（空的塔台輸入框被判定有草稿而扣住 Worker 通知）→ T1125（U-210：A，D898）；第一百六十二 session（2026-12-11 14:16 開工）無收工快照；上一 session 2026-12-11 02:15～03:29 第一百六十一 session 收工：pre.3 安裝版驗收 PASS、BUG-274～276 CLOSED（D887）；BUG-277 → T1123 修正（D889 / D892）；T1122 spec 版號改讀安裝版（D890）；`v0.8.3-pre.4` 發佈（D893 / D895）；pre.4 安裝版驗收 PASS、BUG-277 CLOSED（D896）；決策日誌收斂（D894）；T1121～T1124 全部合併、已 push"
 next_ids:
   workorder: "T1127"
-  decision: "D908"
+  decision: "D909"
   bug: "BUG-280"
   plan: "PLAN-076"
   user: "U-213"
   action: "A-46"
-user_actions:
-  - id: "A-45"
-    title: "安裝 v0.8.3-pre.5，在塔台實機驗收 BUG-278 的 4 項（見 BUG-278〈處置〉驗收）"
-    ref: "BUG-278"
-    kind: "verify"
-    created_at: "2026-12-12T03:17:53+08:00"
 todo:
   - "BUG-279（medium，FIXING）：待辦分頁回答早於塔台選單出現（`menu_open` 未寫 3 次、回合已結束 1 次）→ 直接送出、選單卡住 → T1126（(a) 新題回答回合中先扣住＋(b) 選單 header 題號都已回答就自動 Esc，U-212：A，D904）；CT 交接 `_handover-2026-12-12-menu-open-same-write.md`（A-44 已轉交，D905；CT 採納兩項、出 6.10.1 PATCH，header 只放題號成為契約，D906；6.10.1 發布後 CT 會通知）"
-  - "BUG-278（medium，FIXED）：專案E 塔台輸入框其實是空的，BAT 判定有草稿而扣住 Worker 通知 → T1125 DONE（`ct/T1125` `382ea098`，D902；含卡住橫條、「我沒在輸入」`CHECKPOINT false-draft`、焦點不算輸入、清空後 5 s 放行）；U-211：A 合併（`main` `f54564f0`）、`v0.8.3-pre.5` 已發佈（D903 / D907），實機驗收 A-45；實機驗收 4 項見 BUG-278〈處置〉；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`。殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵"
+  - "BUG-278（medium，CLOSED：`v0.8.3-pre.5` 實機驗收 A-45 PASS，D908）：專案E 塔台輸入框其實是空的，BAT 判定有草稿而扣住 Worker 通知 → T1125 DONE（`ct/T1125` `382ea098`，D902；含卡住橫條、「我沒在輸入」`CHECKPOINT false-draft`、焦點不算輸入、清空後 5 s 放行）；U-211：A 合併（`main` `f54564f0`）、`v0.8.3-pre.5` 已發佈（D903 / D907），實機驗收 A-45；實機驗收 4 項見 BUG-278〈處置〉；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`。殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵"
   - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版已裝 → PLAN-075 DONE、README 對照表改正式版號（U-199：A，D870）；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
   - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；兩個 spec 已合併進 `main` `71bea9c2`（U-188：A，D848）；點通知時視窗前景 / 還原 → U-189：A → T1107 DONE PASS（D853，已合併進 `main` `c30e18f1`（U-192：A，D854）；進 0.8.3-pre.2；使用者要求可設定 → T1112 DONE、經 T1114 進 `main` `2cb70be2`（D864）；候選：主行程 `createElectronNotifier` 點擊沒 `restore()`）。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
   - "BUG-270 CLOSED（D847）延後項：Esc Esc / Ctrl+U 清空的過時草稿 → 併入 T1125 任務 8（使用者要求，D900）"
@@ -157,11 +151,11 @@ reminders:
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
 | **目前版號** | `main` `package.json` **0.8.2**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.3-pre.N`，下一版 `pre.6`（從 `main` 發，D344） |
 | **最新 release** | `v0.8.3-pre.5`（2026-12-12 03:14 (UTC+8)，run `48852320955`，D907，prerelease，BUG-278）；前一 tag `v0.8.3-pre.4`；最新正式版 `v0.8.2`（D793） |
-| **目前主軸** | T1126（BUG-279）執行中；BUG-278 待實機驗收（A-45）；BUG-269 / 271 待驗收；PLAN-067 週清查 12-17 |
+| **目前主軸** | T1126（BUG-279）執行中；BUG-278 CLOSED（D908）；BUG-269 / 271 待驗收；PLAN-067 週清查 12-17 |
 | **工單最大編號** | **T1126** IN_PROGRESS；T1125 DONE |
-| **BUG 最大編號** | **BUG-279** FIXING；熱區 Open 1（273）/ Fixing 1（279）/ Fixed 3（269 / 271 / 278）/ Closed 137 / WONTFIX 1 |
+| **BUG 最大編號** | **BUG-279** FIXING；熱區 Open 1（273）/ Fixing 1（279）/ Fixed 2（269 / 271）/ Closed 138 / WONTFIX 1 |
 | **PLAN 最大編號** | **PLAN-075** DONE（D870）；IN_PROGRESS 1（PLAN-067 常設）；PLANNED 0；IDEA 3；DONE 34 |
-| **決策最大編號** | **D907**（`v0.8.3-pre.5` 發佈完成） |
+| **決策最大編號** | **D908**（A-45：BUG-278 實機驗收 PASS → CLOSED） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.10.0**（第一百六十 session 起；BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `prefix`） |
 | **unit test 基線** | `main`：**11371 passed / 636 files**（T1114 合併結果 `f69f01e1`）；typecheck 0 / 0 |

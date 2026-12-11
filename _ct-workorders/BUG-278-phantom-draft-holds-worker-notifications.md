@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-278
 title: "契約 2 塔台輸入框其實是空的，BAT 卻判定有草稿而扣住 Worker 通知（選單內自由回答、評分調查單鍵），要使用者按 Enter 才放行"
-status: FIXED
+status: CLOSED
 severity: medium
 reproducibility: "常見：塔台的 AskUserQuestion 選單用中文打自由回答並送出後；或用數字鍵回答 claude 的「How is Claude doing this session?」評分調查後"
 created_at: "2026-12-12T02:12:51+08:00"
-updated_at: "2026-12-12T02:49:23+08:00"
+updated_at: "2026-12-12T03:24:09+08:00"
 impact:
   - notify-hold
   - tower
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（通知沒有遺失，但 Worker 回報 / 提問要等使用者按 Enter 才進塔台，看起來像 Worker 卡住） |
 | 可重現 | 常見（見下方兩種情境） |
-| **狀態** | ✅ FIXED（T1125 `382ea098`，待合併、發版與實機驗收） |
+| **狀態** | 🚫 CLOSED（`v0.8.3-pre.5` 使用者實機驗收 A-45 PASS（D908）） |
 | 回報者 | 使用者（專案E 塔台） |
 
 ## 現象
@@ -64,3 +64,5 @@ links:
   - ② 用（全形）數字回答評分調查、或先點分頁再按數字，Worker 回報不被扣。
   - ③ 打字後 Backspace 刪光，5 秒後 Worker 回報送出。
   - ④ 按「我沒在輸入」後，日誌有 `CHECKPOINT false-draft`。
+- 2026-12-12 03:14 隨 `v0.8.3-pre.5` 發佈（`main` `f54564f0`，D907）。
+- 2026-12-12 03:24 → CLOSED：使用者安裝 `v0.8.3-pre.5` 後完成實機驗收 A-45（上列 4 項，D908）。週清查繼續搜 `CHECKPOINT false-draft` / `single-key not answer`，看有沒有其他誤判來源。
