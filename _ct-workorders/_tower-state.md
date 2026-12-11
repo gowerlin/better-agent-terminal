@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-12T04:24:32+08:00"
-session: "2026-12-12 03:58 第一百六十四 session 開工（CT 6.10.1）；上一 session 2026-12-12 02:04～03:54 第一百六十三 session（CT 6.10.0）`*clear` 收尾：BUG-278 → T1125、`v0.8.3-pre.5` 發佈、實機驗收 → CLOSED（D898～D908）；BUG-279 → T1126 → 合併工單 T1127 → `main` `30ddcddb`、`v0.8.3-pre.6` CI 中（D909～D912）；CT 6.10.1 交接 RESOLVED（D911）；第一百六十二 session（2026-12-11 14:16 開工）無收工快照；上一 session 2026-12-11 02:15～03:29 第一百六十一 session 收工：pre.3 安裝版驗收 PASS、BUG-274～276 CLOSED（D887）；BUG-277 → T1123 修正（D889 / D892）；T1122 spec 版號改讀安裝版（D890）；`v0.8.3-pre.4` 發佈（D893 / D895）；pre.4 安裝版驗收 PASS、BUG-277 CLOSED（D896）；決策日誌收斂（D894）；T1121～T1124 全部合併、已 push"
+updated_at: "2026-12-12T04:26:19+08:00"
+session: "2026-12-12 04:26 第一百六十五 session 開工（CT 6.10.1，BAT helper 0.8.3-pre.6）；第一百六十四 session 2026-12-12 03:58～04:24：`v0.8.3-pre.6` 發佈完成、開 A-46（D914）；2026-12-12 03:58 第一百六十四 session 開工（CT 6.10.1）；上一 session 2026-12-12 02:04～03:54 第一百六十三 session（CT 6.10.0）`*clear` 收尾：BUG-278 → T1125、`v0.8.3-pre.5` 發佈、實機驗收 → CLOSED（D898～D908）；BUG-279 → T1126 → 合併工單 T1127 → `main` `30ddcddb`、`v0.8.3-pre.6` CI 中（D909～D912）；CT 6.10.1 交接 RESOLVED（D911）；第一百六十二 session（2026-12-11 14:16 開工）無收工快照；上一 session 2026-12-11 02:15～03:29 第一百六十一 session 收工：pre.3 安裝版驗收 PASS、BUG-274～276 CLOSED（D887）；BUG-277 → T1123 修正（D889 / D892）；T1122 spec 版號改讀安裝版（D890）；`v0.8.3-pre.4` 發佈（D893 / D895）；pre.4 安裝版驗收 PASS、BUG-277 CLOSED（D896）；決策日誌收斂（D894）；T1121～T1124 全部合併、已 push"
 next_ids:
   workorder: "T1128"
   decision: "D915"
@@ -46,6 +46,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🚀 **第一百六十五 session 開工**（2026-12-12 04:26 (UTC+8)，CT v6.10.1；塔台 session `d355ceec-9f0f-4e52-89e3-c92138a4e842`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.6`（已裝 pre.6）；熱區無進行中工單；待你執行 A-46（BUG-279 實機驗收）；`main` 領先 `origin/main` 1（`bbc1be58` 塔台記帳未 push）；PLAN-067 下次 12-17。
+>
 > 🚀 **第一百六十四 session 開工**（2026-12-12 03:58 (UTC+8)，CT v6.10.1；塔台 session `2444af31-3abd-4834-b0f1-4c7c41fb6964`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.5`；熱區無進行中工單、無待你決定 / 待你執行；`v0.8.3-pre.6` run `48862924224` 進行中（unit-tests 跑、darwin server-bundle 排隊）；`main` 領先 `origin/main` 3（`f760a3f6` / `a2217e91` / `fef575d6` 塔台記帳未 push）；PLAN-067 下次 12-17。
 
 > 🚀 **第一百六十三 session 開工**（2026-12-12 02:04 (UTC+8)，CT v6.10.0；塔台 session `232558af-b5b5-434c-b3a4-a93f7da17b02`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；BAT helper `0.8.3-pre.4`；熱區無進行中工單、無待你決定 / 待你執行；PLAN-067 上次清查 12-10（未到期，下次 12-17）；`main` 領先 `origin/main` 2（`f1fd9ade` / `57f6786b` 未 push）；`_tower-state.md` 約 34.5 KB（> 30 KB 軟警告）。
