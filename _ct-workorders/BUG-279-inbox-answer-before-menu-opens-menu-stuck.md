@@ -3,11 +3,12 @@ schema_version: 1
 schema_kind: bug
 id: BUG-279
 title: "待辦分頁的回答早於塔台選單出現（menu_open 還沒寫、或回合已結束）時 BAT 直接送出，之後選單才打開，BAT 不送 Esc，選單卡住"
-status: FIXED
+status: CLOSED
 severity: medium
 reproducibility: "時機相關：CT 寫入 awaiting_user 到打開原生選單之間的幾秒內，從待辦分頁回答"
 created_at: "2026-12-12T03:04:43+08:00"
-updated_at: "2026-12-12T03:40:13+08:00"
+updated_at: "2026-12-12T04:27:00+08:00"
+closed_reason: "修正 T1126 經 T1127 進 `main` `30ddcddb`，隨 `v0.8.3-pre.6` 發佈；驗證：使用者安裝版實機驗收 A-46（① 題目一出現就回答、② 回合結束後回答且下一回合又開同一題）PASS，D915"
 impact:
   - notify-hold
   - tower-inbox
@@ -21,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（回答有送進塔台，但選單擋住終端，要使用者手動點掉） |
 | 可重現 | 時機相關 |
-| **狀態** | ✅ FIXED（T1126，經 T1127 進 `main` `30ddcddb`；`v0.8.3-pre.6` 發版中，待實機驗收） |
+| **狀態** | 🚫 CLOSED（`v0.8.3-pre.6` 使用者實機驗收 A-46 PASS，D915） |
 | 回報者 | 使用者（專案E 塔台；本塔台也發生過一次） |
 
 ## 現象
@@ -59,3 +60,4 @@ links:
   - 日誌看 `menu pending … fresh question` 與 `menu esc (already answered: …)`。
 - 2026-12-12 03:53 經合併工單 T1127（模式 ②，驗收全綠）進 `main` `30ddcddb`（D912）；已觸發 `v0.8.3-pre.6`（run `48862924224`）。建議搭配 CT >= 6.10.1（header = 題號；舊 CT 時 (b) 不動作，(a) 照常）。
 - 2026-12-12 04:24 `v0.8.3-pre.6` 發佈完成（04:16 建立 release，文件與網站同步，D914）；實機驗收 A-46（上列 ①②）。
+- 2026-12-12 04:27 使用者回答「A-46：完成」：`v0.8.3-pre.6` 實機驗收 ①② 通過 → CLOSED（D915）。
