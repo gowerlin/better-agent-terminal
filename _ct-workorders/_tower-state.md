@@ -4,26 +4,15 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-12T03:54:47+08:00"
+updated_at: "2026-12-12T03:55:32+08:00"
 session: "2026-12-12 02:04～03:54 第一百六十三 session（CT 6.10.0）`*clear` 收尾：BUG-278 → T1125、`v0.8.3-pre.5` 發佈、實機驗收 → CLOSED（D898～D908）；BUG-279 → T1126 → 合併工單 T1127 → `main` `30ddcddb`、`v0.8.3-pre.6` CI 中（D909～D912）；CT 6.10.1 交接 RESOLVED（D911）；第一百六十二 session（2026-12-11 14:16 開工）無收工快照；上一 session 2026-12-11 02:15～03:29 第一百六十一 session 收工：pre.3 安裝版驗收 PASS、BUG-274～276 CLOSED（D887）；BUG-277 → T1123 修正（D889 / D892）；T1122 spec 版號改讀安裝版（D890）；`v0.8.3-pre.4` 發佈（D893 / D895）；pre.4 安裝版驗收 PASS、BUG-277 CLOSED（D896）；決策日誌收斂（D894）；T1121～T1124 全部合併、已 push"
 next_ids:
   workorder: "T1128"
-  decision: "D913"
+  decision: "D914"
   bug: "BUG-280"
   plan: "PLAN-076"
   user: "U-215"
   action: "A-46"
-awaiting_user:
-  - id: "U-214"
-    workorder: "T1127"
-    kind: "decision"
-    source: "tower-question"
-    summary: "T1126 已經合併進 main（`30ddcddb`）：要刪除已合併的 `ct/T1126` 與 `ct-merge/T1126` 分支嗎？"
-    options:
-      - "A 兩條都刪（git branch -d，只刪已合併的）（推薦）"
-      - "B 先保留"
-    recommended: "A"
-    created_at: "2026-12-12T03:54:47+08:00"
 todo:
   - "BUG-279（medium，FIXED：T1126 DONE `ct/T1126` `00639c18`，D909；U-213：A 合併並發 `v0.8.3-pre.6`，D910；判準第 1 條不成立（`main` 多 pre.5 發佈文件）→ 合併工單 T1127 模式 ② DONE → `main` `30ddcddb`、已 push（D912）；`v0.8.3-pre.6` run `48862924224` 03:53 觸發，綠燈後更版重點 / 文件 / Pages → 實機驗收）：待辦分頁回答早於塔台選單出現（`menu_open` 未寫 3 次、回合已結束 1 次）→ 直接送出、選單卡住 → T1126（(a) 新題回答回合中先扣住＋(b) 選單 header 題號都已回答就自動 Esc，U-212：A，D904）；CT 交接 `_handover-2026-12-12-menu-open-same-write.md`（A-44 已轉交，D905；CT 採納兩項，6.10.1 已於 12-12 03:44 發布、交接 RESOLVED（D906 / D911）；pre.6 README 對照表 BUG-279 列註明建議 CT >= 6.10.1）"
   - "BUG-278（medium，CLOSED：`v0.8.3-pre.5` 實機驗收 A-45 PASS，D908）：專案E 塔台輸入框其實是空的，BAT 判定有草稿而扣住 Worker 通知 → T1125 DONE（`ct/T1125` `382ea098`，D902；含卡住橫條、「我沒在輸入」`CHECKPOINT false-draft`、焦點不算輸入、清空後 5 s 放行；含 BUG-270 延後的 Esc Esc / Ctrl+U 清空項）；U-211：A 合併（`main` `f54564f0`）、`v0.8.3-pre.5` 已發佈（D903 / D907），實機驗收 A-45；實機驗收 4 項見 BUG-278〈處置〉；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`。殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵"
@@ -63,7 +52,7 @@ reminders:
 > - 接著更新 `CHANGELOG.md` / `release-note.md`，README 協作對照表補 BUG-279 列（`>= 0.8.3-pre.6`，建議 CT >= 6.10.1）→ push 前掃描 → push → Pages 綠、首頁版號、link-check。
 > - 回報發佈完成（NSIS 不需要），並開 A-n 請使用者實機驗收 BUG-279（BUG-279〈處置〉驗收 ①②）。
 > - 紅燈 → 看失敗 job，不重跑同一指令，交使用者。
-> - 另：`ct/T1126`、`ct-merge/T1126` 分支刪不刪見 U-214；待驗收 BUG-269 / 271；PLAN-067 週清查 12-17。
+> - 另：`ct/T1126`、`ct-merge/T1126` 已刪（U-214：A，D913）；待驗收 BUG-269 / 271；PLAN-067 週清查 12-17。
 
 ---
 
@@ -86,7 +75,7 @@ reminders:
 - 流程更正：D910 先寫「五條全部成立」，合併前重查發現第 1 條不成立，改派合併工單並在 D910 更正
 
 ### 編號起始（下 session）
-- **T1128** / **BUG-280** / **PLAN-076** / **D913** / **U-215** / **A-46**
+- **T1128** / **BUG-280** / **PLAN-076** / **D914** / **U-215** / **A-46**
 
 ---
 
@@ -148,7 +137,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（180 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1128** / **BUG-280** / **PLAN-076** / **D913** / **U-215** / **A-46** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1128** / **BUG-280** / **PLAN-076** / **D914** / **U-215** / **A-46** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
@@ -165,7 +154,7 @@ reminders:
 | **工單最大編號** | **T1127** DONE；熱區全部終態 |
 | **BUG 最大編號** | **BUG-279** FIXING；熱區 Open 1（273）/ Fixing 1（279）/ Fixed 2（269 / 271）/ Closed 138 / WONTFIX 1 |
 | **PLAN 最大編號** | **PLAN-075** DONE（D870）；IN_PROGRESS 1（PLAN-067 常設）；PLANNED 0；IDEA 3；DONE 34 |
-| **決策最大編號** | **D912**（T1127 收單、`main` `30ddcddb`、觸發 pre.6） |
+| **決策最大編號** | **D913**（U-214：A，刪除已合併的 T1126 分支） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.10.0**（第一百六十 session 起；BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `prefix`） |
 | **unit test 基線** | `main`：**11371 passed / 636 files**（T1114 合併結果 `f69f01e1`）；typecheck 0 / 0 |
