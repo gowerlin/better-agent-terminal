@@ -373,6 +373,112 @@ export function checkInboxMenuInfo(raw: unknown): InboxMenuInfo | undefined | 'i
   return { ids, openedAt: openedAt.trim() }
 }
 
+// ─── A question's age in this window (T1126 / BUG-279) ──────────────────────
+
+/**
+ * T1126 / BUG-279: what an answer (and the menu hint) tells the host about one `awaiting_user` item — how long
+ * ago **this window** first saw it (a duration on the window's monotonic clock, never a time of day: the host
+ * compares it with nothing of its own clock) and whether it has options to choose from (`options: []` = a free
+ * answer: CT opens no menu for it). Sent only when the Tower declares `menu`; the host decides what is "fresh".
+ */
+export interface InboxQuestionInfo {
+  id: string
+  ageMs: number
+  withOptions: boolean
+}
+
+/** T1126: an answer / hint carries at most this many question infos (a batch line, the youngest first). */
+export const INBOX_QUESTION_INFO_MAX = 20
+/** T1126: an `ageMs` above this is not plausible (the host ignores the whole field). */
+export const INBOX_QUESTION_AGE_MAX_MS = 24 * 60 * 60_000
+
+/**
+ * T1126: the host's check of the optional `questions` of `tower-inbox:answer` / `tower-inbox:menu-hint`.
+ * undefined (absent) → undefined; an array of ≤ `INBOX_QUESTION_INFO_MAX` objects `{ id: "U-n", ageMs: integer
+ * 0…INBOX_QUESTION_AGE_MAX_MS, withOptions: boolean }` with distinct ids → copies; anything else → 'invalid'
+ * (the caller treats it as absent: behaviour exactly as without it).
+ */
+export function checkInboxQuestionInfos(raw: unknown): InboxQuestionInfo[] | undefined | 'invalid' {
+  if (raw === undefined) return undefined
+  if (!Array.isArray(raw) || raw.length > INBOX_QUESTION_INFO_MAX) return 'invalid'
+  const infos: InboxQuestionInfo[] = []
+  for (const value of raw) {
+    const record = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null
+    if (!record) return 'invalid'
+    const { id, ageMs, withOptions } = record
+    if (typeof id !== 'string' || !AWAITING_ID.test(id) || id.length > 16 || infos.some(info => info.id === id)) return 'invalid'
+    if (typeof ageMs !== 'number' || !Number.isSafeInteger(ageMs) || ageMs < 0 || ageMs > INBOX_QUESTION_AGE_MAX_MS) return 'invalid'
+    if (typeof withOptions !== 'boolean') return 'invalid'
+    infos.push({ id, ageMs, withOptions })
+  }
+  return infos
+}
+
+/**
+ * T1126: when this window first saw each `awaiting_user` id, per workspace folder (`scope`), on a monotonic clock
+ * (`now`, the window's `performance.now()`). Only in memory: a reloaded window sees every item anew. An id that
+ * left the list is forgotten (a reused id is new again).
+ */
+export class AwaitingFirstSeen {
+  private readonly scopes = new Map<string, Map<string, number>>()
+
+  /** Records the ids `ids` of `scope` seen at `now`; ids no longer listed are dropped. */
+  note(scope: string, ids: readonly string[], now: number): void {
+    let seen = this.scopes.get(scope)
+    if (!seen) {
+      if (ids.length === 0) return
+      seen = new Map()
+      this.scopes.set(scope, seen)
+    }
+    const listed = new Set(ids)
+    for (const id of [...seen.keys()]) if (!listed.has(id)) seen.delete(id)
+    for (const id of ids) if (!seen.has(id)) seen.set(id, now)
+    if (seen.size === 0) this.scopes.delete(scope)
+  }
+
+  /** How long ago (ms, rounded, ≥ 0) `id` of `scope` was first seen, or null (never noted). */
+  ageMs(scope: string, id: string, now: number): number | null {
+    const at = this.scopes.get(scope)?.get(id)
+    return at === undefined ? null : Math.max(0, Math.round(now - at))
+  }
+
+  clear(): void {
+    this.scopes.clear()
+  }
+}
+
+/** T1126: the window's one record (src/components/inbox/useInboxModel.ts notes, the answer / hint read it). */
+export const awaitingFirstSeen = new AwaitingFirstSeen()
+
+/**
+ * T1126: the question infos for `ids` among `items` (unknown ids and ids never noted are left out), youngest
+ * first, at most `INBOX_QUESTION_INFO_MAX`, ages clamped to `INBOX_QUESTION_AGE_MAX_MS`.
+ */
+export function inboxQuestionInfos(
+  items: ReadonlyArray<Pick<AwaitingItem, 'id' | 'options'>>,
+  ids: readonly string[],
+  ageOf: (id: string) => number | null,
+): InboxQuestionInfo[] {
+  const infos: InboxQuestionInfo[] = []
+  for (const id of ids) {
+    if (infos.some(info => info.id === id)) continue
+    const item = items.find(entry => entry.id === id)
+    const age = item ? ageOf(id) : null
+    if (!item || age === null) continue
+    infos.push({ id, ageMs: Math.min(INBOX_QUESTION_AGE_MAX_MS, Math.max(0, Math.round(age))), withOptions: (item.options?.length ?? 0) > 0 })
+  }
+  return infos.sort((a, b) => a.ageMs - b.ageMs).slice(0, INBOX_QUESTION_INFO_MAX)
+}
+
+/**
+ * T1126: the `awaiting_user` ids the host may hold an answer for because their menu has not opened yet — items with
+ * options that `menu` (`menu_open`) does not hold. undefined `menu` (the Tower does not declare `menu`) → none.
+ */
+export function freshQuestionCandidates(items: ReadonlyArray<Pick<AwaitingItem, 'id' | 'options'>>, menu: InboxMenuInfo | undefined): string[] {
+  if (menu === undefined) return []
+  return items.filter(item => (item.options?.length ?? 0) > 0 && !(menu?.ids.includes(item.id) ?? false)).map(item => item.id)
+}
+
 /**
  * `awaiting_user[].recommended` against the item's options: the option's code as CT wrote it when the
  * value matches one code case-insensitively; undefined otherwise (no options, not a string, no match).

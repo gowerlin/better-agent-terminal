@@ -12,7 +12,7 @@ import { getInterruptedAgent, useInterruptedAgentsVersion } from '../../stores/i
 import { getInboxStateLists, useInboxFiles, useInboxStoreVersion, useRecentlyClosed, useSelectedInboxTower, type InboxFiles } from '../../stores/inbox-store'
 import { towerStateBatContract } from '../../lib/ct-tower-overview'
 import { useInboxMenuHint } from './useInboxMenuHint'
-import { dueReminders, inboxMenuInfo, type AwaitingItem, type DueReminder, type InboxFeature, type InboxMenuInfo, type UserAction } from '../../lib/tower-inbox'
+import { awaitingFirstSeen, dueReminders, inboxMenuInfo, type AwaitingItem, type DueReminder, type InboxFeature, type InboxMenuInfo, type UserAction } from '../../lib/tower-inbox'
 import {
   inboxAnswerTargets,
   panelTowerTerminalIds,
@@ -149,6 +149,10 @@ export function useInboxModel(
   const waitingByUser = new Map<string, string[]>()
   for (const entry of files.waitingOrders ?? []) waitingByUser.set(entry.userId, [...(waitingByUser.get(entry.userId) ?? []), entry.orderId])
   const awaiting = (lists?.awaiting ?? []).map(item => ({ ...item, waitingOrders: waitingByUser.get(item.id) ?? [] }))
+  // T1126 / BUG-279: when this window first saw each `awaiting_user` id (its monotonic clock; only once the lists
+  // were read — a list not loaded yet forgets nothing). Noted while rendering, not in an effect: the Inbox rows'
+  // effects (the hint's first ask) run before this hook's would. Idempotent for the same list.
+  if (lists && folder) awaitingFirstSeen.note(folder, awaiting.map(item => item.id), performance.now())
   const actions = lists?.actions ?? []
   const reminders = dueReminders(lists?.reminders ?? [], Date.now())
   const skipped = lists?.skipped ?? { awaiting: 0, actions: 0, reminders: 0 }

@@ -105,6 +105,22 @@
  * opens (the T0968 Esc), the turn ends without a menu, `opened_at` gets older than
  * `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS`, or「立即送出」. Answers only; nothing else changes.
  *
+ * T1126 / BUG-279 (U-212：A) — an answer that came before its menu:
+ *   (a) fresh question: the window sends with the answer how long ago it first saw each of the answer's `U-n` and
+ *       whether it has options (`questions`, durations only). A contract-2 Tower's answer to a question with options
+ *       seen less than `NOTIFY_HOLD_FRESH_QUESTION_MS` ago, that `menu_open` does not hold (none written yet, or
+ *       another menu), while the Tower's turn runs, is held as T1021's `menu pending` (`freshQuestionIds`,
+ *       `freshPendingFor`): the menu opens → T0965's Esc, then the answer (`freshMenuEscDecision`: the menu
+ *       record's question numbers, when the hook sent them, must name it); the turn ends,
+ *       `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS` after it was held, or「立即送出」→ it goes as before.
+ *   (b) answered menu: every Inbox answer whose Enter went out is remembered per tab for
+ *       `NOTIFY_HOLD_ANSWERED_MENU_MS` (`answered`). A menu that opens with every question numbered (the hook's
+ *       `menuIds`, `getQuestionMenuIds`) and every number answered — nothing held for it — gets one Esc at T0965's
+ *       moment (no draft, input / output quiet); never the answer again. The user's key or click before it, a missing
+ *       number, an unanswered one, an answer still held: nothing. No effect within `NOTIFY_HOLD_MENU_ESC_MAX_MS` →
+ *       logged, never retried (`considerAnsweredMenu`).
+ *   Without `questions` (an older window) and without `menuIds` (an older hook) nothing changes.
+ *
  * PLAN-068 W5 / T0908: the windows' channels are registered here for both hosts and proxied
  * (`registerNotifyHoldHandlers`: `terminal:notify-hold-list` / `-cancel` / `-send-now`;
  * `registerTowerInboxAnswerHandler`: `tower-inbox:answer`), so a remote window sees and drives its
@@ -124,7 +140,7 @@ import type {
   TowerInboxMenuHintResult,
 } from '../src/types/notify-hold'
 import { towerContractStatus } from '../src/lib/tower-contract'
-import { checkInboxAnswer, checkInboxMenuInfo, inboxAnswerIds, inboxAnswerLogIds, parseCtTime, type InboxMenuInfo, type MenuOpen } from '../src/lib/tower-inbox'
+import { checkInboxAnswer, checkInboxMenuInfo, checkInboxQuestionInfos, inboxAnswerIds, inboxAnswerLogIds, parseCtTime, type InboxMenuInfo, type InboxQuestionInfo, type MenuOpen } from '../src/lib/tower-inbox'
 import {
   NO_DRAFT,
   SingleKeyPromptScanner,
@@ -141,7 +157,7 @@ import {
   type DraftState,
   type DraftTrackOptions,
 } from '../src/lib/tower-input-draft'
-import type { BlockedDetection, BlockedState } from './terminal-blocked-state'
+import type { BlockedDetection, BlockedState, QuestionMenuIds } from './terminal-blocked-state'
 import type { HandlerContext } from './remote/handler-registry'
 
 /** Items held per tab at most; one more is refused (`held-full`). */
@@ -231,6 +247,54 @@ export function menuEscDecision(menu: InboxMenuInfo | undefined, text: string, r
   return 'esc'
 }
 
+/**
+ * T1126 / BUG-279 (a): an answer to a question the window first saw less than this long ago (a question with options
+ * that `menu_open` does not hold) may come before CT opens its menu (CT writes `awaiting_user`, commits, then writes
+ * `menu_open` and opens the menu: seconds — 2.7–9.3 s in the report). During the Tower's turn it is held.
+ */
+export const NOTIFY_HOLD_FRESH_QUESTION_MS = 60_000
+/**
+ * T1126 (b): an Inbox answer whose Enter went out this recently still answers a menu that opens after it (BUG-279:
+ * 2.7–9.3 s; the turn may run tools for minutes first). Older answers are forgotten.
+ */
+export const NOTIFY_HOLD_ANSWERED_MENU_MS = 10 * 60_000
+
+/**
+ * T1126 (a): the `U-n` of answer `text` that are fresh questions with no menu yet — only when the Tower declares
+ * `menu` (`menu` is not undefined) and the window sent `questions`: options to choose from, seen less than
+ * `NOTIFY_HOLD_FRESH_QUESTION_MS` ago, and not in `menu_open` (`menu` null or without the id). Otherwise [].
+ */
+export function freshQuestionIds(menu: InboxMenuInfo | undefined, text: string, questions: readonly InboxQuestionInfo[] | undefined): string[] {
+  if (menu === undefined || !questions || questions.length === 0) return []
+  return inboxAnswerIds(text).filter(id => id.startsWith('U-')).filter(id => {
+    if (menu?.ids.includes(id)) return false
+    const info = questions.find(question => question.id === id)
+    return !!info && info.withOptions && info.ageMs < NOTIFY_HOLD_FRESH_QUESTION_MS
+  })
+}
+
+/**
+ * T1126 (a): whether BAT may write T0965's Esc for an answer held as fresh (`fresh` ids, held at `heldAt` ms epoch,
+ * the oldest of them first seen `ageMs` before it) to the menu record that began at `recordOpenedAt` (ms epoch, the
+ * same host clock; null = none) naming the questions `recordIds` (null = the hook sent none: T0965, as without
+ * `menu_open`). A record from before the question was seen, or `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS` after the answer,
+ * is another menu.
+ */
+export function freshMenuEscDecision(
+  fresh: readonly string[],
+  heldAt: number,
+  ageMs: number,
+  recordOpenedAt: number | null,
+  recordIds: QuestionMenuIds | null,
+): MenuEscDecision {
+  if (fresh.length === 0) return 'not-in-menu'
+  if (recordOpenedAt === null) return 'no-record'
+  if (recordOpenedAt > heldAt + NOTIFY_HOLD_MENU_OPENED_BEFORE_MS) return 'stale'
+  if (recordOpenedAt < heldAt - ageMs - NOTIFY_HOLD_MENU_OPENED_AFTER_MS) return 'not-this-menu'
+  if (recordIds && !fresh.some(id => recordIds.ids.includes(id))) return 'not-in-menu'
+  return 'esc'
+}
+
 /** The `blocked` reasons that hold (a prompt in the tab waits for a key). */
 export const NOTIFY_HOLD_REASONS: readonly string[] = ['permission', 'question', 'elicitation', 'input']
 
@@ -273,6 +337,11 @@ export interface NotifyHoldPtyManager {
   closeQuestionMenu?(id: string, cause: string): boolean
   /** T0968: ms epoch (the wall clock) the menu record of tab `id` began, or null. Absent = unknown (`no-record`). */
   getQuestionMenuOpenedAt?(id: string): number | null
+  /**
+   * T1126 / BUG-279: the question numbers of tab `id`'s open menu record (the hook's `menuIds`), or null (no record,
+   * an older hook). Absent = never known (no Esc for an answered menu, a fresh answer's Esc as T0965).
+   */
+  getQuestionMenuIds?(id: string): QuestionMenuIds | null
   /** T0965: ms epoch of tab `id`'s last output (`now`'s clock), or null. Absent = unknown (quiet). */
   getLastOutputAt?(id: string): number | null
   /**
@@ -338,6 +407,22 @@ interface HeldItem {
    * a menu to open (after BAT's Esc, or the user answering in the menu, the turn goes on).
    */
   menuSeen?: boolean
+  /** T1126 (b): an answer's `U-n` (remembered as answered once its Enter went out). */
+  answerIds?: string[]
+  /** T1126 (a): the answer's fresh question ids (`freshQuestionIds`) and the oldest one's age when it came. */
+  fresh?: string[]
+  freshAgeMs?: number
+}
+
+/** T1126 (b): BAT's Esc to a menu every question of which was already answered from the Inbox. */
+interface AnsweredMenuEsc {
+  /** The menu record it is for (`getQuestionMenuOpenedAt`). */
+  openedAt: number
+  /** When BAT first looked at it (`monotonicNow`): the user's key / click after this → no Esc. */
+  startedAt: number
+  state: 'waiting' | 'sent' | 'closed' | 'failed' | 'skipped'
+  timer: unknown
+  ids: string[]
 }
 
 interface TargetQueue {
@@ -461,6 +546,10 @@ export class NotifyHoldController {
   private readonly surveyDropped = new Map<string, { legend: string; by: string }>()
   /** T1125 (CHECKPOINT): per tab, the last prompt seen (`question` / a hook reason / `single-key:<legend>`). */
   private readonly lastPromptSeen = new Map<string, { kind: string; at: number }>()
+  /** T1126 (b): per tab, the Inbox answers' `U-n` whose Enter went out, and when (`monotonicNow`). */
+  private readonly answered = new Map<string, Map<string, number>>()
+  /** T1126 (b): per tab, the answered menu BAT looks at / closed. */
+  private readonly answeredMenus = new Map<string, AnsweredMenuEsc>()
   /** T1088: per hook Tower, an Enter that cleared its draft and waits for its `user-prompt-submit`. */
   private readonly staleChecks = new Map<string, unknown>()
   private seq = 0
@@ -555,7 +644,7 @@ export class NotifyHoldController {
    * tab and submitted. Held by a prompt and by `draft` (never by `reading`), queued behind held
    * notifications; otherwise sent at once. Its Enter is the user's input. Contract-2 Towers only.
    */
-  enqueueAnswer(targetId: string, text: string, opts: { connectionId?: string | null; menu?: InboxMenuInfo } = {}): NotifyHoldAnswerResult {
+  enqueueAnswer(targetId: string, text: string, opts: { connectionId?: string | null; menu?: InboxMenuInfo; questions?: InboxQuestionInfo[] } = {}): NotifyHoldAnswerResult {
     if (typeof targetId !== 'string' || typeof text !== 'string' || text.length === 0
       || text.length > NOTIFY_HOLD_ANSWER_MAX_CHARS || /[\r\n]/.test(text)) {
       return { ok: false, reason: 'invalid' }
@@ -572,8 +661,11 @@ export class NotifyHoldController {
       return { ok: true, held: true, holdId: waiting.holdId }
     }
     let hold = this.holdReason(null, targetId, 'answer', 'answer')
+    // T1126 / BUG-279 (a): a question seen moments ago whose menu CT has not announced yet
+    const fresh = freshQuestionIds(opts.menu, text, opts.questions)
+    const freshAgeMs = fresh.length > 0 ? Math.max(...fresh.map(id => opts.questions?.find(q => q.id === id)?.ageMs ?? 0)) : 0
     // T1021 / BUG-250: CT announced the menu for this answer and its turn has not opened it yet
-    const pending = !hold && this.menuPendingFor(targetId, opts.menu, text)
+    const pending = !hold && (this.menuPendingFor(targetId, opts.menu, text) || this.freshPendingFor(targetId, fresh, this.now()))
     if (pending) hold = 'question'
     const queue = this.queueOf(targetId)
     if (queue.items.length >= NOTIFY_HOLD_MAX_PER_TARGET) {
@@ -593,6 +685,8 @@ export class NotifyHoldController {
       textAt: now,
       enter: { targetId, key: 'Enter', code: 'Enter', keyCode: 13, source: 'answer', reason: 'answer', userInput: true },
       ...(opts.menu !== undefined ? { menu: opts.menu } : {}),
+      answerIds: inboxAnswerIds(text).filter(id => id.startsWith('U-')), // T1126 (b)
+      ...(fresh.length > 0 ? { fresh, freshAgeMs } : {}), // T1126 (a)
     }
     queue.items.push(item)
     if (hold) {
@@ -711,6 +805,7 @@ export class NotifyHoldController {
     if (prompt) this.lastPromptSeen.set(id, { kind: prompt, at: this.monotonicNow() }) // T1125 (CHECKPOINT)
     this.settleMenuDraft(id, false) // T1125: the menu may have closed
     if (this.queues.has(id)) this.schedule(id)
+    this.considerAnsweredMenu(id) // T1126 (b): a menu may have opened for questions already answered
   }
 
   /**
@@ -794,6 +889,7 @@ export class NotifyHoldController {
       this.lastInputAt.set(id, at)
       this.lastTouchAt.set(id, at) // T0965
       if (!prev.inPaste && data.includes('\r')) this.lastEnterAt.set(id, at)
+      this.userTouchedAnsweredMenu(id, 'user input') // T1126 (b)
     }
     const queue = this.queues.get(id)
     if (!queue) return
@@ -890,6 +986,8 @@ export class NotifyHoldController {
     // T0965: the PTY answered BAT's Esc — claude closed the AskUserQuestion menu
     const queue = this.queues.get(id)
     if (queue?.menuEsc?.state === 'sent') this.menuEscAnswered(id, queue, queue.menuEsc)
+    const answeredEsc = this.answeredMenus.get(id) // T1126 (b): the PTY answered BAT's Esc to an answered menu
+    if (answeredEsc?.state === 'sent') this.answeredMenuEscAnswered(id, answeredEsc)
     this.settleMenuDraft(id, true) // T1125: the menu closed and claude went on
     if (!this.isContractTower(id)) {
       if (this.singleKey.has(id)) this.singleKey.forget(id)
@@ -910,6 +1008,7 @@ export class NotifyHoldController {
    */
   onMousePress(id: string): void {
     this.lastTouchAt.set(id, this.monotonicNow()) // T0965: no Esc to a menu the user just clicked
+    this.userTouchedAnsweredMenu(id, 'mouse press') // T1126 (b)
     const menu = this.menuDrafts.get(id)
     if (menu) menu.last = 'submit'
   }
@@ -930,7 +1029,47 @@ export class NotifyHoldController {
    * menu record alone is open (`via: 'menu'`), and `menuEscDecision` = `esc` for that id. `via: null` = no
    * menu BAT could close (then `ids` is empty). Changes nothing.
    */
-  menuEscPreview(id: string, menu: MenuOpen): { ids: string[]; via: 'question' | 'menu' | null; decision: MenuEscDecision | 'no-menu' } {
+  menuEscPreview(id: string, menu: MenuOpen | null, questions?: readonly InboxQuestionInfo[]): { ids: string[]; via: 'question' | 'menu' | null; decision: MenuEscDecision | 'no-menu'; fresh?: string[] } {
+    const base: { ids: string[]; via: 'question' | 'menu' | null; decision: MenuEscDecision | 'no-menu' } = menu
+      ? this.menuOpenPreview(id, menu)
+      : { ids: [], via: null, decision: 'no-menu' }
+    if (!questions) return base
+    return this.freshPreview(id, menu, questions, base)
+  }
+
+  /**
+   * T1126 / BUG-279 (a): `menuEscPreview` with the window's `questions` — `fresh` = the fresh questions (no
+   * `menu_open` for them yet) an answer would be held for now (`freshPendingFor`); and when a menu is open whose
+   * record names one of them (or names none: T0965), that id joins `ids` as `considerMenuEsc` would close it.
+   */
+  private freshPreview(
+    id: string,
+    menu: MenuOpen | null,
+    questions: readonly InboxQuestionInfo[],
+    base: { ids: string[]; via: 'question' | 'menu' | null; decision: MenuEscDecision | 'no-menu' },
+  ): { ids: string[]; via: 'question' | 'menu' | null; decision: MenuEscDecision | 'no-menu'; fresh: string[] } {
+    const pm = this.deps.getPtyManager()
+    const candidates = questions.filter(q => freshQuestionIds(menu, `${q.id}：-`, questions).length > 0)
+    if (this.disposed || !pm || !pm.isAlive(id) || !pm.closeQuestionMenu || !this.isContractTower(id) || candidates.length === 0) {
+      return { ...base, fresh: [] }
+    }
+    const now = this.now()
+    const fresh = candidates.filter(q => this.freshPendingFor(id, [q.id], now)).map(q => q.id)
+    const prompt = this.promptReason(id)
+    const via = prompt === 'question' ? 'question' : prompt === null && this.questionMenuOpen(id) ? 'menu' : null
+    if (!via) return { ...base, fresh }
+    const recordOpenedAt = pm.getQuestionMenuOpenedAt?.(id) ?? null
+    const recordIds = pm.getQuestionMenuIds?.(id) ?? null
+    const ids = [...base.ids]
+    for (const q of candidates) {
+      if (!ids.includes(q.id) && freshMenuEscDecision([q.id], now, q.ageMs, recordOpenedAt, recordIds) === 'esc') ids.push(q.id)
+    }
+    const decision: MenuEscDecision | 'no-menu' = ids.length > 0 ? 'esc' : base.decision === 'no-menu' ? 'no-menu-open' : base.decision
+    return { ids, via, decision, fresh }
+  }
+
+  /** T0971: `menuEscPreview` for CT's `menu_open` `menu` (unchanged by T1126). */
+  private menuOpenPreview(id: string, menu: MenuOpen): { ids: string[]; via: 'question' | 'menu' | null; decision: MenuEscDecision | 'no-menu' } {
     const pm = this.deps.getPtyManager()
     if (this.disposed || !pm || !pm.isAlive(id) || !pm.closeQuestionMenu || !this.isContractTower(id)) return { ids: [], via: null, decision: 'no-menu' }
     const prompt = this.promptReason(id)
@@ -987,7 +1126,7 @@ export class NotifyHoldController {
   /** The Terminal Server died; the rebuilt shells run none of the agents: everything is dropped. */
   onServerRecovery(): void {
     for (const id of [...this.queues.keys()]) this.dropAll(id, 'server-recovery')
-    for (const id of new Set([...this.drafts.keys(), ...this.readers.keys(), ...this.atomics.keys()])) this.forgetTab(id)
+    for (const id of new Set([...this.drafts.keys(), ...this.readers.keys(), ...this.atomics.keys(), ...this.answered.keys(), ...this.answeredMenus.keys()])) this.forgetTab(id)
     this.singleKey.clear()
   }
 
@@ -1119,6 +1258,9 @@ export class NotifyHoldController {
     this.singleKey.clear()
     this.swapHolds.clear() // T1053
     this.swapReleaseListener = null
+    this.answered.clear() // T1126
+    for (const state of this.answeredMenus.values()) this.clearTimer(state.timer)
+    this.answeredMenus.clear()
   }
 
   // ── internals ──
@@ -1590,9 +1732,24 @@ export class NotifyHoldController {
     return menuEscDecision(menu, text, this.now()) === 'esc'
   }
 
-  /** `item` (an answer whose text has not gone out, not「立即送出」) is held by `menuPendingFor`. */
+  /**
+   * T1126 / BUG-279 (a): an answer to the fresh questions `fresh` (`freshQuestionIds`), held at `heldAt`, would be held
+   * now because their menu has not opened yet — the conditions of `menuPendingFor` without CT's `menu_open` (a
+   * contract-2 Tower that can close a menu and reports its turn, no prompt, no menu record, the turn running), for at
+   * most `NOTIFY_HOLD_MENU_OPENED_BEFORE_MS` (T1021's limit) from `heldAt`.
+   */
+  private freshPendingFor(id: string, fresh: readonly string[] | undefined, heldAt: number): boolean {
+    if (!fresh || fresh.length === 0 || this.disposed) return false
+    const pm = this.deps.getPtyManager()
+    if (!pm?.closeQuestionMenu || !pm.isAgentTurnActive || !pm.isAlive(id) || !this.isContractTower(id)) return false
+    if (this.promptReason(id) !== null || this.questionMenuOpen(id) || !pm.isAgentTurnActive(id)) return false
+    return this.now() - heldAt < NOTIFY_HOLD_MENU_OPENED_BEFORE_MS
+  }
+
+  /** `item` (an answer whose text has not gone out, not「立即送出」) is held by `menuPendingFor` (T1126: or `freshPendingFor`). */
   private menuPending(id: string, item: HeldItem): boolean {
-    return item.kind === 'answer' && !item.textSent && !item.forced && !item.menuSeen && this.menuPendingFor(id, item.menu, item.text ?? '')
+    if (item.kind !== 'answer' || item.textSent || item.forced || item.menuSeen) return false
+    return this.menuPendingFor(id, item.menu, item.text ?? '') || this.freshPendingFor(id, item.fresh, item.heldAt)
   }
 
   /** A menu is open in tab `id` now: every answer waiting in its queue has seen one (`menuSeen`). */
@@ -1608,12 +1765,16 @@ export class NotifyHoldController {
   private noteMenuPending(id: string, queue: TargetQueue): void {
     const head = queue.items[0]
     if (head && this.menuPending(id, head)) {
+      // T1126 (a): held for a fresh question (no `menu_open` for it), not for CT's announced menu
+      const byFresh = !this.menuPendingFor(id, head.menu, head.text ?? '')
       if (queue.menuPendingLogged !== head.holdId) {
         queue.menuPendingLogged = head.holdId
-        this.deps.logger.log(`[notify-hold] menu pending terminal=${id} holdId=${head.holdId} (menu_open, no menu yet; held until the menu opens or the turn ends)`)
+        this.deps.logger.log(byFresh
+          ? `[notify-hold] menu pending terminal=${id} holdId=${head.holdId} (fresh question, no menu_open yet: ${(head.fresh ?? []).join(',')} age=${head.freshAgeMs ?? 0}ms; held until the menu opens or the turn ends)`
+          : `[notify-hold] menu pending terminal=${id} holdId=${head.holdId} (menu_open, no menu yet; held until the menu opens or the turn ends)`)
       }
       if (queue.menuPendingTimer === null) {
-        const openedAt = parseCtTime(head.menu?.openedAt ?? '')
+        const openedAt = byFresh ? head.heldAt : parseCtTime(head.menu?.openedAt ?? '')
         const left = openedAt === null ? 0 : openedAt + NOTIFY_HOLD_MENU_OPENED_BEFORE_MS - this.now()
         queue.menuPendingTimer = this.setTimer(() => {
           queue.menuPendingTimer = null
@@ -1631,7 +1792,8 @@ export class NotifyHoldController {
     const cause = logged.forced ? 'send-now'
       : this.promptReason(id) !== null || this.questionMenuOpen(id) ? 'the menu opened'
         : pm?.isAgentTurnActive && !pm.isAgentTurnActive(id) ? 'the turn ended'
-          : 'menu_open too old'
+          : logged.fresh && !this.menuPendingFor(id, logged.menu, logged.text ?? '') ? 'held too long' // T1126
+            : 'menu_open too old'
     this.deps.logger.log(`[notify-hold] menu pending ended terminal=${id} holdId=${logged.holdId} (${cause})`)
   }
 
@@ -1654,7 +1816,14 @@ export class NotifyHoldController {
     if (prompt !== 'question' && (prompt !== null || head.forced || !this.questionMenuOpen(id))) return
     if (queue.menuEsc?.holdId === head.holdId) return
     // T0968: with CT's `menu_open`, only an answer to this very menu closes it; any other waits for it to close
-    const decision = menuEscDecision(head.menu, head.text ?? '', pm.getQuestionMenuOpenedAt?.(id) ?? null)
+    const recordOpenedAt = pm.getQuestionMenuOpenedAt?.(id) ?? null
+    let decision = menuEscDecision(head.menu, head.text ?? '', recordOpenedAt)
+    // T1126 / BUG-279 (a): an answer to a fresh question CT had not announced yet closes the menu that names it
+    let freshEsc = false
+    if (decision !== 'esc' && head.fresh && freshMenuEscDecision(head.fresh, head.heldAt, head.freshAgeMs ?? 0, recordOpenedAt, pm.getQuestionMenuIds?.(id) ?? null) === 'esc') {
+      decision = 'esc'
+      freshEsc = true
+    }
     if (decision !== 'esc') {
       this.clearMenuTimer(queue)
       const logged = `${head.holdId}:${decision}`
@@ -1699,7 +1868,7 @@ export class NotifyHoldController {
       this.deps.logger.log(`[notify-hold] menu esc failed terminal=${id} holdId=${head.holdId} (${result.reason ?? 'unknown'}; the answer stays held)`)
       return
     }
-    this.deps.logger.log(`[notify-hold] menu esc terminal=${id} holdId=${head.holdId} (${prompt === 'question' ? 'question' : 'menu still open'})`)
+    this.deps.logger.log(`[notify-hold] menu esc terminal=${id} holdId=${head.holdId} (${prompt === 'question' ? 'question' : 'menu still open'}${freshEsc ? `; fresh question ${(head.fresh ?? []).join(',')}` : ''})`)
     esc.timer = this.setTimer(() => {
       esc.timer = null
       if (queue.menuEsc !== esc || esc.state !== 'sent') return
@@ -1726,6 +1895,145 @@ export class NotifyHoldController {
   private endMenuEsc(queue: TargetQueue): void {
     if (queue.menuEsc?.timer !== null && queue.menuEsc?.timer !== undefined) this.clearTimer(queue.menuEsc.timer)
     queue.menuEsc = null
+  }
+
+  // ── T1126 / BUG-279 (b): a menu every question of which was already answered from the Inbox ──
+
+  /** An Inbox answer's Enter went out to tab `id`: its `U-n` count as answered for `NOTIFY_HOLD_ANSWERED_MENU_MS`. */
+  private noteAnswered(id: string, item: HeldItem): void {
+    if (item.kind !== 'answer' || !item.answerIds || item.answerIds.length === 0) return
+    let ids = this.answered.get(id)
+    if (!ids) {
+      ids = new Map()
+      this.answered.set(id, ids)
+    }
+    const at = this.monotonicNow()
+    for (const answerId of item.answerIds) ids.set(answerId, at)
+  }
+
+  /** The `U-n` answered in tab `id` within `NOTIFY_HOLD_ANSWERED_MENU_MS` (older ones are dropped). */
+  private recentAnswers(id: string): Map<string, number> {
+    const ids = this.answered.get(id)
+    if (!ids) return new Map()
+    const now = this.monotonicNow()
+    for (const [answerId, at] of [...ids]) if (now - at > NOTIFY_HOLD_ANSWERED_MENU_MS) ids.delete(answerId)
+    if (ids.size === 0) this.answered.delete(id)
+    return ids
+  }
+
+  /**
+   * A menu record is open in contract-2 Tower `id`: when the hook named every question (`getQuestionMenuIds`) and
+   * every one was answered from the Inbox (Enter out) within `NOTIFY_HOLD_ANSWERED_MENU_MS`, no answer is still held,
+   * there is no draft and the user did nothing since BAT first looked at this menu → one Esc once input / output are
+   * quiet (T0965's moment). Decided once per menu record; logged once.
+   */
+  private considerAnsweredMenu(id: string): void {
+    if (this.disposed) return
+    const pm = this.deps.getPtyManager()
+    let state = this.answeredMenus.get(id)
+    const prompt = this.promptReason(id)
+    const usable = !!pm?.closeQuestionMenu && !!pm.getQuestionMenuIds && !!pm.getQuestionMenuOpenedAt && pm.isAlive(id) && this.isContractTower(id)
+    const open = usable && (prompt === 'question' || (prompt === null && this.questionMenuOpen(id)))
+    const openedAt = open ? pm?.getQuestionMenuOpenedAt?.(id) ?? null : null
+    if (openedAt === null) {
+      // no menu (any more): a waiting look ends; a sent Esc keeps its own timer until the output or the limit
+      if (state && state.state !== 'sent') this.endAnsweredMenu(id, state)
+      return
+    }
+    if (state && state.openedAt !== openedAt) {
+      this.endAnsweredMenu(id, state)
+      state = undefined
+    }
+    if (state && state.state !== 'waiting') return
+    if (!state) {
+      const recent = this.recentAnswers(id)
+      if (recent.size === 0) return // nothing answered: the menu is for the user (looked at again on the next change)
+      const menuIds = pm?.getQuestionMenuIds?.(id) ?? null
+      state = { openedAt, startedAt: this.monotonicNow(), state: 'waiting', timer: null, ids: menuIds?.ids ?? [] }
+      this.answeredMenus.set(id, state)
+      const why = !menuIds ? 'no menu ids'
+        : menuIds.ids.length === 0 || menuIds.ids.length < menuIds.questions ? `a question without a number (${menuIds.ids.length}/${menuIds.questions})`
+          : menuIds.ids.some(answerId => !recent.has(answerId)) ? `not answered: ${menuIds.ids.filter(answerId => !recent.has(answerId)).join(',')}`
+            : null
+      if (why) {
+        state.state = 'skipped'
+        this.deps.logger.log(`[notify-hold] menu esc skipped terminal=${shortId(id)} ids=${state.ids.join(',') || 'none'} (already answered? ${why})`)
+        return
+      }
+    }
+    const queue = this.queues.get(id)
+    if (queue?.items.some(item => item.kind === 'answer')) {
+      state.state = 'skipped'
+      this.deps.logger.log(`[notify-hold] menu esc skipped terminal=${shortId(id)} ids=${state.ids.join(',')} (already answered, but an answer is still held: T0965 / T0968 decide)`)
+      return
+    }
+    const touched = this.lastTouchAt.get(id)
+    if (touched !== undefined && touched > state.startedAt) {
+      this.skipAnsweredMenu(id, state, 'user input')
+      return
+    }
+    if (this.hasDraft(id)) {
+      this.skipAnsweredMenu(id, state, 'draft')
+      return
+    }
+    const inputLeft = touched === undefined ? 0 : touched + NOTIFY_HOLD_MENU_INPUT_QUIET_MS - this.monotonicNow()
+    const lastOutput = pm?.getLastOutputAt?.(id) ?? null
+    const outputLeft = lastOutput === null ? 0 : lastOutput + NOTIFY_HOLD_MENU_OUTPUT_QUIET_MS - this.now()
+    const waitMs = Math.max(inputLeft, outputLeft)
+    if (waitMs > 0) {
+      if (state.timer === null) {
+        const waiting = state
+        waiting.timer = this.setTimer(() => {
+          waiting.timer = null
+          if (this.answeredMenus.get(id) === waiting) this.considerAnsweredMenu(id)
+        }, Math.ceil(waitMs))
+      }
+      return
+    }
+    this.dropSurvey(id, 'menu-esc') // T0940: BAT's own write
+    const result = pm?.writeWithResult(id, MENU_ESC) ?? { ok: false, reason: 'no-pty' }
+    if (!result.ok) {
+      state.state = 'failed'
+      this.deps.logger.log(`[notify-hold] menu esc failed terminal=${shortId(id)} ids=${state.ids.join(',')} (already answered; ${result.reason ?? 'unknown'})`)
+      return
+    }
+    state.state = 'sent'
+    this.deps.logger.log(`[notify-hold] menu esc (already answered: ${state.ids.join(',')}) terminal=${shortId(id)}`)
+    const sent = state
+    sent.timer = this.setTimer(() => {
+      sent.timer = null
+      if (sent.state !== 'sent') return
+      sent.state = 'failed'
+      this.deps.logger.log(`[notify-hold] menu esc no effect terminal=${shortId(id)} ids=${sent.ids.join(',')} after=${NOTIFY_HOLD_MENU_ESC_MAX_MS}ms (already answered; not retried)`)
+    }, NOTIFY_HOLD_MENU_ESC_MAX_MS)
+  }
+
+  /** The PTY wrote output after BAT's Esc to an answered menu: claude closed it. */
+  private answeredMenuEscAnswered(id: string, state: AnsweredMenuEsc): void {
+    state.state = 'closed'
+    if (state.timer !== null) this.clearTimer(state.timer)
+    state.timer = null
+    this.deps.logger.log(`[notify-hold] menu esc answered terminal=${shortId(id)} ids=${state.ids.join(',')} (already answered; the menu closed)`)
+    this.deps.getPtyManager()?.closeQuestionMenu?.(id, 'BAT Esc (already answered)')
+  }
+
+  /** The user typed / clicked in tab `id`: an answered menu BAT is waiting to close is left to them. */
+  private userTouchedAnsweredMenu(id: string, by: string): void {
+    const state = this.answeredMenus.get(id)
+    if (state?.state === 'waiting') this.skipAnsweredMenu(id, state, by)
+  }
+
+  private skipAnsweredMenu(id: string, state: AnsweredMenuEsc, why: string): void {
+    if (state.timer !== null) this.clearTimer(state.timer)
+    state.timer = null
+    state.state = 'skipped'
+    this.deps.logger.log(`[notify-hold] menu esc skipped terminal=${shortId(id)} ids=${state.ids.join(',')} (already answered; ${why})`)
+  }
+
+  private endAnsweredMenu(id: string, state: AnsweredMenuEsc): void {
+    if (state.timer !== null) this.clearTimer(state.timer)
+    state.timer = null
+    if (this.answeredMenus.get(id) === state) this.answeredMenus.delete(id)
   }
 
   /** Sends the held items of `id` in order; stops (keeps the rest) when something holds the tab again. */
@@ -1783,6 +2091,7 @@ export class NotifyHoldController {
           }
           this.deps.logger.log(`[notify-hold] sent ${describe(item)} reason=${item.reason} part=enter len=0`)
           this.mirror('sent', { targetTerminalId: id, sourceTerminalId: item.sourceTerminalId, holdId: item.holdId, part: 'enter' })
+          this.noteAnswered(id, item) // T1126 (b)
         }
         this.remove(queue, item, null, '')
         this.afterChange(id)
@@ -1853,6 +2162,9 @@ export class NotifyHoldController {
     this.readers.delete(id)
     this.singleKey.forget(id)
     this.swapHolds.delete(id) // T1053
+    this.answered.delete(id) // T1126
+    const answeredMenu = this.answeredMenus.get(id)
+    if (answeredMenu) this.endAnsweredMenu(id, answeredMenu)
     const atomic = this.atomics.get(id)
     if (atomic) {
       this.atomics.delete(id)
@@ -1982,7 +2294,15 @@ export function registerTowerInboxAnswerHandler(opts: {
     const menu = menuCheck === 'invalid' ? undefined : menuCheck
     if (menuCheck === 'invalid') opts.logger.log(`[tower-inbox] answer menu ignored terminal=${terminalId} (malformed)`)
     else if (menu !== undefined) opts.logger.log(`[tower-inbox] answer menu terminal=${terminalId} ${menu === null ? 'menu_open=none' : `menu_open=${menu.ids.join(',')}`}`)
-    const result = controller.enqueueAnswer(terminalId, text, { connectionId: ctx?.connectionId ?? null, ...(menu !== undefined ? { menu } : {}) })
+    // T1126 / BUG-279: the window's question infos (ids, ages, has-options); malformed → as if absent
+    const questionCheck = checkInboxQuestionInfos(args.questions)
+    const questions = questionCheck === 'invalid' ? undefined : questionCheck
+    if (questionCheck === 'invalid') opts.logger.log(`[tower-inbox] answer questions ignored terminal=${terminalId} (malformed)`)
+    const result = controller.enqueueAnswer(terminalId, text, {
+      connectionId: ctx?.connectionId ?? null,
+      ...(menu !== undefined ? { menu } : {}),
+      ...(questions !== undefined ? { questions } : {}),
+    })
     // PLAN-069 / T0922: a batch line logs its first id and the id count (`id=U-1 ids=3`); one id as before
     opts.logger.log(`[tower-inbox] answer terminal=${terminalId} ${inboxAnswerLogIds(text)} len=${text.length} → ${result.ok ? (result.held ? 'held' : 'sending') : result.reason}`)
     return result
@@ -2015,10 +2335,13 @@ export function registerTowerInboxMenuHintHandler(opts: {
     const terminalId = args?.terminalId
     if (!args || typeof terminalId !== 'string' || !terminalId || terminalId.length > 256) return { ok: false, reason: 'INVALID_ARGS' }
     const menu = checkInboxMenuInfo(args.menu)
-    if (!menu || menu === 'invalid') return { ok: false, reason: 'INVALID_ARGS' }
+    // T1126: optional `questions` (malformed → as if absent); with them `menu` may be null (no `menu_open`)
+    const questionCheck = checkInboxQuestionInfos(args.questions)
+    const questions = questionCheck === 'invalid' ? undefined : questionCheck
+    if (menu === undefined || menu === 'invalid' || (menu === null && !questions)) return { ok: false, reason: 'INVALID_ARGS' }
     const controller = opts.getNotifyHold()
     if (!controller) return { ok: false, reason: 'unavailable' }
-    return { ok: true, ...controller.menuEscPreview(terminalId, menu) }
+    return { ok: true, ...(questions ? controller.menuEscPreview(terminalId, menu, questions) : controller.menuEscPreview(terminalId, menu as MenuOpen)) }
   })
 }
 

@@ -17,7 +17,7 @@ import type { CtMode } from './ct-mode'
 import type { TowerDeclaration } from './terminal-role'
 import type { CtWorktreeRecord } from './ct-worktree'
 import { workerLaunchCtEnv, workerLaunchPreset, type WorkerLaunch, type WorkerLaunchCtEnv, type WorkerLaunchRestoreResult } from './worker-launch-persistence'
-import { ClaudeTrustPromptWatcher, LaunchSuspectWatcher, TerminalBlockedTracker, type BlockedDetection, type BlockedState, type HookOrigin, type HookReportEvent, type HookReportResult } from './terminal-blocked-state'
+import { ClaudeTrustPromptWatcher, LaunchSuspectWatcher, TerminalBlockedTracker, type BlockedDetection, type BlockedState, type HookOrigin, type HookReportEvent, type HookReportResult, type QuestionMenuIds } from './terminal-blocked-state'
 import { agyOscEnv, CodexStateScanner, hasAgyProgramStatus, lastProgramStatus, PROGRAM_STATUS_PROBE_REPLY, type AgyOscRecord } from '../src/lib/codex-terminal-state'
 import { AgyTurnMessageGate, decodeAgyTurnMessage } from '../src/lib/agy-turn-message'
 import { towerContractStatus } from '../src/lib/tower-contract'
@@ -1630,6 +1630,11 @@ export class PtyManager implements CloseWorkerPtyManager {
     return this.instances.has(id) ? this.blockedTracker.questionMenuOpenedAt(id) : null
   }
 
+  /** T1126 / BUG-279: the question numbers of PTY `id`'s open AskUserQuestion menu record, or null (`TerminalBlockedTracker`). */
+  getQuestionMenuIds(id: string): QuestionMenuIds | null {
+    return this.instances.has(id) ? this.blockedTracker.questionMenuIds(id) : null
+  }
+
   /** T0965 / BUG-236: BAT's own Esc closed PTY `id`'s AskUserQuestion menu (NotifyHoldController). */
   closeQuestionMenu(id: string, cause: string): boolean {
     return this.instances.has(id) && this.blockedTracker.closeQuestionMenu(id, cause)
@@ -1655,10 +1660,13 @@ export class PtyManager implements CloseWorkerPtyManager {
    * `permission-request` / `post-tool-batch` (validated by the handler). T0790: + `at`, when the
    * hook's process started (validated by the handler; a late clearing report clears nothing).
    */
-  reportHookEvent(id: string, event: HookReportEvent, toolName?: string, sessionId?: string, agentId?: string, at?: bigint): { result: HookReportResult; state: BlockedState | null } | null {
+  reportHookEvent(id: string, event: HookReportEvent, toolName?: string, sessionId?: string, agentId?: string, at?: bigint, menuIds?: QuestionMenuIds): { result: HookReportResult; state: BlockedState | null } | null {
     if (!this.instances.has(id)) return null
     this.claudeTrust.hookReported(id) // T1097: claude runs its hooks only past the folder trust prompt
-    const outcome = this.blockedTracker.report(id, event, toolName, sessionId, agentId, at)
+    // T1126: an `ask-user-question`'s menu question numbers (validated by the handler)
+    const outcome = menuIds
+      ? this.blockedTracker.report(id, event, toolName, sessionId, agentId, at, menuIds)
+      : this.blockedTracker.report(id, event, toolName, sessionId, agentId, at)
     if (event === 'user-prompt-submit') {
       // T0978: the first submit after a launch command with a prompt is that prompt's turn; any later one is not
       if (this.launchPromptTurns.get(id) === 'pending') this.launchPromptTurns.set(id, 'current')

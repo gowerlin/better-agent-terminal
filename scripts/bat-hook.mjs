@@ -30,6 +30,11 @@
 // `transcript_path`, `cwd`, an elicitation's content / action, a prompt, a message (T0905: except
 // the `Stop` hook's `last_assistant_message`, below) or a token. Outside BAT (no BAT_REMOTE_*) it exits at once.
 //
+// T1126 / BUG-279: `ask-user-question` also sends the menu's question numbers — `menuIds` (the short `U-n` of each
+// question whose `tool_input.questions[].header` matches `MENU_HEADER_PATTERN`, CT's `U-n` / `XX-U-n`) and
+// `menuQuestions` (how many questions the menu has). Only `header` is read; any other header, the question text and
+// the options are neither sent nor logged. A BAT before T1126 ignores both fields.
+//
 // T0790 / BUG-197: + `at`, a time value only — when this process started (`hookStartedAt`), so BAT can
 // tell a report that arrived late (claude runs every hook as its own process) from a newer one.
 //
@@ -232,11 +237,44 @@ export function hookReport(event, input) {
   if (event === 'session-start' && typeof fields.session_id === 'string' && SESSION_ID_PATTERN.test(fields.session_id)) {
     return { event, sessionId: fields.session_id }
   }
+  if (event === 'ask-user-question') {
+    // T1126 / BUG-279: the menu's question numbers (each question's `header` only, when it is one)
+    // (sent only when at least one header is a number: any other menu is reported exactly as before)
+    const menu = askMenuIds(fields.tool_input)
+    return menu && menu.menuIds.length > 0 ? { event, ...menu } : { event }
+  }
   if (event === 'stop' && typeof fields.last_assistant_message === 'string' && fields.last_assistant_message.trim() !== '') {
     const cut = truncateUtf8(fields.last_assistant_message)
     return { event, lastAssistantMessage: cut.text, ...(cut.truncated ? { messageTruncated: true } : {}) }
   }
   return { event }
+}
+
+/**
+ * T1126 / BUG-279: a CT question number as the AskUserQuestion `header` (claude 2.1.x: `tool_input.questions[]
+ * .header`, a short string, max 12 chars by its description): `U-n`, or with the project prefix (`XX-U-n`, CT
+ * 6.8.0). Group 1 is the short form.
+ */
+export const MENU_HEADER_PATTERN = /^(?:[A-Z]{2,4}-)?(U-\d{1,9})$/
+/** T1126: an AskUserQuestion call has 1–4 questions (claude's schema). */
+export const MENU_QUESTIONS_MAX = 4
+
+/**
+ * T1126 / BUG-279: from AskUserQuestion's `tool_input`, `{ menuIds, menuQuestions }` — the short `U-n` of every
+ * question whose `header` is a question number (distinct, in menu order) and how many questions the menu has —
+ * or null (no `questions` array of 1–4 entries). 🔴 Reads each question's `header` only: never the question text,
+ * the options or anything else, and nothing of it is sent or logged but the matching numbers.
+ */
+export function askMenuIds(toolInput) {
+  const questions = toolInput && typeof toolInput === 'object' && !Array.isArray(toolInput) ? toolInput.questions : undefined
+  if (!Array.isArray(questions) || questions.length < 1 || questions.length > MENU_QUESTIONS_MAX) return null
+  const menuIds = []
+  for (const question of questions) {
+    const header = question && typeof question === 'object' && !Array.isArray(question) ? question.header : undefined
+    const match = typeof header === 'string' && header.length <= 32 ? MENU_HEADER_PATTERN.exec(header.trim()) : null
+    if (match && !menuIds.includes(match[1])) menuIds.push(match[1])
+  }
+  return { menuIds, menuQuestions: questions.length }
 }
 
 /**
@@ -333,6 +371,8 @@ export async function reportHook(event, input, { env = process.env, connection, 
     ...(report.sessionId ? { sessionId: report.sessionId } : {}),
     ...(report.agentId ? { agentId: report.agentId } : {}),
     ...(typeof report.lastAssistantMessage === 'string' ? { messageBytes: Buffer.byteLength(report.lastAssistantMessage, 'utf8') } : {}),
+    // T1126: the menu's question numbers and count (numbers only, never a header that is not one)
+    ...(Array.isArray(report.menuIds) ? { menuIds: report.menuIds, menuQuestions: report.menuQuestions } : {}),
   }
   if (!env.BAT_REMOTE_PORT || !env.BAT_REMOTE_TOKEN) return { result: 'not-in-bat', ...sent, durationMs: Date.now() - startedAt }
   const conn = connection ?? new BatConnection({
@@ -395,6 +435,8 @@ async function main() {
       ...(outcome.agentId ? { agent: outcome.agentId } : {}),
       // T0905: the length of the last assistant message sent, never its text
       ...(outcome.messageBytes !== undefined ? { messageBytes: outcome.messageBytes } : {}),
+      // T1126: the AskUserQuestion menu's question numbers (`U-n` only) and how many questions it has
+      ...(Array.isArray(outcome.menuIds) ? { menuIds: outcome.menuIds.join(','), menuQuestions: outcome.menuQuestions } : {}),
       // T0910: the plugin's reports say so (an injected one logs as before)
       ...(origin.origin === HOOK_ORIGIN_PLUGIN ? { origin: HOOK_ORIGIN_PLUGIN, ...(origin.set ? { hookList: origin.set } : {}) } : {}),
       // T0988: the agy plugin's reports likewise

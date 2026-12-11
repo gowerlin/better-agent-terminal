@@ -168,6 +168,12 @@
  * (electron/notify-hold.ts, unchanged) applies to a contract-2 agy Tower. `noteAgyOsc` / `hasAgyOsc`: the PTY
  * wrote an `app=antigravity` record (the `  agent-menu: ok` line). Same lifetime as `agentStarted`.
  *
+ * T1126 / BUG-279: an `ask-user-question` report may carry the menu's question numbers (`menuIds`, short `U-n`
+ * from each question's `header`, and `menuQuestions`, how many questions the menu has; scripts/bat-hook.mjs
+ * `askMenuIds`). The menu record keeps them (`questionMenuIds`) for NotifyHoldController: a menu whose every
+ * question was already answered from the Inbox is closed by one Esc. A report without them (an older hook) leaves
+ * the record without numbers — nothing reads it then. A new AskUserQuestion call replaces them.
+ *
  * 🔴 No `electron` import here (PtyManager and headless use it).
  */
 import type { CodexTerminalState, ProgramStatusBlockedReason } from '../src/lib/codex-terminal-state'
@@ -341,6 +347,31 @@ export const HOOK_TOOL_NAME_PATTERN = /^[A-Za-z0-9_.:-]{1,128}$/
 export const HOOK_AGENT_ID_PATTERN = HOOK_TOOL_NAME_PATTERN
 /** Terminal ids whose `blockedDetection` is remembered (oldest dropped first). */
 export const BLOCKED_DETECTION_MAX = 512
+/** T1126: a menu question number as accepted from a hook (the short form; scripts/bat-hook.mjs sends only it). */
+export const HOOK_MENU_ID_PATTERN = /^U-\d{1,9}$/
+/** T1126: an AskUserQuestion menu has 1–4 questions. */
+export const HOOK_MENU_QUESTIONS_MAX = 4
+
+/** T1126 / BUG-279: the question numbers of an AskUserQuestion menu (`ids` ⊆ its `questions` questions). */
+export interface QuestionMenuIds {
+  ids: string[]
+  questions: number
+}
+
+/**
+ * T1126: an `ask-user-question` report's `menuIds` / `menuQuestions` → `QuestionMenuIds`, or undefined (absent or
+ * malformed: ignored without an error, as without them).
+ */
+export function parseHookMenuIds(rawIds: unknown, rawQuestions: unknown): QuestionMenuIds | undefined {
+  if (!Array.isArray(rawIds) || typeof rawQuestions !== 'number' || !Number.isSafeInteger(rawQuestions)) return undefined
+  if (rawQuestions < 1 || rawQuestions > HOOK_MENU_QUESTIONS_MAX || rawIds.length > rawQuestions) return undefined
+  const ids: string[] = []
+  for (const value of rawIds) {
+    if (typeof value !== 'string' || !HOOK_MENU_ID_PATTERN.test(value) || ids.includes(value)) return undefined
+    ids.push(value)
+  }
+  return { ids, questions: rawQuestions }
+}
 /** An `unchanged` report is mirrored to bat-scripts.log at most this often per terminal. */
 export const REPORT_HOOK_UNCHANGED_LOG_INTERVAL_MS = 5_000
 
@@ -491,7 +522,7 @@ export class TerminalBlockedTracker {
    * made and again by each `ask-user-question` hook (the PreToolUse of a new AskUserQuestion call), so the
    * host can tell whether CT's `menu_open.opened_at` belongs to this menu.
    */
-  private readonly questionMenus = new Map<string, { at?: bigint; openedAt: number }>()
+  private readonly questionMenus = new Map<string, { at?: bigint; openedAt: number; menuIds?: QuestionMenuIds }>()
   /** T1125 (diagnostics, NotifyHoldController's CHECKPOINT line): PTY id → why / when (`now`) its menu record last closed. */
   private readonly questionMenuCloses = new Map<string, { cause: string; at: number }>()
   /**
@@ -552,7 +583,7 @@ export class TerminalBlockedTracker {
    * T0790: `at` (`parseHookAt`, absent = unknown) — when the hook's process started; a clearing
    * event that happened before the blocked state was entered clears nothing (file header).
    */
-  report(id: string, event: HookReportEvent, toolName?: string, sessionId?: string, agentId?: string, at?: bigint): { result: HookReportResult; state: BlockedState | null } {
+  report(id: string, event: HookReportEvent, toolName?: string, sessionId?: string, agentId?: string, at?: bigint, menuIds?: QuestionMenuIds): { result: HookReportResult; state: BlockedState | null } {
     this.setDetection(id, 'hook')
     if (isStartReportEvent(event)) {
       const state = this.get(id)
@@ -596,7 +627,7 @@ export class TerminalBlockedTracker {
     // T0926 / BUG-224: the other hook of the question the user already answered (reported late)
     if (reason === 'question' && this.lateHookOfAnsweredQuestion(id, event, toolName, at)) return { result: 'unchanged', state: null }
     this.answeredQuestions.delete(id)
-    if (reason === 'question') this.noteQuestionMenuOpen(id, at, event) // T0965
+    if (reason === 'question') this.noteQuestionMenuOpen(id, at, event, menuIds) // T0965; T1126: + the question numbers
     const current = this.states.get(id)
     if (current && current.reason === reason) {
       if (reason === 'permission') this.addPermissionPrompt(id, agent, at)
@@ -626,11 +657,20 @@ export class TerminalBlockedTracker {
   }
 
   /** T0965 / BUG-236: a hook that sets / keeps `question` — PTY `id`'s AskUserQuestion menu is open. */
-  private noteQuestionMenuOpen(id: string, at: bigint | undefined, event: HookReportEvent): void {
+  private noteQuestionMenuOpen(id: string, at: bigint | undefined, event: HookReportEvent, menuIds?: QuestionMenuIds): void {
     const known = this.questionMenus.get(id)
-    const menu = known ?? { openedAt: this.now() }
+    const menu: { at?: bigint; openedAt: number; menuIds?: QuestionMenuIds } = known ?? { openedAt: this.now() }
     // T0968: a new AskUserQuestion call (its PreToolUse) starts the menu again; its second hook does not
     if (known && event === 'ask-user-question') menu.openedAt = this.now()
+    // T1126: the PreToolUse names the call's questions (an older hook: none — a new call drops the old ones)
+    if (event === 'ask-user-question') {
+      if (menuIds) {
+        menu.menuIds = { ids: [...menuIds.ids], questions: menuIds.questions }
+        this.logger?.log(`[blocked] terminal=${id} question menu ids=${menuIds.ids.join(',') || 'none'} questions=${menuIds.questions}`)
+      } else {
+        delete menu.menuIds
+      }
+    }
     if (at !== undefined && (menu.at === undefined || at > menu.at)) menu.at = at
     this.questionMenus.set(id, menu)
   }
@@ -671,6 +711,15 @@ export class TerminalBlockedTracker {
    */
   questionMenuOpenedAt(id: string): number | null {
     return this.questionMenus.get(id)?.openedAt ?? null
+  }
+
+  /**
+   * T1126 / BUG-279: the question numbers of PTY `id`'s open menu record (`ask-user-question`'s `menuIds`), or null
+   * (no record, or its hook sent none). Read only by NotifyHoldController; never changes `blocked`.
+   */
+  questionMenuIds(id: string): QuestionMenuIds | null {
+    const ids = this.questionMenus.get(id)?.menuIds
+    return ids ? { ids: [...ids.ids], questions: ids.questions } : null
   }
 
   /**
@@ -1447,7 +1496,7 @@ function shortId(id: string): string {
 /** What `terminal:report-hook` needs from PtyManager (the class satisfies it). */
 export interface ReportHookPtyManager {
   isAlive(id: string): boolean
-  reportHookEvent(id: string, event: HookReportEvent, toolName?: string, sessionId?: string, agentId?: string, at?: bigint): { result: HookReportResult; state: BlockedState | null } | null
+  reportHookEvent(id: string, event: HookReportEvent, toolName?: string, sessionId?: string, agentId?: string, at?: bigint, menuIds?: QuestionMenuIds): { result: HookReportResult; state: BlockedState | null } | null
   /** T0905: `PtyManager.acceptHookOrigin` (absent: every report is applied, as before T0905). */
   acceptHookOrigin?(id: string, origin?: HookOrigin, set?: number): boolean
   /**
@@ -1605,7 +1654,11 @@ export function registerReportHookHandler(deps: ReportHookDeps): void {
       mirror(caller, event, 'duplicate')
       return { ok: true, terminalId: caller, result: 'duplicate' }
     }
-    const outcome = pm.reportHookEvent(caller, event as HookReportEvent, toolName, sessionId, agentId, at)
+    // T1126 / BUG-279: an AskUserQuestion menu's question numbers; malformed → ignored, no error
+    const menuIds = event === 'ask-user-question' ? parseHookMenuIds(opts.menuIds, opts.menuQuestions) : undefined
+    const outcome = menuIds
+      ? pm.reportHookEvent(caller, event as HookReportEvent, toolName, sessionId, agentId, at, menuIds)
+      : pm.reportHookEvent(caller, event as HookReportEvent, toolName, sessionId, agentId, at)
     if (!outcome) return fail(caller, event, 'NOT_FOUND')
     mirror(caller, event, outcome.result, sessionId, agentId)
     if (event === 'stop' && deps.onStop) {

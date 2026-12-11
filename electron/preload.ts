@@ -25,7 +25,7 @@ import type { TerminalRoleChangeInfo } from '../src/lib/tower-terminal-title'
 import type { UsageLimitContinueEvent, UsageLimitStatusEvent } from '../src/lib/usage-limit'
 import type { DetachedWaitingReport, TerminalAttentionEvent, TerminalAttentionSnapshotEntry } from '../src/lib/terminal-attention'
 import type { NotifyHoldChangedEvent, NotifyHoldReminderEvent, TowerInboxAnswerResult, TowerInboxMenuHintResult } from '../src/types/notify-hold'
-import type { InboxMenuInfo, MenuOpen } from '../src/lib/tower-inbox'
+import type { InboxMenuInfo, InboxQuestionInfo, MenuOpen } from '../src/lib/tower-inbox'
 import type { TowerCardsChangedEvent, TowerCardsListResult, TowerCardsOpResult } from '../src/types/tower-cards'
 import type { TowerNewConversationStatusEvent } from '../src/types/tower-new-conversation'
 import type { RemoteUploadApi, RemoteUploadProgressEvent, RemoteUploadSourceDescriptor } from '../src/lib/remote-upload'
@@ -1315,10 +1315,19 @@ const electronAPI = {
     // object sent is otherwise exactly `{ terminalId, text }`; an older host ignores the extra key
     answer: (terminalId: string, text: string, menu?: InboxMenuInfo) =>
       ipcRenderer.invoke('tower-inbox:answer', menu === undefined ? { terminalId, text } : { terminalId, text, menu }) as Promise<TowerInboxAnswerResult>,
+    // T1126 / BUG-279: the same answer + `questions` (how long this window has seen the line's `U-n` — durations —
+    // and whether they have options); only called with a non-empty list, `answer` above is unchanged. An older host
+    // ignores the extra key.
+    answerWithQuestions: (terminalId: string, text: string, menu: InboxMenuInfo | undefined, questions: InboxQuestionInfo[]) =>
+      ipcRenderer.invoke('tower-inbox:answer', menu === undefined ? { terminalId, text, questions } : { terminalId, text, menu, questions }) as Promise<TowerInboxAnswerResult>,
     // T0971 / BUG-237: read only — which `U-n` of `menu` an answer would close the Tower's open menu for (the
     // host's `menuEscDecision`); a bat-server before T0971 rejects with `No handler for channel`
     menuHint: (terminalId: string, menu: MenuOpen) =>
       ipcRenderer.invoke('tower-inbox:menu-hint', { terminalId, menu }) as Promise<TowerInboxMenuHintResult>,
+    // T1126: the same with `questions` (`menu` may be null): the answer also has `fresh` (the questions an answer is
+    // held for now, their menu about to open); a host before T1126 answers without `fresh` / rejects a null menu
+    menuHintWithQuestions: (terminalId: string, menu: MenuOpen | null, questions: InboxQuestionInfo[]) =>
+      ipcRenderer.invoke('tower-inbox:menu-hint', { terminalId, menu, questions }) as Promise<TowerInboxMenuHintResult>,
   },
   // T0710 — the CT prompt of the panel's one-click dispatch (`$ct-exec` / `$ct:ct-exec` for Codex),
   // decided and quoted by the host the window is bound to; a bat-server before T0710 rejects with
