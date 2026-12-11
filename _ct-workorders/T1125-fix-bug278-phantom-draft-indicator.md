@@ -48,6 +48,7 @@ memory_overrides:
   - "🔴 claude 行為（任務 1 的選單自由回答、任務 2 的調查單鍵）要以實測為準：照 T1088 任務 3 的隔離方式（暫存 cwd、暫存 `CLAUDE_CONFIG_DIR`、假 API key、清掉 `BAT_*` / `CT_*` / session 變數、不送 prompt 或只觸發不呼叫 API 的畫面、Ctrl+C 結束、跑完刪除）。觸發不了的畫面就以 BUG-278 日誌與 claude 二進位字串推斷，回報區寫明哪些是實測、哪些是推斷。不得用使用者正在用的 BAT 或其中的分頁實測。"
   - "🔴 e2e 只用隔離實例；改 `electron/**` → `npm run typecheck:electron` = 0；改 `src/**` → `npm run typecheck` = 0；`npm run test:unit` 全過（記數量）。worktree 內先 `npm ci`。"
   - "🔴 yolo：問題依 ct-exec § Questions For Tower 問塔台，不問使用者。commit 到 `ct/T1125`，不 push、不合併。"
+  - "（塔台補充 #1，D899）切換分頁 / 工作區 / 視窗、點擊或聚焦輸入區而沒有打字，不得設起草稿、不得消耗調查紀錄；詳見〈塔台補充（執行中 #1）〉任務 7。"
 ---
 
 # T1125 — 修 BUG-278：空的塔台輸入框被判定有草稿而扣住 Worker 通知
@@ -97,6 +98,20 @@ memory_overrides:
 - 任務 1～6 完成；實測結果與推斷分開寫。
 - `npm run typecheck` / `typecheck:electron` = 0 / 0；`npm run test:unit` 全過（記數量）；t0787 e2e 通過。
 - 回報區附：橫條的截圖或文字描述（隔離實例）、CHECKPOINT 與診斷日誌樣本（去識別），並逐條確認 `memory_overrides` 第 1～3 點。
+- （補充 #1）任務 7 完成：切換分頁 / 工作區 / 視窗、點擊或聚焦輸入區而沒有打字，都不會設起草稿、也不會消耗調查紀錄；回報區列出實測或測試涵蓋的每一種寫入。
+
+## 塔台補充（執行中 #1）
+
+- **時間**：2026-12-12T02:17:34+08:00
+- **來源**：使用者追加需求（D899）：「切換頁籤或工作區或 focus 到輸入區但未輸入，不應被當有輸入」。
+- **任務 7（新增，範圍內）**：以下動作只要使用者沒有打字，都**不得**設起草稿、清掉草稿判斷依據，也**不得**消耗評分調查的紀錄（`SingleKeyPromptScanner.take()`）：
+  - 切換 BAT 分頁、切換工作區、切換或還原視窗（含 `focus regain`）。
+  - 點擊塔台分頁或輸入區、讓 xterm 取得焦點。
+- 盤點這些動作會不會經 `onData` → `pty:write` 寫進 PTY：焦點回報 `ESC [ I` / `ESC [ O`（DECSET 1004）、滑鼠回報、終端自動回應（`isTerminalAutoReply`）、切換分頁時的重繪或 resize 回覆，以及其他實際會出現的寫入。
+- 確保每一種寫入在 `trackDraft` / `trackDraftDuringPrompt` 都是中性：不設草稿、不結束 T1088 的 ↑↓ 瀏覽、不算進 `keys:` 計數裡的可列印鍵。
+- 「不算使用者輸入」的既有語意（`lastUserInputAt`、`--close-worker` 取消、用量限制等待取消、blocked 清除）**不在本任務範圍**，維持原樣；只改草稿判斷與調查紀錄。若發現兩者共用同一個判斷、改一邊會動到另一邊，先問塔台。
+- **測試**：每一種寫入各一個案例（無草稿時不設、調查紀錄存在時不消耗、↑↓ 瀏覽中不結束）。
+- **CHECKPOINT**：`keysSinceDraft` 要分得出這些中性寫入（例 `focus×2`），方便日後判讀。
 
 ---
 
