@@ -893,8 +893,10 @@
 
 ### D910 2026-12-12 03:41 — U-213：A，T1126 合併並發 `v0.8.3-pre.6`
 
-- 使用者選 A。直接合併判準已在收單時查過，五條全部成立：`outOfScopeFiles` 空、無衝突、乾淨、`validated_sha` = head，而且 `main` 只在 `_ct-workorders/` 前進。
-- 走模式 ① 合併後 push，發 `v0.8.3-pre.6`；之後寫更版重點、更新 repo 文件。
+- 使用者選 A。
+- 合併前重查判準：第 2～5 條成立（`validated_sha` = head、`outOfScopeFiles` 空、無衝突、乾淨）。但第 1 條不成立：T1126 base `36510d39` 之後，`main` 除 `_ct-workorders/**` 外多了 pre.5 發佈文件 `CHANGELOG.md` / `README.md` / `release-note.md`（`2b95be4f`）。這 3 個檔與分支不重疊。
+- 依 merge-workorder 規則不走直接合併，改派合併工單 T1127（模式 ② `conflict`，base `feb8b7dd`）：在整合 worktree 合併，跑完整驗收（typecheck、test:unit、build、e2e t0787）。驗收全綠且沒有範圍外檔案，塔台在 yolo 下 `--ff-only`。
+- ff 後 push，發 `v0.8.3-pre.6`；之後寫更版重點、更新 repo 文件。（03:41 塔台曾先寫成「五條全部成立」，重查後更正。）
 
 ---
 
