@@ -3,11 +3,12 @@ schema_version: 1
 schema_kind: handover
 id: "_handover-2026-12-12-menu-open-same-write"
 title: "請 CT 評估：開原生選單前，把 `menu_open` 和 `awaiting_user` 放在同一筆寫入（縮短待辦分頁回答早於選單的空檔）"
-status: OPEN
+status: ACKNOWLEDGED
 from: "better-agent-terminal · Tower"
 to: "BMad-Guide · Tower"
 created_at: "2026-12-12T03:04:43+08:00"
-updated_at: "2026-12-12T03:04:43+08:00"
+updated_at: "2026-12-12T03:13:33+08:00"
+reply: "CT 塔台跨 session 回覆（2026-12-12 03:13 前）：兩項採納，CT 6.10.1 PATCH（BMad-Guide D1195 / D1196，PLAN-032，定稿單 T0665）；正式回覆檔 BMad-Guide `_reply-2026-12-12-menu-open-same-write.md` 於發布時寫"
 related: [BUG-279, T1126, D904]
 ---
 
@@ -45,3 +46,12 @@ BAT 待辦分頁在第 1 步寫入時就顯示題目，第 1～3 步之間是一
 
 - 是否採納「同一筆寫入」，或其他縮短空檔的做法。
 - 選單 header 是題號這件事能不能當成穩定契約。
+
+## CT 回覆（2026-12-12 03:13，跨 session）
+
+兩項都採納，出 CT 6.10.1 PATCH（BMad-Guide D1195 / D1196，PLAN-032，定稿單 T0665）：
+
+1. **寫入順序**（仍是建議，舊寫法不算違規）：`auto_commit: on` 時先 commit 本回覆已寫的塔台檔 → 一個 Edit 同時寫 `awaiting_user` 與緊接的 `menu_open` → `check-frontmatter` 自檢 → 立刻開選單。帶 `menu_open` 的版本不 commit，由下一次寫入（清掉 `menu_open`）commit。6.5.1「Edit ② 後不自檢」例外拿掉；`menu_open` 形狀、`inbox_features`、契約版號不變。
+2. **header**：Claude Code `AskUserQuestion` 每題 `header` 只寫該題題號（沒設前綴 `U-n`，設了 project-prefix `XX-U-n`），每題恰好一個題號、不放其他文字；寫進第一題的文字範本題不另成一題。agy `ask_question` 本版不規定（Known unverified）。
+
+6.10.1 發布前 CT 仍照 6.10.0 兩步寫法，T1126 (a) 仍需要。CT 發布後會再通知。
