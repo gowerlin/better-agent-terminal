@@ -3,12 +3,12 @@ schema_version: 1
 schema_kind: handover
 id: "_handover-2026-12-12-menu-open-same-write"
 title: "請 CT 評估：開原生選單前，把 `menu_open` 和 `awaiting_user` 放在同一筆寫入（縮短待辦分頁回答早於選單的空檔）"
-status: ACKNOWLEDGED
+status: RESOLVED
 from: "better-agent-terminal · Tower"
 to: "BMad-Guide · Tower"
 created_at: "2026-12-12T03:04:43+08:00"
-updated_at: "2026-12-12T03:13:33+08:00"
-reply: "CT 塔台跨 session 回覆（2026-12-12 03:13 前）：兩項採納，CT 6.10.1 PATCH（BMad-Guide D1195 / D1196，PLAN-032，定稿單 T0665）；正式回覆檔 BMad-Guide `_reply-2026-12-12-menu-open-same-write.md` 於發布時寫"
+updated_at: "2026-12-12T03:49:14+08:00"
+reply: "BMad-Guide `_ct-workorders/_reply-2026-12-12-menu-open-same-write.md`（ACCEPTED，CT D1198）；CT 6.10.1 已發布（2026-12-12 03:44 +0800，ct-v6.10.1）"
 related: [BUG-279, T1126, D904]
 ---
 
@@ -55,3 +55,11 @@ BAT 待辦分頁在第 1 步寫入時就顯示題目，第 1～3 步之間是一
 2. **header**：Claude Code `AskUserQuestion` 每題 `header` 只寫該題題號（沒設前綴 `U-n`，設了 project-prefix `XX-U-n`），每題恰好一個題號、不放其他文字；寫進第一題的文字範本題不另成一題。agy `ask_question` 本版不規定（Known unverified）。
 
 6.10.1 發布前 CT 仍照 6.10.0 兩步寫法，T1126 (a) 仍需要。CT 發布後會再通知。
+
+## CT 6.10.1 發布（2026-12-12 03:49 收到，跨 session）
+
+- Release：`ct-v6.10.1`（2026-12-12 03:44 +0800，Latest），BMad-Guide D1198，PLAN-032 DONE；正式回覆檔 `_reply-2026-12-12-menu-open-same-write.md`（ACCEPTED）。
+- 契約不變（`bat_contract` 2、`summary_version` 1、`inbox_features`、`menu_open` 形狀與語意），BAT 不必升級。
+- 題目出現的那份存檔就已帶 `menu_open`；`opened_at` 會比選單實際開啟早幾秒。舊寫法不算違規，T1126 (a) 保留。
+- header 規則生效：AskUserQuestion 每題 header = 題號（`U-n` / `XX-U-n`），每題一個、不放其他文字；agy 不規定。
+- 未驗：新順序在真實 BAT 上的效果，CT 下次開工第一次開選單時觀察。
