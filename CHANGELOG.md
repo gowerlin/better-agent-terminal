@@ -4,6 +4,17 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.3-pre.6] — 2026-12-12
+
+### Fixed
+- 待辦分頁的回答早於契約 2 塔台的 AskUserQuestion 選單出現時，選單不再卡住（BUG-279，T1126）：
+  - 視窗首見不到 `NOTIFY_HOLD_FRESH_QUESTION_MS` 的新題、塔台回合進行中、不在 `menu_open` 的回答先扣住（`freshPendingFor`），選單打開後送 Esc 再送回答；待辦分頁顯示「選單即將打開」。
+  - hook `ask-user-question` 多回報 header 題號（`menuIds`）；選單每題都已從待辦分頁送出、沒有待送 / 草稿 / 使用者操作時送一個 Esc 關選單、不重送（`considerAnsweredMenu`）。
+  - 只用時間長度、不比兩邊時鐘；沒帶新欄位時行為逐字不變；只限回答。新增日誌 `menu pending … fresh question`、`menu esc (already answered: …)`，分頁以 id 前 8 碼標示。
+
+### Changed
+- 建議搭配 Control Tower 6.10.1 以上（`menu_open` 與 `awaiting_user` 同一筆寫入、AskUserQuestion header 只放題號）；舊 CT 時已回答選單的自動 Esc 不動作，新題扣住照常（BUG-279）。
+
 ## [0.8.3-pre.5] — 2026-12-12
 
 ### Fixed
