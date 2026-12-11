@@ -43,7 +43,7 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 修復時間 | 連結 |
 |----|------|--------|---------|------|
-| BUG-279 | 待辦分頁回答早於塔台選單出現 → 選單卡住；T1126 修正（`ct/T1126` `00639c18`：新題回答回合中先扣住、已回答的選單自動 Esc），待合併、發版與實機驗收 | 🟡 medium | 2026-12-12 | [BUG-279](BUG-279-inbox-answer-before-menu-opens-menu-stuck.md) |
+| BUG-279 | 待辦分頁回答早於塔台選單出現 → 選單卡住；T1126 修正（新題回答回合中先扣住、已回答的選單自動 Esc），經 T1127 進 `main` `30ddcddb`；`v0.8.3-pre.6` 發版中，待實機驗收 | 🟡 medium | 2026-12-12 | [BUG-279](BUG-279-inbox-answer-before-menu-opens-menu-stuck.md) |
 | BUG-269 | macOS 預設 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成退回軟體繪圖（外部測試者A，issue #39）；T1098 修正（改預設＋設定頁開關），已進 main `ec7de745`，待發版後回報者 macOS 驗收 | 🟡 medium | 2026-12-10 | [BUG-269](BUG-269-macos-disable-skia-graphite-forces-software-compositing.md) |
 | BUG-271 | Windows 關機時 Terminal Server 先死，結束紀錄遺失 claude session id（T1087）；T1089 已進 `main` `4e7bd99f`，發版後以週清查日誌驗收 | 🟡 medium | 2026-12-10 | [BUG-271](BUG-271-shutdown-record-loses-claude-session-id.md) |
 

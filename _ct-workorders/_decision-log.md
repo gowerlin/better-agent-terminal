@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D912 | 2026-12-12 | T1127 收單：T1126 經合併工單進 `main` `30ddcddb`，push 並觸發 `v0.8.3-pre.6` | T1127 / T1126 / BUG-279 |
 | D911 | 2026-12-12 | CT 6.10.1 發布：`menu_open` 同一筆寫入、AskUserQuestion header = 題號生效；交接 RESOLVED | BUG-279 / T1126 |
 | D910 | 2026-12-12 | U-213：A，T1126 合併進 main 並發 `v0.8.3-pre.6` | T1126 / BUG-279 / U-213 |
 | D909 | 2026-12-12 | T1126 收單：BUG-279 FIXED（`ct/T1126` `00639c18`），合併與發版待 U-213 | T1126 / BUG-279 / U-213 |
@@ -889,6 +890,24 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D912 2026-12-12 03:53 — T1127 收單，T1126 進 main，觸發 pre.6
+
+- T1127（模式 ②，yolo，無提問）DONE：
+  - merge `bf4696f3`，parent1 / parent2 = `feb8b7dd` / `00639c18`，無衝突、無範圍外檔案。
+  - 在 merge commit 上：typecheck 0 / 0、`test:unit` 11574 passed（645 檔）、vite build 成功、e2e t0787 2 passed。
+- 收單 SHA 比對五步：
+  - ①～③ 符合。
+  - ⑤ `main` 合併期間只在 `_ct-workorders/**` 前進 → 整合分支再併 `main` 得 `30ddcddb`。
+  - ④ `--ff-only` 後 `main` = `30ddcddb`。
+- yolo：驗收全綠＋無範圍外檔案，照模式 ② 規則自動 ff。
+- 清理：T1126 worktree 已移除；整合 worktree detach；`ct/T1126`、`ct-merge/T1126` 分支保留到使用者同意刪除。
+- push：
+  - 掃描命中 1 筆，是 T1127 `integration_worktree` 的 `@Gower_Labs` 路徑。`origin` 上已有 335 個工單檔、58 張合併工單用同樣寫法，這是專案工作目錄而非家目錄或客戶名，屬誤判。
+  - 已 push。
+- 已觸發 `v0.8.3-pre.6`（run `48862924224`，`30ddcddb`）。CI 綠燈後照 L150 完成：更版重點 → `CHANGELOG.md` / `release-note.md` / README 對照表 BUG-279 列（建議 CT >= 6.10.1）→ push → Pages 綠、首頁版號、link-check → 請使用者實機驗收 BUG-279（A-n）。
 
 ---
 
