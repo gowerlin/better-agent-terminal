@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D911 | 2026-12-12 | CT 6.10.1 發布：`menu_open` 同一筆寫入、AskUserQuestion header = 題號生效；交接 RESOLVED | BUG-279 / T1126 |
 | D910 | 2026-12-12 | U-213：A，T1126 合併進 main 並發 `v0.8.3-pre.6` | T1126 / BUG-279 / U-213 |
 | D909 | 2026-12-12 | T1126 收單：BUG-279 FIXED（`ct/T1126` `00639c18`），合併與發版待 U-213 | T1126 / BUG-279 / U-213 |
 | D908 | 2026-12-12 | A-45：完成，BUG-278 `v0.8.3-pre.5` 實機驗收 PASS → CLOSED | BUG-278 / T1125 / A-45 |
@@ -888,6 +889,20 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D911 2026-12-12 03:49 — CT 6.10.1 發布，交接 RESOLVED
+
+- CT 塔台通知：`ct-v6.10.1`（2026-12-12 03:44 +0800，BMad-Guide D1198，PLAN-032 DONE）。
+  - 寫入順序：先 commit，再一個 Edit 寫 `awaiting_user`＋`menu_open`，接著自檢、開選單。仍是建議。
+  - AskUserQuestion header = 題號：成為規則。
+  - 契約不變，BAT 不必升級。
+- 處置：
+  - `_handover-2026-12-12-menu-open-same-write.md` → RESOLVED，附發布紀錄。
+  - T1126 (a) 保留：舊寫法、舊 CT、`opened_at` 早於選單實際開啟。
+  - `v0.8.3-pre.6` 的 README 對照表在 BUG-279 那列註明「建議 CT >= 6.10.1」（(b) 依賴 header 題號；舊 CT 的 header 不一定是題號，(b) 不動作，(a) 照常）。
+- 本塔台本 session 載入的是 CT 6.10.0（`ct_version` 不改），下次開工會載入 6.10.1。
 
 ---
 
