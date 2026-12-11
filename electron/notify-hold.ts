@@ -1770,7 +1770,7 @@ export class NotifyHoldController {
       if (queue.menuPendingLogged !== head.holdId) {
         queue.menuPendingLogged = head.holdId
         this.deps.logger.log(byFresh
-          ? `[notify-hold] menu pending terminal=${id} holdId=${head.holdId} (fresh question, no menu_open yet: ${(head.fresh ?? []).join(',')} age=${head.freshAgeMs ?? 0}ms; held until the menu opens or the turn ends)`
+          ? `[notify-hold] menu pending terminal=${shortId(id)} holdId=${head.holdId} (fresh question, no menu_open yet: ${(head.fresh ?? []).join(',')} age=${head.freshAgeMs ?? 0}ms; held until the menu opens or the turn ends)`
           : `[notify-hold] menu pending terminal=${id} holdId=${head.holdId} (menu_open, no menu yet; held until the menu opens or the turn ends)`)
       }
       if (queue.menuPendingTimer === null) {
@@ -2297,7 +2297,7 @@ export function registerTowerInboxAnswerHandler(opts: {
     // T1126 / BUG-279: the window's question infos (ids, ages, has-options); malformed → as if absent
     const questionCheck = checkInboxQuestionInfos(args.questions)
     const questions = questionCheck === 'invalid' ? undefined : questionCheck
-    if (questionCheck === 'invalid') opts.logger.log(`[tower-inbox] answer questions ignored terminal=${terminalId} (malformed)`)
+    if (questionCheck === 'invalid') opts.logger.log(`[tower-inbox] answer questions ignored terminal=${shortId(terminalId)} (malformed)`)
     const result = controller.enqueueAnswer(terminalId, text, {
       connectionId: ctx?.connectionId ?? null,
       ...(menu !== undefined ? { menu } : {}),

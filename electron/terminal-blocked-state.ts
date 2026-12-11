@@ -666,7 +666,7 @@ export class TerminalBlockedTracker {
     if (event === 'ask-user-question') {
       if (menuIds) {
         menu.menuIds = { ids: [...menuIds.ids], questions: menuIds.questions }
-        this.logger?.log(`[blocked] terminal=${id} question menu ids=${menuIds.ids.join(',') || 'none'} questions=${menuIds.questions}`)
+        this.logger?.log(`[blocked] terminal=${shortId(id)} question menu ids=${menuIds.ids.join(',') || 'none'} questions=${menuIds.questions}`)
       } else {
         delete menu.menuIds
       }

@@ -52,6 +52,9 @@ describe('TerminalBlockedTracker: the menu record keeps the numbers', () => {
     expect(tracker.questionMenuIds('t')).toEqual({ ids: ['U-11', 'U-12'], questions: 2 })
     tracker.closeQuestionMenu('t', 'BAT Esc')
     expect(tracker.questionMenuIds('t')).toBeNull()
+    // the log line names the tab by its first 8 characters only
+    tracker.report('0123abcd-long-tab-id', 'ask-user-question', undefined, undefined, undefined, undefined, { ids: ['U-9'], questions: 1 })
+    expect(lines).toContain('[blocked] terminal=0123abcd question menu ids=U-9 questions=1')
   })
 
   it('without numbers the menu record and `blocked` are exactly as before', () => {
