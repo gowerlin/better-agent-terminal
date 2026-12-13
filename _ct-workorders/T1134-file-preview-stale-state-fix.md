@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1134
 title: "BUG-281：檔案頁籤切換檔案時，預覽不再沿用前一個檔案的狀態"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-13T15:13:12+08:00"
+started_at: "2026-12-13T15:14:47+08:00"
+updated_at: "2026-12-13T15:14:47+08:00"
 depends_on: []
 related:
   - "BUG-281"
