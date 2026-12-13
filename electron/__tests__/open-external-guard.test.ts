@@ -17,6 +17,8 @@ import {
   getMacroOfficeConfirmStrings,
   handleOpenExternal,
   handleOpenPath,
+  handleShowItemInFolder,
+  isAbsoluteLocalPath,
   isAllowedExternalUrl,
   isExecutablePath,
   isMacroOfficePath,
@@ -24,7 +26,10 @@ import {
   requiresOpenConfirm,
   type OpenExternalDeps,
   type OpenPathDeps,
+  type ShowItemInFolderDeps,
 } from '../open-external-guard'
+import { PROXIED_CHANNELS } from '../remote/protocol'
+import { HELPER_CHANNEL_ROLES } from '../remote/helper-capability'
 
 describe('isExecutablePath', () => {
   it.each([
@@ -504,5 +509,106 @@ describe('macro-enabled Office files (T1109)', () => {
   it('falls back to English macro wording for an unknown or missing language', () => {
     expect(getMacroOfficeConfirmStrings(undefined).title).toBe('Open macro-enabled Office file')
     expect(getMacroOfficeConfirmStrings('ja').open).toBe('Open')
+  })
+})
+
+// T1131 / BUG-280: shell:show-item-in-folder — the file manager at the item's folder, item selected.
+describe('isAbsoluteLocalPath (T1131)', () => {
+  it.each([
+    ['win32', 'C:\\tmp\\notes.md'],
+    ['win32', 'D:/sample-repo/README.md'],
+    ['win32', '\\\\server\\share\\a.txt'],
+    ['linux', '/home/u/notes.md'],
+    ['darwin', '/Users/u/notes.md'],
+  ] as const)('accepts a %s absolute path %s', (platform, p) => {
+    expect(isAbsoluteLocalPath(p, platform)).toBe(true)
+  })
+
+  it.each([
+    ['win32', 'relative\\x.md'],
+    ['win32', 'x.md'],
+    ['win32', ''],
+    ['win32', 'ms-msdt:/id x'],
+    ['linux', 'relative/x.md'],
+    ['linux', ''],
+    ['linux', 'C:\\tmp\\x.md'],
+  ] as const)('refuses a %s path %j', (platform, p) => {
+    expect(isAbsoluteLocalPath(p, platform)).toBe(false)
+  })
+
+  it('refuses a non-string', () => {
+    expect(isAbsoluteLocalPath(undefined, 'win32')).toBe(false)
+    expect(isAbsoluteLocalPath(42, 'linux')).toBe(false)
+  })
+})
+
+describe('handleShowItemInFolder (T1131)', () => {
+  function fakeShowDeps(overrides: Partial<ShowItemInFolderDeps> = {}): ShowItemInFolderDeps {
+    return {
+      platform: 'win32',
+      showItemInFolder: vi.fn(),
+      logError: vi.fn(),
+      ...overrides,
+    }
+  }
+
+  it('shows an absolute file in the file manager', () => {
+    const deps = fakeShowDeps()
+    expect(handleShowItemInFolder('C:\\tmp\\notes.md', deps)).toBe('shown')
+    expect(deps.showItemInFolder).toHaveBeenCalledTimes(1)
+    expect(deps.showItemInFolder).toHaveBeenCalledWith('C:\\tmp\\notes.md')
+    expect(deps.logError).not.toHaveBeenCalled()
+  })
+
+  it('never asks, even for an executable (it does not open the file)', () => {
+    const deps = fakeShowDeps()
+    expect(handleShowItemInFolder('C:\\tmp\\setup.exe', deps)).toBe('shown')
+    expect(deps.showItemInFolder).toHaveBeenCalledWith('C:\\tmp\\setup.exe')
+  })
+
+  it('accepts a POSIX absolute path on linux', () => {
+    const deps = fakeShowDeps({ platform: 'linux' })
+    expect(handleShowItemInFolder('/home/u/notes.md', deps)).toBe('shown')
+    expect(deps.showItemInFolder).toHaveBeenCalledWith('/home/u/notes.md')
+  })
+
+  it.each(['relative\\notes.md', 'notes.md', '', 'search-ms:query=x', 'https://example.com'])('refuses %j and logs without the path', (p) => {
+    const deps = fakeShowDeps()
+    expect(handleShowItemInFolder(p, deps)).toBe('invalid')
+    expect(deps.showItemInFolder).not.toHaveBeenCalled()
+    expect(deps.logError).toHaveBeenCalledTimes(1)
+    const logged = (deps.logError as ReturnType<typeof vi.fn>).mock.calls[0][0] as string
+    expect(logged).toBe('[shell:show-item-in-folder] refused a path that is not absolute')
+  })
+
+  it('refuses a non-string path', () => {
+    const deps = fakeShowDeps()
+    expect(handleShowItemInFolder(undefined as unknown as string, deps)).toBe('invalid')
+    expect(deps.showItemInFolder).not.toHaveBeenCalled()
+  })
+})
+
+describe('shell:show-item-in-folder wiring (T1131)', () => {
+  const mainSource = fs.readFileSync(path.resolve(__dirname, '../main.ts'), 'utf8')
+  const channel = 'shell:show-item-in-folder'
+
+  it('main.ts answers it with ipcMain.handle through handleShowItemInFolder and shell.showItemInFolder', () => {
+    const at = mainSource.indexOf(`ipcMain.handle('${channel}'`)
+    expect(at).toBeGreaterThan(0)
+    const handler = mainSource.slice(at, at + 400)
+    expect(handler).toContain('handleShowItemInFolder(')
+    expect(handler).toContain('shell.showItemInFolder(')
+    expect(mainSource.split(`'${channel}'`).length - 1).toBe(1)
+  })
+
+  it('is local only: not registered, not proxied, not a helper channel', () => {
+    expect(mainSource).not.toContain(`registerHandler('${channel}'`)
+    expect(PROXIED_CHANNELS.has(channel)).toBe(false)
+    expect(Object.prototype.hasOwnProperty.call(HELPER_CHANNEL_ROLES, channel)).toBe(false)
+  })
+
+  it('shell:open-path still delegates to handleOpenPath with shell.openPath', () => {
+    const at = mainSource.indexOf("ipcMain.handle('shell:open-path'")
+    expect(mainSource.slice(at, at + 300)).toContain('shell.openPath(')
   })
 })

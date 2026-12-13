@@ -489,12 +489,16 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
     setContextMenu(null)
   }, [contextMenu])
 
+  // T1131 / BUG-280: a file opens the OS file manager at its folder with the file selected
+  // (shell:show-item-in-folder); a folder still opens itself (shell:open-path). Shown only in a
+  // window known to be local (see the menu below).
   const handleOpenInExplorer = useCallback(() => {
     if (!contextMenu) return
-    const target = contextMenu.entry.isDirectory
-      ? contextMenu.entry.path
-      : contextMenu.entry.path.replace(/[\\/][^\\/]+$/, '') // parent dir
-    window.electronAPI.shell.openPath(target)
+    if (contextMenu.entry.isDirectory) {
+      void window.electronAPI.shell.openPath(contextMenu.entry.path)
+    } else {
+      void window.electronAPI.shell.showItemInFolder(contextMenu.entry.path)
+    }
     setContextMenu(null)
   }, [contextMenu])
 
@@ -637,13 +641,17 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
               {t('sidebar.copyRemotePath')}
             </div>
           )}
-          <div className="context-menu-divider" />
-          <div className="context-menu-item" onClick={handleOpenInExplorer}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-            </svg>
-            Open in Explorer
-          </div>
+          {isKnownLocalWindow && (
+            <>
+              <div className="context-menu-divider" />
+              <div className="context-menu-item" data-file-tree-open-in-explorer="true" onClick={handleOpenInExplorer}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+                </svg>
+                {t('sidebar.openInExplorer')}
+              </div>
+            </>
+          )}
         </div>,
         document.body
       )}

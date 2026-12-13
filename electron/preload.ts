@@ -275,6 +275,7 @@ const electronAPI = {
   shell: {
     openExternal: (url: string) => ipcRenderer.invoke('shell:open-external', url),
     openPath: (folderPath: string) => ipcRenderer.invoke('shell:open-path', folderPath),
+    showItemInFolder: (filePath: string) => ipcRenderer.invoke('shell:show-item-in-folder', filePath) as Promise<'shown' | 'invalid'>,
     openInEditor: (folderPath: string, editorType: 'code' | 'code-insiders', customPath?: string) => ipcRenderer.invoke('shell:open-in-editor', folderPath, editorType, customPath),
     // Electron 32+ removed DOM File.path; webUtils is the replacement (BUG-107).
     getPathForFile: (file: File) => webUtils.getPathForFile(file),
