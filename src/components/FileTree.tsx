@@ -91,7 +91,8 @@ function OldVersionBanner({ notice, onSwitch }: Readonly<{ notice: OldVersionNot
 /**
  * T1095 (reference: external PR #40): a background fs-watch refresh of the same file reloads
  * in place — the preview stays mounted, identical content does not re-render and the scroll
- * position of `.file-preview-body` is kept. Only switching files shows Loading....
+ * position of `.file-preview-body` is kept. Only switching files shows Loading..., from the
+ * first render of the new file (BUG-281 / T1134).
  * A background reload that fails (for example a temp-file-then-rename save read at the wrong
  * moment) keeps what is shown; only a file switch or the manual ↻ (`manualRefreshKey`) shows
  * the error. A file that grew over the size limit is not a transient failure and shows it.
@@ -105,6 +106,21 @@ function FilePreview({ filePath, fileName, refreshKey, manualRefreshKey }: Reado
   const [fileSize, setFileSize] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [viewMode, setViewMode] = useState<'source' | 'rendered'>('rendered')
+  // BUG-281 / T1134: switching to another file clears the previous file's content / card / size
+  // / error during render, so the first render of the new file already shows Loading... (the
+  // reset in the effect below only lands one render later). Not a `key` on FilePreview: that
+  // would also reset the Preview / Source choice, which stays across files. A background or
+  // manual refresh of the same file never gets here (T1095).
+  const [renderedPath, setRenderedPath] = useState(filePath)
+  if (renderedPath !== filePath) {
+    setRenderedPath(filePath)
+    setContent(null)
+    setImageUrl(null)
+    setError(null)
+    setUnsupported(false)
+    setFileSize(null)
+    setLoading(true)
+  }
   const loadedPathRef = useRef<string | null>(null)
   const manualRefreshKeyRef = useRef(manualRefreshKey)
   // Whether this file's content / image is on screen (a background failure may keep it).
