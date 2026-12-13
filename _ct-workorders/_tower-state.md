@@ -4,25 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-13T14:33:17+08:00"
+updated_at: "2026-12-13T14:35:41+08:00"
 session: "2026-12-13 12:14～12:48 第一百六十八 session（CT 6.10.1）收工：低優先候選 T1128（驗收 spec 截圖每次執行一個子目錄，U-215：A，D916）DONE、ff 進 `main`（D917）、分支已刪、push 前去識別改寫未 push 歷史（D918）、push；第一百六十六、一百六十七 session（2026-12-12 09:16 / 16:49）只開工；上一個收工：2026-12-12 04:29 第一百六十五 session（A-46 完成 → BUG-279 CLOSED，D915）"
 next_ids:
-  workorder: "T1129"
-  decision: "D921"
+  workorder: "T1130"
+  decision: "D922"
   bug: "BUG-280"
   plan: "PLAN-076"
   user: "U-220"
   action: "A-47"
-awaiting_user:
-  - id: "U-219"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "「全部送出」包含哪些題"
-    options: ["A 所有未送出、有有效選擇的題（含預設推薦），送前頁內確認", "B 只送使用者動過的題，預設推薦不算"]
-    recommended: "A"
-    created_at: "2026-12-13T14:28:52+08:00"
 todo:
+  - "T1129 待辦分頁 ⏸ / 🙋 各加「送出勾選」（勾選的題合成一則多行訊息，bracketed paste，判斷不了退回逐行；U-217：A / U-218 / U-219，D919～D921）派工中（worktree `ct/T1129`）"
   - "BUG-278 / BUG-279 已 CLOSED（D908 / D915）；BUG-278 殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`"
   - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版已裝 → PLAN-075 DONE、README 對照表改正式版號（U-199：A，D870）；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
   - "`v0.8.3-pre.1` 自動化實機驗收（D845～D847）：T1104 / T1105 DONE 全 PASS → BUG-270 / 272 CLOSED、A-42 完成；兩個 spec 已合併進 `main` `71bea9c2`（U-188：A，D848）；點通知時視窗前景 / 還原 → U-189：A → T1107 DONE PASS（D853，已合併進 `main` `c30e18f1`（U-192：A，D854）；進 0.8.3-pre.2；使用者要求可設定 → T1112 DONE、經 T1114 進 `main` `2cb70be2`（D864）；候選：主行程 `createElectronNotifier` 點擊沒 `restore()`）。低優先候選（D846）：右側欄 220px 分頁列 `»` 凸出 3px；長回答讓收合卡片很高"
