@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-13 16:14 (UTC+8)（第一百六十八 session D932：T1135 收單、刪分支）
+> 最後更新：2026-12-13 16:36 (UTC+8)（第一百六十八 session D933：v0.8.3 正式版已發佈）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D933 | 2026-12-13 | `v0.8.3` 正式版已發佈（release `49085357350`、Pages `49087794569` 全綠）；BUG-280 / 281 等使用者驗收 | T1135 / BUG-280 / BUG-281 |
 | D932 | 2026-12-13 | T1135 版本文件 DONE（`da380d48`）；刪 `ct/T1133`、`ct/T1134`、`ct-merge/T1133` 與 worktree | T1135 / T1133 / T1134 |
 | D931 | 2026-12-13 | T1133 / T1134 DONE 收單，U-222：A → ff 進 `main`（merge `b0bf7ce1`），接著發 0.8.3；BUG-281 FIXED | T1133 / T1134 / BUG-281 / U-222 |
 | D930 | 2026-12-13 | 改發 `0.8.3` 正式版（取代 pre.7）；W6 `48556704377` 後安裝程式路徑未改，不重跑 | D929 / T1133 / T1134 |
@@ -910,6 +911,18 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D933 2026-12-13 16:36 — `v0.8.3` 正式版已發佈
+
+- **CI**：release run `49085357350` 全綠（prepare、typecheck、tests、server-bundle ×3＋manifest、三平台 build、release；choco skipped）。
+- **Release**：`v0.8.3` 非 prerelease、GitHub Latest（2026-12-13T08:33:18Z = 16:33 台灣），4 個安裝檔（`.exe` / win `.zip` / `.dmg` / `.AppImage`）；`server-bundle-v0.8.3` 7 個檔。
+- **更版重點**：T1135 草稿 `_ct-workorders/_release-notes-v0.8.3.md` → `gh release edit --notes-file`，已確認不是自動內容；CHANGELOG `[0.8.3] — 2026-12-13` 與 `publishedAt` 日期一致；release-note、README、`npm version 0.8.3`（`da380d48`）。
+- **push**：去識別＋金鑰掃描只命中已推過的已知誤判（決策日誌引用 `gowerlin` 那行）→ push `092b6745..d52f1ab8`。
+- **網站**：Pages run `49087794569`（`d52f1ab8`）build / link-check / deploy 全綠。
+- **通知**：以跨 session 訊息告知 CT 塔台（`BMad-Guide · Tower`）本版與送出勾選（僅供參考）。
+- **BUG**：BUG-280 / 281 FIXED，隨本版發佈，等使用者裝正式版驗收（本版新增項目未經預覽版）；NSIS 重裝驗收不需要（D930）。
 
 ---
 

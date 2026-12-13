@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-13T16:14:25+08:00"
+updated_at: "2026-12-13T16:36:04+08:00"
 session: "2026-12-13 12:14～12:48 第一百六十八 session（CT 6.10.1）收工：低優先候選 T1128（驗收 spec 截圖每次執行一個子目錄，U-215：A，D916）DONE、ff 進 `main`（D917）、分支已刪、push 前去識別改寫未 push 歷史（D918）、push；第一百六十六、一百六十七 session（2026-12-12 09:16 / 16:49）只開工；上一個收工：2026-12-12 04:29 第一百六十五 session（A-46 完成 → BUG-279 CLOSED，D915）"
 next_ids:
   workorder: "T1136"
-  decision: "D933"
+  decision: "D934"
   bug: "BUG-282"
   plan: "PLAN-076"
   user: "U-223"
   action: "A-47"
 todo:
   - "BUG-280（low）「在檔案管理員中開啟」沒選取該檔 → T1131 經 T1132 進 `main`（U-221：A，D927）→ FIXED，等下一個預覽版安裝後驗收"
-  - "發 `0.8.3` 正式版（D930，U-222：A，D931）：T1133 / T1134 已 ff 進 `main`（merge `b0bf7ce1`）→ 下一步 push → `v0.8.3` tag → `release.yml` → CI 期間派版本文件工單 → `gh release edit` → 文件 push → Pages。T1135 版本文件 DONE（`da380d48`，未 push）；分支 `ct/T1133`、`ct/T1134`、`ct-merge/T1133` 與 worktree 已刪（D932）；等 release run `49085357350` 綠。BUG-280 / 281 隨正式版發佈後等使用者驗收"
+  - "`v0.8.3` 正式版已發佈（2026-12-13 16:33，D933）：T1129 送出勾選、T1130 以應用程式開啟、BUG-280（T1131）、BUG-281（T1134）未經預覽版 → BUG-280 / 281 FIXED 等使用者裝正式版驗收；CT 塔台已通知"
   - "T1129 送出勾選、T1131 BUG-280 經 T1132 進 `main` `0646d569`（D927）；T1130 已進 main（D923）；分支 `ct/T1129`～`ct/T1131`、`ct-merge/T1129`、`ct-merge/T1130` 與三個 worktree 已刪（D928）"
   - "BUG-278 / BUG-279 已 CLOSED（D908 / D915）；BUG-278 殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`"
   - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版已裝 → PLAN-075 DONE、README 對照表改正式版號（U-199：A，D870）；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
@@ -32,7 +32,7 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板）；PLAN-043 Phase 3（從零安裝＋重開機接續，W5～W8，需驗收 VM，要做時另開 PLAN，D779）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：`v0.8.2` 正式版（2026-12-09，D793）；預覽版線 `0.8.3-pre.N`，已發 `pre.1`（D844）、`pre.2`（D866）、`pre.3`（D886；BUG-274～276 安裝版驗收 T1121 PASS → CLOSED，D887）、`pre.4`（D895；BUG-277 安裝版驗收 T1124 PASS → CLOSED，D896）、`pre.5`（D907；BUG-278 實機驗收 PASS → CLOSED，D908）、`pre.6`（D914；BUG-279 實機驗收 A-46 PASS → CLOSED，D915），下一版 `pre.7`，`-pre.N` 最多到 pre.9。驗收 spec：`e2e/t1115`／`t1116`（pre.2）、`t1121`（pre.3）、`t1124`（pre.4）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts` 讀安裝版（T1122）"
+  - "版號線：`v0.8.3` 正式版（2026-12-13，D933；接續 `0.8.3-pre.6`，`0.8.3-pre.7` 未發）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
