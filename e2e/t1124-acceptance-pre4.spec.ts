@@ -15,20 +15,21 @@
 // Isolated instance only (`--runtime=e2e-*`); `BAT_E2E_EXECUTABLE` runs the installed build. Main-process
 // `shell.openPath` / `openExternal` / `showItemInFolder` / `dialog.showMessageBox` are replaced with recorders in
 // memory, so nothing is opened and no dialog is shown; nothing connects anywhere (the port is closed, and BAT refuses
-// before connecting). The profile is deleted at the end. `t1124-dialogs.json` goes to `%TEMP%/bat-t1124-shots/`
+// before connecting). The profile is deleted at the end. `t1124-dialogs.json` goes to `%TEMP%/bat-t1124-shots/<version>-<YYYYMMDD-HHMMSS>/`
 // (kept for the Tower). Each case PASS / FAIL / SKIP; the test fails at the end on a FAIL. Windows only (as T1121).
 import { test, expect } from '@playwright/test'
 import fs from 'node:fs'
 import net from 'node:net'
-import os from 'node:os'
 import path from 'node:path'
 import { E2E_EXECUTABLE, closeIsolated, launchIsolated, testLogger, type IsolatedInstance } from './fixtures/electron-isolation'
+import { acceptanceShotsDir } from './fixtures/acceptance-shots'
 import { expectedInstalledVersion } from './fixtures/installed-version'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyApi = any
 
-const SHOTS_DIR = path.join(os.tmpdir(), 'bat-t1124-shots')
+/** Screenshots and evidence of this run: `<tmp>/bat-t1124-shots/<version>-<YYYYMMDD-HHMMSS>/` (T1128). */
+const shotsDir = () => acceptanceShotsDir('t1124')
 const PROFILE_NAME = 't1124-legacy-remote'
 const LEGACY_ERROR = 'Profile has no pinned server fingerprint (legacy setup)'
 
@@ -115,7 +116,7 @@ test.skip(process.platform !== 'win32', 'Windows only, as e2e/t1121-acceptance-p
 
 test('T1124: BUG-277 the legacy remote-profile failure dialog says BAT did not connect (zh-TW, en)', async () => {
   test.setTimeout(240_000)
-  fs.mkdirSync(SHOTS_DIR, { recursive: true })
+  fs.mkdirSync(shotsDir(), { recursive: true })
   const log = testLogger('t1124')
   const { cases, ev, runCase } = caseRecorder(log)
   const dialogs: Record<string, unknown> = {}
@@ -192,7 +193,7 @@ test('T1124: BUG-277 the legacy remote-profile failure dialog says BAT did not c
     }
     const results = { underTest: E2E_EXECUTABLE || 'source build', expectedVersion: expected, actualVersion, cases, dialogs }
     fs.writeFileSync(test.info().outputPath('t1124-dialogs.json'), JSON.stringify(results, null, 2))
-    try { fs.writeFileSync(path.join(SHOTS_DIR, 't1124-dialogs.json'), JSON.stringify(results, null, 2)) } catch { /* evidence only */ }
+    try { fs.writeFileSync(path.join(shotsDir(), 't1124-dialogs.json'), JSON.stringify(results, null, 2)) } catch { /* evidence only */ }
     if (inst) await closeIsolated(inst, log)
   }
   for (const c of cases) log(`${c.id}: ${c.verdict}${c.error ? ` — ${c.error}` : ''}`)

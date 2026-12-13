@@ -29,7 +29,7 @@
 //       (closed by an AbortSignal) and captured from the screen.
 //   F3  a remote window's card: needs a remote profile → SKIP.
 //
-// Screenshots go to %TEMP%/bat-t1115-shots/ (kept for the Tower). Each case PASS / FAIL / SKIP; later cases still
+// Screenshots go to %TEMP%/bat-t1115-shots/<version>-<YYYYMMDD-HHMMSS>/ (kept for the Tower). Each case PASS / FAIL / SKIP; later cases still
 // run; the test fails at the end on a FAIL. Windows only.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { execFile } from 'node:child_process'
@@ -37,6 +37,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { E2E_EXECUTABLE, REPO_ROOT, closeIsolated, launchIsolated, testLogger, type IsolatedInstance } from './fixtures/electron-isolation'
+import { acceptanceShotsDir } from './fixtures/acceptance-shots'
 import { startBlockingProxy, startFakeAnthropicApi, type Scenario, type ScenarioContext } from './fixtures/fake-anthropic-api'
 import { FOCUS_SINK_TITLE, closeFocusSink, disableFocusEmulation, focusWindow, openFocusSink } from './helpers/real-focus'
 
@@ -47,7 +48,8 @@ const FAKE_KEY = 'sk-t1115-fake-key-not-checked-0000000000'
 const CLAUDE_ITEM = /^\s*▶\s*Claude CLI\s*(suggested|建議|建议)?\s*$/
 const INHERITED = /^(ANTHROPIC_|CLAUDE|OPENAI_|CODEX_)/i
 const HELPERS_DIR = E2E_EXECUTABLE ? path.join(path.dirname(E2E_EXECUTABLE), 'resources', 'scripts') : path.join(REPO_ROOT, 'scripts')
-const SHOTS_DIR = path.join(os.tmpdir(), 'bat-t1115-shots')
+/** Screenshots and evidence of this run: `<tmp>/bat-t1115-shots/<version>-<YYYYMMDD-HHMMSS>/` (T1128). */
+const shotsDir = () => acceptanceShotsDir('t1115')
 const slash = (p: string) => p.split(path.sep).join('/')
 
 type Verdict = 'PASS' | 'FAIL' | 'SKIP'
@@ -82,11 +84,11 @@ function caseRecorder(log: (m: string) => void) {
 function writeResults(name: string, data: unknown): void {
   const text = JSON.stringify(data, null, 2)
   fs.writeFileSync(test.info().outputPath(name), text)
-  try { fs.mkdirSync(SHOTS_DIR, { recursive: true }); fs.writeFileSync(path.join(SHOTS_DIR, name), text) } catch { /* evidence only */ }
+  try { fs.mkdirSync(shotsDir(), { recursive: true }); fs.writeFileSync(path.join(shotsDir(), name), text) } catch { /* evidence only */ }
 }
 
 async function shot(win: Page, name: string, log: (m: string) => void): Promise<string | null> {
-  const file = path.join(SHOTS_DIR, name)
+  const file = path.join(shotsDir(), name)
   try {
     await win.screenshot({ path: file, timeout: 8_000 })
     return file
@@ -269,7 +271,7 @@ test.skip(process.platform !== 'win32', 'embedded claude.exe, Git Bash for claud
 
 test('T1115 T1107 / T1112: reminder click brings the window to the front (three states); the Settings switch', async () => {
   test.setTimeout(1_200_000)
-  fs.mkdirSync(SHOTS_DIR, { recursive: true })
+  fs.mkdirSync(shotsDir(), { recursive: true })
   const log = testLogger('t1115-front')
   const { cases, ev, runCase, skip } = caseRecorder(log)
   const WS = 'e2e-t1115-tower'
@@ -637,7 +639,7 @@ const CAPTURE_PS1 = [
 
 test('T1115 T1109: file preview card (open with system app / containing folder), macro Office confirm', async () => {
   test.setTimeout(300_000)
-  fs.mkdirSync(SHOTS_DIR, { recursive: true })
+  fs.mkdirSync(shotsDir(), { recursive: true })
   const log = testLogger('t1115-files')
   const { cases, ev, runCase, skip } = caseRecorder(log)
   const WS = 'e2e-t1115-files'
@@ -829,7 +831,7 @@ test('T1115 T1109: file preview card (open with system app / containing folder),
       await win.evaluate((x) => { void (window as AnyApi).electronAPI.shell.openPath(x) }, abs('b.xlsm'))
       await expect.poll(async () => (await rec()).realShown, { timeout: 10_000 }).toBe(true)
       await win.waitForTimeout(1_200)
-      const out = path.join(SHOTS_DIR, 'f2-macro-confirm-dialog.png')
+      const out = path.join(shotsDir(), 'f2-macro-confirm-dialog.png')
       let captured = false
       if (rect) {
         const r = await new Promise<{ code: number; stderr: string }>((resolve) => {

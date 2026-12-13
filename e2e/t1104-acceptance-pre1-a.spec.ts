@@ -32,13 +32,15 @@
 //       solid ⚠️ goes, a faded ⚠️ is left (unseen), claude starts (SessionStart), the ⚠️ does not come back.
 //
 // Each case is recorded PASS / FAIL / SKIP (later cases still run; the test fails at the end on a FAIL).
-// Results also go to the test output (`t1104-*.json`) and `$T1104_RESULTS_DIR` when set. Windows only.
+// Results also go to the test output (`t1104-*.json`) and `$T1104_RESULTS_DIR` when set. Screenshots and the results go
+// to `%TEMP%/bat-t1104-shots/<version>-<YYYYMMDD-HHMMSS>/` (T1128, kept for the Tower). Windows only.
 import { test, expect, type ElectronApplication, type Page } from '@playwright/test'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { E2E_EXECUTABLE, REPO_ROOT, closeIsolated, launchIsolated, testLogger, type IsolatedInstance } from './fixtures/electron-isolation'
+import { acceptanceShotsDir } from './fixtures/acceptance-shots'
 import { startBlockingProxy, startFakeAnthropicApi, type Scenario, type ScenarioContext } from './fixtures/fake-anthropic-api'
 import { FOCUS_SINK_TITLE, closeFocusSink, disableFocusEmulation, focusWindow, openFocusSink } from './helpers/real-focus'
 import { notifyHoldReminderText } from '../src/lib/notify-hold-reminder'
@@ -84,9 +86,13 @@ function caseRecorder(log: (m: string) => void) {
   return { cases, ev, runCase, skip }
 }
 
+/** Screenshots and evidence of this run: `<tmp>/bat-t1104-shots/<version>-<YYYYMMDD-HHMMSS>/` (T1128). */
+const shotsDir = () => acceptanceShotsDir('t1104')
+
 function writeResults(name: string, data: unknown): void {
   fs.writeFileSync(test.info().outputPath(name), JSON.stringify(data, null, 2))
   if (process.env.T1104_RESULTS_DIR) fs.writeFileSync(path.join(process.env.T1104_RESULTS_DIR, name), JSON.stringify(data, null, 2))
+  try { fs.writeFileSync(path.join(shotsDir(), name), JSON.stringify(data, null, 2)) } catch { /* evidence only */ }
 }
 
 /** Locale lookup with i18next's `{{name}}` interpolation (enough for the strings compared here). */
@@ -513,7 +519,7 @@ test('T1104 BUG-270: draft reminder after 90 s, its click in three window states
             d2.push(row)
             ev(`before ${JSON.stringify(before)}`)
             ev(`after  ${JSON.stringify(after)}`)
-            await win.screenshot({ path: test.info().outputPath(`d2-${state}-${via}.png`) }).catch(() => undefined)
+            await win.screenshot({ path: path.join(shotsDir(), `d2-${state}-${via}.png`) }).catch(() => undefined)
             // asserted: the click brings the Tower's workspace / tab and opens "📨 Held" (the window focus is recorded only)
             expect(after.towerWorkspaceActive, 'the Tower workspace is shown').toBe(true)
             expect(after.activeTab ?? '', 'the Tower tab is selected').toContain('Tower')
@@ -708,13 +714,13 @@ test('T1104 BUG-272: claude at its folder trust prompt shows ⚠️ (thumbnail, 
       ev(`row ⚠️ (other workspace shown) title=${JSON.stringify(rowTitle)}`)
       expect(rowTitle ?? '').toContain(tab!.title ?? '')
       await expect(rowOf(win, WS2).locator('.workspace-waiting-badge')).toHaveCount(0)
-      await win.screenshot({ path: test.info().outputPath('t1-row.png') }).catch(() => undefined)
+      await win.screenshot({ path: path.join(shotsDir(), 't1-row.png') }).catch(() => undefined)
       // the collapsed sidebar
       await win.locator('.left-sidebar-collapse').click()
       const collapsed = win.locator('.left-sidebar-collapsed .workspace-waiting-badge')
       await expect(collapsed).toContainText('⚠️', { timeout: 10_000 })
       ev(`collapsed bar ⚠️ title=${JSON.stringify(await collapsed.getAttribute('title'))}`)
-      await win.screenshot({ path: test.info().outputPath('t1-collapsed.png') }).catch(() => undefined)
+      await win.screenshot({ path: path.join(shotsDir(), 't1-collapsed.png') }).catch(() => undefined)
       await collapsed.click()
       await expect(rowBadge).toBeVisible({ timeout: 10_000 })
     })
@@ -740,7 +746,7 @@ test('T1104 BUG-272: claude at its folder trust prompt shows ⚠️ (thumbnail, 
       await expect(rowBadge).toHaveAttribute('data-waiting', 'missed', { timeout: 15_000 })
       await expect(rowBadge).toHaveClass(/\bmissed\b/)
       ev(`row after Yes: waiting=${await rowBadge.getAttribute('data-waiting')} title=${JSON.stringify(await rowBadge.getAttribute('title'))}`)
-      await win.screenshot({ path: test.info().outputPath('t2-row-missed.png') }).catch(() => undefined)
+      await win.screenshot({ path: path.join(shotsDir(), 't2-row-missed.png') }).catch(() => undefined)
       const thumb = thumbOf(tab!.title ?? 'Claude CLI')
       // the tab is its workspace's active tab: going back to the workspace is looking at it → the faded ⚠️ goes
       await rowOf(win, WS).locator('.workspace-folder').click()
@@ -788,7 +794,7 @@ test('T1104 BUG-272: claude at its folder trust prompt shows ⚠️ (thumbnail, 
       await expect(workerMark).toHaveAttribute('data-blocked-reason', 'trust', { timeout: 15_000 })
       ev(`worker badge: text=${JSON.stringify(await workerMark.textContent())} attention=${await workerMark.getAttribute('data-attention')} title=${JSON.stringify(await workerMark.getAttribute('title'))}`)
       expect(await workerMark.getAttribute('title') ?? '').toContain(t('workerTabs.blockedTooltip.trust', { time: '' }).slice(0, 12))
-      await win.screenshot({ path: test.info().outputPath('t3-thumbnails.png') }).catch(() => undefined)
+      await win.screenshot({ path: path.join(shotsDir(), 't3-thumbnails.png') }).catch(() => undefined)
     })
 
     expect(debugLog()).not.toMatch(/batcap\.[A-Za-z0-9_-]{16,}/)
