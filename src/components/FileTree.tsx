@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useMenuPosition } from '../hooks/useMenuPosition'
-import { isRemoteWindow as detectRemoteWindow, useIsRemoteWindow } from '../hooks/useIsRemoteWindow'
+import { isRemoteWindow as detectRemoteWindow, useIsKnownLocalWindow, useIsRemoteWindow } from '../hooks/useIsRemoteWindow'
 import { copyRemotePath } from '../lib/client-paths'
 import { canOpenWithSystemApp, formatFileSize, pathParentDir } from '../lib/file-preview-open'
 import { HighlightedCode } from './PathLinker'
@@ -237,6 +237,9 @@ export { MarkdownPreview }
 export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
   const { t } = useTranslation()
   const isRemoteWindow = useIsRemoteWindow()
+  // T1130: the preview header's "Open with app" hands a local path to the OS, so it shows only
+  // once the window is known to be local (false while unknown and for a remote window).
+  const isKnownLocalWindow = useIsKnownLocalWindow()
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedFile, setSelectedFile] = useState<FileEntry | null>(null)
@@ -565,6 +568,21 @@ export function FileTree({ rootPath }: Readonly<FileTreeProps>) {
             <div className="file-preview-header">
               <span className="file-preview-filename">{selectedFile.name}</span>
               <button className="file-tree-refresh-btn" onClick={handleRefresh} title="Refresh">↻</button>
+              {/* T1130: any previewed file, opened with the app registered for its extension.
+                  shell:open-path's main-side confirm (executables, macro-enabled Office files) is
+                  the security boundary, so there is no renderer whitelist here. */}
+              {isKnownLocalWindow && (
+                <button
+                  type="button"
+                  className="file-preview-open-app-btn"
+                  data-preview-open-with-app="true"
+                  title={t('filePreview.openWithAppTitle')}
+                  aria-label={t('filePreview.openWithAppTitle')}
+                  onClick={() => { void window.electronAPI.shell.openPath(selectedFile.path) }}
+                >
+                  ↗ {t('filePreview.openWithApp')}
+                </button>
+              )}
             </div>
             {oldVersionNotice && toPathKey(oldVersionNotice.openedPath) === selectedFile.pathKey && (
               <OldVersionBanner
