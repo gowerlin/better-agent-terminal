@@ -165,14 +165,15 @@ xterm 5.5 把每個 OSC 8 連結畫成文字色的虛線：`ExtendedAttrs` 只�
 - `npx vitest run src/lib/__tests__/terminal-tracking-links.test.ts`（T1030）：真 xterm（jsdom 沒有版面，測試給 xterm 的 mouse service 固定 10 × 20 px 的格子，xterm 因此真的送出回報、Shift＋拖曳真的選取、Linkifier 真的 hover）。追蹤中 Shift＋點擊開 https / `file:///` / OSC 8 https / OSC 8 file、`javascript:` 拒絕；放開或按下時該列是空的仍開；沒按 Shift 與 Alt＋點擊的回報照送、本模組不動作；Shift＋拖曳選取不開；沒有追蹤時不動作；Linkifier 與本模組同一事件只開一次；Shift 滑過的手指游標與 OSC 8 tooltip、按下 / 放開 Shift；不攔任何事件；`x10` / `vt200` / `drag` / `any` 都算追蹤；provider 讀不到時只記一行；雙擊第二下不再開。
 - 實機：在 BAT 分頁 `printf` 含全形字的 `file:///` 路徑（窄視窗讓它換行）、Claude Code 輸出 Markdown 檔案連結（OSC 8），滑過看底線 / tooltip、點擊開檔。
 
-## 系統開檔與確認（T0460 / T0461 / T1109）
+## 系統開檔與確認（T0460 / T0461 / T1109 / T1131）
 
-所有「以系統程式開啟」都經主行程兩條 IPC，判斷只在主行程（`electron/open-external-guard.ts`），renderer 的白名單只決定按鈕顯不顯示，不是安全界線。
+所有「以系統程式開啟」都經主行程兩條 IPC，判斷只在主行程（`electron/open-external-guard.ts`），renderer 的白名單只決定按鈕顯不顯示，不是安全界線。「在檔案管理員中開啟」檔案另走第三條 `shell:show-item-in-folder`（T1131），它不開檔。
 
 ### 規則
 
 - `shell:open-external`（`handleOpenExternal`）：`file:` URL 轉成本機路徑後走 `openPath`（不存在 → 通知）；其他 scheme 只放行 `http:` / `https:` / `mailto:`，其餘回 `blocked`、日誌只記 scheme。
 - `shell:open-path`（`handleOpenPath`）：只收絕對本機路徑；資料夾直接開（macOS `.app` bundle 除外）。
+- `shell:show-item-in-folder`（`handleShowItemInFolder`，T1131 / BUG-280）：只收絕對本機路徑（與 `shell:open-path` 共用 `isAbsoluteLocalPath`），呼叫 Electron `shell.showItemInFolder`：開系統檔案管理員到該檔所在資料夾並選取該檔。🔴 不開啟、不執行該檔，所以**不跳確認**；非絕對路徑回 `invalid`，日誌一行 `[shell:show-item-in-folder] refused a path that is not absolute`（不記路徑）。🔴 只在本機主行程（`ipcMain.handle`），不加進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`（`open-external-guard.test.ts` 守住）。
 - 兩條都會先跳確認（`dialog.showMessageBox`，預設與 Esc = 取消，取消就不開）的檔案（`requiresOpenConfirm`）：
   - 可執行檔：`EXECUTABLE_EXTENSIONS`，或 POSIX 沒有副檔名但有執行位元（T0460 / T0461）。
   - 含巨集的 Office 檔（T1109，U-191：A）：`MACRO_OFFICE_EXTENSIONS` = `.xlsm .xltm .xlam .docm .dotm .pptm .potm .ppsm .ppam .sldm`，文字用 `openMacroOfficeConfirm.*`（「這是可以含有巨集的 Office 檔…」），按鈕與預設值和執行檔相同。
@@ -182,15 +183,16 @@ xterm 5.5 把每個 OSC 8 連結畫成文字色的虛線：`ExtendedAttrs` 只�
 
 ### 呼叫者（T1109 盤點）
 
-T1109 只多了含巨集 Office 檔的確認；其他檔案、資料夾、網址的行為不變。
+T1109 只多了含巨集 Office 檔的確認；其他檔案、資料夾、網址的行為不變。T1131 把「在檔案管理員中開啟」檔案的兩個入口改走 `shell:show-item-in-folder`。
 
 | IPC | 呼叫者 | 開什麼 |
 |---|---|---|
-| `shell:open-path` | `FileTree.tsx` 右鍵「Open in Explorer」 | 資料夾（檔案的上層） |
+| `shell:show-item-in-folder` | `FileTree.tsx` 右鍵「在檔案管理員中開啟」（`sidebar.openInExplorer`）對**檔案**（T1131） | 檔案所在資料夾並選取該檔；不開檔、不確認 |
+| `shell:show-item-in-folder` | `MarkdownPreviewPanel.tsx` 資料夾圖示（`sidebar.openInExplorer`，T1131；原 ↗ 走 `shell:open-path` 開檔本身） | 同上 |
+| `shell:open-path` | `FileTree.tsx` 右鍵「在檔案管理員中開啟」對**資料夾** | 資料夾本身 |
 | `shell:open-path` | `FileTree.tsx` 預覽卡片「以系統程式開啟」/「開啟所在資料夾」（T1109） | 白名單檔案 / 上層資料夾 |
 | `shell:open-path` | `FileTree.tsx` 預覽標題列「以應用程式開啟」（T1130） | 任意選取的檔案 |
 | `shell:open-path` | `PathLinker.tsx` 路徑預覽 ↗ | 任意檔案 |
-| `shell:open-path` | `MarkdownPreviewPanel.tsx` ↗ | Markdown 檔 |
 | `shell:open-path` | `SettingsPanel.tsx` 開日誌資料夾、`VoiceSettingsSection.tsx` 開模型資料夾、`Sidebar.tsx` 開工作區資料夾 | 資料夾 |
 | `shell:open-external` | `TerminalPanel.tsx`（WebLinksAddon、`file:///` 連結、OSC 8 `linkHandler`）、`PathLinker.tsx`、`FileTreeMarkdown.tsx`、`utils/chat-markdown.ts` | 網址；`file:` URL 走 `openPath` |
 | `shell:open-external` | `AboutPanel`、`GitHubPanel`、`UpdateNotification`、`LinuxFontHint`、`SetupWizardShell`、`InboxHooksHint`、`Sidebar`（GitHub） | 固定或 GitHub 的 https 網址 |
@@ -210,10 +212,18 @@ T1109 只多了含巨集 Office 檔的確認；其他檔案、資料夾、網址
 - 🔴 renderer 不設白名單：執行檔（`.bat` / `.ps1` / `.js` / `.vbs`…）與含巨集 Office 檔照舊由主行程 `handleOpenPath` 先跳確認（見上方〈規則〉），不新增 IPC、不改 `open-external-guard.ts`。T1109 卡片與 `SYSTEM_OPEN_EXTENSIONS` 不變（白名單只決定卡片那顆按鈕）。
 - 🔴 只在確定是本機視窗時顯示（`useIsKnownLocalWindow`，`isRemoteWindow()` 回答前與遠端視窗都不顯示）。
 - 樣式 `.file-preview-open-app-btn`（`src/styles/file-browser.css`）外觀同 ↻、不縮小，長檔名照舊由檔名截斷；🔴 不用 `file-tree-refresh-btn` class（`file-tree-preview-scroll.test.tsx` 數標題列的 ↻ 只有一顆）。字串 `filePreview.openWithApp` / `filePreview.openWithAppTitle`（`title` / `aria-label`）。
-- `MarkdownPreviewPanel.tsx` 的 ↗ 也呼叫 `shell.openPath`，但 `title` 用 `sidebar.openInExplorer`（字面是「在檔案總管開啟」），T1130 未改。
+- `MarkdownPreviewPanel.tsx` 的 ↗ 原本也呼叫 `shell.openPath`（`title` 卻是 `sidebar.openInExplorer`），T1130 未改；T1131 改成「在檔案管理員中開啟」並選取該檔，見下一節。
+
+### 「在檔案管理員中開啟」選取該檔（T1131 / BUG-280，D924）
+
+- 原意是開系統檔案管理員、瀏覽到檔案所在資料夾並選取（focus）該檔。兩個入口改呼叫 `shell:show-item-in-folder`（上方〈規則〉）：`MarkdownPreviewPanel.tsx` 標題列的按鈕（圖示改成資料夾 SVG，`title` / `aria-label` = `sidebar.openInExplorer`）、`FileTree.tsx` 右鍵對**檔案**的項目。
+- 檔案樹右鍵對**資料夾**照舊 `shell.openPath(資料夾)`；工作區右鍵（`Sidebar.tsx`）不變。T1130「以應用程式開啟」與 T1109 卡片照舊 `shell.openPath`（那兩顆本來就是開檔）。
+- 檔案樹右鍵項目的文字改用 `sidebar.openInExplorer`（原本寫死英文 `Open in Explorer`，英文字面相同）。
+- 🔴 遠端視窗不顯示這兩個入口（路徑在遠端主機）：兩處都用 `useIsKnownLocalWindow`（`isRemoteWindow()` 回答前與遠端視窗都不顯示；檔案樹的分隔線一起隱藏）。T1131 前遠端視窗也顯示右鍵項目與 ↗，會把遠端分頁的路徑交給本機 `shell.openPath`。
 
 ### 驗證
 
 - `npx vitest run electron/__tests__/open-external-guard.test.ts`：含巨集清單、`a.xlsm` / `A.DOCM` / `a.xlsm:stream` 會問、`a.xlsx` 不問、名稱像巨集檔的資料夾直接開、讀不到時依副檔名、`file:` URL、確認文字與三語 locale 相同。
 - `npx vitest run src/lib/__tests__/file-preview-open.test.ts src/components/__tests__/file-tree-unsupported-card-t1109.test.tsx`：白名單、本機 / 遠端視窗的按鈕、點擊呼叫 `shell.openPath` 的參數、背景刷新卡片不卸載。
+- `npx vitest run src/components/__tests__/reveal-in-file-manager-t1131.test.tsx`（T1131）：預覽面板按鈕與檔案樹右鍵檔案呼叫 `shell.showItemInFolder(該檔)`、不呼叫 `openPath`；右鍵資料夾呼叫 `openPath(資料夾)`；三語文字；遠端視窗不顯示。`open-external-guard.test.ts` 另含 `isAbsoluteLocalPath` / `handleShowItemInFolder`（絕對 / 相對 / 空字串 / 非字串）與 channel 只在本機的守門。
 - `npx vitest run src/components/__tests__/file-tree-open-with-app-t1130.test.tsx`（T1130）：本機視窗的 Markdown / `.ps1` / T1109 卡片檔都有標題列按鈕且在 ↻ 之後、點擊以該檔路徑呼叫 `shell.openPath`；遠端視窗與視窗綁定未知時不顯示。

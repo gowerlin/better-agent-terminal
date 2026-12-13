@@ -235,13 +235,23 @@ function openPathMayExecute(targetPath: string, platform: NodeJS.Platform, stat:
 }
 
 /**
+ * True for an absolute local path on `platform` (win32 rules on Windows, POSIX elsewhere).
+ * One check for every channel that hands a path to the OS shell: shell:open-path and
+ * shell:show-item-in-folder (T1131).
+ */
+export function isAbsoluteLocalPath(targetPath: unknown, platform: NodeJS.Platform): targetPath is string {
+  if (typeof targetPath !== 'string' || targetPath === '') return false
+  const pathApi = platform === 'win32' ? path.win32 : path.posix
+  return pathApi.isAbsolute(targetPath)
+}
+
+/**
  * shell:open-path (open a folder / file with the OS default app). Only an absolute
  * local path is accepted — ShellExecute would hand a `scheme:` string to its protocol
  * handler — and an executable asks first, as shell:open-external does.
  */
 export async function handleOpenPath(targetPath: string, deps: OpenPathDeps): Promise<OpenPathResult> {
-  const pathApi = deps.platform === 'win32' ? path.win32 : path.posix
-  if (typeof targetPath !== 'string' || !pathApi.isAbsolute(targetPath)) {
+  if (!isAbsoluteLocalPath(targetPath, deps.platform)) {
     deps.logError('[shell:open-path] refused a path that is not absolute')
     return 'invalid'
   }
@@ -254,6 +264,29 @@ export async function handleOpenPath(targetPath: string, deps: OpenPathDeps): Pr
     return 'failed'
   }
   return 'opened'
+}
+
+export type ShowItemInFolderResult = 'shown' | 'invalid'
+
+export interface ShowItemInFolderDeps {
+  platform: NodeJS.Platform
+  showItemInFolder: (fullPath: string) => void
+  logError: (message: string) => void
+}
+
+/**
+ * T1131 / BUG-280: shell:show-item-in-folder — open the OS file manager at the item's folder
+ * with the item selected (Electron `shell.showItemInFolder`). It never opens or runs the item,
+ * so there is no executable confirm. Only an absolute local path is accepted (same check as
+ * shell:open-path); a refusal is logged without the path.
+ */
+export function handleShowItemInFolder(targetPath: string, deps: ShowItemInFolderDeps): ShowItemInFolderResult {
+  if (!isAbsoluteLocalPath(targetPath, deps.platform)) {
+    deps.logError('[shell:show-item-in-folder] refused a path that is not absolute')
+    return 'invalid'
+  }
+  deps.showItemInFolder(targetPath)
+  return 'shown'
 }
 
 /**

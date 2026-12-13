@@ -135,7 +135,7 @@ import { readRegistry, clearRegistry } from './terminal-server/pty-registry'
 import { agentRegistry } from './agent-runtime/agent-registry'
 import { getWindowsElevation } from './windows-elevation'
 import { installNavigationGuards } from './navigation-guard'
-import { buildExecutableConfirmDialog, EXECUTABLE_CONFIRM_OPEN_INDEX, handleOpenExternal, handleOpenPath } from './open-external-guard'
+import { buildExecutableConfirmDialog, EXECUTABLE_CONFIRM_OPEN_INDEX, handleOpenExternal, handleOpenPath, handleShowItemInFolder } from './open-external-guard'
 import type { CustomCliDefinition } from './agent-runtime/types'
 import { registerVoiceHandlers } from './voice-handler'
 import { startVoiceAvailabilityCheck } from './voice-availability'
@@ -3930,6 +3930,13 @@ function registerLocalHandlers() {
     openPath: (filePath) => shell.openPath(filePath),
     stat: statForOpen,
     confirmExecutable: confirmExecutableFor(event.sender),
+    logError: (message) => logger.error(message),
+  }))
+  // T1131 / BUG-280: "Open in file manager" for a file — the OS file manager at its folder with
+  // the file selected. Local-only (ipcMain.handle, not proxied / helper); never opens the file.
+  ipcMain.handle('shell:show-item-in-folder', (_event, targetPath: string) => handleShowItemInFolder(targetPath, {
+    platform: process.platform,
+    showItemInFolder: (fullPath) => shell.showItemInFolder(fullPath),
     logError: (message) => logger.error(message),
   }))
   ipcMain.handle('shell:open-in-editor', async (_event, folderPath: string, editorType: 'code' | 'code-insiders', customPath?: string) => {

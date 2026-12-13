@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MarkdownPreview } from './FileTree'
-import { useIsRemoteWindow } from '../hooks/useIsRemoteWindow'
+import { useIsKnownLocalWindow, useIsRemoteWindow } from '../hooks/useIsRemoteWindow'
 import { copyRemotePath } from '../lib/client-paths'
 
 interface MarkdownPreviewPanelProps {
@@ -12,6 +12,9 @@ interface MarkdownPreviewPanelProps {
 export function MarkdownPreviewPanel({ filePath, onClose }: MarkdownPreviewPanelProps) {
   const { t } = useTranslation()
   const isRemoteWindow = useIsRemoteWindow()
+  // T1131 / BUG-280: "Open in file manager" hands a local path to the OS, so it shows only once the
+  // window is known to be local (false while unknown and for a remote window).
+  const isKnownLocalWindow = useIsKnownLocalWindow()
   const [content, setContent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const watchingDir = useRef<string | null>(null)
@@ -84,13 +87,19 @@ export function MarkdownPreviewPanel({ filePath, onClose }: MarkdownPreviewPanel
               &#x29C9;
             </button>
           )}
-          <button
-            className="md-preview-action-btn"
-            onClick={() => window.electronAPI.shell.openPath(filePath)}
-            title={t('sidebar.openInExplorer')}
-          >
-            &#x2197;
-          </button>
+          {isKnownLocalWindow && (
+            <button
+              className="md-preview-action-btn"
+              data-md-preview-show-in-folder="true"
+              onClick={() => { void window.electronAPI.shell.showItemInFolder(filePath) }}
+              title={t('sidebar.openInExplorer')}
+              aria-label={t('sidebar.openInExplorer')}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+              </svg>
+            </button>
+          )}
           <button className="md-preview-action-btn" onClick={onClose} title={t('common.close')}>
             &times;
           </button>
