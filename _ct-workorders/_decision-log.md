@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-13 14:46 (UTC+8)（第一百六十八 session D922：開並派 T1130 預覽以應用程式開啟）
+> 最後更新：2026-12-13 14:55 (UTC+8)（第一百六十八 session D923：T1130 收單、ff 進 main）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D923 | 2026-12-13 | T1130 DONE 收單，U-220：A ff 進 `main` `33458ab6`（merge `d2918a9e`） | T1130 / U-220 |
 | D922 | 2026-12-13 | 檔案頁籤預覽標題列加「以應用程式開啟」（所有預覽檔案、只本機視窗、經 `shell:open-path`）；開並派 T1130 | T1130 / T1109 |
 | D921 | 2026-12-13 | U-219 自由回答 → 只送標題有勾選的題（「送出勾選（N）」）；開並派 T1129 | U-219 / T1129 / D919 / D920 |
 | D920 | 2026-12-13 | U-218 自由回答 → ⏸ 與 🙋 都支援，各區各有自己的「全部送出」（各送該區、一區一則多行訊息）；U-219 未決 | U-218 / D919 |
@@ -900,6 +901,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D923 2026-12-13 14:55 — T1130 收單，U-220：A ff 進 main
+
+- Worker 回報 DONE：預覽標題列 ↻ 右邊加「↗ 以應用程式開啟」，所有選取檔案都顯示，只在確定本機視窗（`useIsKnownLocalWindow`，比工單寫的 `useIsRemoteWindow` 為假更嚴，偵測完成前不閃出，塔台接受）；經既有 `shell.openPath`，未新增 IPC、未改主行程守門。
+- 收單核對：`validated_sha` = `head_sha` = `8d886cf8`；`bat_worktree_status` outOfScope 0、conflicts []、dirty []、touchesCtWorkorders false；main 只前進 `_ct-workorders/**`；去識別與金鑰樣式掃描 0 命中。typecheck / vite build / 新測試 5 項＋ file-tree 23 項 / 實機（隔離實例：md 呼叫 `openPath` 1 次、`.ps1` 跳主行程確認、取消後 0 次）PASS。
+- 整合 worktree `--no-ff` 合併成 `d2918a9e`（parent2 `8d886cf8`）；main 期間多了塔台的 `b715be20`（只改工單檔），再把 main 合進 `ct-merge/T1130`（`33458ab6`，只帶工單檔）後 `--ff-only` 進 main。產品樹與 `8d886cf8` 相同。
+- U-220：A（breakpoint E）。Worker 分頁已排程回收（`--worktree keep`）。分支 `ct/T1130`、`ct-merge/T1130` 未刪（刪分支要使用者授權）。
+- Worker 觀察兩點列為候選、不開單：`FilePreview` 切檔瞬間沿用前一檔狀態；`MarkdownPreviewPanel` ↗ title 與行為不符。
 
 ---
 

@@ -5,7 +5,6 @@ id: T1130
 title: "檔案頁籤預覽標題列加「以應用程式開啟」：用副檔名註冊的程式開啟 / 編輯"
 type: implementation
 status: DONE
-waiting_user: "U-220"
 repo: better-agent-terminal
 priority: P3
 sizing: S
