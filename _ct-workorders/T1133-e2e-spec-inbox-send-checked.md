@@ -5,7 +5,6 @@ id: T1133
 title: "把 T1129「送出勾選」的實機 spec 正式收進 e2e/（真 claude 一則多行＋退回逐行）"
 type: implementation
 status: DONE
-waiting_user: "U-222"
 repo: better-agent-terminal
 priority: P3
 sizing: S

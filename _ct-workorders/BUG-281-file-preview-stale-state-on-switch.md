@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-281
 title: "檔案頁籤切換檔案的瞬間，預覽沿用前一個檔案的狀態（例：從不能預覽的卡片切到 md 時閃一下卡片與舊檔大小）"
-status: FIXING
+status: FIXED
 severity: low
 reproducibility: "每次切換都會有一次 render 用舊狀態；肉眼可見程度依檔案大小與機器速度而定"
 created_at: "2026-12-13T15:13:12+08:00"
-updated_at: "2026-12-13T15:13:12+08:00"
+updated_at: "2026-12-13T16:06:54+08:00"
 impact:
   - file-tree
 links:
@@ -20,7 +20,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（短暫閃爍，effect 跑完就正常） |
 | 可重現 | 每次切換 |
-| **狀態** | 🔧 FIXING（T1134） |
+| **狀態** | ✅ FIXED（T1134 `adec3f9b` 進 `main`（merge `b0bf7ce1`），D931；隨 `v0.8.3` 發佈後等使用者驗收） |
 | 回報者 | T1130 Worker 觀察 |
 
 ## 現象

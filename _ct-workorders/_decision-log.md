@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-13 15:17 (UTC+8)（第一百六十八 session D930：改發 0.8.3 正式版）
+> 最後更新：2026-12-13 16:06 (UTC+8)（第一百六十八 session D931：T1133 / T1134 收單、ff 進 main）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D931 | 2026-12-13 | T1133 / T1134 DONE 收單，U-222：A → ff 進 `main`（merge `b0bf7ce1`），接著發 0.8.3；BUG-281 FIXED | T1133 / T1134 / BUG-281 / U-222 |
 | D930 | 2026-12-13 | 改發 `0.8.3` 正式版（取代 pre.7）；W6 `48556704377` 後安裝程式路徑未改，不重跑 | D929 / T1133 / T1134 |
 | D929 | 2026-12-13 | 候選開單：BUG-281（low）＋T1134、T1133（T1129 spec 進 e2e）；處理後發 `0.8.3-pre.7` | BUG-281 / T1133 / T1134 |
 | D928 | 2026-12-13 | 刪 `ct/T1129`～`ct/T1131`、`ct-merge/T1129`、`ct-merge/T1130` 與三個 worktree | T1129 / T1130 / T1131 |
@@ -908,6 +909,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D931 2026-12-13 16:06 — T1133 / T1134 收單，U-222：A → ff 進 main、接著發 0.8.3；BUG-281 FIXED
+
+- T1133 DONE：`e2e/t1129-inbox-send-checked.spec.ts`（B 段假 TUI 預設跑、A 段真 claude 以 `BAT_E2E_REAL_MODEL=1` 才跑，haiku＋`--strict-mcp-config`）；兩種跑法 PASS；只動 `e2e/` 與 docs 一行。
+- T1134 DONE：`FilePreview` render 期依路徑重設（`renderedPath`），不用 `key`（會重設 Preview / Source 選擇）；新測試 4 項、file-tree 測試全過；實機對照：修正前「新檔名＋舊大小」重現、修正後不再出現；T1095 同檔刷新保留捲動。
+- 收單核對：兩張 validated = head（`6997d695` / `adec3f9b`）、outOfScope 0、conflicts []、dirty []、去識別掃描 0 命中；兩張 base 相同（`198d7f80`）、改動不相交。整合 worktree 依序 `--no-ff` 合併 T1133（`dc227075`）、T1134（`b0bf7ce1`）；T1134 合在 T1133 之後與它驗過的樹只差 T1133 的 `e2e/` spec 與 docs 一行（不在 typecheck / vitest 範圍），塔台另在 `b0bf7ce1` 跑 `npm run typecheck` = 0、file-tree 測試 27 項通過；完整 typecheck / tests 由 `release.yml` 關卡再跑。
+- U-222：A（斷點 E）。把 main 的工單記帳合進 `ct-merge/T1133`（`1da6dbc9`）後 `--ff-only`；產品樹與 `b0bf7ce1` 相同。Worker 分頁排程回收（`--worktree keep`）。BUG-281 → FIXED。
 
 ---
 
