@@ -4,6 +4,26 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.3] — 2026-12-13
+
+`0.8.3` 預覽版線（`0.8.3-pre.1`–`0.8.3-pre.6`）的正式版；下列為 `pre.6` 之後的變更與版本線摘要，各項細節見下方各預覽版段落。`pre.6` 之後的項目未經預覽版。
+
+### Added
+- 待辦分頁 ⏸ / 🙋「送出勾選（N）」：勾選的題合成一則 `\n` 連接的多行訊息（每行 = 該列送出鈕當下會送的文字，頁內確認，≤ 20 行 / 8,000 字）；面板塔台與已開 bracketed paste 的塔台分頁送一則（主機以 bracketed paste 寫入、一次 Enter），否則主機回 `invalid`、視窗逐行送；勾選列缺選擇時整批不送；只在 `inbox_features` 含 `dismiss` 時出現；單行回答與 `checkInboxAnswer` 不變（T1129，U-217 / U-218 / U-219）
+- 檔案頁籤預覽標題列「↗ 以應用程式開啟」：經既有 `shell:open-path` 以系統預設程式開啟目前預覽的檔（執行檔 / 含巨集 Office 確認不變），只在確定是本機視窗時顯示（T1130）
+- 版本線摘要：待辦分頁「📦 產出文件」與指揮塔「📦 產出」頁籤（PLAN-075，T1113，CT 6.10.0）；待辦分頁已送出收合卡片（T1102）；草稿暫停橫條與「我沒在輸入」（BUG-278，T1125）；塔台訊息 `📎` 附件與「僅含檔案」（T1110）；檔案預覽非文字檔卡片（T1109）；claude 信任提示 ⚠️（BUG-272，T1097）；點草稿提醒拉到前面的設定（T1112）；macOS 隱藏選單與 Skia Graphite 開關（T1099、BUG-269 / T1098）；診斷日誌與日誌自行分析文件（BUG-273，T1100、T1085）。外部貢獻者 PR #34～#41 的想法依 BAT 規則重寫納入
+
+### Fixed
+- 「在檔案管理員中開啟」（Markdown 預覽面板、檔案樹檔案右鍵）改成開啟檔案總管並選取該檔：新的本機 IPC `shell:show-item-in-folder`（`handleShowItemInFolder`，只收絕對本機路徑、不跑執行檔確認、拒絕時日誌不記路徑）；資料夾照舊 `shell:open-path`；遠端視窗不顯示（BUG-280，T1131）
+- 檔案頁籤切換檔案時，預覽在第一次 render 就重設內容 / 卡片 / 大小 / 錯誤，不再閃一下前一個檔；預覽 / 原始碼選擇保留，同檔背景重讀與手動重新整理不變（BUG-281，T1134）
+- 版本線摘要：Worker 通知誤扣在「📨 待送」（BUG-270，T1086 / T1088 / T1107；BUG-278，T1125）；回答早於塔台選單出現時選單卡住（BUG-279，T1126）；macOS 預設不再停用 Skia Graphite（BUG-269，T1098）、macOS 快捷鍵與登入 shell PATH（T1099、T1096）；Windows 關機後保留 claude session id（BUG-271，T1089）；檔案參考的中文路徑段與 Markdown 連結（T1108）；待辦窄側欄標題（BUG-274，T1118）、主行程對話框語言（BUG-275，T1119）、Windows 根目錄路徑分隔符（BUG-276，T1120）、舊式遠端 profile 失敗說明（BUG-277，T1123）；snippet 面板寬度與檔案樹預覽捲動（T1095）
+
+### Changed
+- 版本線摘要：含巨集 Office 副檔名加入開檔確認（T1109）；建議搭配 Control Tower 6.10.1（BUG-279）；縮圖預覽相同文字不通知（T1095）；helper 連線重試紀錄多 `retries`（T1091）；待辦分頁已送出改為收合卡片（T1102）
+
+### Tests
+- `pre.6` 之後：「送出勾選」實機 e2e `e2e/t1129-inbox-send-checked.spec.ts`（預設跑假 TUI 的逐行退回；真 claude 一則多行只在 `BAT_E2E_REAL_MODEL=1`）（T1133）；安裝版驗收 spec 的截圖改存每次執行的子目錄（T1128）
+
 ## [0.8.3-pre.6] — 2026-12-12
 
 ### Fixed
