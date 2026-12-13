@@ -39,7 +39,9 @@
     "noPreview": "这种文件无法在这里预览。",
     "openWithSystem": "以系统程序打开",
     "openFolder": "打开所在文件夹",
-    "remoteHint": "远程窗口：请在远程主机上打开。"
+    "remoteHint": "远程窗口：请在远程主机上打开。",
+    "openWithApp": "以应用程序打开",
+    "openWithAppTitle": "用系统为这种文件指定的默认程序打开（查看或编辑）"
   },
   "remoteProfileLimit": {
     "title": "远程配置已达上限",

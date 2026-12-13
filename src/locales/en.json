@@ -39,7 +39,9 @@
     "noPreview": "This file type cannot be previewed here.",
     "openWithSystem": "Open with system app",
     "openFolder": "Open containing folder",
-    "remoteHint": "Remote window: open it on the remote host."
+    "remoteHint": "Remote window: open it on the remote host.",
+    "openWithApp": "Open with app",
+    "openWithAppTitle": "Open with the default app for this file type (view or edit)"
   },
   "remoteProfileLimit": {
     "title": "Remote profile limit reached",

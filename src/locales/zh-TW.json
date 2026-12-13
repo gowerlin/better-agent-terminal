@@ -39,7 +39,9 @@
     "noPreview": "這種檔案無法在這裡預覽。",
     "openWithSystem": "以系統程式開啟",
     "openFolder": "開啟所在資料夾",
-    "remoteHint": "遠端視窗：請在遠端主機上開啟。"
+    "remoteHint": "遠端視窗：請在遠端主機上開啟。",
+    "openWithApp": "以應用程式開啟",
+    "openWithAppTitle": "用系統為這種檔案指定的預設程式開啟（檢視或編輯）"
   },
   "remoteProfileLimit": {
     "title": "遠端配置已達上限",

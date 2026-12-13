@@ -188,6 +188,7 @@ T1109 只多了含巨集 Office 檔的確認；其他檔案、資料夾、網址
 |---|---|---|
 | `shell:open-path` | `FileTree.tsx` 右鍵「Open in Explorer」 | 資料夾（檔案的上層） |
 | `shell:open-path` | `FileTree.tsx` 預覽卡片「以系統程式開啟」/「開啟所在資料夾」（T1109） | 白名單檔案 / 上層資料夾 |
+| `shell:open-path` | `FileTree.tsx` 預覽標題列「以應用程式開啟」（T1130） | 任意選取的檔案 |
 | `shell:open-path` | `PathLinker.tsx` 路徑預覽 ↗ | 任意檔案 |
 | `shell:open-path` | `MarkdownPreviewPanel.tsx` ↗ | Markdown 檔 |
 | `shell:open-path` | `SettingsPanel.tsx` 開日誌資料夾、`VoiceSettingsSection.tsx` 開模型資料夾、`Sidebar.tsx` 開工作區資料夾 | 資料夾 |
@@ -203,7 +204,16 @@ T1109 只多了含巨集 Office 檔的確認；其他檔案、資料夾、網址
 - 背景 fs 刷新同一個檔時卡片不卸載（T1095 規則不變），只重新讀大小。
 - 唯一實作：`src/lib/file-preview-open.ts`（白名單、`pathParentDir`、`formatFileSize`）、`UnsupportedFileCard`（`src/components/FileTree.tsx`）；字串 `filePreview.*`。
 
+### 預覽標題列「以應用程式開啟」（T1130，D922）
+
+- 檔案頁籤的預覽標題列（`.file-preview-header`，檔名與 ↻ 右邊）對**所有**選取的檔都多一顆「↗ 以應用程式開啟」（Markdown、文字、圖片，以及 T1109 卡片的檔），點了 `shell.openPath(<該檔路徑>)`，由系統依副檔名用預設程式開啟（檢視或編輯）。
+- 🔴 renderer 不設白名單：執行檔（`.bat` / `.ps1` / `.js` / `.vbs`…）與含巨集 Office 檔照舊由主行程 `handleOpenPath` 先跳確認（見上方〈規則〉），不新增 IPC、不改 `open-external-guard.ts`。T1109 卡片與 `SYSTEM_OPEN_EXTENSIONS` 不變（白名單只決定卡片那顆按鈕）。
+- 🔴 只在確定是本機視窗時顯示（`useIsKnownLocalWindow`，`isRemoteWindow()` 回答前與遠端視窗都不顯示）。
+- 樣式 `.file-preview-open-app-btn`（`src/styles/file-browser.css`）外觀同 ↻、不縮小，長檔名照舊由檔名截斷；🔴 不用 `file-tree-refresh-btn` class（`file-tree-preview-scroll.test.tsx` 數標題列的 ↻ 只有一顆）。字串 `filePreview.openWithApp` / `filePreview.openWithAppTitle`（`title` / `aria-label`）。
+- `MarkdownPreviewPanel.tsx` 的 ↗ 也呼叫 `shell.openPath`，但 `title` 用 `sidebar.openInExplorer`（字面是「在檔案總管開啟」），T1130 未改。
+
 ### 驗證
 
 - `npx vitest run electron/__tests__/open-external-guard.test.ts`：含巨集清單、`a.xlsm` / `A.DOCM` / `a.xlsm:stream` 會問、`a.xlsx` 不問、名稱像巨集檔的資料夾直接開、讀不到時依副檔名、`file:` URL、確認文字與三語 locale 相同。
 - `npx vitest run src/lib/__tests__/file-preview-open.test.ts src/components/__tests__/file-tree-unsupported-card-t1109.test.tsx`：白名單、本機 / 遠端視窗的按鈕、點擊呼叫 `shell.openPath` 的參數、背景刷新卡片不卸載。
+- `npx vitest run src/components/__tests__/file-tree-open-with-app-t1130.test.tsx`（T1130）：本機視窗的 Markdown / `.ps1` / T1109 卡片檔都有標題列按鈕且在 ↻ 之後、點擊以該檔路徑呼叫 `shell.openPath`；遠端視窗與視窗綁定未知時不顯示。
