@@ -4,14 +4,17 @@ schema_kind: workorder
 id: T1130
 title: "檔案頁籤預覽標題列加「以應用程式開啟」：用副檔名註冊的程式開啟 / 編輯"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-13T14:46:09+08:00"
 started_at: "2026-12-13T14:47:20+08:00"
-updated_at: "2026-12-13T14:47:20+08:00"
+updated_at: "2026-12-13T14:53:54+08:00"
+completed_at: "2026-12-13T14:53:54+08:00"
+session_ids:
+  - "159457df-64c5-40cc-a9cf-5509cec1688e"
 depends_on: []
 related:
   - "使用者要求（第一百六十八 session 截圖）：md 檔 preview 在檔名與 ↻ 旁加「以應用程式開啟／編輯」，用副檔名註冊的程式開啟檢視或編輯"
@@ -72,4 +75,85 @@ memory_overrides:
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：DONE
+- **完成時間**：2026-12-13T14:53:54+08:00
+- **session_id**：159457df-64c5-40cc-a9cf-5509cec1688e
+
+### 結果摘要
+
+「檔案」頁籤預覽標題列（`.file-preview-header`）在 ↻ 右邊加了「↗ 以應用程式開啟」，對所有選取的檔案都顯示（Markdown、文字、圖片，以及 T1109 不能預覽的卡片檔），點擊呼叫既有的 `window.electronAPI.shell.openPath(selectedFile.path)`。只在確定是本機視窗時顯示；執行檔 / 含巨集 Office 檔照舊由主行程 `handleOpenPath` 跳確認。沒有新增 IPC、沒有改 `electron/open-external-guard.ts`。
+
+### 修改檔案
+
+| 檔案 | 內容 |
+|---|---|
+| `src/components/FileTree.tsx` | 標題列新按鈕（`.file-preview-open-app-btn`、`data-preview-open-with-app`、`title` / `aria-label` = `filePreview.openWithAppTitle`）；顯示條件 `useIsKnownLocalWindow()` |
+| `src/styles/file-browser.css` | `.file-preview-open-app-btn`：外觀照 `.file-tree-refresh-btn`，另加 `white-space: nowrap`、`flex-shrink: 0`（長檔名由檔名截斷） |
+| `src/locales/{en,zh-TW,zh-CN}.json` | `filePreview.openWithApp`（Open with app／以應用程式開啟／以应用程序打开）、`filePreview.openWithAppTitle`（「用系統為這種檔案指定的預設程式開啟（檢視或編輯）」等）；只在 `filePreview` 內 `remoteHint` 後加兩鍵，未重排 |
+| `src/components/__tests__/file-tree-open-with-app-t1130.test.tsx` | 新測試 5 項 |
+| `docs/agent-guide/terminal-links.md` | 〈系統開檔與確認〉加小節「預覽標題列「以應用程式開啟」（T1130，D922）」、呼叫者表加一列、〈驗證〉加一行 |
+
+docs 檔：`grep -rn T1109 docs/agent-guide` 顯示 T1109 的開檔卡片寫在 `terminal-links.md`〈系統開檔與確認〉，所以就補在這裡（`deliverables.md` 只引用 T1109）。CLAUDE.md 未動。
+
+### 實作取捨
+
+- **顯示條件用 `useIsKnownLocalWindow`，不是 `useIsRemoteWindow` 為假**：工單的 memory_overrides 寫「沿用 `useIsRemoteWindow`」，同時要求「只在確定是本機視窗時顯示」。`useIsRemoteWindow()` 在偵測完成前回 `false`，遠端視窗會短暫閃出按鈕；同一個模組的 `useIsKnownLocalWindow()`（T1113）偵測完成前與遠端視窗都回 `false`，符合「確定是本機」。屬範圍內的實作細節，所以自己決定、沒問塔台。
+- **不用 `file-tree-refresh-btn` class**：`file-tree-preview-scroll.test.tsx` 斷言標題列內 `.file-tree-refresh-btn` 只有 1 顆，所以另開 class、樣式照抄。
+- 圖示＋文字（「↗ 以應用程式開啟」），讓人一看就知道是什麼；↗ 和 `MarkdownPreviewPanel` / `PathLinker` 的開檔圖示一樣。
+
+### 驗證
+
+| 關卡 | 結果 | 證據 |
+|---|---|---|
+| `npm run typecheck` | PASS | `tsc --noEmit -p .` exit 0，0 個錯誤（在 `head_sha` 上重跑） |
+| `npx vite build` | PASS | exit 0（在 `head_sha` 上重跑） |
+| 新測試＋ `file-tree-*.test.tsx` | PASS | 4 檔 23 項全過（新測試 5 項：本機 md 按鈕在 ↻ 之後、文字 / title / aria-label、點擊 `openPath(DOC_A)` 一次；`.ps1` 直接交給 `openPath`；T1109 卡片檔的標題列也有按鈕、卡片內沒有；遠端視窗不顯示；視窗綁定未知時不顯示） |
+| 反向驗證 | 有效 | 暫時把條件改成 `true` → 「遠端」「未知」兩項失敗；改回後全過 |
+| 較大範圍回歸 | PASS | `npx vitest run src/components src/locales src/__tests__ src/i18n`：167 檔 2286 項全過；有讀 locales 的 `src/lib` / `electron` 測試 10 檔 386 項全過（含 `open-external-guard.test.ts`、`file-preview-open.test.ts`） |
+| 實機（隔離實例） | PASS | Playwright 起來源 build，`--runtime=e2e-t1130-<ts>`（第 1 次 `e2e-t1130-1797144700415`、第 2 次 `e2e-t1130-1797144743653`），臨時 spec 放在 `e2e/`、跑完刪掉（沒有 commit）。主行程攔 `shell.openPath` / `dialog.showMessageBox`（照 T1115 的錄製手法，對話框一律回取消）。結果：`CHANGELOG.md` 標題列按鈕「↗ 以應用程式開啟」、title 與 locale 一致；點擊 → 主行程 `shell.openPath` 收到 `CHANGELOG.md` 的絕對路徑 1 次、沒有對話框。`setup.ps1` 點擊 → 主行程確認對話框 1 次（`type: warning`、「要開啟「setup.ps1」嗎？」、按鈕「取消 / 開啟」、`defaultId: 0`、`cancelId: 0`）、選取消 → `openPath` 0 次。長檔名：檔名截斷（`scrollWidth > clientWidth`）、按鈕在標題列內、按鈕文字沒有溢出。截圖在 scratchpad（不進 repo） |
+| 殘留程序 | 無 | 兩次 teardown：`Terminal Server ... alive after teardown: false`、`runtime userData removed: true`；結束後查不到含 `e2e-t1130` 的程序 |
+
+### 相關通過案例判定
+
+工單沒有〈相關通過案例〉段，不適用。
+
+### worktree / SHA
+
+- **branch**：`ct/T1130`
+- **base_sha**：`2ae6d55d62a82a3df7d195fc467d7a20cf7ac688`
+- **validated_sha**：`8d886cf82b8f8cf4b6e8fa475fe7e27de23d7097`
+- **head_sha**：`8d886cf82b8f8cf4b6e8fa475fe7e27de23d7097`
+- 第一輪驗證在 commit 之前、還沒 commit 的變更上跑；commit 之後在 `8d886cf8` 重跑 typecheck、vite build、file-tree 測試，所以 `validated_sha` = `head_sha`。實機與較大範圍回歸跑的是同一份內容（commit 前後檔案沒變）。
+- worktree 沒有 `node_modules`：照專案慣例跑 `npm ci`（exit 0；結尾 `install-scripts` 警告是 CLAUDE.md 寫明的預期）。
+- 收尾時 `git -C "$CT_WORKTREE" status --porcelain` 是空的。
+
+### Commit
+
+- 產品：`8d886cf8` feat(files): preview header "Open with app" for any previewed file (T1130)（`ct/T1130`）
+- 工單：本次收尾 commit 在主 checkout（`git -C "$CT_HOME" commit --only`）
+- 沒有 push、沒有發版。
+
+### 落點檢查
+
+- **結果**：PASS
+- C-0：`repo` = `better-agent-terminal`、`basename "$CT_HOME"` = `better-agent-terminal` → PASS
+- C-1：工單在 `$CT_HOME/_ct-workorders/` 下 → PASS
+- C-3：`affects_files` 抽查的檔都在 → PASS（資訊性）
+- C-2：工單沒有 `branch` 欄位，不適用
+- `CT_HOME` 已設定（主 checkout）、`CT_WORKTREE_BRANCH` = `ct/T1130`、`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）
+- 模式：`CT_MODE=yolo`、`CT_INTERACTIVE=0`
+
+### 遭遇問題
+
+無阻擋。check-frontmatter 第一次以 `/c/…` 路徑呼叫失敗（Git Bash 不轉換路徑），改用 `cygpath -m` 後 PASS。
+
+### 觀察（不在範圍，只記錄）
+
+1. `src/components/MarkdownPreviewPanel.tsx` 的 ↗ 也呼叫 `shell.openPath(filePath)`，`title` 卻是 `sidebar.openInExplorer`（「在檔案總管開啟」），和實際行為（用預設程式開檔）不符。沒改（工單已列為觀察）；docs 小節裡也記了一句。
+2. 既有的 FilePreview 切檔瞬間會沿用前一個檔的狀態：實機從 `setup.ps1`（卡片）切到長檔名 `.md` 時，選取當下有一次畫面是 T1109 卡片，而且顯示 `setup.ps1` 的大小（21 B）；接著 effect 跑完就正常渲染出 Markdown（第 2 輪實測：選取當下卡片數 1，之後 `.file-preview-markdown` 有內容）。原因是 `FilePreview` 沒有以檔案路徑當 key，切檔後第一次 render 用的還是舊的 state。本單沒碰 `FilePreview`；要修的話可以另開單（例如 `<FilePreview key={selectedFile.pathKey} …>`，但要確認 T1095 背景重新整理時保留捲動位置的規則不受影響）。
+
+### 互動紀錄
+
+（無）
