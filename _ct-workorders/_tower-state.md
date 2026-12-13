@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-13T16:44:00+08:00"
-session: "2026-12-13 12:14～12:48 第一百六十八 session（CT 6.10.1）收工：低優先候選 T1128（驗收 spec 截圖每次執行一個子目錄，U-215：A，D916）DONE、ff 進 `main`（D917）、分支已刪、push 前去識別改寫未 push 歷史（D918）、push；第一百六十六、一百六十七 session（2026-12-12 09:16 / 16:49）只開工；上一個收工：2026-12-12 04:29 第一百六十五 session（A-46 完成 → BUG-279 CLOSED，D915）"
+updated_at: "2026-12-13T16:46:21+08:00"
+session: "2026-12-13 12:14～16:46 第一百六十八 session（CT 6.10.1）收工：T1128（D916～D918）；待辦分頁「送出勾選」T1129（U-217～U-219，D919～D921）、預覽「↗ 以應用程式開啟」T1130（D922 / D923）、BUG-280 選取該檔 T1131、合併工單 T1132（D924～D927）、BUG-281 T1134、e2e spec T1133（D929 / D931）、版本文件 T1135；`v0.8.3` 正式版已發佈（D930 / D933），BUG-280 / 281 實機驗收通過 CLOSED（D934）；分支已刪（D928 / D932）；push；上一個收工：同 session 12:48（T1128）"
 next_ids:
   workorder: "T1136"
   decision: "D935"
@@ -43,35 +43,39 @@ reminders:
 
 > 🚀 **第一百六十八 session 開工**（2026-12-13 12:14 (UTC+8)，CT v6.10.1；塔台 session `46de9060-6d32-4c66-ac7c-bf3fcf6d7a44`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；塔台分頁 `f32bfa46…`；BAT helper `0.8.3-pre.6`；熱區無進行中工單、無待你決定 / 待你執行；`main` 領先 `origin/main` 2（第一百六十六、一百六十七 session 開工記帳未 push）；PLAN-067 下次 12-17。
 >
-> 🛏 **第一百六十八 session 收工**（2026-12-13 12:48 (UTC+8)）：T1128 DONE、合併進 `main`（D916 / D917）、分支已刪；第一百六十五～一百六十七 session 開工紀錄與第一百六十三 session 收工快照已搬到 [`_archive/state-snapshots/2026-Q4-d.md`](_archive/state-snapshots/2026-Q4-d.md)（INDEX 183 / 184）。
+> 🛏 **第一百六十八 session 收工**（2026-12-13 16:46 (UTC+8)）：12:48 第一次收工（T1128）之後同一 session 繼續：T1129～T1135 共 7 張工單 DONE、`v0.8.3` 正式版發佈、BUG-280 / 281 CLOSED。
 
-> 最後更新:2026-12-13 12:48 (UTC+8) — **第一百六十八 session 收工**：T1128（驗收 spec 截圖每次執行一個子目錄）DONE、ff 進 `main` `982e9a5f`（D917）；push 前把未 push 歷史裡 Worker 回報的家目錄路徑換成代稱（D918）；塔台記帳已 push。
+> 最後更新:2026-12-13 16:46 (UTC+8) — **第一百六十八 session 收工**：`v0.8.3` 正式版已發佈（release `49085357350`、Pages `49087794569` 全綠，D933）；本版新增送出勾選（T1129）、以應用程式開啟（T1130）、BUG-280（T1131）、BUG-281（T1134），兩個 BUG 使用者實機驗收通過 CLOSED（D934）；塔台記帳已 push。
 >
 > **下次起手**：熱區無進行中工單、無待你決定 / 待你執行。
 > - PLAN-067 週清查 2026-12-17（開工提示；讀 `BAT-mem-sampling` CSV 後移除排程；BUG-271 看日誌驗收；`test:unit` 負載逾時觀察；搜 `CHECKPOINT false-draft` / `single-key not answer`）。
 > - 待外部：BUG-269（外部測試者A macOS 驗收）、BUG-273（卡頓資料），issue #39。
-> - 可挑的低優先候選見 frontmatter `todo`。
+> - 下一條預覽版線 `0.8.4-pre.N`（發前確認）；可挑的低優先候選見 frontmatter `todo`。
 
 ---
 
-## 🛏 本 Session 收工快照 (第一百六十六～一百六十八 session, 2026-12-12 09:16 - 2026-12-13 12:48)
+## 🛏 本 Session 收工快照 (第一百六十六～一百六十八 session, 2026-12-12 09:16 - 2026-12-13 16:46)
 
-### 主軸：低優先候選——驗收 spec 截圖目錄寫死、重跑覆寫（T1124 候選）
+### 主軸：待辦分頁「送出勾選」、檔案頁籤兩項、`v0.8.3` 正式版
 
 #### 重點（時間取自系統 / git）
 
-1. 第一百六十六（12-12 09:16）、一百六十七（12-12 16:49）session 只開工、無其他動作
-2. 12-13 12:14 第一百六十八 session 以 CT 6.10.1 開工；使用者選「3 低優先候選」→ 塔台挑 T1124 截圖目錄項
-3. 12:15 U-215：A（每次執行一個子目錄 `<版號>-<時間>`、共用 fixture；原生選單被拒、文字回答）→ 開並派 T1128（yolo、worktree，D916）
-4. 12:22 T1128 DONE（`ct/T1128` `440de1c2`）；直接合併判準五條成立 → `ct-merge/T1128` `--no-ff`；斷點 E U-216：A → ff 進 `main`（D917）
-5. 12:4x 使用者「刪分支、收工、push」→ 刪 `ct/T1128` / `ct-merge/T1128`；push 前檢查命中 Worker 回報區家目錄路徑 3 處 → 改寫未 push 歷史（filter-branch，只改該檔），merge commit 變成 `982e9a5f`（D918）；收尾清單、封存、push
+1. 第一百六十六（12-12 09:16）、一百六十七（12-12 16:49）session 只開工
+2. 12-13 12:14 第一百六十八 session 以 CT 6.10.1 開工；12:48 第一次收工：T1128 驗收 spec 截圖每次執行一個子目錄（D916～D918，含 push 前去識別改寫未 push 歷史）
+3. 14:28 使用者提出待辦分頁「全部送出」→ U-217：A（一則多行訊息）、U-218（⏸ / 🙋 各自一顆）、U-219（只送勾選的題）→ T1129（D919～D921）
+4. 14:46 使用者要求預覽「以應用程式開啟」→ T1130（D922）→ 14:55 U-220：A ff 進 `main`（D923）
+5. 14:56 使用者更正「在檔案總管開啟」= 選取該檔 → BUG-280 / T1131（D924）
+6. 15:04 T1129 DONE，main 已有 T1130 產品檔 → 合併工單 T1132（模式 ②，D925）；15:07 T1131 DONE，整合 worktree 被占用 → T1132 執行中 #1 一起合（D926）；15:11 U-221：A ff 進 `main`（D927）
+7. 15:13 刪 T1129～T1131 分支（D928）；候選開單 BUG-281 / T1134、T1133（D929）；15:17 使用者改發 `0.8.3` 正式版（D930）
+8. 16:06 T1133 / T1134 DONE、依序合併，U-222：A ff（D931）→ push、`v0.8.3` tag → release run `49085357350`；T1135 版本文件（D932）
+9. 16:33 `v0.8.3` 發佈（Latest）→ 更版重點、文件 push、Pages 綠、通知 CT 塔台（D933）；16:44 使用者驗收 BUG-280 / 281 通過 → CLOSED（D934）；收工、push
 
 ### 本輪戰績
-- 工單 1（T1128 DONE；yolo、worktree、無提問；`worker_auto_close` 回收 1 次；直接合併 1 次）；決策 D916～D918；push 1；無發版
-- 流程更正：Worker 回報區又寫了真實家目錄路徑（同 D896），push 前檢查擋下
+- 工單 8（T1128～T1135 全 DONE；含合併工單 T1132）；BUG 新開 2、CLOSED 2（280 / 281）；決策 D916～D934；發版 1（`v0.8.3` 正式版）；push 3
+- 流程：原生選單 3 次被使用者以文字回答取代（U-215、U-217～U-219、U-221），U-216 / U-220 / U-222 在選單作答；更正一次塔台說法（非 yolo 下模式 ② 仍要斷點 E，D926）；整合 worktree 被合併工單占用時，以執行中補充把下一張併入同一合併工單（D926）
 
 ### 編號起始（下 session）
-- **T1129** / **BUG-280** / **PLAN-076** / **D919** / **U-217** / **A-47**
+- **T1136** / **BUG-282** / **PLAN-076** / **D935** / **U-223** / **A-47**
 
 ---
 
@@ -96,9 +100,10 @@ reminders:
 
 ## 🌅 起手式（Quick Recovery）
 
-> 最後更新：2026-12-13 12:48 UTC+8（第一百六十八 session 收工）
+> 最後更新：2026-12-13 16:46 UTC+8（第一百六十八 session 收工）
 
 ### 近期完成
+- **`v0.8.3` 正式版**（D930 / D933）：接續 `0.8.3-pre.6`；本版新增 T1129 待辦分頁 ⏸ / 🙋「送出勾選」（一則多行＋bracketed paste，退回逐行）、T1130 預覽「↗ 以應用程式開啟」、BUG-280（T1131，「在檔案管理員中開啟」選取該檔）、BUG-281（T1134，切檔不再閃前一檔）；BUG-280 / 281 實機驗收 CLOSED（D934）；T1133 送出勾選 e2e spec（真 claude 段 `BAT_E2E_REAL_MODEL=1`）
 - **T1128**（D916 / D917）：6 個驗收 spec 的截圖與證據改成每次執行一個子目錄 `%TEMP%/bat-<id>-shots/<版號>-<時間>/`（共用 `e2e/fixtures/acceptance-shots.ts`），已進 `main` `982e9a5f`
 - **`v0.8.3-pre.6`**（D914）：BUG-279 回答早於選單出現；實機驗收 A-46 PASS → CLOSED（D915）
 - **`v0.8.3-pre.5`**（D907）：BUG-278 空的塔台輸入框被判定有草稿而扣住 Worker 通知；實機驗收 A-45 PASS → CLOSED（D908）
@@ -121,14 +126,14 @@ reminders:
 - 時間戳一律取系統時間（R-G001）；frontmatter 檢查與 commit 串接時以 `PASS` 判斷再 commit（L186）
 
 ### 快速連結
-- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 139 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 2 / DONE 33 / DROPPED 2）
-- Decision Log → [_decision-log.md](_decision-log.md)（最大 D918；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
+- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 141 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 2 / DONE 33 / DROPPED 2）
+- Decision Log → [_decision-log.md](_decision-log.md)（最大 D934；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
 - PLAN-068 網頁版使用說明 → https://claude.ai/artifact/8mepgGP16ghS3m9hsu2Wst（私人）
 - 網站 → https://gowerlin.github.io/better-agent-terminal/
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（180 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1129** / **BUG-280** / **PLAN-076** / **D919** / **U-217** / **A-47** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1136** / **BUG-282** / **PLAN-076** / **D935** / **U-223** / **A-47** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
@@ -139,16 +144,16 @@ reminders:
 |------|------|
 | **專案** | better-agent-terminal |
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
-| **目前版號** | `main` `package.json` **0.8.2**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.3-pre.N`，下一版 `pre.6`（從 `main` 發，D344） |
-| **最新 release** | `v0.8.3-pre.6`（2026-12-12 04:16 (UTC+8)，run `48862924224`，`30ddcddb`，D914，prerelease，BUG-279）；上一版 `v0.8.3-pre.5`（2026-12-12 03:14 (UTC+8)，run `48852320955`，D907，prerelease，BUG-278）；前一 tag `v0.8.3-pre.4`；最新正式版 `v0.8.2`（D793） |
-| **目前主軸** | 低優先候選收斂（T1128 DONE，D917）；BUG-269 / 271 待驗收；PLAN-067 週清查 12-17 |
-| **工單最大編號** | **T1128** DONE；熱區全部終態 |
-| **BUG 最大編號** | **BUG-279** CLOSED；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 271）/ Closed 139 / WONTFIX 1 |
+| **目前版號** | `main` `package.json` **0.8.3**（T1135；CI 以 `VERSION` 覆寫）；下一條預覽版線 `0.8.4-pre.N`（發前確認；從 `main` 發，D344） |
+| **最新 release** | `v0.8.3` 正式版（2026-12-13 16:33 (UTC+8)，release run `49085357350`，`092b6745`，D933，Latest）；上一版 `v0.8.3-pre.6`（2026-12-12 04:16，D914，prerelease）；前一正式版 `v0.8.2`（D793） |
+| **目前主軸** | `v0.8.3` 正式版已發佈（D933）；BUG-269 / 271 待外部驗收；PLAN-067 週清查 12-17 |
+| **工單最大編號** | **T1135** DONE；熱區全部終態 |
+| **BUG 最大編號** | **BUG-281** CLOSED；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 271）/ Closed 141 / WONTFIX 1 |
 | **PLAN 最大編號** | **PLAN-075** DONE（D870）；IN_PROGRESS 1（PLAN-067 常設）；PLANNED 0；IDEA 3；DONE 34 |
-| **決策最大編號** | **D918**（刪 T1128 分支、push 前去識別改寫未 push 歷史） |
+| **決策最大編號** | **D934**（BUG-280 / 281 `v0.8.3` 實機驗收通過 CLOSED） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.10.1**（第一百六十四 session 起；BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `prefix`） |
-| **unit test 基線** | `main`：**11371 passed / 636 files**（T1114 合併結果 `f69f01e1`）；typecheck 0 / 0 |
+| **unit test 基線** | `main`：**11657 passed / 650 files**（T1132 合併結果 `0646d569`）；typecheck 0 / 0 |
 | **舊值** | 瘦身前的長版本見 [`_archive/state-snapshots/2026-Q4-b.md`](_archive/state-snapshots/2026-Q4-b.md)〈基本資訊舊值〉 |
 
 ---
