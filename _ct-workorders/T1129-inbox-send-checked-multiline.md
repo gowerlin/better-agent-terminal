@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1129
 title: "待辦分頁 ⏸ / 🙋 各加「送出勾選」：勾選的題合成一則多行訊息送進塔台"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-13T14:34:28+08:00"
+started_at: "2026-12-13T14:35:58+08:00"
+updated_at: "2026-12-13T14:35:58+08:00"
 depends_on: []
 related:
   - "U-217：A（D919）一則多行訊息，CT 已逐行處理、只改 BAT"
