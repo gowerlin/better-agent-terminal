@@ -13,7 +13,7 @@
 //
 // Isolated instances only (`--runtime=e2e-*`); `BAT_E2E_EXECUTABLE` runs the installed build. Main-process
 // `shell.openPath` / `openExternal` / `showItemInFolder` / `dialog.showMessageBox` are replaced with recorders in
-// memory, so nothing is opened or run. Screenshots and `t1121-dialogs.json` go to `%TEMP%/bat-t1121-shots/`
+// memory, so nothing is opened or run. Screenshots and `t1121-dialogs.json` go to `%TEMP%/bat-t1121-shots/<version>-<YYYYMMDD-HHMMSS>/`
 // (kept for the Tower). Each case PASS / FAIL / SKIP; the test fails at the end on a FAIL. Windows only.
 import { test, expect } from '@playwright/test'
 import { execFile } from 'node:child_process'
@@ -22,12 +22,14 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { E2E_EXECUTABLE, REPO_ROOT, closeIsolated, launchIsolated, testLogger, type IsolatedInstance } from './fixtures/electron-isolation'
+import { acceptanceShotsDir } from './fixtures/acceptance-shots'
 import { focusWindow } from './helpers/real-focus'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyApi = any
 
-const SHOTS_DIR = path.join(os.tmpdir(), 'bat-t1121-shots')
+/** Screenshots and evidence of this run: `<tmp>/bat-t1121-shots/<version>-<YYYYMMDD-HHMMSS>/` (T1128). */
+const shotsDir = () => acceptanceShotsDir('t1121')
 
 type Verdict = 'PASS' | 'FAIL' | 'SKIP'
 interface CaseResult { id: string; verdict: Verdict; ms: number; evidence: string[]; error?: string }
@@ -133,7 +135,7 @@ test.skip(process.platform !== 'win32', 'Windows executable confirm (.bat), Wind
 
 test('T1121: BUG-275 main-process dialogs follow the UI language (executable confirm, quit confirm, remote-profile failure)', async () => {
   test.setTimeout(300_000)
-  fs.mkdirSync(SHOTS_DIR, { recursive: true })
+  fs.mkdirSync(shotsDir(), { recursive: true })
   const log = testLogger('t1121')
   const { cases, ev, runCase } = caseRecorder(log)
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bat-t1121-'))
@@ -229,7 +231,7 @@ test('T1121: BUG-275 main-process dialogs follow the UI language (executable con
       await win.evaluate((x) => { void (window as AnyApi).electronAPI.shell.openPath(x) }, bat)
       await expect.poll(async () => (await rec()).realShown, { timeout: 10_000 }).toBe(true)
       await win.waitForTimeout(1_200)
-      const out = path.join(SHOTS_DIR, 'e1-executable-confirm-dialog-zh-TW.png')
+      const out = path.join(shotsDir(), 'e1-executable-confirm-dialog-zh-TW.png')
       let captured = false
       if (rect) {
         const r = await new Promise<{ code: number; stderr: string }>((resolve) => {
@@ -268,7 +270,7 @@ test('T1121: BUG-275 main-process dialogs follow the UI language (executable con
     }
     const results = { underTest: E2E_EXECUTABLE || 'source build', version: versionUnderTest(), cases, dialogs }
     fs.writeFileSync(test.info().outputPath('t1121-dialogs.json'), JSON.stringify(results, null, 2))
-    try { fs.writeFileSync(path.join(SHOTS_DIR, 't1121-dialogs.json'), JSON.stringify(results, null, 2)) } catch { /* evidence only */ }
+    try { fs.writeFileSync(path.join(shotsDir(), 't1121-dialogs.json'), JSON.stringify(results, null, 2)) } catch { /* evidence only */ }
     if (inst) await closeIsolated(inst, log)
     try { fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 }) } catch (e) { log(`could not remove ${tmp}: ${e instanceof Error ? e.message : String(e)}`) }
     log(`removed ${tmp}: ${!fs.existsSync(tmp)}`)

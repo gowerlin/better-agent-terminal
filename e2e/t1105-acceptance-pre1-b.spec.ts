@@ -21,7 +21,7 @@
 //
 // Widths are changed by dragging the sidebars' resize handles (as a user does). Isolated instances only
 // (`--runtime=e2e-*`); `BAT_E2E_EXECUTABLE` runs the installed build. Screenshots and `results.json` go to
-// `%TEMP%/bat-t1105-shots/` (kept for the Tower). Layout measurements use `expect.soft`, so one case failing does
+// `%TEMP%/bat-t1105-shots/<version>-<YYYYMMDD-HHMMSS>/` (kept for the Tower). Layout measurements use `expect.soft`, so one case failing does
 // not hide the others. Windows only (a pwsh Tower tab, as e2e/t0913).
 import { test, expect, type Locator, type Page } from '@playwright/test'
 import { execFile } from 'node:child_process'
@@ -29,29 +29,31 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { E2E_EXECUTABLE, REPO_ROOT, closeIsolated, launchIsolated, testLogger, type IsolatedInstance } from './fixtures/electron-isolation'
+import { acceptanceShotsDir } from './fixtures/acceptance-shots'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyApi = any
 
 const log = testLogger('t1105')
-const SHOTS = path.join(os.tmpdir(), 'bat-t1105-shots')
-const RESULTS_FILE = path.join(SHOTS, 'results.json')
+/** Screenshots and evidence of this run: `<tmp>/bat-t1105-shots/<version>-<YYYYMMDD-HHMMSS>/` (T1128). */
+const shotsDir = () => acceptanceShotsDir('t1105')
+const resultsFile = () => path.join(shotsDir(), 'results.json')
 /** The helpers of the build under test (the installed ones for `BAT_E2E_EXECUTABLE`). */
 const HELPER_DIR = E2E_EXECUTABLE ? path.join(path.dirname(E2E_EXECUTABLE), 'resources', 'scripts') : path.join(REPO_ROOT, 'scripts')
 const slash = (p: string) => p.split(path.sep).join('/')
 
 function saveResult(key: string, value: unknown): void {
-  fs.mkdirSync(SHOTS, { recursive: true })
+  fs.mkdirSync(shotsDir(), { recursive: true })
   let all: Record<string, unknown> = {}
-  try { all = JSON.parse(fs.readFileSync(RESULTS_FILE, 'utf8')) } catch { /* first */ }
+  try { all = JSON.parse(fs.readFileSync(resultsFile(), 'utf8')) } catch { /* first */ }
   all[key] = value
   all.executable = E2E_EXECUTABLE || '(source build)'
-  fs.writeFileSync(RESULTS_FILE, JSON.stringify(all, null, 2))
+  fs.writeFileSync(resultsFile(), JSON.stringify(all, null, 2))
 }
 
 async function shot(target: Page | Locator, name: string): Promise<string> {
-  fs.mkdirSync(SHOTS, { recursive: true })
-  const file = path.join(SHOTS, `${name}.png`)
+  fs.mkdirSync(shotsDir(), { recursive: true })
+  const file = path.join(shotsDir(), `${name}.png`)
   await target.screenshot({ path: file })
   log(`screenshot ${file}`)
   return file
