@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-13 14:57 (UTC+8)（第一百六十八 session D924：開 BUG-280、派 T1131）
+> 最後更新：2026-12-13 15:05 (UTC+8)（第一百六十八 session D925：T1129 收單、派合併工單 T1132）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D925 | 2026-12-13 | T1129 DONE 收單；main 已有 T1130 產品檔 → 判準第 1 條不成立 → 開並派合併工單 T1132（模式 ②） | T1129 / T1132 |
 | D924 | 2026-12-13 | 使用者更正「在檔案總管開啟」= 瀏覽並選取該檔 → 開 BUG-280（low）、開並派 T1131（`shell.showItemInFolder`） | BUG-280 / T1131 / D923 |
 | D923 | 2026-12-13 | T1130 DONE 收單，U-220：A ff 進 `main` `33458ab6`（merge `d2918a9e`） | T1130 / U-220 |
 | D922 | 2026-12-13 | 檔案頁籤預覽標題列加「以應用程式開啟」（所有預覽檔案、只本機視窗、經 `shell:open-path`）；開並派 T1130 | T1130 / T1109 |
@@ -902,6 +903,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D925 2026-12-13 15:05 — T1129 收單；直接合併判準第 1 條不成立 → 開並派合併工單 T1132（模式 ②）
+
+- Worker 回報 DONE：⏸ / 🙋 各加「送出勾選（N）」，勾選列合成一則多行訊息；主行程 `BracketedPasteTracker` 唯讀掃描 `ESC[?2004h/l`，已開才寫一次 bracketed paste＋一個 Enter，否則回 `invalid`、視窗逐行送；多行保留 / Esc 規則從嚴（`menuEscDecisionForLines` 每行都 `esc` 才送）。
+- 偏離（塔台接受）：`checkInboxAnswer` 不放寬（既有測試斷言多行回 `multiline`，不得改斷言），另加 `checkInboxAnswerMessage`；主機內部 `multiline-unsupported` 對外回 `invalid`（與舊 bat-server 同一條退回路）；實機 spec 未 commit（`e2e/` 不在範圍）。
+- 驗證：typecheck 兩個 0、vite build、`test:unit` 11,620 通過；停止條件查證：內嵌 claude 2.1.331 bracketed paste 兩行＋一個 `\r` = 一個回合；隔離實例實機 A（真 claude 一則兩行只回一次）/ B（不開 bracketed paste 的假 TUI 退回逐行）PASS。去識別掃描 0 命中（回報區已用 `<使用者資料夾>`）。
+- 收單核對：`validated_sha` = `head` = `b36c5b9f`、outOfScope 0、conflicts []、dirty []；但 `main` 自 base `d852396d` 起多了 T1130 的產品檔（三語檔、`file-browser.css`、`FileTree.tsx`…）→ 判準第 1 條不成立 → 模式 ② 合併工單 T1132（base_main_sha `5181af1b`），Worker 合併並重跑完整驗收；yolo：驗收全綠且無範圍外檔案 → 塔台自動 ff。
+- Worker 分頁排程回收（`--worktree keep`）。
 
 ---
 
