@@ -4,18 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-13T16:36:04+08:00"
+updated_at: "2026-12-13T16:44:00+08:00"
 session: "2026-12-13 12:14～12:48 第一百六十八 session（CT 6.10.1）收工：低優先候選 T1128（驗收 spec 截圖每次執行一個子目錄，U-215：A，D916）DONE、ff 進 `main`（D917）、分支已刪、push 前去識別改寫未 push 歷史（D918）、push；第一百六十六、一百六十七 session（2026-12-12 09:16 / 16:49）只開工；上一個收工：2026-12-12 04:29 第一百六十五 session（A-46 完成 → BUG-279 CLOSED，D915）"
 next_ids:
   workorder: "T1136"
-  decision: "D934"
+  decision: "D935"
   bug: "BUG-282"
   plan: "PLAN-076"
   user: "U-223"
   action: "A-47"
 todo:
-  - "BUG-280（low）「在檔案管理員中開啟」沒選取該檔 → T1131 經 T1132 進 `main`（U-221：A，D927）→ FIXED，等下一個預覽版安裝後驗收"
-  - "`v0.8.3` 正式版已發佈（2026-12-13 16:33，D933）：T1129 送出勾選、T1130 以應用程式開啟、BUG-280（T1131）、BUG-281（T1134）未經預覽版 → BUG-280 / 281 FIXED 等使用者裝正式版驗收；CT 塔台已通知"
+  - "`v0.8.3` 正式版已發佈（2026-12-13 16:33，D933）；BUG-280 / 281 使用者實機驗收通過 → CLOSED（D934）；CT 塔台已通知"
   - "T1129 送出勾選、T1131 BUG-280 經 T1132 進 `main` `0646d569`（D927）；T1130 已進 main（D923）；分支 `ct/T1129`～`ct/T1131`、`ct-merge/T1129`、`ct-merge/T1130` 與三個 worktree 已刪（D928）"
   - "BUG-278 / BUG-279 已 CLOSED（D908 / D915）；BUG-278 殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`"
   - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版已裝 → PLAN-075 DONE、README 對照表改正式版號（U-199：A，D870）；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"

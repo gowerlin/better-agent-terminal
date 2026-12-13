@@ -3,11 +3,12 @@ schema_version: 1
 schema_kind: bug
 id: BUG-280
 title: "「在檔案管理員中開啟」實際是用預設程式開檔（Markdown 預覽面板 ↗）或只開上層資料夾（檔案樹右鍵），沒有在檔案總管中選取該檔"
-status: FIXED
+status: CLOSED
 severity: low
 reproducibility: "100%：Markdown 預覽面板按 ↗；檔案樹對檔案右鍵 Open in Explorer"
 created_at: "2026-12-13T14:56:42+08:00"
-updated_at: "2026-12-13T15:11:11+08:00"
+updated_at: "2026-12-13T16:44:00+08:00"
+closed_reason: "T1131 經 T1132 進 `main` `0646d569`，隨 `v0.8.3` 正式版發佈；驗證：使用者安裝 `v0.8.3` 實機驗收通過（2026-12-13，D934）"
 impact:
   - file-tree
   - markdown-preview
@@ -21,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（功能可用但行為與名稱不符；Markdown 預覽面板那顆還會直接用預設程式開檔） |
 | 可重現 | 100% |
-| **狀態** | ✅ FIXED（T1131 `ef8062ec` 經 T1132 進 `main` `0646d569`，D927；等安裝版驗收後 CLOSED） |
+| **狀態** | 🚫 CLOSED（`v0.8.3` 使用者實機驗收通過，D934） |
 | 回報者 | T1130 Worker 觀察；使用者確認原意 |
 
 ## 現象
