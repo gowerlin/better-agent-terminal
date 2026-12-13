@@ -4,16 +4,18 @@ schema_kind: workorder
 id: T1133
 title: "把 T1129「送出勾選」的實機 spec 正式收進 e2e/（真 claude 一則多行＋退回逐行）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-13T15:13:12+08:00"
+started_at: "2026-12-13T15:14:34+08:00"
+updated_at: "2026-12-13T15:14:34+08:00"
 depends_on: []
 related:
   - "T1129 回報區〈後續建議〉：把 `t1129-send-checked.spec.ts` 收進 `e2e/`"
-  - "D929：使用者要求候選開單、處理後發 0.8.3-pre.7"
+  - "D929：使用者要求候選開單；D930：改發 `0.8.3` 正式版（取代 pre.7）"
   - "原檔已由塔台複製到主 checkout 的 `.private/handoff/t1129-send-checked.spec.ts`（`.private/` 在 `.gitignore`，不進 repo）"
 affects_files:
   - e2e/t1129-inbox-send-checked.spec.ts

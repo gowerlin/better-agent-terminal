@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-13 15:14 (UTC+8)（第一百六十八 session D929：候選開單 T1133 / T1134，之後發 pre.7）
+> 最後更新：2026-12-13 15:17 (UTC+8)（第一百六十八 session D930：改發 0.8.3 正式版）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D930 | 2026-12-13 | 改發 `0.8.3` 正式版（取代 pre.7）；W6 `48556704377` 後安裝程式路徑未改，不重跑 | D929 / T1133 / T1134 |
 | D929 | 2026-12-13 | 候選開單：BUG-281（low）＋T1134、T1133（T1129 spec 進 e2e）；處理後發 `0.8.3-pre.7` | BUG-281 / T1133 / T1134 |
 | D928 | 2026-12-13 | 刪 `ct/T1129`～`ct/T1131`、`ct-merge/T1129`、`ct-merge/T1130` 與三個 worktree | T1129 / T1130 / T1131 |
 | D927 | 2026-12-13 | T1132 DONE 收單，U-221：A → T1129＋T1131 ff 進 `main`（`0646d569`）；BUG-280 FIXED | T1132 / T1129 / T1131 / BUG-280 / U-221 |
@@ -907,6 +908,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D930 2026-12-13 15:17 — 改發 `0.8.3` 正式版（取代 D929 的 pre.7）
+
+- 使用者原文：「改發版號 0.8.3 正式版」。
+- 流程比照 `v0.8.2`（D792 / D793）：T1133 / T1134 收單合併 → push `main`（push 前去識別＋金鑰掃描）→ 於 `main` 頂端打 `v0.8.3` tag 並 push 觸發 `release.yml`（版號由 tag 反解）→ CI 期間派版本文件工單（更版重點草稿：本版新增＋0.8.3-pre.1～pre.6 線重點＋已知事項；CHANGELOG `[0.8.3]`、release-note、README 版本對照、`npm version 0.8.3`）→ CI 綠後 `gh release edit --notes-file`、確認不是自動內容 → 文件 commit / push → 確認 Pages。
+- 關卡：W6 `windows-upgrade-acceptance.yml` 最近一次 `48556704377`（2026-12-10，`759f27a0`）success；之後 `build/installer.nsh`、`installer-quit-request.ts`、`upgrade-interruption.ts`、`pty-holder.*`、`session-end-record.ts`、`win-stdio-inherit.ts` 都沒改（`electron/main.ts` 只有 IPC 接線、對話框語言、視窗前景）→ 不重跑 W6、不需 NSIS 完整重裝驗收。typecheck / tests 由 `release.yml` 的關卡跑。
+- 注意：本版新增的 T1129 / T1130 / T1131 / T1134 沒有經過預覽版，BUG-280 / 281 隨正式版發佈後由使用者驗收（使用者決定）。
 
 ---
 

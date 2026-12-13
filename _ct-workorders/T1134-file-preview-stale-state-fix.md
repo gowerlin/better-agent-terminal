@@ -15,7 +15,7 @@ updated_at: "2026-12-13T15:14:47+08:00"
 depends_on: []
 related:
   - "BUG-281"
-  - "D929：使用者要求候選開單、處理後發 0.8.3-pre.7"
+  - "D929：使用者要求候選開單；D930：改發 `0.8.3` 正式版（取代 pre.7）"
   - "T1095（背景 fs-watch 重新整理保留畫面與捲動；`manualRefreshKey`）、T1109（不能預覽的卡片）、T1130（預覽標題列「↗ 以應用程式開啟」）"
 affects_files:
   - src/components/FileTree.tsx
