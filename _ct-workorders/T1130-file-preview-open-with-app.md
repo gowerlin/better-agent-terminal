@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1130
 title: "檔案頁籤預覽標題列加「以應用程式開啟」：用副檔名註冊的程式開啟 / 編輯"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-13T14:46:09+08:00"
+started_at: "2026-12-13T14:47:20+08:00"
+updated_at: "2026-12-13T14:47:20+08:00"
 depends_on: []
 related:
   - "使用者要求（第一百六十八 session 截圖）：md 檔 preview 在檔名與 ↻ 旁加「以應用程式開啟／編輯」，用副檔名註冊的程式開啟檢視或編輯"
