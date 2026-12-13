@@ -7,7 +7,7 @@ status: FIXING
 severity: low
 reproducibility: "100%：Markdown 預覽面板按 ↗；檔案樹對檔案右鍵 Open in Explorer"
 created_at: "2026-12-13T14:56:42+08:00"
-updated_at: "2026-12-13T14:56:42+08:00"
+updated_at: "2026-12-13T15:07:28+08:00"
 impact:
   - file-tree
   - markdown-preview
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（功能可用但行為與名稱不符；Markdown 預覽面板那顆還會直接用預設程式開檔） |
 | 可重現 | 100% |
-| **狀態** | 🔧 FIXING（T1131） |
+| **狀態** | 🔧 FIXING（T1131 修正在 `ct/T1131` `ef8062ec`，經合併工單 T1132 進 main 後改 FIXED） |
 | 回報者 | T1130 Worker 觀察；使用者確認原意 |
 
 ## 現象
