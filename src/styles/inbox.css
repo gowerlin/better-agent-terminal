@@ -750,6 +750,30 @@
   border: 1px solid var(--border-color);
   border-radius: 3px;
 }
+/* T1129:「送出勾選」— the lines to send (as text), one per row, a「重送」tag after a resend */
+.inbox-send-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.inbox-send-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.inbox-send-line-text {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+}
+.inbox-send-hint {
+  color: var(--warning-color, #d29922);
+  white-space: normal;
+}
 .inbox-recent {
   margin: 4px 8px;
   color: var(--text-secondary);

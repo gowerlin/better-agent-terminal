@@ -109,6 +109,43 @@ T0964（BUG-235）：閒置塔台的回答被 `draft` 擋住、要等使用者�
 
 測試：`electron/__tests__/notify-hold-false-draft-t1125.test.ts`、`src/components/__tests__/notify-hold-banner-t1125.test.tsx`、`src/components/__tests__/notify-hold-reason-menu.test.tsx`（縮圖標記）。`notify-hold.test.ts` 未改。
 
+## 多行回答（T1129）
+
+待辦分頁的「送出勾選」把勾選的題合成一則多行訊息（各行以 `\n` 連接，`checkInboxAnswerMessage`：2～20 行、總長 ≤ 8,000、每行通過單行檢查）。主機端（`enqueueAnswer`）把它當**一筆**待送項目（同一個 Enter）：送出時寫成 bracketed paste（`BRACKETED_PASTE_START` ＋ 各行以 `\r` 連接 ＋ `BRACKETED_PASTE_END`），再送一次 Enter。只在 PtyManager 看到塔台程式已開 bracketed paste（`isBracketedPasteOn(id) === true`）時收下；否則回 `multiline-unsupported`（`tower-inbox:answer` 對外回 `invalid`），由視窗逐行送。🔴 絕不把含 `\r` / `\n` 的原始文字直接寫進 PTY（換行會被當成 Enter 提前送出）。單行回答逐字不變。
+
+判斷表（「行」= 訊息裡的一行，各自照單行規則判斷；規則從嚴）：
+
+| 項目 | 單行（不變） | 多行 |
+|---|---|---|
+| 收不收 | 照舊 | 另需 bracketed paste 已開；不是 → 拒絕（視窗逐行送） |
+| 上限（每分頁 8 筆） | 一行一筆 | 整則一筆 |
+| 重複（T0964） | 同一行已在待送（文字未送出）→ 回該筆 | 逐行比對（含別的多行項目裡的行）：全部都在 → 回第一行所在的那筆；部分在 → 只排沒在的行（剩一行就當單行回答）；單行回答若已在某個多行項目裡也算重複 |
+| prompt / `draft` / swap / atomic / 選單紀錄（`holdReason` / `headHold`） | 照舊 | 與文字無關，照舊（整則） |
+| 選單將開（T1021 `menuPendingFor`） | 該行 | **任一行**成立 → 整則保留 |
+| 新題尚未有選單（T1126 (a) `freshQuestionIds`） | 該行的 `U-n` | 訊息內**所有** `U-n` 一起算：任一題成立 → 整則保留 |
+| 送不送 Esc（T0965 / T0968 / T1126 (a)，`menuEscDecisionForLines`） | `menuEscDecision`，不是 `esc` 再看 fresh | **每一行**都要得到 `esc`（`menu_open` 或該行的 fresh 題被選單紀錄點名）才送一個 Esc；有任何一行不是（例如 `A-n`、不在選單的 `U-n`、過期的 `menu_open`）→ 不送 Esc，整則等選單關閉，日誌 `menu esc skipped … (<第一個不成立的原因>)` |
+| 已回答紀錄（T1126 (b)） | 該行的 `U-n` | 訊息內所有 `U-n` |
+| 判不出 | — | 保留（同單行：不送 Esc、等下一次變化） |
+| 送出前 bracketed paste 已關（或不知道） | — | 在原位置拆成逐行的單行回答（第一行沿用原 `holdId`，每行各一個 Enter，各自照單行規則），日誌 `answer split … lines=<n> (bracketed paste off|unknown; one Enter per line)`；拆出的行不再檢查上限 |
+
+草稿：多行貼上是 BAT 自己的寫入（`writeWithResult`，不經 `onUserInput`），不設草稿；Enter 照舊由視窗以 `{ submit: true }` 寫入（使用者輸入，`\r` 不產生草稿），`user-prompt-submit` 清草稿的規則不變（`notify-hold-multiline-t1129.test.ts` 釘住）。
+
+偵測：`BracketedPasteTracker`（同檔，純函式）由 PtyManager 在 `enqueuePtyOutput` 與 replay 唯讀掃描（`ESC[?…2004…h|l`、RIS），PTY 結束清掉；細節與實測見 [tower-inbox.md](tower-inbox.md)「送出勾選」。
+
+日誌（不記文字）：
+
+```
+[notify-hold] answer terminal=<id> source=answer lines=<n> len=<n> (sending)
+[notify-hold] held terminal=<id> source=answer lines=<n> reason=<r> part=text len=<n> queued=<N>
+[notify-hold] answer multiline refused terminal=<id> lines=<n> len=<n> (bracketed paste off|unknown)
+[notify-hold] answer duplicate lines terminal=<id> dropped=<k> kept=<m> (already held)
+[notify-hold] answer split terminal=<id> holdId=<h> lines=<n> (bracketed paste off|unknown; one Enter per line)
+[tower-inbox] answer terminal=<id> id=U-1 ids=<k> lines=<n> len=<n> → held|sending|multiline-unsupported      ← host
+[tower-inbox] answer terminal=<id> lines=<n> → one by one (the host took no multi-line message)              ← renderer
+```
+
+測試：`electron/__tests__/notify-hold-multiline-t1129.test.ts`。既有 notify-hold 測試未改。
+
 ## 實作位置
 
 - 唯一實作：`NotifyHoldController`（`electron/notify-hold.ts`）—— 保留佇列、合併、上限、送出排程（不設逾時，D228）。不 import electron，Electron main 與 headless 共用，deps 注入比照 `close-worker.ts` / `usage-limit-continue.ts`。只讀 `TerminalBlockedTracker`（經 PtyManager 的 `getBlockedState` / `getBlockedDetection`），不改它的判斷規則（T0590 / T0757 / T0621）。

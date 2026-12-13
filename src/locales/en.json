@@ -2091,6 +2091,22 @@
       "confirmDismiss": "Dismiss {{ids}}? None of the options is applied; paused work orders stay paused.",
       "confirmSkip": "Skip {{ids}}? They are recorded as not verified (skipped by you), not as failed.",
       "confirm": "Send"
+    },
+    "sendChecked": {
+      "button": "Send selected ({{count}})",
+      "confirm": "Send these {{count}} answers? Each is the choice its row shows now:",
+      "resend": "resend",
+      "howMany": "They go to the Tower as one message ({{count}} lines); if the Tower program cannot take several lines, they are sent one by one ({{count}} sends).",
+      "howOne": "Only one answer: sent as a single answer.",
+      "confirmSend": "Send",
+      "missingAwaiting": "{{ids}}: nothing chosen yet. Pick an option (or fill in \"Other\"), or clear the check box.",
+      "missingAction": "{{ids}}: the \"Failed\" note is empty. Write a note, close \"Failed\", or clear the check box.",
+      "tooMany": "At most {{lines}} answers and {{chars}} characters at a time; select fewer.",
+      "changed": "A selection changed just now; the list above shows the current answers. Press Send again to send them.",
+      "resultOne": "Sent as one message ({{count}} lines).",
+      "resultOneHeld": "Queued as one message ({{count}} lines).",
+      "resultFailed": "Not sent ({{count}} lines); see each answer.",
+      "resultLines": "The Tower program cannot take several lines: sent one by one, {{done}} / {{count}}."
     }
   },
   "towerContract": {

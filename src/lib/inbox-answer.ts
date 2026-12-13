@@ -17,9 +17,12 @@
  * (`inboxQuestionInfos`) — passed only when given and non-empty, so the host can hold an answer to a question whose
  * menu CT has not opened yet. Without them the call is exactly T0968's.
  *
+ * T1129: `sendInboxAnswerLines` — the「送出勾選」batch as one message of `\n`-joined lines (a panel Tower always; a Tower
+ * tab while its program has bracketed paste on), else line by line through `sendInboxAnswer`.
+ *
  * 🔴 Logs ids, lengths and results only, never the line.
  */
-import { checkInboxAnswer, inboxAnswerLogIds, type InboxMenuInfo, type InboxQuestionInfo } from './tower-inbox'
+import { checkInboxAnswerMessage, inboxAnswerLogIds, type InboxMenuInfo, type InboxQuestionInfo } from './tower-inbox'
 import type { InboxAnswerTarget } from './inbox-model'
 
 /** Window event a Claude Agent panel (its `sessionId` = the tab id) answers synchronously. */
@@ -64,9 +67,50 @@ export function sendPanelTowerAnswer(sessionId: string, text: string): InboxAnsw
   return outcome
 }
 
+/**
+ * T1129: how a「送出勾選」batch went — `one`: as one multi-line message (every line has the message's outcome);
+ * `lines`: one line at a time (`outcomes[i]` = line i's). `fallback` = why it went line by line (absent for `one`).
+ */
+export interface InboxAnswerLinesResult {
+  mode: 'one' | 'lines'
+  outcomes: InboxAnswerOutcome[]
+  fallback?: 'host-refused' | 'single-line'
+}
+
+/**
+ * T1129 (U-217：A / U-218): sends the answer lines of one Inbox list (the「送出勾選」batch, in list order) as ONE message
+ * of `\n`-joined lines — a panel Tower's input box takes it as is; a Tower tab's host takes it only while the Tower's
+ * program has bracketed paste on (else it answers `invalid`, as a bat-server before T1129 does). Refused that way →
+ * every line goes on its own through `sendInboxAnswer`, in order (as if the user pressed each row's 送出). Any other
+ * refusal (a draft, held-full, no host…) is the message's outcome for every line. One line → `sendInboxAnswer`.
+ * `questionsFor` (T1126) gives the question infos of a text (a line or the message). Never throws.
+ */
+export async function sendInboxAnswerLines(
+  target: InboxAnswerTarget,
+  lines: readonly string[],
+  menu?: InboxMenuInfo,
+  questionsFor?: (text: string) => InboxQuestionInfo[] | undefined,
+): Promise<InboxAnswerLinesResult> {
+  const sendOne = (text: string) => {
+    const questions = questionsFor?.(text)
+    return questions && questions.length > 0 ? sendInboxAnswer(target, text, menu, questions) : sendInboxAnswer(target, text, menu)
+  }
+  if (lines.length === 0) return { mode: 'lines', outcomes: [] }
+  if (lines.length === 1) return { mode: 'lines', outcomes: [await sendOne(lines[0])], fallback: 'single-line' }
+  const message = lines.join('\n')
+  const outcome = await sendOne(message)
+  if (target.kind === 'tab' && outcome.status === 'failed' && outcome.reason === 'invalid') {
+    log(`[tower-inbox] answer terminal=${target.id} lines=${lines.length} → one by one (the host took no multi-line message)`)
+    const outcomes: InboxAnswerOutcome[] = []
+    for (const line of lines) outcomes.push(await sendOne(line))
+    return { mode: 'lines', outcomes, fallback: 'host-refused' }
+  }
+  return { mode: 'one', outcomes: lines.map(() => outcome) }
+}
+
 /** Sends one answer line to `target`. Never throws. */
 export async function sendInboxAnswer(target: InboxAnswerTarget, text: string, menu?: InboxMenuInfo, questions?: InboxQuestionInfo[]): Promise<InboxAnswerOutcome> {
-  const check = checkInboxAnswer(text)
+  const check = checkInboxAnswerMessage(text) // T1129: one line as before, or a「送出勾選」message
   if (check !== 'ok') return { status: 'failed', reason: check }
   if (target.kind === 'panel') return sendPanelTowerAnswer(target.id, text)
   const api = window.electronAPI?.towerInbox

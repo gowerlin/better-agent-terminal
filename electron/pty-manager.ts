@@ -27,6 +27,7 @@ import { TOWER_LAUNCH_PROMPT } from '../src/lib/tower-launch-prompt'
 import type { InterruptedAgentSource } from './interrupted-agents'
 import { describePtyFdGuardSkip, guardPtySpawnFds, type PtyFdGuardDeps, type PtyFdGuardOutcome } from './pty-spawn-fd-guard'
 import { holderKeyOfDir } from './pty-holder'
+import { BracketedPasteTracker } from './notify-hold'
 import { claudeSessionEnvDropLine, isClaudeSessionIdentityEnvKey } from './claude-session-env'
 import {
   claudeHooksRecords,
@@ -569,6 +570,8 @@ export class PtyManager implements CloseWorkerPtyManager {
   private claudeTrust = new ClaudeTrustPromptWatcher(logger, id => this.deps.onBlockedChange?.(id))
   // T0621: codex's OSC 7501 in the live output (read only) → `blockedTracker.observeCodexState`
   private codexStates = new CodexStateScanner()
+  /** T1129: the bracketed paste mode (DECSET 2004) each PTY's program last set — read only (`isBracketedPasteOn`). */
+  private readonly bracketedPaste = new BracketedPasteTracker()
   /** T0993 (U-87): one turn card per agy turn of a contract-2 agy Tower tab (a hash per tab, never the text). */
   private readonly agyTurnMessages = new AgyTurnMessageGate()
   // PLAN-068 W9 / T0910: `--set-role --bat-contract` waiting for a PTY's first hook report, and the
@@ -987,6 +990,8 @@ export class PtyManager implements CloseWorkerPtyManager {
       }
       // T0993 (H-4 (e)): an agy tab's records before BAT reopened count for `agent-menu` (no turn card)
       if (this.instances.has(id) && this.isAgyTerminal(id) && hasAgyProgramStatus(data)) this.blockedTracker.noteAgyOsc(id)
+      // T1129: the replay skips `enqueuePtyOutput` — the program's last bracketed paste mode in it (none → unknown)
+      if (this.instances.has(id)) this.bracketedPaste.scan(id, data)
     }
   }
 
@@ -1113,6 +1118,7 @@ export class PtyManager implements CloseWorkerPtyManager {
     this.launchSuspect.clear(id)
     this.claudeTrust.forget(id) // T1097
     this.codexStates.clear(id) // T0621
+    this.bracketedPaste.forget(id) // T1129
     this.agyTurnMessages.clear(id) // T0993
     // T0910: the hook reports are gone with the process (a ⏻ restart's Tower sends its new status)
     this.wakeHookReportWaiters(id)
@@ -1136,6 +1142,7 @@ export class PtyManager implements CloseWorkerPtyManager {
   /** Enqueue PTY output and flush in batched intervals */
   private enqueuePtyOutput(id: string, data: string) {
     this.lastOutputAt.set(id, Date.now())
+    this.bracketedPaste.scan(id, data) // T1129: read only — the data goes on unchanged
     this.launchSuspect.output(id, data) // T0600 option B
     this.claudeTrust.output(id, data, () => this.blockedTracker.isTurnActive(id)) // T1097: read only
     // T0621: read only — the data goes to the renderer unchanged. T0811: + claude's, and its probe
@@ -1618,6 +1625,14 @@ export class PtyManager implements CloseWorkerPtyManager {
    */
   hasOpenQuestionMenu(id: string): boolean {
     return this.instances.has(id) && this.blockedTracker.hasOpenQuestionMenu(id)
+  }
+
+  /**
+   * T1129: the bracketed paste mode running PTY `id`'s program last set in its output (DECSET / DECRST 2004, RIS);
+   * null = not seen (or not running). NotifyHoldController sends a multi-line Inbox answer as one paste only when true.
+   */
+  isBracketedPasteOn(id: string): boolean | null {
+    return this.instances.has(id) ? this.bracketedPaste.get(id) : null
   }
 
   /** T1125 (diagnostics): why / when tab `id`'s AskUserQuestion menu record last closed (NotifyHoldController CHECKPOINT). */
