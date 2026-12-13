@@ -4,24 +4,16 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-13T14:32:38+08:00"
+updated_at: "2026-12-13T14:33:17+08:00"
 session: "2026-12-13 12:14～12:48 第一百六十八 session（CT 6.10.1）收工：低優先候選 T1128（驗收 spec 截圖每次執行一個子目錄，U-215：A，D916）DONE、ff 進 `main`（D917）、分支已刪、push 前去識別改寫未 push 歷史（D918）、push；第一百六十六、一百六十七 session（2026-12-12 09:16 / 16:49）只開工；上一個收工：2026-12-12 04:29 第一百六十五 session（A-46 完成 → BUG-279 CLOSED，D915）"
 next_ids:
   workorder: "T1129"
-  decision: "D920"
+  decision: "D921"
   bug: "BUG-280"
   plan: "PLAN-076"
   user: "U-220"
   action: "A-47"
 awaiting_user:
-  - id: "U-218"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "「全部送出」涵蓋範圍"
-    options: ["A ⏸ 待你決定＋🙋 待你執行一起送", "B 只有 ⏸ 待你決定"]
-    recommended: "A"
-    created_at: "2026-12-13T14:28:52+08:00"
   - id: "U-219"
     workorder: ""
     kind: "decision"
