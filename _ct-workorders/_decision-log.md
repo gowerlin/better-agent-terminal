@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-13 12:16 (UTC+8)（第一百六十八 session D916：U-215：A，開 T1128）
+> 最後更新：2026-12-13 12:16 (UTC+8)（第一百六十八 session D917：T1128 收單，ff 進 main）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D917 | 2026-12-13 | T1128 DONE 收單；直接合併判準五條成立，U-216：A → ff 進 `main` `109277cd` | T1128 / U-216 |
 | D916 | 2026-12-13 | U-215：A → 驗收 spec 截圖目錄改成每次執行一個子目錄（版號＋時間）、共用 fixture，開並派 T1128 | T1124 / T1128 / U-215 |
 | D915 | 2026-12-12 | A-46：完成 → BUG-279 實機驗收 PASS、CLOSED | BUG-279 / T1126 / A-46 |
 | D914 | 2026-12-12 | `v0.8.3-pre.6` 發佈完成（BUG-279），開 A-46 實機驗收 | BUG-279 / T1126 / A-46 |
@@ -894,6 +895,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D917 2026-12-13 12:25 — T1128 收單，U-216：A ff 進 `main`
+
+- T1128 DONE（`ct/T1128` `440de1c2`，`validated_sha` = `head_sha`）：新增 `e2e/fixtures/acceptance-shots.ts`（`acceptanceShotsDir(id)`，版號取自 `expectedInstalledVersion`、取不到用 `unknown`；時間在 module 層算一次並經 `BAT_E2E_SHOTS_STAMP` 帶給 worker，失敗換 worker 也同一個目錄），6 支 spec 改用。驗證：`playwright test --list` 6 支、安裝版 `0.8.3-pre.6` `t1124` × 2（兩個子目錄、第一次檔案仍在）、`t1121` × 1 全 PASS。
+- Worker 自行判斷：`t1104` 原本沒有寫死目錄（截圖在 `e2e-results/`，每次執行被清），也改寫到 `shotsDir()`、JSON 多寫一份；塔台接受（符合 U-215：A 的目的）。
+- 直接合併判準五條成立（main 只在 `_ct-workorders/**` 前進、validated = head、範圍外 0、衝突 0、dirty 0）；收單 `--close-worker --worktree keep` exit 0；整合 worktree `ct-merge/T1128` `--no-ff` → `109277cd`（parent1 `178f6df5`、parent2 `440de1c2`，產品樹 = head）。
+- 斷點 E：使用者回答「U-216：A」→ `--ff-only`，`main` = `109277cd`；整合 worktree detach、T1128 worktree 移除。分支 `ct/T1128` / `ct-merge/T1128` 保留到使用者同意刪除。
 
 ---
 

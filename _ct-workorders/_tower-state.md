@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-13T12:16:07+08:00"
+updated_at: "2026-12-13T12:25:43+08:00"
 session: "2026-12-13 12:14 第一百六十八 session 開工（CT 6.10.1）；第一百六十七 session 2026-12-12 16:49 開工、無收工快照；第一百六十六 session 2026-12-12 09:16 開工、無收工快照；上一 session 2026-12-12 04:26～04:29 第一百六十五 session 收工（A-46 完成 → BUG-279 CLOSED，D915；push）；第一百六十四 session 2026-12-12 03:58～04:24：`v0.8.3-pre.6` 發佈完成、開 A-46（D914）；2026-12-12 03:58 第一百六十四 session 開工（CT 6.10.1）；上一 session 2026-12-12 02:04～03:54 第一百六十三 session（CT 6.10.0）`*clear` 收尾：BUG-278 → T1125、`v0.8.3-pre.5` 發佈、實機驗收 → CLOSED（D898～D908）；BUG-279 → T1126 → 合併工單 T1127 → `main` `30ddcddb`、`v0.8.3-pre.6` CI 中（D909～D912）；CT 6.10.1 交接 RESOLVED（D911）；第一百六十二 session（2026-12-11 14:16 開工）無收工快照；上一 session 2026-12-11 02:15～03:29 第一百六十一 session 收工：pre.3 安裝版驗收 PASS、BUG-274～276 CLOSED（D887）；BUG-277 → T1123 修正（D889 / D892）；T1122 spec 版號改讀安裝版（D890）；`v0.8.3-pre.4` 發佈（D893 / D895）；pre.4 安裝版驗收 PASS、BUG-277 CLOSED（D896）；決策日誌收斂（D894）；T1121～T1124 全部合併、已 push"
 next_ids:
   workorder: "T1129"
-  decision: "D917"
+  decision: "D918"
   bug: "BUG-280"
   plan: "PLAN-076"
-  user: "U-216"
+  user: "U-217"
   action: "A-47"
 todo:
-  - "T1128（U-215：A，D916）：6 個驗收 spec 的截圖目錄改成每次執行一個子目錄 `bat-<id>-shots/<版號>-<時間>/`，共用 fixture；yolo＋worktree 派工中"
+  - "T1128 DONE（U-215：A，D916）：6 個驗收 spec 的截圖目錄改成每次執行一個子目錄 `bat-<id>-shots/<版號>-<時間>/`，共用 fixture `e2e/fixtures/acceptance-shots.ts`；U-216：A ff 進 `main` `109277cd`（D917），worktree 已移除；分支 `ct/T1128` / `ct-merge/T1128` 保留到使用者同意刪除"
   - "BUG-279（medium，CLOSED：`v0.8.3-pre.6` 實機驗收 A-46 PASS，D915；T1126 經合併工單 T1127 進 `main` `30ddcddb`（D912））：待辦分頁回答早於塔台選單出現（`menu_open` 未寫 3 次、回合已結束 1 次）→ 直接送出、選單卡住 → T1126（(a) 新題回答回合中先扣住＋(b) 選單 header 題號都已回答就自動 Esc，U-212：A，D904）；CT 交接 `_handover-2026-12-12-menu-open-same-write.md`（A-44 已轉交，D905；CT 採納兩項，6.10.1 已於 12-12 03:44 發布、交接 RESOLVED（D906 / D911）；pre.6 README 對照表 BUG-279 列註明建議 CT >= 6.10.1）"
   - "BUG-278（medium，CLOSED：`v0.8.3-pre.5` 實機驗收 A-45 PASS，D908）：專案E 塔台輸入框其實是空的，BAT 判定有草稿而扣住 Worker 通知 → T1125 DONE（`ct/T1125` `382ea098`，D902；含卡住橫條、「我沒在輸入」`CHECKPOINT false-draft`、焦點不算輸入、清空後 5 s 放行；含 BUG-270 延後的 Esc Esc / Ctrl+U 清空項）；U-211：A 合併（`main` `f54564f0`）、`v0.8.3-pre.5` 已發佈（D903 / D907），實機驗收 A-45；實機驗收 4 項見 BUG-278〈處置〉；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`。殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵"
   - "GitHub PR #41：T1106 評估（D851）→ T1108（檔案參考，U-190：A）/ T1109（系統開檔＋巨集 Office 確認，U-191：A）DONE → T1111 合併、ff 進 `main` `117cb7a3`（D857）；T1110（📎）直接合併進 `main` `cdfa32a2`（D859）——①②③ 全部進 main；產出文件 → CT 定案只納入工單 `deliverables[]`（CT D1184，HANDOVER ACKNOWLEDGED）→ PLAN-075 PLANNED；CT 6.10.0-pre.1 已出（CT D1185，D860），U-193：C → T1113 讀取端 DONE（D863，`323dd546`）→ 與 T1112 一起經 T1114 合進 `main` `2cb70be2`（D864）；隨 `v0.8.3-pre.2` 發佈（D866）；CT P3 T0662 PASS（CT D1190）；CT 6.10.0 正式版已裝 → PLAN-075 DONE、README 對照表改正式版號（U-199：A，D870）；PR #41 已留言並關閉（U-196：A，D867）。候選：指令欄 `<code>` 不顯示 label、檔案樹右鍵 Open in Explorer 遠端也顯示"
