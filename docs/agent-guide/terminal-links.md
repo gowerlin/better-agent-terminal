@@ -204,6 +204,7 @@ T1109 只多了含巨集 Office 檔的確認；其他檔案、資料夾、網址
 - 檔案頁籤預覽不了的檔（`canPreview` 回 null）改顯示卡片：圖示、檔名、大小（`fs:stat`，讀不到就不顯示）、「這種檔案無法在這裡預覽」。
 - 只有確定是本機視窗才顯示按鈕（`isRemoteWindow()` 還沒回答前兩個都不顯示；遠端視窗顯示「請在遠端主機上開啟」）：「以系統程式開啟」只給 `SYSTEM_OPEN_EXTENSIONS`（試算表、文件、簡報、PDF、常見圖片；名稱含 `:` 或結尾是點 / 空白不給），「開啟所在資料夾」一律給。兩者都呼叫 `shell.openPath`，不新增 IPC。
 - 背景 fs 刷新同一個檔時卡片不卸載（T1095 規則不變），只重新讀大小。
+- 切到**另一個檔**時（BUG-281 / T1134），`FilePreview` 在 render 期依路徑（`renderedPath`）清掉前一個檔的內容 / 卡片 / 大小 / 錯誤，切換後第一次 render 就顯示 Loading...（修正前第一次 render 仍是前一個檔的卡片與大小、或前一個 Markdown，effect 跑完才換）。🔴 不改成 `<FilePreview key={…}>`：那會連 Preview / Source 選擇一起重設（這個選擇跨檔保留）；同一個檔的背景刷新與手動 ↻ 不經過這段（T1095 不變）。測試 `src/components/__tests__/file-tree-switch-reset-t1134.test.tsx`。
 - 唯一實作：`src/lib/file-preview-open.ts`（白名單、`pathParentDir`、`formatFileSize`）、`UnsupportedFileCard`（`src/components/FileTree.tsx`）；字串 `filePreview.*`。
 
 ### 預覽標題列「以應用程式開啟」（T1130，D922）
