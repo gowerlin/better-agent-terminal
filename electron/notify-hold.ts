@@ -121,6 +121,15 @@
  *       logged, never retried (`considerAnsweredMenu`).
  *   Without `questions` (an older window) and without `menuIds` (an older hook) nothing changes.
  *
+ * T1129 (U-217：A) — the Inbox's「送出勾選」message: several answer lines joined with `\n` (`checkInboxAnswerMessage`) are
+ * ONE item with one Enter, written as a bracketed paste (`BRACKETED_PASTE_START` + lines joined with `\r` +
+ * `BRACKETED_PASTE_END`, what xterm's own paste writes) — accepted only while the Tower's program turned DECSET 2004 on
+ * (`isBracketedPasteOn`, PtyManager's read-only `BracketedPasteTracker`); otherwise `multiline-unsupported` (`invalid` on
+ * the wire) and the window sends the lines one by one. Turned off while it waited → split into one-line answers in its
+ * place (`splitIntoLines`). The strictest line decides: any line held by T1021 / T1126 (a) holds it; T0965's Esc only
+ * when every line gets `esc` (`menuEscDecisionForLines`); duplicates per line; T1126 (b) remembers every `U-n`. One-line
+ * answers are unchanged.
+ *
  * PLAN-068 W5 / T0908: the windows' channels are registered here for both hosts and proxied
  * (`registerNotifyHoldHandlers`: `terminal:notify-hold-list` / `-cancel` / `-send-now`;
  * `registerTowerInboxAnswerHandler`: `tower-inbox:answer`), so a remote window sees and drives its
@@ -140,7 +149,19 @@ import type {
   TowerInboxMenuHintResult,
 } from '../src/types/notify-hold'
 import { towerContractStatus } from '../src/lib/tower-contract'
-import { checkInboxAnswer, checkInboxMenuInfo, checkInboxQuestionInfos, inboxAnswerIds, inboxAnswerLogIds, parseCtTime, type InboxMenuInfo, type InboxQuestionInfo, type MenuOpen } from '../src/lib/tower-inbox'
+import {
+  INBOX_ANSWER_MAX_LINES,
+  INBOX_MULTI_ANSWER_MAX_CHARS,
+  checkInboxAnswerMessage,
+  checkInboxMenuInfo,
+  checkInboxQuestionInfos,
+  inboxAnswerIds,
+  inboxAnswerLogIds,
+  parseCtTime,
+  type InboxMenuInfo,
+  type InboxQuestionInfo,
+  type MenuOpen,
+} from '../src/lib/tower-inbox'
 import {
   NO_DRAFT,
   SingleKeyPromptScanner,
@@ -180,6 +201,64 @@ export const NOTIFY_HOLD_DRAFT_REMIND_MS = 90_000
 export const NOTIFY_HOLD_ATOMIC_MAX_MS = 1_000
 /** T0904: an inbox answer (W5) is one line of at most this many characters. */
 export const NOTIFY_HOLD_ANSWER_MAX_CHARS = 1_000
+/**
+ * T1129: the Inbox's「送出勾選」message — 2 … this many answer lines (`\n`-separated), each ≤
+ * `NOTIFY_HOLD_ANSWER_MAX_CHARS`, ≤ `NOTIFY_HOLD_MULTI_ANSWER_MAX_CHARS` in all (`checkInboxAnswerMessage`, one place).
+ */
+export const NOTIFY_HOLD_MULTI_ANSWER_MAX_LINES = INBOX_ANSWER_MAX_LINES
+export const NOTIFY_HOLD_MULTI_ANSWER_MAX_CHARS = INBOX_MULTI_ANSWER_MAX_CHARS
+/**
+ * T1129: a multi-line answer is written as one bracketed paste (what xterm's own paste writes when the program turned
+ * DECSET 2004 on: these markers, the lines joined with `\r`), then its one Enter.
+ */
+export const BRACKETED_PASTE_START = '\x1b[200~'
+export const BRACKETED_PASTE_END = '\x1b[201~'
+
+/**
+ * T1129: the bracketed paste mode (DECSET / DECRST 2004) a PTY's program last set, read from its output (read only,
+ * like the OSC 7501 scan): `ESC [ ? … 2004 … h` → on, `… l` → off, RIS (`ESC c`) → off. A sequence split between two
+ * output chunks is joined (a short tail is kept). Unknown (nothing seen yet) = null — never treated as on.
+ */
+export class BracketedPasteTracker {
+  private readonly modes = new Map<string, boolean>()
+  private readonly tails = new Map<string, string>()
+
+  /** Reads one output chunk of PTY `id`. */
+  scan(id: string, data: string): void {
+    if (typeof data !== 'string' || data.length === 0) return
+    const text = (this.tails.get(id) ?? '') + data
+    const mode = lastBracketedPasteMode(text)
+    if (mode !== null) this.modes.set(id, mode)
+    const tail = BRACKETED_PASTE_PARTIAL.exec(text)
+    if (tail) this.tails.set(id, tail[0])
+    else this.tails.delete(id)
+  }
+
+  /** The mode PTY `id`'s program last set (null = not seen). */
+  get(id: string): boolean | null {
+    return this.modes.get(id) ?? null
+  }
+
+  /** The PTY ended / was replaced: its program's modes are gone. */
+  forget(id: string): void {
+    this.modes.delete(id)
+    this.tails.delete(id)
+  }
+}
+
+const BRACKETED_PASTE_SEQUENCE = /\x1b\[\?([0-9;]*)([hl])|\x1bc/g
+/** An unfinished `ESC [ ? <params>` (or its start) at the end of a chunk. */
+const BRACKETED_PASTE_PARTIAL = /\x1b(?:\[(?:\?[0-9;]{0,32})?)?$/
+
+/** T1129: the last bracketed paste mode `data` sets (true / false), or null when it sets none. */
+export function lastBracketedPasteMode(data: string): boolean | null {
+  let mode: boolean | null = null
+  for (const m of data.matchAll(BRACKETED_PASTE_SEQUENCE)) {
+    if (m[0] === '\x1bc') mode = false
+    else if (m[1].split(';').includes('2004')) mode = m[2] === 'h'
+  }
+  return mode
+}
 /**
  * T0964 / BUG-235: claude's `user-prompt-submit` clears a tab's draft (T0972: any tab) only when the user sent
  * nothing to the tab this long before the hook arrived (the hook comes 100–150 ms after claude took the
@@ -295,6 +374,36 @@ export function freshMenuEscDecision(
   return 'esc'
 }
 
+/**
+ * T1129: whether BAT may write T0965's Esc for a held answer of one or several lines. One line: `menuEscDecision`, then
+ * T1126 (a)'s `freshMenuEscDecision` for its fresh questions — exactly as before. Several lines (strictest): every
+ * line must get `esc` on its own (by `menu_open`, or as a fresh question the record names); the first line that does
+ * not gives the answer's decision (no Esc: the whole message waits for the menu to close).
+ */
+export function menuEscDecisionForLines(
+  answer: { menu?: InboxMenuInfo; text?: string; lines?: readonly string[]; fresh?: readonly string[]; heldAt: number; freshAgeMs?: number },
+  recordOpenedAt: number | null,
+  recordIds: QuestionMenuIds | null,
+): { decision: MenuEscDecision; freshEsc: boolean } {
+  const judge = (line: string, fresh: readonly string[] | undefined): { decision: MenuEscDecision; freshEsc: boolean } => {
+    const decision = menuEscDecision(answer.menu, line, recordOpenedAt)
+    if (decision !== 'esc' && fresh && fresh.length > 0
+      && freshMenuEscDecision(fresh, answer.heldAt, answer.freshAgeMs ?? 0, recordOpenedAt, recordIds) === 'esc') {
+      return { decision: 'esc', freshEsc: true }
+    }
+    return { decision, freshEsc: false }
+  }
+  if (!answer.lines || answer.lines.length < 2) return judge(answer.text ?? '', answer.fresh)
+  let freshEsc = false
+  for (const line of answer.lines) {
+    const ids = inboxAnswerIds(line)
+    const result = judge(line, answer.fresh?.filter(id => ids.includes(id)))
+    if (result.decision !== 'esc') return { decision: result.decision, freshEsc: false }
+    freshEsc = freshEsc || result.freshEsc
+  }
+  return { decision: 'esc', freshEsc }
+}
+
 /** The `blocked` reasons that hold (a prompt in the tab waits for a key). */
 export const NOTIFY_HOLD_REASONS: readonly string[] = ['permission', 'question', 'elicitation', 'input']
 
@@ -360,6 +469,12 @@ export interface NotifyHoldPtyManager {
    * wall clock, as `now`). Absent / null = unknown (the CHECKPOINT line writes `none`).
    */
   getLastQuestionMenuClose?(id: string): { cause: string; at: number } | null
+  /**
+   * T1129: the bracketed paste mode tab `id`'s program last set (`BracketedPasteTracker`); null = not seen. Absent /
+   * anything but true = a multi-line answer is not accepted (the window sends its lines one by one) and one already
+   * held is split into its lines when it goes.
+   */
+  isBracketedPasteOn?(id: string): boolean | null
 }
 
 export interface NotifyHoldDeps {
@@ -412,6 +527,8 @@ interface HeldItem {
   /** T1126 (a): the answer's fresh question ids (`freshQuestionIds`) and the oldest one's age when it came. */
   fresh?: string[]
   freshAgeMs?: number
+  /** T1129: a multi-line answer's lines (≥ 2; `text` = them joined with `\n`); absent = one line. */
+  lines?: string[]
 }
 
 /** T1126 (b): BAT's Esc to a menu every question of which was already answered from the Inbox. */
@@ -482,7 +599,8 @@ export type NotifyHoldWriteResult = { ok: boolean; reason?: string }
 
 export type NotifyHoldAnswerResult =
   | { ok: true; held: boolean; holdId: string }
-  | { ok: false; reason: 'invalid' | 'pty-not-found' | 'not-contract-tower' | 'held-full' }
+  /** T1129 `multiline-unsupported`: a multi-line answer to a tab whose program has not turned bracketed paste on. */
+  | { ok: false; reason: 'invalid' | 'pty-not-found' | 'not-contract-tower' | 'held-full' | 'multiline-unsupported' }
 
 /**
  * T1053: `sendSystemLine`'s answer. `textWritten` = the line was typed into the tab (only its Enter
@@ -494,7 +612,7 @@ export type NotifyHoldSystemLineResult =
 
 /** One line of `[notify-hold]` (no text: its length only). */
 function describe(item: HeldItem): string {
-  return `terminal=${item.targetId} source=${item.kind === 'answer' ? 'answer' : item.sourceTerminalId ?? 'n/a'}${item.workorder ? ` workorder=${item.workorder}` : ''}`
+  return `terminal=${item.targetId} source=${item.kind === 'answer' ? 'answer' : item.sourceTerminalId ?? 'n/a'}${item.workorder ? ` workorder=${item.workorder}` : ''}${item.lines ? ` lines=${item.lines.length}` : ''}`
 }
 
 function partsOf(item: HeldItem): string {
@@ -644,28 +762,58 @@ export class NotifyHoldController {
    * tab and submitted. Held by a prompt and by `draft` (never by `reading`), queued behind held
    * notifications; otherwise sent at once. Its Enter is the user's input. Contract-2 Towers only.
    */
-  enqueueAnswer(targetId: string, text: string, opts: { connectionId?: string | null; menu?: InboxMenuInfo; questions?: InboxQuestionInfo[] } = {}): NotifyHoldAnswerResult {
-    if (typeof targetId !== 'string' || typeof text !== 'string' || text.length === 0
-      || text.length > NOTIFY_HOLD_ANSWER_MAX_CHARS || /[\r\n]/.test(text)) {
+  enqueueAnswer(targetId: string, answer: string, opts: { connectionId?: string | null; menu?: InboxMenuInfo; questions?: InboxQuestionInfo[] } = {}): NotifyHoldAnswerResult {
+    // T1129: a text with `\n` is a multi-line answer (`checkInboxAnswerMessage`); one line is checked exactly as before
+    const multiline = typeof answer === 'string' && answer.includes('\n')
+    if (typeof targetId !== 'string' || typeof answer !== 'string' || answer.length === 0
+      || (multiline
+        ? checkInboxAnswerMessage(answer) !== 'ok'
+        : answer.length > NOTIFY_HOLD_ANSWER_MAX_CHARS || /[\r\n]/.test(answer))) {
       return { ok: false, reason: 'invalid' }
     }
     const pm = this.deps.getPtyManager()
     if (this.disposed || !pm || !pm.isAlive(targetId)) return { ok: false, reason: 'pty-not-found' }
     if (!this.isContractTower(targetId)) return { ok: false, reason: 'not-contract-tower' }
     // T0964 / BUG-235: the same line already waits in this tab's queue (its text not sent yet) → not
-    // queued twice; answered as held, the item already there (a resend after it went out is not caught)
-    const waiting = this.queues.get(targetId)?.items.find(item => item.kind === 'answer' && !item.textSent && item.text === text)
+    // queued twice; answered as held, the item already there (a resend after it went out is not caught).
+    // T1129: per line — a line of a waiting multi-line answer counts too; a multi-line answer drops its lines that
+    // already wait (every line waiting → a duplicate; one left → it goes as a one-line answer)
+    const waitingAnswers = this.queues.get(targetId)?.items.filter(item => item.kind === 'answer' && !item.textSent) ?? []
+    const waitingWith = (line: string) => waitingAnswers.find(item => item.text === line || !!item.lines?.includes(line))
+    let text = answer
+    let lines: string[] | undefined
+    if (multiline) {
+      const all = answer.split('\n')
+      const left = all.filter(line => !waitingWith(line))
+      if (left.length === 0) {
+        const waiting = waitingWith(all[0])!
+        if (opts.menu !== undefined) waiting.menu = opts.menu // T0968
+        this.deps.logger.log(`[notify-hold] answer duplicate ${describe(waiting)} holdId=${waiting.holdId} lines=${all.length} len=${answer.length} (already held)`)
+        return { ok: true, held: true, holdId: waiting.holdId }
+      }
+      if (left.length < all.length) this.deps.logger.log(`[notify-hold] answer duplicate lines terminal=${targetId} dropped=${all.length - left.length} kept=${left.length} (already held)`)
+      text = left.join('\n')
+      lines = left.length > 1 ? left : undefined
+    }
+    const waiting = lines ? undefined : waitingWith(text)
     if (waiting) {
       if (opts.menu !== undefined) waiting.menu = opts.menu // T0968: the window's newer reading of the menu
       this.deps.logger.log(`[notify-hold] answer duplicate ${describe(waiting)} holdId=${waiting.holdId} len=${text.length} (already held)`)
       return { ok: true, held: true, holdId: waiting.holdId }
+    }
+    // T1129: one message of several lines only into a program that turned bracketed paste on (else the window sends
+    // the lines one by one — never a raw `\r` / `\n` into the PTY, which would submit the first line)
+    if (lines && pm.isBracketedPasteOn?.(targetId) !== true) {
+      this.deps.logger.log(`[notify-hold] answer multiline refused terminal=${targetId} lines=${lines.length} len=${text.length} (bracketed paste ${pm.isBracketedPasteOn?.(targetId) === false ? 'off' : 'unknown'})`)
+      return { ok: false, reason: 'multiline-unsupported' }
     }
     let hold = this.holdReason(null, targetId, 'answer', 'answer')
     // T1126 / BUG-279 (a): a question seen moments ago whose menu CT has not announced yet
     const fresh = freshQuestionIds(opts.menu, text, opts.questions)
     const freshAgeMs = fresh.length > 0 ? Math.max(...fresh.map(id => opts.questions?.find(q => q.id === id)?.ageMs ?? 0)) : 0
     // T1021 / BUG-250: CT announced the menu for this answer and its turn has not opened it yet
-    const pending = !hold && (this.menuPendingFor(targetId, opts.menu, text) || this.freshPendingFor(targetId, fresh, this.now()))
+    // T1129: any line of a multi-line answer (the strictest line holds the whole message)
+    const pending = !hold && (this.menuPendingForLines(targetId, opts.menu, lines ?? [text]) || this.freshPendingFor(targetId, fresh, this.now()))
     if (pending) hold = 'question'
     const queue = this.queueOf(targetId)
     if (queue.items.length >= NOTIFY_HOLD_MAX_PER_TARGET) {
@@ -687,13 +835,14 @@ export class NotifyHoldController {
       ...(opts.menu !== undefined ? { menu: opts.menu } : {}),
       answerIds: inboxAnswerIds(text).filter(id => id.startsWith('U-')), // T1126 (b)
       ...(fresh.length > 0 ? { fresh, freshAgeMs } : {}), // T1126 (a)
+      ...(lines ? { lines } : {}), // T1129: one item, one Enter
     }
     queue.items.push(item)
     if (hold) {
       this.logHeld(item, 'text', text.length)
       this.afterChange(targetId)
     } else {
-      this.deps.logger.log(`[notify-hold] answer ${describe(item)} len=${text.length} (sending)`)
+      this.deps.logger.log(`[notify-hold] answer ${describe(item)} len=${text.length} (sending)`) // T1129: `describe` adds `lines=<n>`
       this.emitChangedEvent(targetId)
       void this.send(targetId, queue)
     }
@@ -1746,10 +1895,18 @@ export class NotifyHoldController {
     return this.now() - heldAt < NOTIFY_HOLD_MENU_OPENED_BEFORE_MS
   }
 
+  /**
+   * T1129: `menuPendingFor` for an answer of one or several lines — held when any line would be (a line of a
+   * multi-line answer is judged as that line alone; the strictest line holds the whole message).
+   */
+  private menuPendingForLines(id: string, menu: InboxMenuInfo | undefined, lines: readonly string[]): boolean {
+    return lines.some(line => this.menuPendingFor(id, menu, line))
+  }
+
   /** `item` (an answer whose text has not gone out, not「立即送出」) is held by `menuPendingFor` (T1126: or `freshPendingFor`). */
   private menuPending(id: string, item: HeldItem): boolean {
     if (item.kind !== 'answer' || item.textSent || item.forced || item.menuSeen) return false
-    return this.menuPendingFor(id, item.menu, item.text ?? '') || this.freshPendingFor(id, item.fresh, item.heldAt)
+    return this.menuPendingForLines(id, item.menu, item.lines ?? [item.text ?? '']) || this.freshPendingFor(id, item.fresh, item.heldAt)
   }
 
   /** A menu is open in tab `id` now: every answer waiting in its queue has seen one (`menuSeen`). */
@@ -1766,7 +1923,7 @@ export class NotifyHoldController {
     const head = queue.items[0]
     if (head && this.menuPending(id, head)) {
       // T1126 (a): held for a fresh question (no `menu_open` for it), not for CT's announced menu
-      const byFresh = !this.menuPendingFor(id, head.menu, head.text ?? '')
+      const byFresh = !this.menuPendingForLines(id, head.menu, head.lines ?? [head.text ?? ''])
       if (queue.menuPendingLogged !== head.holdId) {
         queue.menuPendingLogged = head.holdId
         this.deps.logger.log(byFresh
@@ -1792,7 +1949,7 @@ export class NotifyHoldController {
     const cause = logged.forced ? 'send-now'
       : this.promptReason(id) !== null || this.questionMenuOpen(id) ? 'the menu opened'
         : pm?.isAgentTurnActive && !pm.isAgentTurnActive(id) ? 'the turn ended'
-          : logged.fresh && !this.menuPendingFor(id, logged.menu, logged.text ?? '') ? 'held too long' // T1126
+          : logged.fresh && !this.menuPendingForLines(id, logged.menu, logged.lines ?? [logged.text ?? '']) ? 'held too long' // T1126
             : 'menu_open too old'
     this.deps.logger.log(`[notify-hold] menu pending ended terminal=${id} holdId=${logged.holdId} (${cause})`)
   }
@@ -1817,13 +1974,9 @@ export class NotifyHoldController {
     if (queue.menuEsc?.holdId === head.holdId) return
     // T0968: with CT's `menu_open`, only an answer to this very menu closes it; any other waits for it to close
     const recordOpenedAt = pm.getQuestionMenuOpenedAt?.(id) ?? null
-    let decision = menuEscDecision(head.menu, head.text ?? '', recordOpenedAt)
     // T1126 / BUG-279 (a): an answer to a fresh question CT had not announced yet closes the menu that names it
-    let freshEsc = false
-    if (decision !== 'esc' && head.fresh && freshMenuEscDecision(head.fresh, head.heldAt, head.freshAgeMs ?? 0, recordOpenedAt, pm.getQuestionMenuIds?.(id) ?? null) === 'esc') {
-      decision = 'esc'
-      freshEsc = true
-    }
+    // T1129: a multi-line answer closes it only when every line would (`menuEscDecisionForLines`)
+    const { decision, freshEsc } = menuEscDecisionForLines(head, recordOpenedAt, pm.getQuestionMenuIds?.(id) ?? null)
     if (decision !== 'esc') {
       this.clearMenuTimer(queue)
       const logged = `${head.holdId}:${decision}`
@@ -2059,8 +2212,16 @@ export class NotifyHoldController {
         const item = queue.items[0]
         if (item.text !== undefined) {
           const text = item.text
+          // T1129: a multi-line answer goes as one bracketed paste — only while the program has it on; otherwise
+          // (it turned it off since the answer was accepted) its lines become one-line answers in its place
+          if (item.lines && pm.isBracketedPasteOn?.(id) !== true) {
+            this.splitIntoLines(queue, item)
+            this.afterChange(id)
+            pause = false
+            continue
+          }
           this.dropSurvey(id, 'menu-esc') // T0940
-          const result = pm.writeWithResult(id, text)
+          const result = pm.writeWithResult(id, item.lines ? `${BRACKETED_PASTE_START}${item.lines.join('\r')}${BRACKETED_PASTE_END}` : text)
           delete item.text
           if (!result.ok) {
             this.remove(queue, item, 'dropped', `write-failed:${result.reason ?? 'unknown'}`, text.length)
@@ -2105,6 +2266,39 @@ export class NotifyHoldController {
         else this.schedule(id)
       }
     }
+  }
+
+  /**
+   * T1129: multi-line answer `item` can no longer go as one paste — its lines take its place as one-line answers, in
+   * order (the first keeps its `holdId`, so the window's「已排入待送」mark still finds it), each with its own Enter, as if
+   * the user had pressed every row's 送出. Each goes under the one-line rules. The per-tab limit is not applied again
+   * (the lines were accepted as one item).
+   */
+  private splitIntoLines(queue: TargetQueue, item: HeldItem): void {
+    const index = queue.items.indexOf(item)
+    const lines = item.lines
+    if (index < 0 || !lines) return
+    const parts: HeldItem[] = lines.map((line, i) => {
+      const ids = inboxAnswerIds(line)
+      const fresh = item.fresh?.filter(freshId => ids.includes(freshId))
+      const part: HeldItem = {
+        ...item,
+        holdId: i === 0 ? item.holdId : `h-${++this.seq}`,
+        text: line,
+        enter: item.enter ? { ...item.enter } : undefined,
+        answerIds: ids.filter(answerId => answerId.startsWith('U-')),
+      }
+      delete part.lines
+      if (fresh && fresh.length > 0) part.fresh = fresh
+      else {
+        delete part.fresh
+        delete part.freshAgeMs
+      }
+      return part
+    })
+    queue.items.splice(index, 1, ...parts)
+    if (queue.menuEsc?.holdId === item.holdId) this.endMenuEsc(queue)
+    this.deps.logger.log(`[notify-hold] answer split terminal=${item.targetId} holdId=${item.holdId} lines=${lines.length} (bracketed paste ${this.deps.getPtyManager()?.isBracketedPasteOn?.(item.targetId) === false ? 'off' : 'unknown'}; one Enter per line)`)
   }
 
   // ── T0904: the atomic window ──
@@ -2262,7 +2456,7 @@ export const TOWER_INBOX_ANSWER_CHANNEL = 'tower-inbox:answer'
  * line into a contract-2 Tower tab, through `enqueueAnswer` (held by a prompt / `draft`, not by
  * `reading`; its Enter is the user's input). Local window: Electron main; remote window: proxied to
  * the bat-server running the tab. 🔴 Not in `HELPER_CHANNEL_ROLES`, and a helper capability is refused
- * here too (`FORBIDDEN`): no agent can answer for the user. The text must pass `checkInboxAnswer`
+ * here too (`FORBIDDEN`): no agent can answer for the user. The text must pass `checkInboxAnswerMessage` (T1129: one line as `checkInboxAnswer`, or a「送出勾選」message)
  * (one line, ≤ 1,000 chars, `^[UA]-\d+[：:]` + text). Logs ids and lengths only, never the text.
  * T0968: an optional `menu` (CT 6.4.0 `menu_open`, `checkInboxMenuInfo`) goes with the answer
  * (`menuEscDecision`); absent or malformed → none (T0965), a malformed one logged.
@@ -2281,7 +2475,7 @@ export function registerTowerInboxAnswerHandler(opts: {
     const args = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : null
     const terminalId = args?.terminalId
     if (!args || typeof terminalId !== 'string' || !terminalId || terminalId.length > 256) return { ok: false, reason: 'INVALID_ARGS' }
-    const check = checkInboxAnswer(args.text)
+    const check = checkInboxAnswerMessage(args.text) // T1129: one line as before, or a「送出勾選」message
     if (check !== 'ok') {
       opts.logger.log(`[tower-inbox] answer rejected terminal=${terminalId} check=${check} len=${typeof args.text === 'string' ? args.text.length : 0}`)
       return { ok: false, reason: 'invalid' }
@@ -2304,7 +2498,11 @@ export function registerTowerInboxAnswerHandler(opts: {
       ...(questions !== undefined ? { questions } : {}),
     })
     // PLAN-069 / T0922: a batch line logs its first id and the id count (`id=U-1 ids=3`); one id as before
+    // T1129: a multi-line one adds `lines=<n>`
     opts.logger.log(`[tower-inbox] answer terminal=${terminalId} ${inboxAnswerLogIds(text)} len=${text.length} → ${result.ok ? (result.held ? 'held' : 'sending') : result.reason}`)
+    // T1129: a multi-line answer the tab cannot take as one message answers `invalid` on the wire (the window then sends
+    // its lines one by one — what it does for a bat-server before T1129, which rejects every multi-line text so)
+    if (!result.ok) return { ok: false, reason: result.reason === 'multiline-unsupported' ? 'invalid' : result.reason }
     return result
   })
 }

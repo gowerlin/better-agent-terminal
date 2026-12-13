@@ -2092,6 +2092,22 @@
       "confirmDismiss": "放棄 {{ids}}？不套用任何選項；暫停中的工單維持暫停。",
       "confirmSkip": "略過 {{ids}}？會記為「未驗（使用者略過）」，不是失敗。",
       "confirm": "送出"
+    },
+    "sendChecked": {
+      "button": "送出勾選（{{count}}）",
+      "confirm": "送出以下 {{count}} 題？每題送出的內容就是該列目前的選擇：",
+      "resend": "重送",
+      "howMany": "會合成一則訊息（{{count}} 行）送進塔台；塔台程式收不到多行時，改成逐行送出（{{count}} 次）。",
+      "howOne": "只有 1 題，照單題送出。",
+      "confirmSend": "送出",
+      "missingAwaiting": "{{ids}} 還沒有可送的選擇：請先選好（或填寫「其他」），或取消勾選。",
+      "missingAction": "{{ids}} 的「失敗」說明是空的：請填寫說明、收起「失敗」，或取消勾選。",
+      "tooMany": "一次最多送 {{lines}} 題、{{chars}} 字；請減少勾選。",
+      "changed": "勾選或選擇剛剛有變更，上面已改成目前的內容；確認後請再按一次送出。",
+      "resultOne": "已合成一則訊息送出（{{count}} 行）。",
+      "resultOneHeld": "已合成一則訊息，排入待送（{{count}} 行）。",
+      "resultFailed": "沒有送出（{{count}} 行），原因見各題。",
+      "resultLines": "塔台程式收不到多行，已逐行送出 {{done}} / {{count}} 題。"
     }
   },
   "towerContract": {

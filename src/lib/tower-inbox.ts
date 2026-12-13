@@ -740,7 +740,15 @@ export const INBOX_BATCH_PREFIX = /^[UA]-\d+(?:\s*[、,，]\s*[UA]-\d+)+\s*[：:
  */
 const DISMISS_WORD = /^(?:放棄|略過)(?=$|[\s　，,。；;])/
 
-export type InboxAnswerCheck = 'ok' | 'not-string' | 'empty' | 'multiline' | 'too-long' | 'bad-prefix' | 'bad-batch'
+export type InboxAnswerCheck = 'ok' | 'not-string' | 'empty' | 'multiline' | 'too-long' | 'too-many-lines' | 'bad-prefix' | 'bad-batch'
+
+/**
+ * T1129 (U-217：A): the「送出勾選」message — several answer lines joined with `\n` (CT reads a message with several
+ * answer lines line by line, memory-protocol.md). At most this many lines…
+ */
+export const INBOX_ANSWER_MAX_LINES = 20
+/** T1129: …and at most this many characters in all (each line still ≤ `INBOX_ANSWER_MAX_CHARS`). */
+export const INBOX_MULTI_ANSWER_MAX_CHARS = 8_000
 
 /** Whether the text after an answer's colon starts with the word 放棄 / 略過 (CT's rule). */
 export function isDismissAnswer(afterColon: string): boolean {
@@ -751,7 +759,8 @@ export function isDismissAnswer(afterColon: string): boolean {
  * The host's check of an answer line (`tower-inbox:answer`): one line, ≤ 1,000 chars, and either
  * `^[UA]-\d+[：:]` + text (unchanged since T0908), or (PLAN-069) a batch prefix `INBOX_BATCH_PREFIX`
  * whose first word after the colon is 放棄 / 略過 — any other multi-id line is `bad-batch`; wildcards
- * and ranges (`U-*`, `U-1～U-5`) match neither (`bad-prefix`).
+ * and ranges (`U-*`, `U-1～U-5`) match neither (`bad-prefix`). T1129: unchanged (one line only); a「送出勾選」
+ * message of several lines is checked by `checkInboxAnswerMessage`.
  */
 export function checkInboxAnswer(value: unknown): InboxAnswerCheck {
   if (typeof value !== 'string') return 'not-string'
@@ -765,20 +774,67 @@ export function checkInboxAnswer(value: unknown): InboxAnswerCheck {
   return isDismissAnswer(value.slice(batch[0].length)) ? 'ok' : 'bad-batch'
 }
 
-/** The `U-n` / `A-n` ids an answer line starts with (one, or a batch's list); [] when none. For logs. */
-export function inboxAnswerIds(value: string): string[] {
+/**
+ * T1129 (U-217：A): the host's check of what `tower-inbox:answer` takes — one line exactly as `checkInboxAnswer`, or the
+ * 「送出勾選」message: 2 … `INBOX_ANSWER_MAX_LINES` lines joined with `\n`, ≤ `INBOX_MULTI_ANSWER_MAX_CHARS` in all, every
+ * line passing `checkInboxAnswer` (the first failing line's code is the answer). A `\r` anywhere, or an empty line (a
+ * stray line break), is `multiline`.
+ */
+export function checkInboxAnswerMessage(value: unknown): InboxAnswerCheck {
+  if (typeof value !== 'string' || !value.includes('\n')) return checkInboxAnswer(value)
+  if (value.includes('\r')) return 'multiline'
+  const lines = value.split('\n')
+  if (lines.some(line => line.length === 0)) return 'multiline'
+  if (lines.length > INBOX_ANSWER_MAX_LINES) return 'too-many-lines'
+  if (value.length > INBOX_MULTI_ANSWER_MAX_CHARS) return 'too-long'
+  for (const line of lines) {
+    const check = checkInboxAnswer(line)
+    if (check !== 'ok') return check
+  }
+  return 'ok'
+}
+
+/** T1129: the answer lines of a text (`\n`-separated; one line → `[value]`). */
+export function inboxAnswerLines(value: string): string[] {
+  return value.split('\n')
+}
+
+/** The `U-n` / `A-n` ids one answer line starts with (one, or a batch's list); [] when none. */
+function lineAnswerIds(value: string): string[] {
   const m = INBOX_ANSWER_PREFIX.exec(value) ?? INBOX_BATCH_PREFIX.exec(value)
   return m ? (m[0].match(/[UA]-\d+/g) ?? []) : []
 }
 
 /**
+ * The `U-n` / `A-n` ids an answer line starts with (one, or a batch's list); [] when none. For logs.
+ * T1129: a text of several lines → every line's ids, in order, each once (one line: exactly as before).
+ */
+export function inboxAnswerIds(value: string): string[] {
+  if (!value.includes('\n')) return lineAnswerIds(value)
+  const ids: string[] = []
+  for (const line of value.split('\n')) for (const id of lineAnswerIds(line)) if (!ids.includes(id)) ids.push(id)
+  return ids
+}
+
+/**
  * A log fragment for an answer line: `id=U-3` (one id, the T0908 form), `id=U-1 ids=3` for a batch,
- * `id=?` when none. 🔴 ids and counts only, never the text.
+ * `id=?` when none. 🔴 ids and counts only, never the text. T1129: several lines add ` lines=<n>`.
  */
 export function inboxAnswerLogIds(value: string): string {
   const ids = inboxAnswerIds(value)
-  if (ids.length === 0) return 'id=?'
-  return ids.length === 1 ? `id=${ids[0]}` : `id=${ids[0]} ids=${ids.length}`
+  const lines = value.includes('\n') ? ` lines=${value.split('\n').length}` : ''
+  if (ids.length === 0) return `id=?${lines}`
+  return ids.length === 1 ? `id=${ids[0]}${lines}` : `id=${ids[0]} ids=${ids.length}${lines}`
+}
+
+/**
+ * T1129: the Inbox ids shown in a line the user is asked to confirm — the line's leading short id(s) with the project
+ * prefix (T1073 `displayInboxId`); what is sent keeps the short form. No prefix → the line as is.
+ */
+export function displayInboxLine(line: string, prefix: string | null | undefined): string {
+  const m = INBOX_ANSWER_PREFIX.exec(line) ?? INBOX_BATCH_PREFIX.exec(line)
+  if (!m || !prefix) return line
+  return m[0].replace(/[UA]-\d+/g, id => displayInboxId(id, prefix)) + line.slice(m[0].length)
 }
 
 /** Line breaks and tabs in a free text → spaces (the answer is one line). */

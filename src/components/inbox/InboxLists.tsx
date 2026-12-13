@@ -68,20 +68,29 @@
  * (`inboxQuestionInfos`, only when CT declares `menu`), so the host can hold an answer to a question whose menu CT has
  * not opened yet; such an item shows「選單即將打開，回答會先保留」(`useInboxFreshHint`).
  *
+ * T1129 (U-217：A / U-218 / U-219): with `dismiss`, each list's toolbar also has「送出勾選（N）」: the checked rows' lines
+ * (each exactly what its own 送出 would send now — rows register a getter, `useRowLine`; one with nothing to send stops
+ * the batch and is named) are confirmed in the page (「重送」for a row already sent, the T1073 prefix shown) and sent as
+ * ONE message of `\n`-joined lines (`sendInboxAnswerLines`; line by line when the Tower cannot take one). Every row is
+ * recorded on its own (its line, its selection, held as held); failures are not recorded. Rows change in no other way.
+ *
  * PLAN-074 / T1073 (CT 6.8.0 `id_prefix`): with a project prefix (`idPrefix`) every place that says which item
  * it is shows `XX-U-48` / `XX-A-3` (`displayInboxId`: the row's id, its check box / option group label, the
  * batch confirmation, 最近已結); what is sent and every `data-*` hook stay short (`U-48：A`, the「✓ 已送出」line).
  */
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import {
+  INBOX_ANSWER_MAX_LINES,
   INBOX_LIST_RENDER_MAX,
+  INBOX_MULTI_ANSWER_MAX_CHARS,
   actionAnswerText,
   awaitingAnswerText,
   awaitingSourceLabelKey,
   dismissAnswerText,
   displayInboxId,
+  displayInboxLine,
   formatCtTime,
   formatSentClock,
   awaitingFirstSeen,
@@ -97,7 +106,7 @@ import {
   type DueReminder,
   type UserAction,
 } from '../../lib/tower-inbox'
-import { sendInboxAnswer, type InboxAnswerOutcome } from '../../lib/inbox-answer'
+import { sendInboxAnswer, sendInboxAnswerLines, type InboxAnswerLinesResult, type InboxAnswerOutcome } from '../../lib/inbox-answer'
 import { useInboxFreshHint } from './useInboxFreshHint'
 import { getTerminalAttention } from '../../stores/terminal-attention-store'
 import { InboxRefTag, InboxRefText, RefLink } from './InboxRefText'
@@ -137,7 +146,8 @@ interface SentInfo {
  */
 function useAnswerSender(targets: Targets, scope: string, menu?: InboxMenuInfo, questionsFor?: (text: string, target: InboxAnswerTarget) => InboxQuestionInfo[]) {
   const [statuses, setStatuses] = useState<Record<string, Status>>({})
-  const [pending, setPending] = useState<{ itemId: string; text: string; info: SentInfo } | null>(null)
+  // the send waiting for the user to pick a Tower (`TargetChooser` under `itemId`); T1129: a「送出勾選」batch too
+  const [pending, setPending] = useState<{ itemId: string; run: (target: InboxAnswerTarget) => Promise<unknown> } | null>(null)
 
   const deliver = async (itemId: string, text: string, info: SentInfo, target: InboxAnswerTarget): Promise<boolean> => {
     setStatuses(prev => ({ ...prev, [itemId]: { status: 'sending' } }))
@@ -167,17 +177,96 @@ function useAnswerSender(targets: Targets, scope: string, menu?: InboxMenuInfo, 
       setStatuses(prev => ({ ...prev, [itemId]: { status: 'no-target' } }))
       return false
     }
-    setPending({ itemId, text, info })
+    setPending({ itemId, run: target => deliver(itemId, text, info, target) })
     return false
+  }
+
+  /**
+   * T1129: the「送出勾選」batch — every row's line in one message (`sendInboxAnswerLines`; line by line when the Tower
+   * cannot take it). Each row gets its own status and, sent / held, its own「已送出」record (its line and selection,
+   * then `pin`); a failed row is not recorded. `onDone` gets the result (after the user picked a Tower, if asked).
+   */
+  const deliverLines = async (rows: readonly CheckedRowLine[], target: InboxAnswerTarget, onDone: (result: InboxAnswerLinesResult) => void) => {
+    setStatuses(prev => {
+      const next: Record<string, Status> = { ...prev, [SEND_CHECKED_KEY]: { status: 'sending' } }
+      for (const row of rows) next[row.id] = { status: 'sending' }
+      return next
+    })
+    const result = await sendInboxAnswerLines(
+      target,
+      rows.map(row => row.line),
+      menu, // T0968: only when CT declares it
+      menu !== undefined && questionsFor ? (text: string) => questionsFor(text, target) : undefined, // T1126
+    )
+    const at = Date.now()
+    setStatuses(prev => {
+      const next = { ...prev }
+      delete next[SEND_CHECKED_KEY]
+      rows.forEach((row, i) => { next[row.id] = result.outcomes[i] ?? { status: 'failed', reason: 'unknown' } })
+      return next
+    })
+    rows.forEach((row, i) => {
+      const outcome = result.outcomes[i]
+      if (!outcome || (outcome.status !== 'sent' && outcome.status !== 'held')) return
+      const hold = outcome.status === 'held' && outcome.holdId && target.kind === 'tab'
+        ? { hold: { terminalId: target.id, holdId: outcome.holdId } }
+        : {}
+      recordInboxSent(scope, row.id, { text: row.line, at, status: outcome.status, ids: [row.id], selection: row.selection, ...hold })
+      row.pin()
+    })
+    onDone(result)
+  }
+
+  const sendLines = (rows: readonly CheckedRowLine[], onDone: (result: InboxAnswerLinesResult) => void): void => {
+    if (targets.auto) { void deliverLines(rows, targets.auto, onDone); return }
+    if (targets.targets.length === 0) {
+      setStatuses(prev => ({ ...prev, [SEND_CHECKED_KEY]: { status: 'no-target' } }))
+      return
+    }
+    setPending({ itemId: SEND_CHECKED_KEY, run: target => deliverLines(rows, target, onDone) })
   }
 
   const choose = async (target: InboxAnswerTarget | null) => {
     const current = pending
     setPending(null)
-    if (current && target) await deliver(current.itemId, current.text, current.info, target)
+    if (current && target) await current.run(target)
   }
 
-  return { statuses, pending, send, choose }
+  return { statuses, pending, send, sendLines, choose }
+}
+
+/** T1129: the key the「送出勾選」status / Tower chooser of a list is kept under (never a `U-n` / `A-n`). */
+const SEND_CHECKED_KEY = '__send_checked__'
+
+/**
+ * T1129: what a row would send now — exactly the line its own 送出 (⏸) /「完成」or the open「失敗」box (🙋) sends, the
+ * selection it is recorded with, and `pin` (what the row does after its own send: keep the shown choice / close the
+ * 失敗 box); `missing` = the row has nothing to send now (its 送出 is disabled, an empty「其他」/ 失敗 box).
+ */
+type RowLine = { line: string; selection?: InboxAwaitingSelection; pin: () => void } | { missing: true }
+type CheckedRowLine = { id: string; line: string; selection?: InboxAwaitingSelection; pin: () => void }
+/** T1129: per list, each mounted row's `RowLine` getter (rows keep their own state; the toolbar reads it when used). */
+type RowLineRegistry = Map<string, () => RowLine>
+
+/** T1129: registers row `id`'s getter (the latest render's) while the row is mounted. */
+function useRowLine(registry: RowLineRegistry | undefined, id: string, get: () => RowLine): void {
+  useLayoutEffect(() => {
+    if (!registry) return
+    registry.set(id, get)
+    return () => { if (registry.get(id) === get) registry.delete(id) }
+  })
+}
+
+/** T1129: the checked rows' lines in list order, and the checked ids with nothing to send. */
+function collectRowLines(registry: RowLineRegistry, ids: readonly string[]): { rows: CheckedRowLine[]; missing: string[] } {
+  const rows: CheckedRowLine[] = []
+  const missing: string[] = []
+  for (const id of ids) {
+    const got = registry.get(id)?.()
+    if (!got || 'missing' in got) missing.push(id)
+    else rows.push({ id, ...got })
+  }
+  return { rows, missing }
 }
 
 function StatusLine({ status }: { status: Status | undefined }) {
@@ -460,7 +549,26 @@ function DismissCheck({ id, idPrefix, checked, onCheck }: { id: string; idPrefix
  * confirmation listing the ids, then one line for the list. 🔴 The ids are taken when sent: the checked
  * ones still listed, or (「全部」) every id listed then — never a wildcard or a range.
  */
-function DismissToolbar({ kind, listedIds, checked, busy, onSend, status, sent, chooser, idPrefix }: {
+/**
+ * T1129: the list's「送出勾選（N）」(U-218：⏸ and 🙋 each have their own; U-219：only the checked rows). Pressing it
+ * takes every checked row's line now (`collectRowLines`, the line its own 送出 would send); a row with nothing to send
+ * stops the batch (a hint names it). Otherwise an in-page confirmation lists the lines (ids with the T1073 prefix; a row
+ * already sent is marked「重送」) and says how they go: one message, or line by line when the Tower cannot take one.
+ * Confirm takes the lines again — anything changed meanwhile is shown again, not sent.
+ */
+interface SendCheckedProps {
+  registry: RowLineRegistry
+  /** The row has a「已送出」record (sending it again is a resend). */
+  isSent: (id: string) => boolean
+  send: (rows: readonly CheckedRowLine[], onDone: (result: InboxAnswerLinesResult) => void) => void
+  /** The batch's status while it is sent / when it found no Tower. */
+  status: Status | undefined
+  chooser: ReactNode
+  /** Rows sent (or held): their check boxes are cleared. */
+  onSent: (ids: readonly string[]) => void
+}
+
+function DismissToolbar({ kind, listedIds, checked, busy, onSend, status, sent, chooser, idPrefix, sendChecked }: {
   kind: DismissKind
   listedIds: readonly string[]
   /** T1073: the project prefix the confirmation shows the ids with (the line sent stays short). */
@@ -473,10 +581,16 @@ function DismissToolbar({ kind, listedIds, checked, busy, onSend, status, sent, 
   /** T0942: the list's last batch line that went out. */
   sent: InboxSentRecord | undefined
   chooser: ReactNode
+  /** T1129:「送出勾選」(absent: not drawn). */
+  sendChecked?: SendCheckedProps
 }) {
   const { t } = useTranslation()
   const [mode, setMode] = useState<'checked' | 'all' | null>(null)
   const [note, setNote] = useState('')
+  // T1129: the「送出勾選」confirmation (the lines shown), a stop hint, and the last batch's result
+  const [sendRows, setSendRows] = useState<CheckedRowLine[] | null>(null)
+  const [sendHint, setSendHint] = useState<{ key: 'missing' | 'tooMany' | 'changed'; ids?: string[] } | null>(null)
+  const [sendResult, setSendResult] = useState<{ mode: 'one' | 'lines'; count: number; sent: number; held: number } | null>(null)
   const checkedIds = listedIds.filter(id => checked.has(id))
   const idsOf = (which: 'checked' | 'all') => (which === 'all' ? [...listedIds] : checkedIds)
   const awaiting = kind === 'awaiting'
@@ -490,15 +604,67 @@ function DismissToolbar({ kind, listedIds, checked, busy, onSend, status, sent, 
       setNote('')
     }
   }
+  /** T1129: the checked rows' lines now, or why the batch cannot go (the hint is shown, nothing is sent). */
+  const takeRows = (): CheckedRowLine[] | null => {
+    if (!sendChecked) return null
+    const { rows, missing } = collectRowLines(sendChecked.registry, checkedIds)
+    if (missing.length > 0) { setSendHint({ key: 'missing', ids: missing }); return null }
+    if (rows.length === 0) return null
+    if (rows.length > INBOX_ANSWER_MAX_LINES || rows.map(row => row.line).join('\n').length > INBOX_MULTI_ANSWER_MAX_CHARS) {
+      setSendHint({ key: 'tooMany' })
+      return null
+    }
+    return rows
+  }
+  const openSend = () => {
+    setMode(null)
+    setSendHint(null)
+    setSendResult(null)
+    setSendRows(takeRows())
+  }
+  const confirmSend = () => {
+    if (!sendChecked || !sendRows) return
+    setSendHint(null)
+    const rows = takeRows()
+    if (!rows) { setSendRows(null); return }
+    // a row changed (or was checked / unchecked) while the confirmation was open → show the new lines, send nothing
+    if (rows.length !== sendRows.length || rows.some((row, i) => row.id !== sendRows[i].id || row.line !== sendRows[i].line)) {
+      setSendRows(rows)
+      setSendHint({ key: 'changed' })
+      return
+    }
+    setSendRows(null)
+    sendChecked.send(rows, result => {
+      const done = rows.filter((_, i) => result.outcomes[i]?.status === 'sent' || result.outcomes[i]?.status === 'held').map(row => row.id)
+      setSendResult({
+        mode: result.mode,
+        count: rows.length,
+        sent: result.outcomes.filter(outcome => outcome.status === 'sent').length,
+        held: result.outcomes.filter(outcome => outcome.status === 'held').length,
+      })
+      sendChecked.onSent(done)
+    })
+  }
+  const sendBusy = sendChecked?.status?.status === 'sending'
   const noteLabel = t(awaiting ? 'inbox.dismiss.dismissNote' : 'inbox.dismiss.skipNote')
   const shown = mode ? idsOf(mode) : []
   return (
     <div className="inbox-dismiss-toolbar" data-inbox-dismiss-toolbar={kind}>
       <div className="inbox-actions-row">
-        <button className="inbox-btn" disabled={busy || checkedIds.length === 0} data-inbox-dismiss-checked={kind} onClick={() => setMode('checked')}>
+        {sendChecked && (
+          <button
+            className="inbox-btn primary"
+            disabled={busy || sendBusy || checkedIds.length === 0}
+            data-inbox-send-checked={kind}
+            onClick={openSend}
+          >
+            {t('inbox.sendChecked.button', { count: checkedIds.length })}
+          </button>
+        )}
+        <button className="inbox-btn" disabled={busy || checkedIds.length === 0} data-inbox-dismiss-checked={kind} onClick={() => { setSendRows(null); setMode('checked') }}>
           {t(awaiting ? 'inbox.dismiss.dismissChecked' : 'inbox.dismiss.skipChecked', { count: checkedIds.length })}
         </button>
-        <button className="inbox-btn" disabled={busy || listedIds.length === 0} data-inbox-dismiss-all={kind} onClick={() => setMode('all')}>
+        <button className="inbox-btn" disabled={busy || listedIds.length === 0} data-inbox-dismiss-all={kind} onClick={() => { setSendRows(null); setMode('all') }}>
           {t(awaiting ? 'inbox.dismiss.dismissAll' : 'inbox.dismiss.skipAll')}
         </button>
       </div>
@@ -523,6 +689,51 @@ function DismissToolbar({ kind, listedIds, checked, busy, onSend, status, sent, 
               {t('common.cancel')}
             </button>
           </div>
+        </div>
+      )}
+      {/* T1129:「送出勾選」— why it did not go, the confirmation, the Tower chooser, the result */}
+      {sendChecked && sendHint && (
+        <div className="inbox-muted inbox-send-hint" data-inbox-send-hint={sendHint.key} {...(sendHint.ids ? { 'data-inbox-send-missing': sendHint.ids.join(',') } : {})}>
+          {sendHint.key === 'missing'
+            ? t(awaiting ? 'inbox.sendChecked.missingAwaiting' : 'inbox.sendChecked.missingAction', { ids: (sendHint.ids ?? []).map(id => displayInboxId(id, idPrefix)).join('、') })
+            : sendHint.key === 'tooMany'
+              ? t('inbox.sendChecked.tooMany', { lines: INBOX_ANSWER_MAX_LINES, chars: INBOX_MULTI_ANSWER_MAX_CHARS })
+              : t('inbox.sendChecked.changed')}
+        </div>
+      )}
+      {sendChecked && sendRows && (
+        <div className="inbox-dismiss-confirm inbox-send-confirm" data-inbox-send-confirm={sendRows.map(row => row.id).join(',')}>
+          <div>{t('inbox.sendChecked.confirm', { count: sendRows.length })}</div>
+          <ul className="inbox-send-lines">
+            {sendRows.map(row => (
+              <li key={row.id} className="inbox-send-line" data-inbox-send-line={row.id}>
+                <span className="inbox-send-line-text">{displayInboxLine(row.line, idPrefix)}</span>
+                {sendChecked.isSent(row.id) && (
+                  <span className="inbox-item-tag inbox-send-resend" data-inbox-send-resend={row.id}>{t('inbox.sendChecked.resend')}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="inbox-muted" data-inbox-send-how={sendRows.length}>
+            {t(sendRows.length > 1 ? 'inbox.sendChecked.howMany' : 'inbox.sendChecked.howOne', { count: sendRows.length })}
+          </div>
+          <div className="inbox-actions-row">
+            <button className="inbox-btn primary" disabled={busy || sendBusy} data-inbox-send-batch-send={kind} onClick={confirmSend}>
+              {t('inbox.sendChecked.confirmSend')}
+            </button>
+            <button className="inbox-btn" data-inbox-send-batch-cancel={kind} onClick={() => { setSendRows(null); setSendHint(null) }}>
+              {t('common.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
+      {sendChecked?.chooser}
+      {sendChecked && <StatusLine status={sendChecked.status} />}
+      {sendChecked && sendResult && (
+        <div className="inbox-muted inbox-send-result" data-inbox-send-result={sendResult.mode} data-inbox-send-count={sendResult.count}>
+          {t(sendResult.mode === 'one'
+            ? (sendResult.held > 0 ? 'inbox.sendChecked.resultOneHeld' : sendResult.sent > 0 ? 'inbox.sendChecked.resultOne' : 'inbox.sendChecked.resultFailed')
+            : 'inbox.sendChecked.resultLines', { count: sendResult.count, done: sendResult.sent + sendResult.held })}
         </div>
       )}
       {chooser}
@@ -557,8 +768,10 @@ function SkippedLine({ count }: { count: number }) {
   return <div className="inbox-muted" data-inbox-skipped={count}>{t('inbox.skipped', { count })}</div>
 }
 
-function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links, menuHint = false, menuPendingHint = false, idPrefix }: {
+function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links, menuHint = false, menuPendingHint = false, idPrefix, lineRegistry }: {
   item: AwaitingItem & { waitingOrders: string[] }
+  /** T1129: where the row tells「送出勾選」the line its 送出 would send now. */
+  lineRegistry?: RowLineRegistry
   /** T1073: the project prefix the id is shown with (`XX-U-48`); answers stay short. */
   idPrefix?: string
   /** T0968: the Tower asks this item in its open menu now (`inboxMenuHintIds`) → one hint line. */
@@ -635,6 +848,27 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
       if (line) void sendLine(line)
     } else if (selected) void submit(selected)
   }
+  // T1129: the line 送出 would send now (same rules as `sendChoice` / the free box), for「送出勾選」; after the batch
+  // sent it, the row keeps the shown choice exactly as after its own send (`sendLine`)
+  useRowLine(lineRegistry, item.id, () => {
+    const pinned = other ? choice : selected
+    const pinnedChecks = multi && !other ? [...checkedCodes] : null
+    let line: string | null = null
+    if (item.options && other) line = otherText.trim() ? awaitingAnswerText(item.id, otherText) : null
+    else if (item.options && multi) line = multiAnswerText(item.id, checkedCodes, item.options)
+    else if (item.options) line = selected ? awaitingAnswerText(item.id, selected) : null
+    else line = free.trim() ? awaitingAnswerText(item.id, free) : null
+    if (!line) return { missing: true }
+    return {
+      line,
+      selection: { choice: pinned, checks: pinnedChecks, other, otherText, free },
+      pin: () => {
+        if (other) return
+        setChoice(pinned)
+        if (pinnedChecks) setChecks(new Set(pinnedChecks))
+      },
+    }
+  })
   // T0942: a sent row's 送出 sends a new line (no confirmation)
   const sendLabel = t(sent ? 'inbox.answer.resend' : 'inbox.answer.send')
   const recommendedMark = (code: string) => (
@@ -805,8 +1039,10 @@ function AwaitingRow({ item, onAnswer, status, sent, chooser, dismiss, checked, 
   )
 }
 
-function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links, idPrefix }: {
+function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, onCheck, links, idPrefix, lineRegistry }: {
   item: UserAction
+  /** T1129: where the row tells「送出勾選」the line it would send now. */
+  lineRegistry?: RowLineRegistry
   /** T1073: the project prefix the id is shown with (`XX-A-3`); answers stay short. */
   idPrefix?: string
   /** T0930: the found file references (links in the tag and the title). */
@@ -841,6 +1077,12 @@ function ActionRow({ item, onAnswer, status, sent, chooser, dismiss, checked, on
       window.setTimeout(() => setCopied(false), 1500)
     } catch { /* clipboard refused: nothing copied */ }
   }
+  // T1129: for「送出勾選」— the open「失敗」box with a note → `A-n：失敗 <說明>` (empty → nothing to send), else `A-n：完成`
+  useRowLine(lineRegistry, item.id, () => {
+    if (!failing) return { line: actionAnswerText(item.id, 'done'), pin: () => {} }
+    if (!note.trim()) return { missing: true }
+    return { line: actionAnswerText(item.id, 'failed', note), pin: () => { setFailing(false); setNote('') } }
+  })
   const check = dismiss && <DismissCheck id={item.id} idPrefix={idPrefix} checked={checked} onCheck={onCheck} />
   if (fold.collapsed && sent) {
     return sentCard(t, {
@@ -959,6 +1201,7 @@ export function AwaitingList({ items, skipped, targets, dismiss = false, folder 
   const freshHint = useInboxFreshHint(items, menu, targets.targets, scope)
   const sentMap = useInboxSentMap(folder ?? '')
   const batch = useChecked()
+  const lineRegistry = useRef<RowLineRegistry>(new Map()).current // T1129
   const listed = items.slice(0, INBOX_LIST_RENDER_MAX)
   const links = useInboxFileRefs(folder, listed.flatMap(item => itemFileRefs([item.workorder], [item.summary])))
   const chooserFor = (key: string) => sender.pending?.itemId === key ? <TargetChooser targets={targets.targets} onChoose={sender.choose} /> : null
@@ -975,6 +1218,14 @@ export function AwaitingList({ items, skipped, targets, dismiss = false, folder 
           status={sender.statuses[BATCH_KEY]}
           sent={sentMap.get(batchSentKey('awaiting'))}
           chooser={chooserFor(BATCH_KEY)}
+          sendChecked={{
+            registry: lineRegistry,
+            isSent: id => sentMap.has(id),
+            send: sender.sendLines,
+            status: sender.statuses[SEND_CHECKED_KEY],
+            chooser: chooserFor(SEND_CHECKED_KEY),
+            onSent: ids => { for (const id of ids) batch.onCheck(id, false) },
+          }}
         />
       )}
       <ul className="inbox-list inbox-entry-list">
@@ -993,6 +1244,7 @@ export function AwaitingList({ items, skipped, targets, dismiss = false, folder 
             menuHint={menuHintIds.includes(item.id) || freshHint.open.includes(item.id)}
             menuPendingHint={freshHint.fresh.includes(item.id)}
             idPrefix={idPrefix}
+            lineRegistry={lineRegistry}
           />
         ))}
       </ul>
@@ -1019,6 +1271,7 @@ export function ActionList({ items, skipped, targets, dismiss = false, folder = 
   const sender = useAnswerSender(targets, folder ?? '', menu)
   const sentMap = useInboxSentMap(folder ?? '')
   const batch = useChecked()
+  const lineRegistry = useRef<RowLineRegistry>(new Map()).current // T1129
   const listed = items.slice(0, INBOX_LIST_RENDER_MAX)
   // T0936: the command's references too (the whole command first when it is one file)
   const links = useInboxFileRefs(folder, listed.flatMap(item => [...itemFileRefs([item.ref], [item.title]), ...commandFileRefs(item.command)]))
@@ -1036,6 +1289,14 @@ export function ActionList({ items, skipped, targets, dismiss = false, folder = 
           status={sender.statuses[BATCH_KEY]}
           sent={sentMap.get(batchSentKey('action'))}
           chooser={chooserFor(BATCH_KEY)}
+          sendChecked={{
+            registry: lineRegistry,
+            isSent: id => sentMap.has(id),
+            send: sender.sendLines,
+            status: sender.statuses[SEND_CHECKED_KEY],
+            chooser: chooserFor(SEND_CHECKED_KEY),
+            onSent: ids => { for (const id of ids) batch.onCheck(id, false) },
+          }}
         />
       )}
       <ul className="inbox-list inbox-entry-list">
@@ -1052,6 +1313,7 @@ export function ActionList({ items, skipped, targets, dismiss = false, folder = 
             onCheck={batch.onCheck}
             links={links}
             idPrefix={idPrefix}
+            lineRegistry={lineRegistry}
           />
         ))}
       </ul>

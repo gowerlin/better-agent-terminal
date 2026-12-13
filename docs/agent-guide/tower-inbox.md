@@ -753,6 +753,37 @@ CT 6.8.0（6.8.0-pre.1 起；CT D1125～D1134，GitHub #32；BAT `>= 0.8.2-pre.9
 - **已知限制**：前綴只出現在待辦分頁與總覽；塔台分頁縮圖、💬 塔台訊息卡內文照 CT 寫的文字顯示（CT 自己在給人看的文字寫長形）。決策頁、Bug / Plan 頁不涉及 `U-n`。
 - **驗證**：`src/lib/__tests__/tower-inbox-prefix-t1073.test.ts`（判定規則各種不合法值、顯示函式、回答文字不變、`parseTowerStateInbox` / `parseTowerState`、CT 三份範例）、`src/components/__tests__/inbox-prefix-t1073.test.tsx`（真 InboxPanel：長形題號 / 標籤 / 批次確認 / 最近已結、送出短形與 `menu_open` 短形、已送出 key 短形；兩份沒有前綴的範例照舊；總覽 chip）。CT 範例複本在 `src/types/__tests__/fixtures/ct-tower-state-v680/`（README 記雜湊，不改內容）。
 
+### 送出勾選：勾選的題合成一則多行訊息（T1129，U-217：A / U-218 / U-219，D919～D921）
+
+使用者回報：「⏸ 待你決定」同時有好幾題時只能一題一題送；塔台開始處理第一題後，後面的回答被保留，塔台也要分好幾個回合處理。CT 規則已寫「一則訊息有好幾行回答時逐行處理」（CT `memory-protocol.md`〈回答格式與解析〉），所以只改 BAT：勾選的題合成**一則多行訊息**（每題一行）送進塔台。
+
+- **必守規則**
+  - 🔴 只在 `inbox_features` 含 `dismiss` 時出現（勾選框只在那時有）；⏸ 與 🙋 各有自己的「送出勾選（N）」（U-218），各送該區的題，一區一則訊息；只送標題勾選框有勾的題（U-219）。勾選 0 題時停用。
+  - 🔴 BAT 不替使用者選答案：每一行就是該列**按下當下**自己的送出鈕會送的文字（⏸：單選 `U-n：<代號>`、多選 `multiAnswerText`、「其他」/ 自由回答 `U-n：<文字>`；🙋：「失敗」框打開且有說明 → `A-n：失敗 <說明>`，否則 `A-n：完成`）。勾選了但該列此刻沒有可送的（沒推薦也沒選、「其他」或自由回答空白、「失敗」框打開但空白）→ **整批不送**，提示列出這些題號。
+  - 🔴 單行回答（每列的送出鈕、放棄 / 略過批次行）的畫面、文字、IPC、保留與 Esc 行為逐字不變；`checkInboxAnswer` 不變（仍拒絕任何換行）。
+  - 頁內確認（不用 `window.confirm`）列出每一行（題號照 T1073 顯示長形、送出維持短形）；已送出過（T1102 收合中）的列標「重送」。確認畫面開著時有列改了選擇（或勾選變了）→ 按「送出」只把清單更新成目前內容並提示，要再按一次才送。
+  - 上限：≤ `INBOX_ANSWER_MAX_LINES` = 20 行、總長 ≤ `INBOX_MULTI_ANSWER_MAX_CHARS` = 8,000 字（每行仍 ≤ 1,000）；超過 → 提示減少勾選，不送。
+  - 🔴 `tower-inbox:answer` 仍不在 `HELPER_CHANNEL_ROLES`、handler 照舊拒 `ctx.helper`；日誌只記 id / 行數 / 長度（`id=U-1 ids=3 lines=3`），不記內容。不新增 IPC / channel。
+- **傳送**（`sendInboxAnswerLines`，`src/lib/inbox-answer.ts`）
+
+  | 目標 | 怎麼送 |
+  |---|---|
+  | 面板塔台（Claude Agent） | 一則：整段放進輸入框送出（`textarea`，`handleSend` 送整段，T0815 排隊路徑不變） |
+  | 塔台分頁，塔台程式已開 bracketed paste（DECSET 2004） | 一則：主機以 bracketed paste 寫入（`ESC[200~` ＋ 各行以 `\r` 連接 ＋ `ESC[201~`，與 xterm 自己貼上時寫的相同），再送**一次** Enter（照舊 `{ submit: true }`，使用者輸入） |
+  | 塔台分頁，bracketed paste 關閉 / 不知道（還沒看到 2004） | 主機回 `invalid`（內部 `multiline-unsupported`，日誌 `answer multiline refused … (bracketed paste off|unknown)`）→ 視窗**逐行**送（每行走單行路徑各排一筆，等同連按每列送出），結果行寫「已逐行送出」 |
+  | 遠端舊 bat-server（T1129 前） | 舊版 `checkInboxAnswer` 拒絕多行 → 回 `invalid` → 同上逐行 |
+  | 其他拒絕（`draft`（面板）、`held-full`、找不到分頁…） | 不退回逐行：每一列都顯示同一個失敗原因 |
+
+- **bracketed paste 偵測**：`BracketedPasteTracker`（`electron/notify-hold.ts`，純函式）由 PtyManager 在 `enqueuePtyOutput` 唯讀掃每段輸出（與 OSC 7501 掃描同一處，輸出原樣不動）：`ESC[?…2004…h` → 開、`…l` → 關、RIS（`ESC c`）→ 關；被切在兩段輸出之間的序列以短尾巴接起來；BAT 重開時從 replay 補掃最後一個狀態（沒有 → 不知道）；PTY 結束 / ⏻ 重啟清掉。讀取 `PtyManager.isBracketedPasteOn(id)`（`true` / `false` / `null`）。只有 `true` 才送一則。
+- **實測**（內嵌 claude 2.1.331、Windows ConPTY、node-pty 直接起 claude）：啟動時送 `ESC[?2004h`（資料夾信任對話框結束時先 `l` 再進主畫面 `h`）；寫入 `ESC[200~第一行\r第二行ESC[201~` 後輸入框顯示兩行、沒有開始回合；再送一個 `\r` → 一個回合，claude 回答收到 2 行。
+- **已送出紀錄**：送出成功（`sent` / `held`）後每一列各自記一筆（該列的那一行、該列的選擇，之後照 T0942 / T1102 收合），`held` 照單列的處理（「已排入待送」）；失敗的列不記、勾選保留。成功的列取消勾選。
+- **唯一實作**：畫面 `DismissToolbar` 的 `sendChecked`、各列以 `useRowLine` 登記取值函式、`collectRowLines`（`src/components/inbox/InboxLists.tsx`）；檢查 `checkInboxAnswerMessage` / `inboxAnswerLines` / `displayInboxLine`（`src/lib/tower-inbox.ts`）；送出 `sendInboxAnswerLines`；主機 `enqueueAnswer` / `send` / `splitIntoLines` / `menuEscDecisionForLines`（`electron/notify-hold.ts`，保留與選單規則見 [notify-hold.md](notify-hold.md)「多行回答（T1129）」）。
+- **已知限制**
+  - 逐行退回時，每行是一筆待送項目：塔台被擋住（草稿、對話框）時超過 `NOTIFY_HOLD_MAX_PER_TARGET` = 8 行，後面的行回 `held-full`（該列顯示失敗、保留勾選）。一則送出時整則只算一筆。
+  - 確認畫面無法事先知道塔台此刻收不收得到多行（不新增查詢 channel），所以寫「會合成一則；收不到多行時改成逐行（N 次）」，送出後的結果行再寫實際走了哪一種。
+  - CT 端逐行解析與移除由 CT 負責；BAT 不確認 CT 是否收到。
+- **驗證**：`src/lib/__tests__/tower-inbox-multiline-t1129.test.ts`（多行檢查每行、上限、`\r` / 空行、單行與 `checkInboxAnswer` 相同；ids / 日誌 / 長形顯示）、`electron/__tests__/notify-hold-multiline-t1129.test.ts`（偵測器、一筆一個 Enter、off / unknown 拒絕、草稿保留、上限算一筆、送出前關掉 → 拆行、逐行判斷重複、選單規則從嚴、T1126 (b)、handler 的 `invalid` 與 helper 拒絕、草稿不誤判、PtyManager source guard）、`src/components/inbox/__tests__/inbox-send-checked-t1129.test.tsx`（只送勾選列、清單順序、缺選擇整批不送、其他 / 自由回答、單題、重送標示、確認後變更、退回逐行、held / 失敗、前綴、🙋 完成 / 失敗、兩區分開、三語系、面板一則）。
+
 ### 「📨 待送」在遠端視窗（T0904 建議後續 1）
 
 T0908 起（遠端 bat-server 也要是這一版以上）：`terminal:notify-hold-list` / `-cancel` / `-send-now` 改由共用的 `registerNotifyHoldHandlers`（`electron/notify-hold.ts`）在 Electron main 與 headless 都註冊，加進 `PROXIED_CHANNELS`；事件 `terminal:notify-hold-changed` / `-reminder` 加進 `PROXIED_EVENTS`（headless 的 controller 以 `host.emit` 送出；main 改送所有視窗＋broadcastHub）。回應形狀與 T0788 相同（陣列 / 數字）；helper 權杖呼叫回 `[]` / `0`。renderer `notify-hold-store` 不必改：遠端視窗的呼叫自動路由到它的 bat-server。

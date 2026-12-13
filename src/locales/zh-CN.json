@@ -2092,6 +2092,22 @@
       "confirmDismiss": "放弃 {{ids}}？不套用任何选项；暂停中的工单保持暂停。",
       "confirmSkip": "跳过 {{ids}}？会记为“未验（用户跳过）”，不是失败。",
       "confirm": "发送"
+    },
+    "sendChecked": {
+      "button": "发送勾选（{{count}}）",
+      "confirm": "发送以下 {{count}} 题？每题发送的内容就是该行目前的选择：",
+      "resend": "重发",
+      "howMany": "会合成一条消息（{{count}} 行）发给塔台；塔台程序收不到多行时，改成逐行发送（{{count}} 次）。",
+      "howOne": "只有 1 题，按单题发送。",
+      "confirmSend": "发送",
+      "missingAwaiting": "{{ids}} 还没有可发送的选择：请先选好（或填写“其他”），或取消勾选。",
+      "missingAction": "{{ids}} 的“失败”说明是空的：请填写说明、收起“失败”，或取消勾选。",
+      "tooMany": "一次最多发送 {{lines}} 题、{{chars}} 字；请减少勾选。",
+      "changed": "勾选或选择刚刚有变更，上面已改成目前的内容；确认后请再按一次发送。",
+      "resultOne": "已合成一条消息发送（{{count}} 行）。",
+      "resultOneHeld": "已合成一条消息，排入待发送（{{count}} 行）。",
+      "resultFailed": "没有发送（{{count}} 行），原因见各题。",
+      "resultLines": "塔台程序收不到多行，已逐行发送 {{done}} / {{count}} 题。"
     }
   },
   "towerContract": {
