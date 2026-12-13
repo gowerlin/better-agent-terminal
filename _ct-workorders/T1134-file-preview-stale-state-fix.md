@@ -5,6 +5,7 @@ id: T1134
 title: "BUG-281：檔案頁籤切換檔案時，預覽不再沿用前一個檔案的狀態"
 type: implementation
 status: DONE
+waiting_user: "U-222"
 repo: better-agent-terminal
 priority: P3
 sizing: S
