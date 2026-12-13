@@ -783,6 +783,7 @@ CT 6.8.0（6.8.0-pre.1 起；CT D1125～D1134，GitHub #32；BAT `>= 0.8.2-pre.9
   - 確認畫面無法事先知道塔台此刻收不收得到多行（不新增查詢 channel），所以寫「會合成一則；收不到多行時改成逐行（N 次）」，送出後的結果行再寫實際走了哪一種。
   - CT 端逐行解析與移除由 CT 負責；BAT 不確認 CT 是否收到。
 - **驗證**：`src/lib/__tests__/tower-inbox-multiline-t1129.test.ts`（多行檢查每行、上限、`\r` / 空行、單行與 `checkInboxAnswer` 相同；ids / 日誌 / 長形顯示）、`electron/__tests__/notify-hold-multiline-t1129.test.ts`（偵測器、一筆一個 Enter、off / unknown 拒絕、草稿保留、上限算一筆、送出前關掉 → 拆行、逐行判斷重複、選單規則從嚴、T1126 (b)、handler 的 `invalid` 與 helper 拒絕、草稿不誤判、PtyManager source guard）、`src/components/inbox/__tests__/inbox-send-checked-t1129.test.tsx`（只送勾選列、清單順序、缺選擇整批不送、其他 / 自由回答、單題、重送標示、確認後變更、退回逐行、held / 失敗、前綴、🙋 完成 / 失敗、兩區分開、三語系、面板一則）。
+  - 實機 e2e（T1133）：`e2e/t1129-inbox-send-checked.spec.ts`，先 `npx vite build`，隔離實例（`--runtime=e2e-t1129-*`）。B 段預設就跑：假 TUI（`e2e/fixtures/fake-line-editor.mjs`，不開 bracketed paste）→ 主機拒絕一則、視窗逐行送出 `U-1：A`、`U-2：B`；A 段只在 `BAT_E2E_REAL_MODEL=1` 且 Windows 有內嵌 `claude.exe` 時跑（會花 token、要 claude 登入，`claude-haiku-5-5`、一個回合）：真 claude 塔台收到**一則**兩行、只送一次 Enter、只回一次 `LINES=2`。跑法：`npx playwright test e2e/t1129-inbox-send-checked.spec.ts`（A 段：`BAT_E2E_REAL_MODEL=1 npx playwright test …`）；證據在 `<os.tmpdir()>/bat-t1129-shots/<版號>-<時間>`。
 
 ### 「📨 待送」在遠端視窗（T0904 建議後續 1）
 
