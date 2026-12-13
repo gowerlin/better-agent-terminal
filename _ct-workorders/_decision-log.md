@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-13 12:16 (UTC+8)（第一百六十八 session D917：T1128 收單，ff 進 main）
+> 最後更新：2026-12-13 12:16 (UTC+8)（第一百六十八 session D918：刪 T1128 分支、去識別改寫、收工 push）
 
 ---
 
@@ -10,7 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
-| D917 | 2026-12-13 | T1128 DONE 收單；直接合併判準五條成立，U-216：A → ff 進 `main` `109277cd` | T1128 / U-216 |
+| D918 | 2026-12-13 | 刪 `ct/T1128` / `ct-merge/T1128`；push 前檢查命中 T1128 回報區家目錄路徑 → 改寫未 push 歷史，merge commit 改為 `982e9a5f`；收工 push | T1128 / D176 / D896 |
+| D917 | 2026-12-13 | T1128 DONE 收單；直接合併判準五條成立，U-216：A → ff 進 `main`（`109277cd`，D918 改寫後 `982e9a5f`） | T1128 / U-216 |
 | D916 | 2026-12-13 | U-215：A → 驗收 spec 截圖目錄改成每次執行一個子目錄（版號＋時間）、共用 fixture，開並派 T1128 | T1124 / T1128 / U-215 |
 | D915 | 2026-12-12 | A-46：完成 → BUG-279 實機驗收 PASS、CLOSED | BUG-279 / T1126 / A-46 |
 | D914 | 2026-12-12 | `v0.8.3-pre.6` 發佈完成（BUG-279），開 A-46 實機驗收 | BUG-279 / T1126 / A-46 |
@@ -898,12 +899,23 @@
 
 ---
 
+### D918 2026-12-13 12:50 — 刪 T1128 分支、push 前去識別改寫未 push 歷史、收工 push
+
+- 使用者指示「刪分支 ct/T1128 和 ct-merge/T1128，收工，push」→ `git branch -d` 兩條（`440de1c2` / `109277cd`）。
+- push 前跑 `.private/` 檢查樣式：T1128 回報區（Worker 寫的 `chore: T1128 report, DONE (ct)` commit `178f6df5`）有 3 處真實家目錄路徑（截圖子目錄的絕對路徑），違反 D176；與 D896 同一類問題。
+- 處置：比照 D896「修改未 push 的 commit」，以 `git filter-branch --tree-filter` 只對 `origin/main..main` 改寫，把該檔的家目錄路徑換成 `<使用者資料夾>`；產品 commit `440de1c2` 不變，回報 commit 改為 `26836fa4`、merge commit 改為 `982e9a5f`、收單 commit 改為 `4db483ef`。備份 ref `refs/original/` 已刪，整合 worktree detach 到新 `main`。改寫後全部檢查樣式與金鑰樣式 0 命中。
+- 收工清單照 `session-wrapup.md` 跑完；封存第一百六十三 session 收工快照與第一百六十五～一百六十七 session 開工紀錄（INDEX 183 / 184）；push。
+- 觀察（未開單）：Worker 回報區寫絕對路徑時會帶出家目錄，已第二次發生（D896、本次）。可考慮在驗收工單範本的 `memory_overrides` 固定加「回報區路徑寫 `<使用者資料夾>`」。
+
+---
+
 ### D917 2026-12-13 12:25 — T1128 收單，U-216：A ff 進 `main`
 
 - T1128 DONE（`ct/T1128` `440de1c2`，`validated_sha` = `head_sha`）：新增 `e2e/fixtures/acceptance-shots.ts`（`acceptanceShotsDir(id)`，版號取自 `expectedInstalledVersion`、取不到用 `unknown`；時間在 module 層算一次並經 `BAT_E2E_SHOTS_STAMP` 帶給 worker，失敗換 worker 也同一個目錄），6 支 spec 改用。驗證：`playwright test --list` 6 支、安裝版 `0.8.3-pre.6` `t1124` × 2（兩個子目錄、第一次檔案仍在）、`t1121` × 1 全 PASS。
 - Worker 自行判斷：`t1104` 原本沒有寫死目錄（截圖在 `e2e-results/`，每次執行被清），也改寫到 `shotsDir()`、JSON 多寫一份；塔台接受（符合 U-215：A 的目的）。
 - 直接合併判準五條成立（main 只在 `_ct-workorders/**` 前進、validated = head、範圍外 0、衝突 0、dirty 0）；收單 `--close-worker --worktree keep` exit 0；整合 worktree `ct-merge/T1128` `--no-ff` → `109277cd`（parent1 `178f6df5`、parent2 `440de1c2`，產品樹 = head）。
 - 斷點 E：使用者回答「U-216：A」→ `--ff-only`，`main` = `109277cd`；整合 worktree detach、T1128 worktree 移除。分支 `ct/T1128` / `ct-merge/T1128` 保留到使用者同意刪除。
+- （D918 補註：push 前改寫未 push 歷史後，本條的 merge commit 是 `982e9a5f`，parent1 `26836fa4`、parent2 `440de1c2` 不變；`109277cd` / `178f6df5` 已不在 `main`。）
 
 ---
 
