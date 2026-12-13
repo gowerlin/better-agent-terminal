@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-13 15:11 (UTC+8)（第一百六十八 session D927：T1132 收單、ff 進 main）
+> 最後更新：2026-12-13 15:14 (UTC+8)（第一百六十八 session D929：候選開單 T1133 / T1134，之後發 pre.7）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D929 | 2026-12-13 | 候選開單：BUG-281（low）＋T1134、T1133（T1129 spec 進 e2e）；處理後發 `0.8.3-pre.7` | BUG-281 / T1133 / T1134 |
+| D928 | 2026-12-13 | 刪 `ct/T1129`～`ct/T1131`、`ct-merge/T1129`、`ct-merge/T1130` 與三個 worktree | T1129 / T1130 / T1131 |
 | D927 | 2026-12-13 | T1132 DONE 收單，U-221：A → T1129＋T1131 ff 進 `main`（`0646d569`）；BUG-280 FIXED | T1132 / T1129 / T1131 / BUG-280 / U-221 |
 | D926 | 2026-12-13 | T1131 DONE 收單；整合 worktree 被 T1132 占用 → T1132 執行中 #1 一起合併 T1131；更正：非 yolo，T1132 驗收後仍要問 ff | T1131 / T1132 / BUG-280 |
 | D925 | 2026-12-13 | T1129 DONE 收單；main 已有 T1130 產品檔 → 判準第 1 條不成立 → 開並派合併工單 T1132（模式 ②） | T1129 / T1132 |
@@ -905,6 +907,21 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D929 2026-12-13 15:14 — 候選開單：BUG-281＋T1134、T1133；處理後發 0.8.3-pre.7
+
+- 使用者原文：「刪分支 … , 候選開單, 處理後再發版 pre.7」。
+- 開 BUG-281（low，FIXING）＋ T1134（P3、S、worktree）：`FilePreview` 切檔瞬間沿用前一檔 state（T1130 觀察），修正須保留 T1095 同檔背景重新整理的捲動與內容。
+- 開 T1133（P3、S、worktree）：把 T1129 臨時實機 spec 收進 `e2e/t1129-inbox-send-checked.spec.ts`；真 claude 段預設跳過、環境變數才跑，假 TUI 段預設跑。原檔由塔台複製到 `.private/handoff/`（gitignore，避免工單寫出其他 session 暫存的家目錄路徑）。
+- 兩張改動不相交（`FileTree.tsx` vs `e2e/`），同時派工。之後：收單合併 → push（push 前去識別＋金鑰掃描）→ `pre-release.yml -f version=0.8.3-pre.7` → 更版重點與 README / release-note.md / CHANGELOG.md；安裝程式 / holder / quit 路徑沒改，不需 NSIS 完整重裝驗收。
+
+---
+
+### D928 2026-12-13 15:14 — 刪 T1129～T1131 分支與 worktree
+
+- 使用者指示刪 `ct/T1129`、`ct/T1130`、`ct/T1131`、`ct-merge/T1129`、`ct-merge/T1130`。五條都已是 `main` 的祖先；三個 worktree 皆乾淨 → `git worktree remove`（不加 `--force`）後 `git branch -d`。只剩 `ct/T0885`、`ct/T0886`（PLAN-066 保留）。
 
 ---
 
