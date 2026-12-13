@@ -38,7 +38,7 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 修復時間 | 連結 |
 |----|------|--------|---------|------|
-| BUG-280 | 「在檔案管理員中開啟」實際用預設程式開檔（Markdown 預覽 ↗）或只開上層資料夾（檔案樹右鍵），沒選取該檔；修正 T1131 | 🟢 low | — | [BUG-280](BUG-280-open-in-explorer-opens-file-instead-of-reveal.md) |
+| BUG-280 | 「在檔案管理員中開啟」實際用預設程式開檔（Markdown 預覽 ↗）或只開上層資料夾（檔案樹右鍵），沒選取該檔；修正 T1131 `ef8062ec`（`ct/T1131`），經 T1132 合併 | 🟢 low | — | [BUG-280](BUG-280-open-in-explorer-opens-file-instead-of-reveal.md) |
 
 ## ✅ 已修復
 

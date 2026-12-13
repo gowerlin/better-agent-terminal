@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-13T15:05:14+08:00"
+updated_at: "2026-12-13T15:07:28+08:00"
 session: "2026-12-13 12:14～12:48 第一百六十八 session（CT 6.10.1）收工：低優先候選 T1128（驗收 spec 截圖每次執行一個子目錄，U-215：A，D916）DONE、ff 進 `main`（D917）、分支已刪、push 前去識別改寫未 push 歷史（D918）、push；第一百六十六、一百六十七 session（2026-12-12 09:16 / 16:49）只開工；上一個收工：2026-12-12 04:29 第一百六十五 session（A-46 完成 → BUG-279 CLOSED，D915）"
 next_ids:
   workorder: "T1133"
-  decision: "D926"
+  decision: "D927"
   bug: "BUG-281"
   plan: "PLAN-076"
   user: "U-221"
   action: "A-47"
 todo:
-  - "BUG-280（low）「在檔案管理員中開啟」沒選取該檔 → T1131 派工中（新本機 IPC `shell.showItemInFolder`，Markdown 預覽 ↗ 與檔案樹右鍵檔案改用；資料夾照舊開，D924）"
+  - "BUG-280（low）「在檔案管理員中開啟」沒選取該檔 → T1131 DONE（`ct/T1131` `ef8062ec`，新本機 IPC `shell:show-item-in-folder`；實機 PASS）→ 併入合併工單 T1132（執行中 #1，T1129 之後一起合併驗收，D926）；進 main 後 BUG-280 改 FIXED、等安裝版驗收"
   - "T1130 預覽標題列「↗ 以應用程式開啟」DONE、ff 進 `main` `33458ab6`（U-220：A，D923）；分支 `ct/T1130`、`ct-merge/T1130` 與 worktree 保留待刪。候選（未開單）：`FilePreview` 沒以路徑當 key，切檔瞬間沿用前一檔狀態（例：從 T1109 卡片切到 md 閃一下卡片與舊大小；修法 `key={pathKey}` 須顧 T1095 捲動保留）"
   - "T1129 待辦分頁「送出勾選」DONE（`ct/T1129` `b36c5b9f`；多行一則＋bracketed paste，判斷不了退回逐行；實機 claude 2.1.331 一則兩行一個回合 PASS）→ main 已有 T1130 產品檔、判準第 1 條不成立 → 合併工單 T1132 派工中（模式 ②，D925）。後續候選：把 T1129 的實機 spec 收進 `e2e/`（Worker 建議）"
   - "BUG-278 / BUG-279 已 CLOSED（D908 / D915）；BUG-278 殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`"

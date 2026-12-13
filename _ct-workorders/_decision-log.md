@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-13 15:05 (UTC+8)（第一百六十八 session D925：T1129 收單、派合併工單 T1132）
+> 最後更新：2026-12-13 15:07 (UTC+8)（第一百六十八 session D926：T1131 收單、併入 T1132）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D926 | 2026-12-13 | T1131 DONE 收單；整合 worktree 被 T1132 占用 → T1132 執行中 #1 一起合併 T1131；更正：非 yolo，T1132 驗收後仍要問 ff | T1131 / T1132 / BUG-280 |
 | D925 | 2026-12-13 | T1129 DONE 收單；main 已有 T1130 產品檔 → 判準第 1 條不成立 → 開並派合併工單 T1132（模式 ②） | T1129 / T1132 |
 | D924 | 2026-12-13 | 使用者更正「在檔案總管開啟」= 瀏覽並選取該檔 → 開 BUG-280（low）、開並派 T1131（`shell.showItemInFolder`） | BUG-280 / T1131 / D923 |
 | D923 | 2026-12-13 | T1130 DONE 收單，U-220：A ff 進 `main` `33458ab6`（merge `d2918a9e`） | T1130 / U-220 |
@@ -903,6 +904,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D926 2026-12-13 15:07 — T1131 收單；改由合併工單 T1132 一起合併（執行中 #1）
+
+- Worker 回報（狀態寫 FIXED，塔台改為工單 `DONE`）：新本機 IPC `shell:show-item-in-folder` → `handleShowItemInFolder`（只收絕對路徑，絕對路徑判斷抽成 `isAbsoluteLocalPath`、`handleOpenPath` 共用、行為不變）；Markdown 預覽 ↗ 與檔案樹右鍵檔案改用它、資料夾照舊 `openPath`；右鍵文字 i18n；兩個入口只在確定本機視窗顯示（原本遠端視窗也會顯示，已收掉）。
+- 驗證：typecheck 兩個 0、vite build、`test:unit` 11,611 通過、相關 8 檔 228 項；隔離實例實機：右鍵檔案 / `.ps1` / 預覽 ↗ → `showItemInFolder` 1 次、`openPath` 0 次、無確認框；右鍵資料夾 → `openPath`。
+- 收單核對：validated = head = `ef8062ec`、outOfScope 0、conflicts []、dirty []、main 只前進 `_ct-workorders/**`、去識別掃描 0 命中 → 直接合併判準成立；但整合 worktree 正被 T1132 使用（不能兩條合併分支同時進行），改在 T1132 加〈塔台補充（執行中 #1）〉：T1129 之後再 `--no-ff` 合併 `ct/T1131`、驗收在最後一個 merge commit 跑一次，並以跨 session 訊息提醒 T1132 Worker 重讀。
+- 更正 D925 回覆：塔台 `auto-session` 是 `on`（非 yolo），模式 ② 驗收全綠後**仍要斷點 E 問使用者**才 ff，不會自動 ff。
+- Worker 分頁排程回收（`--worktree keep`）。BUG-280 維持 FIXING，進 main 後改 FIXED。
 
 ---
 

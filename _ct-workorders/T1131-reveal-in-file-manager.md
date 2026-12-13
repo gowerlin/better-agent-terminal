@@ -4,7 +4,7 @@ schema_kind: workorder
 id: T1131
 title: "BUG-280：「在檔案管理員中開啟」改成在檔案總管中選取該檔（Markdown 預覽面板 ↗、檔案樹右鍵）"
 type: implementation
-status: FIXED
+status: DONE
 started_at: "2026-12-13T14:58:15+0800"
 updated_at: "2026-12-13T15:04:56+0800"
 completed_at: "2026-12-13T15:04:56+0800"
@@ -154,3 +154,7 @@ PASS。C-0：`repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-
 ### 互動紀錄
 
 - [14:58] 開工：yolo、`CT_HOME` 已設定；沒有需要問塔台的問題。
+
+### 塔台收尾補記
+
+- 2026-12-13T15:07:28+08:00（D926）：工單狀態由 `FIXED` 改為 `DONE`（工單狀態用 DONE；BUG-280 的 `FIXED` 記在 BUG 單）。收單核對全過（validated = head = `ef8062ec`、outOfScope 0、conflicts []、dirty []、main 只前進 `_ct-workorders/**`、去識別掃描 0 命中）。因整合 worktree 正被合併工單 T1132 使用，改由 T1132〈塔台補充（執行中 #1）〉在 T1129 之後一起合併、一起驗收。
