@@ -14,9 +14,9 @@ total: 145
 breakdown:
   OPEN: 1
   FIXING: 0
-  FIXED: 3
+  FIXED: 2
   VERIFY: 0
-  CLOSED: 140
+  CLOSED: 141
   WONTFIX: 1
 ---
 
