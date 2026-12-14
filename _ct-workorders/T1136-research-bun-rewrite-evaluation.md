@@ -11,7 +11,7 @@ priority: P1
 sizing: L
 created_at: "2026-12-14T15:56:25+08:00"
 started_at: "2026-12-14T15:58:19+08:00"
-updated_at: "2026-12-14T16:29:16+08:00"
+updated_at: "2026-12-14T16:50:22+08:00"
 completed_at: "2026-12-14T16:29:16+08:00"
 session_ids:
   - "c1c063d1-d371-4e8d-b0ac-68c9150b5ba0"
@@ -130,6 +130,7 @@ memory_overrides:
 
 - [15:58] 開工（worktree 隔離）。落點檢查：C-0 `repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal` → PASS；C-1 工單在 `$CT_HOME/_ct-workorders/` 下 → PASS；C-3 `experiments/bun-eval/**` 含萬用字元、另一項是工單本身 → 不適用；C-2 frontmatter 無 `branch` 欄位。`CT_HOME` 已設定、`CT_WORKTREE_BRANCH` = `ct/T1136`、`CT_WORKTREE_BASE` = `1522c141b7559ad73da22a656e093a7876023b76`、`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`、`CT_MODE` = `on`、`CT_INTERACTIVE` = `1`、`BAT_REMOTE_TOKEN` 已設定（值未讀）。
 - [15:59–16:02] Q-1（使用者；提問當下沒有取系統時間，區間由前一步 `npm ci` 開始時間與下一步編譯檔 `bat-hook.exe` 的 mtime 16:02:03 夾出）：工單禁止碰使用者的 BAT userData，但「hook 1.8 s 時限現在實際用掉多少」最好有真實數據。要不要允許唯讀統計使用中 BAT 的 `bat-scripts.log` 裡 bat-hook 的 `durationMs`（不讀其他欄位、不寫、不輸出內容）？ → A（使用者）：允許唯讀統計。 → Action：`hook-log-stats.mjs` 只讀 `script`/`event`/`ts` 日期/`hook`/`result`/`durationMs`，只輸出彙總（`results/hook-log-stats.json`，沒有路徑與紀錄內容）。
+- [16:50] 收單後使用者在 Worker 分頁裁決 Q-A：接受「維持現狀」、PLAN-076 結案。 → Action：只補記於此；PLAN-076 結案與決策日誌由塔台處理。Q-B（只在決定附帶 Bun 時才需要）、Q-C（PoC 分支去留）尚未裁決。
 
 ### 調查結論
 
