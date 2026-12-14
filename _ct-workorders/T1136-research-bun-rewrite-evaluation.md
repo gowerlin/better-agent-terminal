@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1136
 title: "研究：BAT 哪些功能模組適合改用 Bun（執行環境 / 單一執行檔 / 工具鏈）：優缺點、風險，含 repo 外小型 PoC 實測"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: maintenance
 priority: P1
 sizing: L
 created_at: "2026-12-14T15:56:25+08:00"
+started_at: "2026-12-14T15:58:19+08:00"
+updated_at: "2026-12-14T15:58:19+08:00"
 depends_on: []
 related:
   - "PLAN-076；D935～D937；PLAN-066（Rust 改寫評估，T0885 / T0886，D306～D308）"
@@ -41,7 +43,7 @@ memory_overrides:
 
 - **工單編號**：T1136
 - **任務名稱**：研究：BAT 哪些功能模組適合改用 Bun，優缺點與風險（含 repo 外 PoC）
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **類型**：research
 - **互動模式**：enabled（`on`，可問使用者，每次 ≤ 3 題）
 - **intervention_type**：context-dependent
