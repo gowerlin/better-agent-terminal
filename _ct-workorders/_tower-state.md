@@ -14,7 +14,7 @@ next_ids:
   user: "U-225"
   action: "A-47"
 todo:
-  - "PLAN-076（Bun 評估，🔴 High，IN_PROGRESS，D935～D937）：研究 T1136（worktree `ct/T1136`，PoC 在 `experiments/bun-eval/`）派工中"
+  - "PLAN-076（Bun 評估，🔴 High，IN_PROGRESS，D935～D937）：研究 T1136 已派工（15:57，worktree `ct/T1136`，PoC 在 `experiments/bun-eval/`）"
   - "`v0.8.3` 正式版已發佈（2026-12-13 16:33，D933）；BUG-280 / 281 使用者實機驗收通過 → CLOSED（D934）；CT 塔台已通知"
   - "T1129 送出勾選、T1131 BUG-280 經 T1132 進 `main` `0646d569`（D927）；T1130 已進 main（D923）；分支 `ct/T1129`～`ct/T1131`、`ct-merge/T1129`、`ct-merge/T1130` 與三個 worktree 已刪（D928）"
   - "BUG-278 / BUG-279 已 CLOSED（D908 / D915）；BUG-278 殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`"
@@ -42,7 +42,7 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
-> 🚀 **第一百六十九 session 開工**（2026-12-14 11:07 (UTC+8)，CT v6.10.1；塔台 session `addbf5a6-d5a6-45f0-a537-477dbfe0c65c`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；塔台分頁 `f32bfa46…`；BAT helper `0.8.3`；熱區無進行中工單、無待你決定 / 待你執行；`main` = `origin/main`；`*sync` 檢查：BUG 145 檔與 `_bug-tracker.md` 一致、PLAN 40 檔與 `_backlog.md` 一致；PLAN-067 下次 12-17（還有 3 天）。15:53 開 PLAN-076（Bun 評估，D935）；U-223：A、U-224：C（D936 / D937）→ PLAN-076 IN_PROGRESS 🔴 High，派研究單 T1136（worktree）。
+> 🚀 **第一百六十九 session 開工**（2026-12-14 11:07 (UTC+8)，CT v6.10.1；塔台 session `addbf5a6-d5a6-45f0-a537-477dbfe0c65c`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；塔台分頁 `f32bfa46…`；BAT helper `0.8.3`；熱區無進行中工單、無待你決定 / 待你執行；`main` = `origin/main`；`*sync` 檢查：BUG 145 檔與 `_bug-tracker.md` 一致、PLAN 40 檔與 `_backlog.md` 一致；PLAN-067 下次 12-17（還有 3 天）。15:53 開 PLAN-076（Bun 評估，D935）；U-223：A、U-224：C（D936 / D937）→ PLAN-076 IN_PROGRESS 🔴 High，派研究單 T1136（worktree）：15:57 exit 0、`started: 2026-12-14T07:57:57.593Z`，Worker 分頁 `4be978f2…`（claude-cli），worktree `.bat-worktrees/better-agent-terminal/T1136`、分支 `ct/T1136`、base `1522c141`。
 >
 > 🛏 **第一百六十八 session 收工**（2026-12-13 16:46 (UTC+8)）：12:48 第一次收工（T1128）之後同一 session 繼續：T1129～T1135 共 7 張工單 DONE、`v0.8.3` 正式版發佈、BUG-280 / 281 CLOSED。
 
