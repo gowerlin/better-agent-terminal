@@ -3,14 +3,14 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-076
 title: "評估 BAT 哪些功能模組適合改用 Bun（執行環境 / 打包 / 工具鏈）：優缺點與風險"
-status: IDEA
-priority: low
+status: IN_PROGRESS
+priority: high
 created_at: "2026-12-14T15:53:25+0800"
 plan_type:
   - architecture
 links:
   source: "使用者 2026-12-14 第一百六十九 session `*plan`；D935"
-  related: [PLAN-066, T0885, T0886]
+  related: [T1136, PLAN-066, T0885, T0886]
 ---
 
 # PLAN-076 — 評估 BAT 哪些模組適合改用 Bun
@@ -18,8 +18,8 @@ links:
 ## 元資料
 
 - **標題**：評估 BAT 哪些功能模組適合改用 Bun
-- **狀態**：IDEA（等 U-223 / U-224）
-- **優先級**：🟢 Low（暫定，等 U-224）
+- **狀態**：IN_PROGRESS（研究 T1136，D936）
+- **優先級**：🔴 High（U-224：C，D937）
 - **類型**：架構調整（評估）
 - **建立時間**：2026-12-14 15:53 (UTC+8)
 
@@ -63,7 +63,7 @@ links:
 
 不做整體改寫。若要做，只值得研究「helper 腳本（尤其 `bat-hook.mjs`）的啟動時間與單一執行檔」一項，而且要先有量測證明 Node 啟動時間真的是問題；headless bat-server 列為長期 EXP。Electron、Terminal Server／PTY holder、Linux fd 防護不建議碰。
 
-## 研究工單（待 U-223 決定）
+## 研究工單 T1136（U-223：A，D936）
 
 - 唯讀盤點＋repo 外小型 PoC，不改產品程式碼、不改 CT 契約：
   1. 盤點各模組用到的 Node 專屬 API（`process.binding`、V8 旗標、node-pty 內部、worker_threads、`ELECTRON_RUN_AS_NODE`）。
@@ -77,3 +77,4 @@ links:
 ## 狀態
 
 - 2026-12-14 15:53（D935）建立，**IDEA**：使用者 `*plan` 開單；塔台初評如上；等 U-223（下一步）、U-224（優先級）。
+- 2026-12-14 15:56（D936 / D937）**IN_PROGRESS**：U-223：A（研究工單：唯讀盤點＋repo 外小型 PoC）、U-224：C（🔴 High）。開研究單 **T1136**，比照 T0885 以 `--isolation worktree` 派工（分支 `ct/T1136`，PoC 在 `experiments/bun-eval/`）。

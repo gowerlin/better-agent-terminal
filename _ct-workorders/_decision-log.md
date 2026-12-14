@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-14 15:53 (UTC+8)（第一百六十九 session D935：開 PLAN-076 Bun 評估）
+> 最後更新：2026-12-14 15:56 (UTC+8)（第一百六十九 session D937：PLAN-076 High、派 T1136）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D937 | 2026-12-14 | U-224：C → PLAN-076 優先級 🔴 High | PLAN-076 |
+| D936 | 2026-12-14 | U-223：A → PLAN-076 IN_PROGRESS，開研究單 T1136（唯讀盤點＋repo 外 PoC，worktree 隔離） | PLAN-076 / T1136 |
 | D935 | 2026-12-14 | 開 PLAN-076（IDEA low）：評估哪些模組適合改用 Bun；塔台初評寫在單內，等 U-223 / U-224 | PLAN-076 |
 | D934 | 2026-12-13 | BUG-280 / 281 `v0.8.3` 使用者實機驗收通過 → CLOSED | BUG-280 / BUG-281 |
 | D933 | 2026-12-13 | `v0.8.3` 正式版已發佈（release `49085357350`、Pages `49087794569` 全綠）；BUG-280 / 281 等使用者驗收 | T1135 / BUG-280 / BUG-281 |
@@ -913,6 +915,21 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D937 2026-12-14 15:56 — U-224：C → PLAN-076 優先級 🔴 High
+
+- 使用者原文：「U-224：C」（選單被關閉後以文字回答；塔台推薦 A Low，使用者選 C）。
+- PLAN-076 `priority: high`，backlog 同步。
+
+---
+
+### D936 2026-12-14 15:56 — U-223：A → PLAN-076 IN_PROGRESS，開研究單 T1136
+
+- 使用者原文：「U-223：A」。
+- 開 **T1136**（research，P1，L）：Node 專屬依賴盤點、helper 在 Node / Bun 下的啟動時間與行為對照、`bun build --compile`、node-pty 在 Bun 下能否運作、headless bat-server 與工具鏈影響、發佈／授權／防毒、各模組推薦總表；產出回報區＋長文報告頁。
+- 比照 T0885（D305，使用者當時指示實驗用 worktree）以 `--isolation worktree` 派工，分支 `ct/T1136`，PoC 在 `experiments/bun-eval/`；Bun 用免安裝執行檔放在 PoC 目錄，不全域安裝、不改 PATH。互動：`research_interaction: true` → `--interactive`（`auto-session: on`）。
 
 ---
 
