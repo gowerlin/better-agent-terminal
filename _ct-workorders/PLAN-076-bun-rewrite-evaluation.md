@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-076
 title: "評估 BAT 哪些功能模組適合改用 Bun（執行環境 / 打包 / 工具鏈）：優缺點與風險"
-status: IN_PROGRESS
+status: DONE
 priority: high
 created_at: "2026-12-14T15:53:25+0800"
 plan_type:
@@ -18,7 +18,7 @@ links:
 ## 元資料
 
 - **標題**：評估 BAT 哪些功能模組適合改用 Bun
-- **狀態**：IN_PROGRESS（研究 T1136，D936）
+- **狀態**：DONE（研究 T1136 結論：維持 Node，D938）
 - **優先級**：🔴 High（U-224：C，D937）
 - **類型**：架構調整（評估）
 - **建立時間**：2026-12-14 15:53 (UTC+8)
@@ -78,3 +78,4 @@ links:
 
 - 2026-12-14 15:53（D935）建立，**IDEA**：使用者 `*plan` 開單；塔台初評如上；等 U-223（下一步）、U-224（優先級）。
 - 2026-12-14 15:56（D936 / D937）**IN_PROGRESS**：U-223：A（研究工單：唯讀盤點＋repo 外小型 PoC）、U-224：C（🔴 High）。開研究單 **T1136**，比照 T0885 以 `--isolation worktree` 派工（分支 `ct/T1136`，PoC 在 `experiments/bun-eval/`）。
+- 2026-12-14 17:05（D938）**DONE**：T1136 DONE（PoC commit `c036b549` 在分支 `ct/T1136`；報告頁 https://claude.ai/artifact/9NT2xPPmfFfXqbVdVXE489 ，私人）。結論：七個模組（Electron 主行程與畫面、Terminal Server／PTY holder、Linux fd 防護、helper 腳本、headless bat-server、開發工具鏈、前端打包）**都維持 Node**，不開實作工單。主要依據：hook 實際只用掉 1.8 s 時限約 3%（真實環境 92,502 次回報 p99 13 ms），Bun 只省 helper 啟動 12–13 ms；node-pty 在 Bun 下 Windows 可跑、Linux 不行（0/5）；`process.binding` 不存在使 fd 防護失效；`hrtime` 與 `console.error` 色碼差異會讓 BUG-197／198 保護與 CT 的 stderr 判讀靜默失效；單一執行檔每支約 110 MiB，附帶 Bun 會超過安裝檔上限（D196）。使用者裁決 Q-A：接受維持現狀、結案；Q-C：PoC 分支只保留、不合併；Q-B（LGPL 重新連結義務）因不附帶 Bun 而不需回答。再評估的觸發條件見 T1136〈建議下一步〉。

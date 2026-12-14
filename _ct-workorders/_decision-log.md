@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-14 15:56 (UTC+8)（第一百六十九 session D937：PLAN-076 High、派 T1136）
+> 最後更新：2026-12-14 17:05 (UTC+8)（第一百六十九 session D938：T1136 收單、PLAN-076 結案）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D938 | 2026-12-14 | T1136 收單：Bun 評估結論維持 Node，PLAN-076 結案，PoC 分支 `ct/T1136` 只保留 | PLAN-076 / T1136 |
 | D937 | 2026-12-14 | U-224：C → PLAN-076 優先級 🔴 High | PLAN-076 |
 | D936 | 2026-12-14 | U-223：A → PLAN-076 IN_PROGRESS，開研究單 T1136（唯讀盤點＋repo 外 PoC，worktree 隔離） | PLAN-076 / T1136 |
 | D935 | 2026-12-14 | 開 PLAN-076（IDEA low）：評估哪些模組適合改用 Bun；塔台初評寫在單內，等 U-223 / U-224 | PLAN-076 |
@@ -915,6 +916,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D938 2026-12-14 17:05 — T1136 收單：維持 Node，PLAN-076 結案，PoC 分支只保留
+
+- 使用者原文：「T1136 收單：PLAN-076 結案，分支保留」；另在 Worker 分頁回答 T1136 的 Q-A（接受「維持現狀」、結案）與 Q-C（`ct/T1136` 只保留分支、不合併），兩者已記在 T1136〈互動紀錄〉。Q-B（附帶 Bun 時的 LGPL 重新連結義務）因不附帶 Bun 而不需回答。
+- T1136 DONE：PoC commit `c036b549`（分支 `ct/T1136`，base `1522c141`，只含 `experiments/bun-eval/`）；主 checkout 只改工單檔；報告頁為私人 Artifact（URL 在 T1136 回報區）。
+- 結論：七個模組都維持 Node，不開實作工單。依據：真實環境 hook 92,502 次回報 p99 13 ms，約用掉 1.8 s 時限 3%；Bun 只省 helper 啟動 12–13 ms；node-pty 在 Bun 下 Linux 0/5；`process.binding` 不存在使 Linux fd 防護失效；`hrtime` 從程序啟動起算、`console.error` 在 `FORCE_COLOR` 下加色碼，會讓 BUG-197／198 的晚到保護與 CT 的 stderr 判讀靜默失效；單一執行檔約 110 MiB，附帶 Bun 會超過安裝檔上限（D196）。
+- 再評估的觸發條件（hook 時限吃緊、Bun 修好 Unix tty 讀取、需要 helper 不依賴使用者的 node）寫在 T1136〈建議下一步〉。
+- 收單：Worker 分頁 `--close-worker T1136 --worktree keep` exit 0（worktree 與分支保留）；session 快照已寫（`_insights/session-stats/2026-12.json`）。
 
 ---
 
