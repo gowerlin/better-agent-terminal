@@ -4,13 +4,13 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-14T11:08:32+08:00"
+updated_at: "2026-12-14T15:53:25+08:00"
 session: "2026-12-14 11:07 第一百六十九 session 開工（CT 6.10.1，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）；上一個：2026-12-13 12:14～16:46 第一百六十八 session（CT 6.10.1）收工：T1128（D916～D918）；待辦分頁「送出勾選」T1129（U-217～U-219，D919～D921）、預覽「↗ 以應用程式開啟」T1130（D922 / D923）、BUG-280 選取該檔 T1131、合併工單 T1132（D924～D927）、BUG-281 T1134、e2e spec T1133（D929 / D931）、版本文件 T1135；`v0.8.3` 正式版已發佈（D930 / D933），BUG-280 / 281 實機驗收通過 CLOSED（D934）；分支已刪（D928 / D932）；push；上一個收工：同 session 12:48（T1128）"
 next_ids:
   workorder: "T1136"
-  decision: "D935"
+  decision: "D936"
   bug: "BUG-282"
-  plan: "PLAN-076"
+  plan: "PLAN-077"
   user: "U-223"
   action: "A-47"
 todo:
@@ -41,7 +41,7 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
-> 🚀 **第一百六十九 session 開工**（2026-12-14 11:07 (UTC+8)，CT v6.10.1；塔台 session `addbf5a6-d5a6-45f0-a537-477dbfe0c65c`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；塔台分頁 `f32bfa46…`；BAT helper `0.8.3`；熱區無進行中工單、無待你決定 / 待你執行；`main` = `origin/main`；`*sync` 檢查：BUG 145 檔與 `_bug-tracker.md` 一致、PLAN 40 檔與 `_backlog.md` 一致；PLAN-067 下次 12-17（還有 3 天）。
+> 🚀 **第一百六十九 session 開工**（2026-12-14 11:07 (UTC+8)，CT v6.10.1；塔台 session `addbf5a6-d5a6-45f0-a537-477dbfe0c65c`）：`--set-role` exit 0、`bat-contract: 2`、`hooks: ok (injected, set 2)`；塔台分頁 `f32bfa46…`；BAT helper `0.8.3`；熱區無進行中工單、無待你決定 / 待你執行；`main` = `origin/main`；`*sync` 檢查：BUG 145 檔與 `_bug-tracker.md` 一致、PLAN 40 檔與 `_backlog.md` 一致；PLAN-067 下次 12-17（還有 3 天）。15:53 開 PLAN-076（IDEA，Bun 評估，D935），等 U-223 / U-224。
 >
 > 🛏 **第一百六十八 session 收工**（2026-12-13 16:46 (UTC+8)）：12:48 第一次收工（T1128）之後同一 session 繼續：T1129～T1135 共 7 張工單 DONE、`v0.8.3` 正式版發佈、BUG-280 / 281 CLOSED。
 
@@ -126,7 +126,7 @@ reminders:
 - 時間戳一律取系統時間（R-G001）；frontmatter 檢查與 commit 串接時以 `PASS` 判斷再 commit（L186）
 
 ### 快速連結
-- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 141 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 34 / DROPPED 2）
+- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 141 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 4 / PLANNED 0 / IN_PROGRESS 1 / DONE 34 / DROPPED 2）
 - Decision Log → [_decision-log.md](_decision-log.md)（最大 D934；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
 - PLAN-068 網頁版使用說明 → https://claude.ai/artifact/8mepgGP16ghS3m9hsu2Wst（私人）
 - 網站 → https://gowerlin.github.io/better-agent-terminal/
@@ -149,7 +149,7 @@ reminders:
 | **目前主軸** | `v0.8.3` 正式版已發佈（D933）；BUG-269 / 271 待外部驗收；PLAN-067 週清查 12-17 |
 | **工單最大編號** | **T1135** DONE；熱區全部終態 |
 | **BUG 最大編號** | **BUG-281** CLOSED；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 271）/ Closed 141 / WONTFIX 1 |
-| **PLAN 最大編號** | **PLAN-075** DONE（D870）；IN_PROGRESS 1（PLAN-067 常設）；PLANNED 0；IDEA 3；DONE 34 |
+| **PLAN 最大編號** | **PLAN-076** IDEA（Bun 評估，D935）；IN_PROGRESS 1（PLAN-067 常設）；PLANNED 0；IDEA 4；DONE 34 |
 | **決策最大編號** | **D934**（BUG-280 / 281 `v0.8.3` 實機驗收通過 CLOSED） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.10.1**（第一百六十四 session 起；BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `prefix`） |
