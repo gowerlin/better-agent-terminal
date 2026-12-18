@@ -41,3 +41,4 @@ links:
 - 2026-12-18 10:07（D945）開單 FIXING：U-227：D → 修正單 T1143。
 - 2026-12-18 10:17（D950）FIXED：T1143 `c063849d`（分支 `ct/T1143`），待同批合併；發版後下次週清查看 `[claude-session] provisional` / `resumed tabs` / `launch-suspect … resumed without session-start`。
 - 2026-12-18 10:29（D954）T1143 經 T1145 ff 進 main `dda1c453`，待發版後週清查驗收。
+- 2026-12-18 11:17（D960）隨 `v0.8.4-pre.1` 發佈，待週清查日誌驗收。
