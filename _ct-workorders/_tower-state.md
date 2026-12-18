@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-18T09:38:59+08:00"
+updated_at: "2026-12-18T09:50:44+08:00"
 session: "2026-12-14 18:37 第一百六十九 session 收工（CT 6.10.1，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-076 Bun 改寫評估 DONE（研究 T1136：七個模組都維持 Node，D935～D938），PoC 分支 `ct/T1136` 與 worktree 保留；未 push；上一個：2026-12-13 12:14～16:46 第一百六十八 session（`v0.8.3` 正式版，D916～D934）"
 next_ids:
   workorder: "T1139"
-  decision: "D941"
+  decision: "D943"
   bug: "BUG-282"
   plan: "PLAN-078"
-  user: "U-225"
+  user: "U-229"
   action: "A-47"
 todo:
-  - "PLAN-067 第 4 次週清查 T1138 派工中（D940，原排 12-17、逾期一天）：含 T1092 記憶體 CSV 判讀並移除 `BAT-mem-sampling` 排程與目錄、BUG-271 日誌驗收、停頓診斷日誌、`CHECKPOINT false-draft` / `single-key not answer`、`test:unit` 負載逾時（CI）；收單後更新 `reminders.weekly-log-review`"
-  - "PLAN-077 IN_PROGRESS（D939）：評估放寬 BAT 讀檔上限 512 KiB（專案A HANDOVER 2026-12-15 `dada787dd`、CT D1210）；研究單 T1137（worktree `ct/T1137`）派工中；完成後回覆 CT 塔台與 專案A 塔台，需要 CT 配合的部分通知 CT 塔台（使用者指示）。HANDOVER 原檔 `<專案A>/_ct-workorders/_handover-2026-12-15-decision-log-index-budget.md`"
+  - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單候選交 U-227（markdown 語言 ERROR、`--version` 開新視窗、BUG-271 剩餘缺口、W4 / W5）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄交 U-228"
+  - "PLAN-077 IN_PROGRESS（D939 / D941）：T1137 DONE，建議選項 B（W1 呼叫者上限參數、CT 檔 4 MiB；W2 `bat_whoami` `ctReadLimitBytes`；W3 決策頁分批顯示；CT 預算 3 MiB 只在有欄位時用；不做 C）；PoC `0acf6d17` 分支 `ct/T1137`、worktree 保留；等 U-225 / U-226 / U-227，決定後通知 CT 塔台與 專案A 塔台（附帶轉達 `bat-notify --ask` stdin 非 JSON 14 次）"
   - "`v0.8.3` 正式版已發佈（2026-12-13 16:33，D933）；BUG-280 / 281 使用者實機驗收通過 → CLOSED（D934）；CT 塔台已通知"
   - "T1129 送出勾選、T1131 BUG-280 經 T1132 進 `main` `0646d569`（D927）；T1130 已進 main（D923）；分支 `ct/T1129`～`ct/T1131`、`ct-merge/T1129`、`ct-merge/T1130` 與三個 worktree 已刪（D928）"
   - "BUG-278 / BUG-279 已 CLOSED（D908 / D915）；BUG-278 殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`"
@@ -38,8 +38,8 @@ reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
     ref: "PLAN-067"
-    last_at: "2026-12-10"
-    due_at: "2026-12-17"
+    last_at: "2026-12-18"
+    due_at: "2026-12-25"
 ---
 # Tower State — better-agent-terminal
 

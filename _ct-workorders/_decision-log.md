@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-18 09:38 (UTC+8)（第一百六十九 session 續 D940：派 PLAN-067 第 4 次週清查 T1138）
+> 最後更新：2026-12-18 09:50 (UTC+8)（第一百六十九 session 續 D941 / D942：T1137、T1138 收單，BUG-271 CLOSED）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D942 | 2026-12-18 | T1138 收單（PLAN-067 第 4 次週清查）：BUG-271 CLOSED（實機日誌驗收）；後續單交 U-227、取樣目錄交 U-228 | PLAN-067 / T1138 / BUG-271 |
+| D941 | 2026-12-18 | T1137 收單：讀檔上限研究建議選項 B（CT 檔 4 MiB＋回報上限＋決策頁分批顯示），不做 C；方向交 U-225 / U-226 | PLAN-077 / T1137 |
 | D940 | 2026-12-18 | 派 PLAN-067 第 4 次週清查 T1138（逾期一天，與 T1137 一起派；含記憶體 CSV 判讀與移除取樣排程） | PLAN-067 / T1138 |
 | D939 | 2026-12-18 | 開 PLAN-077（IN_PROGRESS medium）：評估放寬 BAT 讀檔上限 512 KiB，研究單 T1137（worktree 隔離） | PLAN-077 / T1137 |
 | D938 | 2026-12-14 | T1136 收單：Bun 評估結論維持 Node，PLAN-076 結案，PoC 分支 `ct/T1136` 只保留 | PLAN-076 / T1136 |
@@ -918,6 +920,27 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D942 2026-12-18 09:50 — T1138 收單：週清查第 4 次，BUG-271 CLOSED
+
+- 使用者原文：「T1137 完成T1138 完成」。
+- T1138 DONE（唯讀，session `d80062c0`）：7 次升級全部接回 holder；4 次關機都寫出結束紀錄；停頓診斷（T1100）0 筆，BUG-273 仍缺資料；CI 18 run 0 失敗；記憶體主行程斜率 0.38 MB/小時（未達 T1092 門檻），renderer 隨分頁數成長列再觀察；T1091 / T1097 / T1107 / T1112 本期沒被觸發。
+- BUG-271 → CLOSED：2 次「關機前 Terminal Server 先死」後，被 recovery 中斷的 10 個分頁全部帶 session（`v0.8.3`）。剩餘缺口（一鍵恢復後沒回報 SessionStart 的分頁）是另一種情況，交 U-227。
+- 新的小問題：markdown 預覽未註冊語言記成 ERROR（53 行，畫面正常）；`BetterAgentTerminal.exe --version` 會在執行中的 BAT 開新視窗（2 次）；日誌 89% 是 helper auth / disconnect 與 `Thumbnail render`。給 CT 的提醒（`bat-notify --ask` stdin 不是 JSON 14 次）併入 PLAN-077 通知 CT 時一起轉達。
+- 取樣排程 `BAT-mem-sampling` 已由 Worker 移除；目錄因多一個空的隱藏 `.sonar` 照工單規定未刪，交 U-228。
+- 收單：`--close-worker T1138` exit 0；`reminders.weekly-log-review` 改 last_at 2026-12-18、due 2026-12-25。session 快照本次略過（收單快照腳本未跑）。
+
+---
+
+### D941 2026-12-18 09:50 — T1137 收單：讀檔上限研究建議選項 B
+
+- T1137 DONE（session `c6484236`，PoC `0acf6d17` 在分支 `ct/T1137`，base `e55268c9`；主 checkout 只改工單檔）。
+- 結論：讀與解析都不是瓶頸（4 MiB 狀態檔 IPC 15 ms、解析 ≤ 7 ms、localhost WSS 31 ms）；瓶頸是決策頁每列都畫（1 萬列切頁 263 ms、清空搜尋 429 ms，約 2,000～3,000 列以上就會卡）。512 KiB 是上游作者檔案預覽的保護值，沒有工單說明理由；全面放寬會讓檔案頁籤 / PathLinker 預覽大檔卡頓。
+- 建議：選項 B＝W1 `fs:readFile` 加呼叫者上限參數（不帶 = 512 KiB，只有 CT 讀取帶 4 MiB）＋ W2 `bat_whoami` 回報 `ctReadLimitBytes`（舊 BAT / 舊 bat-server 沒有欄位 → CT 維持 400 KB）＋ W3 決策頁分批顯示；CT 預算 3 MiB 只在有欄位時採用。不做 C（舊 BAT 會靜默少掉封存決策）。候選 W4 封存詳情、W5 重讀省流量。
+- 待使用者決定：U-225（方向與數字）、U-226（`ctReadLimitBytes` 給誰）、U-227（後續單）；決定後通知 CT 塔台與 專案A 塔台（使用者指示需要 CT 配合時通知 CT 塔台）。
+- 收單：`--close-worker T1137 --worktree keep` exit 0（worktree 與分支保留）。
 
 ---
 
