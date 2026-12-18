@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-18 11:17 (UTC+8)（第一百六十九 session 續 D960：`v0.8.4-pre.1` 發佈）
+> 最後更新：2026-12-18 13:39 (UTC+8)（第一百六十九 session 續 D961：CT 聯合驗收 J4 / J8 範例檔）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D961 | 2026-12-18 | CT 聯合驗收 J4 / J8：產生 600 KB / 4.3 MB 範例 `_decision-log.md`；J4 交 A-47 實機看，J8 怎麼驗交 U-233 | PLAN-077 |
 | D960 | 2026-12-18 | `v0.8.4-pre.1` 發佈（PLAN-077 W1～W5、BUG-282、T1142）；更版重點與三文件已同步；通知 CT 版號 | PLAN-077 / BUG-282 |
 | D959 | 2026-12-18 | U-232：A → 改寫未 push 的 59 個 commit（`filter-branch --index-filter` 只換 `_ct-workorders/` 內外部專案真名），附新舊 SHA 對照 | PLAN-077 |
 | D958 | 2026-12-18 | push 前掃描：5 個未 push 的塔台檔 commit 含外部專案真名；工作樹已改代稱（`8fd2d3df`），歷史怎麼處理交 U-232 | PLAN-077 |
@@ -938,6 +939,18 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D961 2026-12-18 13:39 — CT 聯合驗收 J4 / J8：BAT 端準備範例檔
+
+- CT 塔台（BMad-Guide T0669，CT D1220）請 BAT 協助 J4、J8 兩個要看 BAT 畫面的情境。CT 已實機確認：0.8.4-pre.1 的塔台分頁 `bat_whoami` 帶 `ctReadLimitBytes: 4194304`；BAT 重開後同一 PTY 接回，role tower 與 towerContract 2 都還在。
+- 範例工作區（合成資料，驗收完可整個刪）：`%LOCALAPPDATA%\bat-j4-accept\j4-600k`（`_ct-workorders/_decision-log.md` 600,000 B、6,128 筆範例決策）、`%LOCALAPPDATA%\bat-j4-accept\j4-4300k`（4,300,000 B、43,541 筆）。內容全是 `D00001`… `範例決策 #n（SAMPLE）`。
+- J4 步驟（A-47）：
+  1. BAT 新增工作區 `j4-600k` → 塔台 › 指揮塔 › 決策：讀得到，只畫前 300 列＋「顯示更多」。
+  2. 同一工作區的檔案頁籤開 `_ct-workorders/_decision-log.md`：顯示 too large（一般讀檔上限 512 KiB 不變）。
+  3. 新增工作區 `j4-4300k` → 決策頁：顯示「無法讀取」並附上限 4096 KB。
+- J8 怎麼驗交 U-233（遠端連舊 bat-server 需要還沒升級的遠端 profile）。
 
 ---
 

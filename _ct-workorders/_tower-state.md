@@ -4,15 +4,15 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-18T11:17:05+08:00"
+updated_at: "2026-12-18T13:39:31+08:00"
 session: "2026-12-14 18:37 第一百六十九 session 收工（CT 6.10.1，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-076 Bun 改寫評估 DONE（研究 T1136：七個模組都維持 Node，D935～D938），PoC 分支 `ct/T1136` 與 worktree 保留；未 push；上一個：2026-12-13 12:14～16:46 第一百六十八 session（`v0.8.3` 正式版，D916～D934）"
 next_ids:
   workorder: "T1146"
-  decision: "D961"
+  decision: "D962"
   bug: "BUG-283"
   plan: "PLAN-078"
-  user: "U-233"
-  action: "A-47"
+  user: "U-234"
+  action: "A-48"
 todo:
   - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單候選交 U-227（markdown 語言 ERROR、`--version` 開新視窗、BUG-271 剩餘缺口、W4 / W5）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄交 U-228"
   - "PLAN-077 IN_PROGRESS（D939 / D941 / D943～D945）：U-225：A（CT 檔上限 4 MiB、CT 預算 3 MiB）、U-226：A（`ctReadLimitBytes` 只給已宣告塔台）；T1139（W1＋W2）DONE（D951，`ct/T1139` `0ec8667b`）、T1140（W3＋W4）DONE（D952，`ct/T1140` `8da520cd`）；合併工單 T1145 DONE（D953，`ct-merge/T1139` `17d9d33c`，驗收全綠、SHA 比對通過），U-229：A → 已 ff 進 main `dda1c453`、四個 worktree 與分支已清（D954），合併後清理四個 worktree 與分支（要問）；T1141 DONE（D955）→ U-230：A 合進 main、U-231：A 發 `0.8.4-pre.1`（D956 / D957）——T1141 已合進 main `e279c412`、worktree 與分支已清；push 前掃描命中外部專案真名（D958）→ U-232：A 改寫未 push 歷史（D959，新舊 SHA 對照在 D959；`ct/T1137` 仍是舊歷史、不得 push）→ 已 push、`v0.8.4-pre.1` 已發佈（D960），CT 已通知版號、等 CT 聯合驗收 J1～J10；三張都 worktree，合併時注意 `ControlTowerPanel.tsx`／語系檔衝突。CT 已採 B（CT D1213），已通知最終數字、欄位名與預計版號 `0.8.4-pre.N`，CT 收到即開 PLAN 出新版。PoC 分支 `ct/T1137` 與 worktree 保留"
@@ -35,6 +35,21 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+awaiting_user:
+  - id: "U-233"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "CT 聯合驗收 J8（遠端視窗連沒升級的 bat-server：whoami 不帶 ctReadLimitBytes、大於 512 KiB 顯示無法讀取＋512 KB）怎麼驗"
+    options: ["A 你手上有還沒升級的 WSL / SSH 遠端 profile 就實機看（範例檔 WSL 可開 /mnt/c/… 路徑）", "B 不實機，回 CT 程式與測試證據（舊 server 沒有這個欄位、不認 maxBytes → 前端退回 512 KB）（推薦）", "C 這次略過 J8"]
+    recommended: "B"
+    created_at: "2026-12-18T13:39:31+08:00"
+user_actions:
+  - id: "A-47"
+    title: "CT 聯合驗收 J4：用範例工作區看決策頁與檔案頁籤的讀檔上限（步驟見 D961）"
+    ref: "PLAN-077"
+    kind: "verify"
+    created_at: "2026-12-18T13:39:31+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
