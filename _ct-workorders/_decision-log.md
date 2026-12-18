@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-18 10:18 (UTC+8)（第一百六十九 session 續 D951：T1139 收單）
+> 最後更新：2026-12-18 10:28 (UTC+8)（第一百六十九 session 續 D954：U-229：A，四張 ff 進 main）
 
 ---
 
@@ -10,6 +10,9 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D954 | 2026-12-18 | U-229：A → T1139 / T1140 / T1142 / T1143 經 T1145 ff 進 main，清掉四個 worktree 與分支 | T1145 |
+| D953 | 2026-12-18 | T1145 收單：四張合進 `ct-merge/T1139` `17d9d33c`，驗收全綠、SHA 比對通過；ff `main` 交 U-229（斷點 E） | T1145 / T1139 / T1140 / T1142 / T1143 |
+| D952 | 2026-12-18 | T1140 收單（決策頁分批 300 列、封存詳情）；派合併工單 T1145（T1139 / T1140 / T1142 / T1143 → `ct-merge/T1139`）；T1141 補兩個收尾 | PLAN-077 / T1140 / T1145 / T1141 |
 | D951 | 2026-12-18 | T1139 收單：CT 檔讀取上限參數（4 MiB）與 `ctReadLimitBytes`；`ct/T1139` `0ec8667b`；等 T1140 完成後四張同批合併 | PLAN-077 / T1139 |
 | D950 | 2026-12-18 | T1143 收單：BUG-282 FIXED（一鍵恢復的分頁先記暫定 session id）；`ct/T1143` `c063849d` 待同批合併 | T1143 / BUG-282 |
 | D949 | 2026-12-18 | T1142 收單：Markdown 未註冊語言不再記 ERROR、`--version` 第二實例不開視窗；`ct/T1142` `c3aaa5dd` 待與同批一起合併 | T1142 |
@@ -929,6 +932,33 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D954 2026-12-18 10:28 — U-229：A → ff 進 main 並清理
+
+- 使用者原文：「U-229：A」（選單被中斷後以文字回答；塔台推薦 A）。
+- 處置：依收單 SHA 比對第 5 步，在整合 worktree 對 `ct-merge/T1139` `--no-ff` 合併 `main`（兩者差異只有 `_ct-workorders/**`，不重跑驗收），再 `git merge --ff-only ct-merge/T1139`；之後整合 worktree 離開合併分支、`git worktree remove`（不加 `--force`）T1139 / T1140 / T1142 / T1143，刪 `ct/T1139`、`ct/T1140`、`ct/T1142`、`ct/T1143`、`ct-merge/T1139`。結果 SHA 見下一筆收尾紀錄。
+
+---
+
+### D953 2026-12-18 10:27 — T1145 收單：合併驗收全綠，等 ff 確認
+
+- 使用者原文：「T1145 完成」。T1145 DONE（session `878edb52`）。
+- merge commit：`8ed87a7d`（^1 `a94c4b49` ^2 `0ec8667b` T1139）→ `64263184`（^2 `8da520cd` T1140，`CLAUDE.md` / `ct-tower-overview.md` 兩邊保留）→ `519367ef`（^2 `c3aaa5dd` T1142）→ `17d9d33c`（^2 `c063849d` T1143，`main.ts` 自動合併）。驗收在 `17d9d33c`：兩個 typecheck 0、vite build、`test:unit` 658 檔 / 11,760 測試全過；範圍外檔案無。
+- 收單 SHA 比對：① base = `a94c4b49` ✓ ② 四個分支 head = 各自 validated ✓ ③ parents ✓ ⑤ `main` 之後前進到 `097e10ad`，`a94c4b49..main` 只有 `_ct-workorders/**` → ff 前在整合 worktree 再 `--no-ff` 合 `main` 一次（產品樹相同，不重跑驗收）。
+- 後續：T1145 指出 `ct-tower-overview.md` 合併後兩句過時 → 併入 T1141。`--close-worker T1145` 已排程。
+
+---
+
+### D952 2026-12-18 10:23 — T1140 收單，派合併工單 T1145
+
+- 使用者原文：「T1140 完成」。T1140 DONE（session `58227815`），`ct/T1140` `8da520cd`（`e53b7e9e` 之後修正快取清除）。
+- 內容：決策頁每次畫 `DECISIONS_PAGE_SIZE` = 300 列＋「顯示更多」，搜尋仍搜全部；1 萬列切頁 7.7 ms（base 255 ms）、清空搜尋 10.0 ms（base 449 ms），T1137 harness 同一次執行量測。封存決策展開時依 `## 封存` 連結讀封存檔詳情（`resolveDecisionArchivePath` 只收 `_ct-workorders/` 內的 `.md`，每檔快取一次，面板重新載入時清）；隔離實例實機 PASS（D150 / D300 / D500 / D700 看得到詳情）。`ControlTowerPanel.tsx` 未改。
+- 偏差（接受）：快取改由面板重新載入的新陣列清除，不自己訂閱 `fs.onChanged`（避免擠掉既有測試 mock 的單一訂閱者）；Worker 清理時誤刪又以 `git checkout -- experiments` 從 git 還原自己 worktree 的追蹤檔（沒有遺失，本單 memory_overrides 未禁）。
+- 合併：開 T1145（模式 ②，整合 worktree `ct-merge/T1139` 依序 `--no-ff` 合 T1139 → T1140 → T1142 → T1143，只解 `CLAUDE.md` / `ct-tower-overview.md` 文字衝突，最後一個 merge commit 跑完整驗收）。ff `main` 前照斷點 E 問使用者。
+- T1141 尚未派，在工單加兩個收尾：封存詳情讀取改帶 CT 讀取上限、CLAUDE.md 補一句 T1143；`depends_on` 說明改為等 T1145 合進 main。
+- 收單：`--close-worker T1140 --worktree keep` exit 0。
 
 ---
 
