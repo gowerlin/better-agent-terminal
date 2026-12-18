@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-077
 title: "評估放寬 BAT 讀檔上限 512 KiB（CT 決策日誌索引與大小預算的結構性衝突，跨專案 HANDOVER）"
-status: IN_PROGRESS
+status: DONE
 priority: medium
 created_at: "2026-12-18T09:34:55+0800"
 plan_type:
@@ -18,7 +18,7 @@ links:
 ## 元資料
 
 - **標題**：評估放寬 BAT 讀檔上限 512 KiB
-- **狀態**：IN_PROGRESS（研究 T1137）
+- **狀態**：DONE（`v0.8.4-pre.1` 發佈、CT 6.11.0 聯合驗收 PASS，D964）
 - **優先級**：🟡 Medium（兩個發起方都說不急）
 - **類型**：架構調整（評估）
 - **建立時間**：2026-12-18 09:34 (UTC+8)
@@ -76,3 +76,4 @@ CT 有兩條規則互相拉扯：
 - 2026-12-18 10:29（D954）T1139 / T1140 經 T1145 ff 進 main `dda1c453`；T1141 派工。
 - 2026-12-18 10:44（D955）T1141 DONE（W5，`ct/T1141` `ff540dea`），等 U-230 合併。
 - 2026-12-18 11:17（D956～D960）T1141 合進 main；`v0.8.4-pre.1` 發佈，含 W1～W5；等 CT 6.11.0 聯合驗收 J1～J10 後結案。
+- 2026-12-18 14:20（D961～D964）**DONE**：CT 6.11.0-pre.1 × BAT 0.8.4-pre.1 聯合驗收（CT T0669）全部 PASS（CT D1221 / D1223）：J1～J3、J5～J7、J9、J10 由 CT 以模擬 `bat_whoami` 驗，真塔台分頁實機帶 `ctReadLimitBytes: 4194304`；J4 使用者在 BAT 實機 PASS（A-47，D963）；J8 以程式與測試證據回覆（U-233：B，D962），CT 列為已知未驗。CT 6.11.0 定稿（CT T0670）文件寫「BAT 0.8.4-pre.1 以上」，正式發布後 CT 再通知。PoC 分支 `ct/T1137` 與 worktree 仍保留（舊歷史，不得 push）。
