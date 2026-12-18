@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-18T10:14:05+08:00"
+updated_at: "2026-12-18T10:14:43+08:00"
 session: "2026-12-14 18:37 第一百六十九 session 收工（CT 6.10.1，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-076 Bun 改寫評估 DONE（研究 T1136：七個模組都維持 Node，D935～D938），PoC 分支 `ct/T1136` 與 worktree 保留；未 push；上一個：2026-12-13 12:14～16:46 第一百六十八 session（`v0.8.3` 正式版，D916～D934）"
 next_ids:
   workorder: "T1145"
-  decision: "D949"
+  decision: "D950"
   bug: "BUG-283"
   plan: "PLAN-078"
   user: "U-229"
@@ -16,7 +16,7 @@ next_ids:
 todo:
   - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單候選交 U-227（markdown 語言 ERROR、`--version` 開新視窗、BUG-271 剩餘缺口、W4 / W5）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄交 U-228"
   - "PLAN-077 IN_PROGRESS（D939 / D941 / D943～D945）：U-225：A（CT 檔上限 4 MiB、CT 預算 3 MiB）、U-226：A（`ctReadLimitBytes` 只給已宣告塔台）；實作 T1139（W1＋W2）、T1140（W3＋W4）派工中，T1141（W5）等 T1139 合進 main 後派；三張都 worktree，合併時注意 `ControlTowerPanel.tsx`／語系檔衝突。CT 已採 B（CT D1213），已通知最終數字、欄位名與預計版號 `0.8.4-pre.N`，CT 收到即開 PLAN 出新版。PoC 分支 `ct/T1137` 與 worktree 保留"
-  - "T1138 後續（U-227：A～D，D945）：T1142 小修（Markdown 未註冊語言 ERROR、`--version` 第二實例開視窗）、BUG-282 FIXING → T1143（一鍵恢復的分頁先記 session id）派工中；T1144 DONE（D948）：`--ask` 非 JSON 15 次都是 Worker 寫成純文字，根因 CT `ct-exec/SKILL.md:370` 摘要措辭，已轉 CT；BAT 端 `not-json` 提示行為低優先候選。CT 已收（CT D1215 / BUG-011），修法併進 CT 6.11.0-pre.1；**下次週清查（12-25）請順便看 `bat-notify` `ask-invalid-input`（`INVALID_INPUT`）在 CT 6.11.0 安裝後是否歸 0，結果回報 CT 塔台以結案 CT BUG-011**。日誌降噪、關機 recovery ERROR 降級為低優先候選（未開單）"
+  - "T1138 後續（U-227：A～D，D945）：T1142 小修 DONE（D949，`ct/T1142` `c3aaa5dd`，無衝突，待同批合併）、BUG-282 FIXING → T1143（一鍵恢復的分頁先記 session id）派工中；T1144 DONE（D948）：`--ask` 非 JSON 15 次都是 Worker 寫成純文字，根因 CT `ct-exec/SKILL.md:370` 摘要措辭，已轉 CT；BAT 端 `not-json` 提示行為低優先候選。CT 已收（CT D1215 / BUG-011），修法併進 CT 6.11.0-pre.1；**下次週清查（12-25）請順便看 `bat-notify` `ask-invalid-input`（`INVALID_INPUT`）在 CT 6.11.0 安裝後是否歸 0，結果回報 CT 塔台以結案 CT BUG-011**。日誌降噪、關機 recovery ERROR 降級為低優先候選（未開單）"
   - "`v0.8.3` 正式版已發佈（2026-12-13 16:33，D933）；BUG-280 / 281 使用者實機驗收通過 → CLOSED（D934）；CT 塔台已通知"
   - "T1129 送出勾選、T1131 BUG-280 經 T1132 進 `main` `0646d569`（D927）；T1130 已進 main（D923）；分支 `ct/T1129`～`ct/T1131`、`ct-merge/T1129`、`ct-merge/T1130` 與三個 worktree 已刪（D928）"
   - "BUG-278 / BUG-279 已 CLOSED（D908 / D915）；BUG-278 殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`"

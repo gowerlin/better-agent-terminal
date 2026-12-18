@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-18 10:12 (UTC+8)（第一百六十九 session 續 D948：T1144 收單）
+> 最後更新：2026-12-18 10:14 (UTC+8)（第一百六十九 session 續 D949：T1142 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D949 | 2026-12-18 | T1142 收單：Markdown 未註冊語言不再記 ERROR、`--version` 第二實例不開視窗；`ct/T1142` `c3aaa5dd` 待與同批一起合併 | T1142 |
 | D948 | 2026-12-18 | T1144 收單：`--ask` 非 JSON 15 次都是 Worker 把題目寫成純文字（CT 摘要措辭），轉 CT；BAT 提示行列低優先候選 | T1144 |
 | D947 | 2026-12-18 | CT 塔台請求：開唯讀研究 T1144（`bat-notify --ask` stdin 非 JSON 14 次的分布） | T1144 |
 | D946 | 2026-12-18 | U-228：A → 刪除記憶體取樣目錄 `BAT-mem-sampling` | T1138 / T1092 |
@@ -926,6 +927,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D949 2026-12-18 10:14 — T1142 收單：兩個小修完成，待同批合併
+
+- 使用者原文：「T1142 完成」。T1142 DONE（session `cd2d820c`），`ct/T1142` `c3aaa5dd`（base `504de3bc`）。
+- 內容：`highlightCodeBlock` 先查 `hljs.getLanguage`，沒註冊就顯示逸出後純文字；補註冊 `powershell`、`dos`（含 `batch`）、`nginx`（hljs chunk +7.2 kB）。`secondInstanceInfoFlag`：argv 恰為 `--version` / `-v` / `--help` / `-h` 時不開視窗、只記旗標名；installer-quit 路徑不變。
+- 驗證：兩個 typecheck = 0、vite build 成功、`test:unit` 全套 653 檔通過；隔離實例實機 PASS（日誌 0 行 `Could not find the language`；`--version` 視窗數 1 → 1）。
+- worktree-status：ahead 1、behind 8（只有塔台檔）、dirty 0、conflicts 0、範圍外 0。合併：等 T1139 / T1140 / T1143 完成後同批處理（T1143 也改 `electron/main.ts`）。`--close-worker T1142 --worktree keep` exit 0。
 
 ---
 
