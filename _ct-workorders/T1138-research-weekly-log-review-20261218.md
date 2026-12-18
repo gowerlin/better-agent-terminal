@@ -4,9 +4,12 @@ schema_kind: workorder
 id: T1138
 title: "研究：每週日誌清查（PLAN-067 第 4 次）：2026-12-10 之後的 BAT 日誌、一週記憶體取樣 CSV、CI 失敗紀錄（唯讀）"
 type: research
-status: IN_PROGRESS
+status: DONE
 started_at: "2026-12-18T09:39:09+08:00"
-updated_at: "2026-12-18T09:39:09+08:00"
+updated_at: "2026-12-18T09:48:42+08:00"
+completed_at: "2026-12-18T09:48:42+08:00"
+session_ids:
+  - "d80062c0-c2b0-492b-a8a8-11c793ccef90"
 repo: better-agent-terminal
 project: maintenance
 priority: P2
@@ -81,7 +84,7 @@ PLAN-067 每週清查一次 BAT 日誌，找出平常沒人看到的問題並提
 
 ### 完成狀態
 DONE —— 七個研究問題都有答案。期間 7 次升級（`0.8.2` → `0.8.3-pre.1` … `pre.6` → `0.8.3`）全部自動接回 holder，4 次 Windows 關機全部寫出結束紀錄並在下次啟動列出 agent 分頁；**BUG-271 的修正在實機生效**（2 次「關機前 Terminal Server 先死」都記了 `from-interrupted=N` 與說明行，下次啟動被 recovery 中斷的 10 個分頁全部帶 session）。停頓診斷（T1100）在 0.8.3 的 94 小時執行裡 **0 筆**；CI 本期 18 個 run **0 失敗**；`bat-scripts.log` 的失敗全是預期或呼叫端用法錯誤。記憶體：主行程斜率 0.38 MB/小時、handle +19/天，**未達 T1092 的開單門檻**；renderer 隨分頁數成長，列再觀察。**找到 2 個新的小問題**（markdown 預覽遇到沒註冊的程式碼語言記成 ERROR；第二實例帶 `--version` 也會在執行中的 BAT 開新視窗）與 1 個 BUG-271 剩餘缺口（從「被中斷的 agent 分頁」恢復後沒回報 SessionStart 的分頁，下次關機仍是 `session=unknown`），都不影響功能。
-- **session_id**：d80062c0-（完整值見 frontmatter `session_ids`）
+- **session_id**：d80062c0-c2b0-492b-a8a8-11c793ccef90
 
 **落點檢查**：PASS。C-0 `repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal`；C-1 PASS；C-3 不適用（`affects_files` 只有本工單）；C-2 工單沒有 `branch` 欄位（目前 `main`）。`CT_HOME` 未設（非 worktree）。`BAT_WORKSPACE_ID` 已設定（只記錄存在）。`CT_MODE=yolo`、`CT_INTERACTIVE=0`。
 
@@ -239,7 +242,9 @@ DONE —— 七個研究問題都有答案。期間 7 次升級（`0.8.2` → `0
 - 給 CT 的提醒（非 BAT 問題）：`bat-notify --ask` 的 stdin 不是 JSON 14 次（T1087 2 次）、`--answer` / `--close-worker` 漏帶 `--notify-id` 各 1 次、`bat-notify` 沒帶訊息 4 次，之後都有重送成功；`--ask` 的錯誤次數變多，建議 CT 檢查 Worker 產生題目 JSON 的寫法（例如先 Write 成檔再 `<` 送入）。
 
 ### 記憶體取樣移除
-（報告 commit 之後執行，結果見本節；Worker 填寫）
+報告 commit（`cbc9fb84`）之後於 2026-12-18 09:48 執行：
+- 刪除前檢查 `%LOCALAPPDATA%\BAT-mem-sampling`：除了 `sample.ps1`、`samples.csv`，還有一個**隱藏的空目錄 `.sonar`**（建立時間 12-10 19:58，與 `sample.ps1` 同一分鐘，內容 0 個檔；推測是編輯器的分析外掛建立的）。依 `memory_overrides`「有其他檔就不刪」，**目錄沒有刪除**，3 個項目都還在。要刪時在一般 PowerShell 執行 `Remove-Item -Recurse -Force "$env:LOCALAPPDATA\BAT-mem-sampling"`（CSV 若要留存請先複製）。
+- 排程：`Unregister-ScheduledTask -TaskName 'BAT-mem-sampling' -Confirm:$false` 已執行，讀回 `Get-ScheduledTask` 不存在（False）。執行前最後一次觸發是 12-17 23:00（`LastTaskResult = 0`），`EndBoundary` 已過，之後不會再寫入。沒有動其他排程工作。
 
 ### 遭遇問題
 - 記憶體取樣：CSV 10 段中只有 3 段 ≥ 6 列（升級頻繁，每段很短），斜率主要靠 0.8.3 的 83 小時段。
@@ -247,4 +252,4 @@ DONE —— 七個研究問題都有答案。期間 7 次升級（`0.8.2` → `0
 - 本單是唯讀研究，沒有建置 / 測試關卡；沒有產品 commit。
 
 ### 回報時間
-（收尾時填寫）
+2026-12-18T09:48:42+08:00
