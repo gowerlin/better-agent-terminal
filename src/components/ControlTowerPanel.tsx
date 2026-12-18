@@ -33,6 +33,7 @@ import { parseTowerState, towerStateBatContract, towerStateSummaryLog, type Summ
 import { unsupportedRemoteChannel } from '../lib/remote-unsupported'
 import { CT_FILE_READ_LIMIT_BYTES, DEFAULT_FILE_READ_LIMIT_BYTES } from '../lib/file-read-limit'
 import { acquireDirWatch } from '../stores/ct-dir-watch'
+import { CtReadCache, cachedRead, cachedReadMany } from '../lib/ct-read-cache'
 import { OPEN_CONTROL_TOWER_TAB_EVENT, requestOpenInbox, takeControlTowerTabRequest, takeDeliverablesCategoryRequest, type ControlTowerTabRequest } from '../stores/inbox-store'
 import { useInboxVerdict } from './inbox/useInboxModel'
 import { CtFrontmatterTable } from './CtFrontmatterTable'
@@ -169,6 +170,20 @@ export async function readCtFile(path: string, file: string): Promise<CtFileRead
   return exists ? { kind: 'error', error: { file, error: result.error ?? 'Failed to read file' } } : { kind: 'missing' }
 }
 
+/**
+ * T1141 (PLAN-077 W5): `readCtFile`, skipped when the file did not change since the last successful read
+ * (src/lib/ct-read-cache.ts). `cache` null = the plain read.
+ */
+function readCtFileCached(cache: CtReadCache | null, path: string, file: string): Promise<CtFileRead> {
+  return cachedRead(cache, 'ct-file', path, () => readCtFile(path, file), read => read.kind === 'loaded')
+}
+
+/** T1141: one hot work order as the order list needs it — parsed once per file change. */
+type OrderLoad =
+  | { kind: 'loaded'; order: WorkOrder }
+  | { kind: 'missing' }
+  | { kind: 'error'; error: CtReadError }
+
 export function formatCtReadError(t: TFunction, e: CtReadError): string {
   return e.error === 'File too large'
     ? t('controlTower.readError.tooLarge', { file: e.file, kb: Math.round((e.size ?? 0) / 1024), limitKb: ctReadLimitKb(e.limit) })
@@ -263,6 +278,23 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   currentWorkspaceRef.current = workspaceFolderPath
   const isStale = useCallback((folder: string | null) => currentWorkspaceRef.current !== folder, [])
 
+  // T1141 (PLAN-077 W5): results of CT files that did not change, for the shown workspace only (memory).
+  // A load for a workspace that is no longer shown gets no cache (reads as before); a switch drops it.
+  const readCacheRef = useRef<{ folder: string; cache: CtReadCache } | null>(null)
+  const readCacheFor = useCallback((folder: string | null): CtReadCache | null => {
+    if (!folder || currentWorkspaceRef.current !== folder) return null
+    const held = readCacheRef.current
+    if (held?.folder === folder) return held.cache
+    held?.cache.clear()
+    const cache = new CtReadCache()
+    readCacheRef.current = { folder, cache }
+    return cache
+  }, [])
+  // Hidden panel: no watcher runs, so start from a full read when it is shown again
+  useEffect(() => {
+    if (!isVisible) readCacheRef.current?.cache.clear()
+  }, [isVisible])
+
   // Toasts belong to the workspace that raised them: clear them on switch
   useEffect(() => {
     for (const m of toastMessagesRef.current) dismissToast(m.id)
@@ -315,7 +347,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     const folder = workspaceFolderPath
 
     try {
-      const read = await readCtFile(epicsPath, '_bmad-output/planning-artifacts/epics.md')
+      const read = await readCtFileCached(readCacheFor(folder), epicsPath, '_bmad-output/planning-artifacts/epics.md')
       if (isStale(folder)) return
       setEpicsReadError(read.kind === 'error' ? read.error : null)
       if (read.kind !== 'loaded' || !read.content) { setBmadEpics([]); return }
@@ -336,7 +368,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       setBmadEpics([])
       setEpicsReadError(null)
     }
-  }, [bmadOutputPath, workspaceFolderPath, isStale])
+  }, [bmadOutputPath, workspaceFolderPath, isStale, readCacheFor])
 
   // Load sprint-status.yaml from multiple possible locations
   const loadSprintStatus = useCallback(async () => {
@@ -346,9 +378,10 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
 
     // T0708: the first unreadable candidate is reported only when no later candidate parses
     let firstError: CtReadError | null = null
+    const cache = readCacheFor(folder)
     for (const yamlPath of paths) {
       try {
-        const read = await readCtFile(yamlPath, yamlPath.slice(workspaceFolderPath.length + 1))
+        const read = await readCtFileCached(cache, yamlPath, yamlPath.slice(workspaceFolderPath.length + 1))
         if (read.kind === 'error') firstError ??= read.error
         if (read.kind === 'loaded' && read.content) {
           const parsed = parseSprintStatus(read.content)
@@ -370,7 +403,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     if (isStale(folder)) return
     setSprintStatus(null)
     setSprintReadError(firstError)
-  }, [workspaceFolderPath, isStale])
+  }, [workspaceFolderPath, isStale, readCacheFor])
 
   // Keep sprintStatus ref in sync and reload epics when sprint data changes
   useEffect(() => {
@@ -386,7 +419,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     const folder = workspaceFolderPath
     try {
       const bugTrackerPath = `${ctDirPath}/_bug-tracker.md`
-      const read = await readCtFile(bugTrackerPath, '_ct-workorders/_bug-tracker.md')
+      const read = await readCtFileCached(readCacheFor(folder), bugTrackerPath, '_ct-workorders/_bug-tracker.md')
       if (isStale(folder)) return
       // Always update state: parse content if available, clear if missing / unreadable
       setBugEntries(read.kind === 'loaded' ? parseBugTracker(read.content) : [])
@@ -396,7 +429,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       setBugEntries([])
       setBugReadError(null)
     }
-  }, [ctDirPath, workspaceFolderPath, isStale])
+  }, [ctDirPath, workspaceFolderPath, isStale, readCacheFor])
 
   // Load backlog entries from _backlog.md
   const loadBacklog = useCallback(async () => {
@@ -404,7 +437,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     const folder = workspaceFolderPath
     try {
       const backlogPath = `${ctDirPath}/_backlog.md`
-      const read = await readCtFile(backlogPath, '_ct-workorders/_backlog.md')
+      const cache = readCacheFor(folder)
+      const read = await readCtFileCached(cache, backlogPath, '_ct-workorders/_backlog.md')
       const entries = read.kind === 'loaded' ? parseBacklog(read.content) : []
 
       // Enrich entries whose 優先級 is missing in _backlog.md (e.g. Completed table)
@@ -412,15 +446,17 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       const enriched = await Promise.all(
         entries.map(async entry => {
           if (entry.priority !== 'Unknown' || !entry.linkPath) return entry
-          try {
-            const planPath = `${ctDirPath}/${entry.linkPath}`
-            const planResult = await window.electronAPI.fs.readFile(planPath)
-            if (planResult.content == null) return entry
-            const realPriority = extractPriorityFromPlanContent(planResult.content)
-            return realPriority !== 'Unknown' ? { ...entry, priority: realPriority } : entry
-          } catch {
-            return entry
-          }
+          const planPath = `${ctDirPath}/${entry.linkPath}`
+          // T1141: the PLAN file's priority, read again only when the PLAN file changed
+          const plan = await cachedRead(cache, 'plan-priority', planPath, async () => {
+            try {
+              const planResult = await window.electronAPI.fs.readFile(planPath)
+              return planResult.content == null ? null : extractPriorityFromPlanContent(planResult.content)
+            } catch {
+              return null
+            }
+          }, priority => priority !== null)
+          return plan && plan !== 'Unknown' ? { ...entry, priority: plan } : entry
         }),
       )
 
@@ -432,7 +468,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       setBacklogEntries([])
       setBacklogReadError(null)
     }
-  }, [ctDirPath, workspaceFolderPath, isStale])
+  }, [ctDirPath, workspaceFolderPath, isStale, readCacheFor])
 
   // Load decision log from _decision-log.md
   const loadDecisions = useCallback(async () => {
@@ -440,7 +476,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     const folder = workspaceFolderPath
     try {
       const decisionPath = `${ctDirPath}/_decision-log.md`
-      const read = await readCtFile(decisionPath, '_ct-workorders/_decision-log.md')
+      const read = await readCtFileCached(readCacheFor(folder), decisionPath, '_ct-workorders/_decision-log.md')
       if (isStale(folder)) return
       const content = read.kind === 'loaded' ? read.content : ''
       setDecisions(read.kind === 'loaded' ? parseDecisionLog(content) : [])
@@ -452,7 +488,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       setDecisionRawContent('')
       setDecisionReadError(null)
     }
-  }, [ctDirPath, workspaceFolderPath, isStale])
+  }, [ctDirPath, workspaceFolderPath, isStale, readCacheFor])
 
   // Load archived work orders from _archive/workorders/
   const loadArchivedOrders = useCallback(async () => {
@@ -551,9 +587,12 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     const folder = workspaceFolderPath
     const statePath = `${ctDirPath}/_tower-state.md`
     const configPath = `${ctDirPath}/_tower-config.yaml`
+    // T1141: skipped when unchanged; only a result with content is kept
+    const cache = readCacheFor(folder)
+    const readOverview = (path: string) => cachedRead(cache, 'overview', path, () => readOverviewFile(path), r => r.content != null)
     const [stateResult, configResult] = await Promise.all([
-      readOverviewFile(statePath),
-      readOverviewFile(configPath),
+      readOverview(statePath),
+      readOverview(configPath),
     ])
 
     let nextState: TowerStateLoad
@@ -587,7 +626,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     if (isStale(folder)) return
     setTowerState(nextState)
     setProjectConfig(nextConfig)
-  }, [ctDirPath, workspaceFolderPath, isStale, t])
+  }, [ctDirPath, workspaceFolderPath, isStale, t, readCacheFor])
 
   // T0701: global + default config layers, read by the host this window is bound to. Outside the
   // watched directory, so reloaded when the overview becomes visible and on refresh (R5).
@@ -642,25 +681,39 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       const entries = await window.electronAPI.fs.readdir(ctDirPath)
       const orderFiles = entries.filter(e => !e.isDirectory && isWorkOrderFile(e.name))
 
+      // T1141 (PLAN-077 W5): an order whose file did not change keeps its last parse (no fs:readFile)
+      const cache = readCacheFor(folder)
+      const loads = await cachedReadMany<OrderLoad>(cache, 'order', orderFiles.map(f => f.path), async (path, i) => {
+        const file = orderFiles[i]
+        const read = await readCtFile(path, `_ct-workorders/${file.name}`)
+        if (read.kind !== 'loaded') return read
+        const wo = parseWorkOrder(file.name, read.content)
+        // T0348 / BUG-078 — silent fire-and-forget drift telemetry.
+        // IO + log path live in main process (D090). One caller is enough
+        // for Sprint 5 wiring; full ParseWarning fan-out is Sprint 6 polish.
+        // T1141: sent when the file is parsed, i.e. once per change of the file.
+        if (wo.parseWarnings && wo.parseWarnings.length > 0 && window.electronAPI?.ctDrift) {
+          window.electronAPI.ctDrift.log(file.name, wo.parseWarnings).catch(() => {})
+        }
+        return { kind: 'loaded', order: wo }
+      }, load => load.kind === 'loaded')
+      if (cache) {
+        const { reused, read } = cache.takeStats('order')
+        window.electronAPI.debug?.log?.(`[ct-read-cache] panel orders: ${reused} unchanged, ${read} read`)
+      }
+
       const orders: WorkOrder[] = []
       const readErrors: Record<string, CtReadError> = {}
-      for (const file of orderFiles) {
-        const read = await readCtFile(file.path, `_ct-workorders/${file.name}`)
-        if (read.kind === 'error') {
+      orderFiles.forEach((file, i) => {
+        const load = loads[i]
+        if (load.kind === 'error') {
           // T0708 (BUG-172): an unreadable order stays listed as UNKNOWN instead of disappearing
           orders.push(unreadableWorkOrder(file.name))
-          readErrors[file.name] = read.error
-        } else if (read.kind === 'loaded') {
-          const wo = parseWorkOrder(file.name, read.content)
-          orders.push(wo)
-          // T0348 / BUG-078 — silent fire-and-forget drift telemetry.
-          // IO + log path live in main process (D090). One caller is enough
-          // for Sprint 5 wiring; full ParseWarning fan-out is Sprint 6 polish.
-          if (wo.parseWarnings && wo.parseWarnings.length > 0 && window.electronAPI?.ctDrift) {
-            window.electronAPI.ctDrift.log(file.name, wo.parseWarnings).catch(() => {})
-          }
+          readErrors[file.name] = load.error
+        } else if (load.kind === 'loaded') {
+          orders.push(load.order)
         }
-      }
+      })
 
       // Deduplicate by order ID (defensive — prevents React key collisions).
       // T0701 (R4): a status-less report sharing the ID (`T0177-report-….md` next to
@@ -712,7 +765,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     } finally {
       if (!isStale(folder) && seq === orderLoadSeqRef.current) setLoading(false)
     }
-  }, [ctDirPath, workspaceFolderPath, isStale, detectStatusChanges])
+  }, [ctDirPath, workspaceFolderPath, isStale, detectStatusChanges, readCacheFor])
 
   // Reload all CT data (used by auto-refresh and initial load)
   const reloadAll = useCallback(() => {
@@ -735,7 +788,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     if (bmadOutputPath) {
       window.electronAPI.fs.resetWatch(bmadOutputPath)
     }
-    // Re-read all data fresh from disk
+    // Re-read all data fresh from disk (T1141: nothing kept from earlier reads)
+    readCacheRef.current?.cache.clear()
     reloadAll()
     loadConfigSources()
     if (showArchivedOrders || showArchivedDeliverables) loadArchivedOrders()

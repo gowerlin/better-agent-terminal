@@ -2,12 +2,14 @@
  * PLAN-077 W3 / W4 (T1140): the Decisions tab draws at most DECISIONS_PAGE_SIZE rows at a time
  * (「顯示更多」, search counts), and an archived decision's detail is read from its archive file on expand,
  * once per file, never from a path outside `_ct-workorders/`.
+ * T1141: that read passes the CT read limit (same options as `readCtFile`).
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import i18n from '../../i18n'
 import { DecisionsView } from '../DecisionsView'
 import { DECISIONS_PAGE_SIZE, parseDecisionLog, type DecisionEntry } from '../../types/decision-log'
+import { CT_FILE_READ_LIMIT_BYTES } from '../../lib/file-read-limit'
 
 const CT = '/ws/_ct-workorders'
 const N = DECISIONS_PAGE_SIZE
@@ -164,7 +166,8 @@ describe('W4: archived decision detail', () => {
     await flush()
     expect(detailText()).toBe(i18n.t('controlTower.decisions.loadingDetail'))
     expect(fs.readFile).toHaveBeenCalledTimes(1)
-    expect(fs.readFile).toHaveBeenCalledWith(`${CT}/_archive/decisions/_decision-log-D001-D185.md`)
+    // T1141: the CT read limit, as readCtFile
+    expect(fs.readFile).toHaveBeenCalledWith(`${CT}/_archive/decisions/_decision-log-D001-D185.md`, { maxBytes: CT_FILE_READ_LIMIT_BYTES })
 
     await act(async () => { release() })
     await flush()

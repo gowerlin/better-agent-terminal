@@ -63,6 +63,24 @@ const sha = (text: string) => createHash('sha256').update(text, 'utf8').digest('
 
 type Update = (request: CtConfigUpdateRequest) => Promise<CtConfigUpdateResult>
 
+/**
+ * T1141: `fs:stat` as a real disk answers it — `mtimeMs` moves on when the file's text changes, `size` is its
+ * length — so the panel's unchanged-file cache (src/lib/ct-read-cache.ts) sees every write.
+ */
+function diskStat(disk: Map<string, string>, baseMs: number) {
+  const versions = new Map<string, { text: string; n: number }>()
+  return (p: string) => {
+    const text = disk.get(p)
+    if (text === undefined) return null
+    let v = versions.get(p)
+    if (!v || v.text !== text) {
+      v = { text, n: v ? v.n + 1 : 0 }
+      versions.set(p, v)
+    }
+    return { mtimeMs: baseMs + v.n, size: text.length }
+  }
+}
+
 function setup(opts: {
   project?: string
   global?: string | null
@@ -73,6 +91,7 @@ function setup(opts: {
 }) {
   const disk = new Map<string, string>()
   if (opts.project !== undefined) disk.set(CONFIG, opts.project)
+  const stamp = diskStat(disk, 0)
   let changed: ((path: string) => void) | null = null
   const fs = {
     readdir: vi.fn(async (dir: string) => {
@@ -80,7 +99,7 @@ function setup(opts: {
       return [...disk.keys()].filter(p => p.startsWith(`${CT}/`)).map(p => ({ name: p.slice(CT.length + 1), path: p, isDirectory: false }))
     }),
     readFile: vi.fn(async (p: string) => (disk.has(p) ? { content: disk.get(p) } : { error: 'Failed to read file' })),
-    stat: vi.fn(async (p: string) => (disk.has(p) ? { mtimeMs: 0, size: 1 } : null)),
+    stat: vi.fn(async (p: string) => stamp(p)),
     watch: vi.fn(async () => true),
     unwatch: vi.fn(async () => true),
     resetWatch: vi.fn(async () => true),

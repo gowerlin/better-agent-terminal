@@ -7,6 +7,8 @@
  * Same pipeline as the Control Tower panel (T0701 / D184, §5): `fs:readdir` / `fs:readFile` / `fs:stat`
  * (proxied to the window's host for a remote workspace) and a `_ct-workorders/` watch shared through
  * `acquireDirWatch`. 🔴 Read-only; no new channel; nothing is logged about file content.
+ * T1141 (PLAN-077 W5): a file whose `fs:stat` mtime / size did not change keeps its last result
+ * (src/lib/ct-read-cache.ts); the cache lives per mounted data source, ↻ (InboxPanel) reads without it.
  */
 import { useEffect, useSyncExternalStore } from 'react'
 import { workspaceStore } from '../../stores/workspace-store'
@@ -19,6 +21,7 @@ import { parseBacklog } from '../../types/backlog'
 import { isWorkOrderFile, parseWorkOrder, type WorkOrderStatus } from '../../types/control-tower'
 import type { DeliverableOrder } from '../../lib/ct-deliverables'
 import { CT_FILE_READ_LIMIT_BYTES } from '../../lib/file-read-limit'
+import { CtReadCache, cachedRead, cachedReadMany } from '../../lib/ct-read-cache'
 
 type Read = { kind: 'loaded'; content: string } | { kind: 'missing' } | { kind: 'error'; error: string }
 
@@ -39,6 +42,14 @@ async function readOptional(path: string): Promise<Read> {
   return stat ? { kind: 'error', error: result.error ?? 'Failed to read file' } : { kind: 'missing' }
 }
 
+/** T1141: `readOptional`, skipped when the file did not change since its last successful read. */
+function readOptionalCached(cache: CtReadCache | null | undefined, path: string): Promise<Read> {
+  return cachedRead(cache, 'ct-file', path, () => readOptional(path), read => read.kind === 'loaded')
+}
+
+/** T1141: one work order as the Inbox needs it — parsed once per file change. */
+type OrderLoad = { kind: 'loaded'; order: ReturnType<typeof parseWorkOrder> } | { kind: 'missing' } | { kind: 'error' }
+
 /**
  * T0908: the global layer's `user_inbox` per folder's host (`ct:read-config-sources`, proxied; a
  * remote window gets its bat-server's). Read once per data source mount and on ↻, not on every
@@ -57,8 +68,11 @@ async function globalConfigLayer(folder: string, reload: boolean): Promise<Reado
   return layer
 }
 
-/** One full read of the folder's CT files. Never throws. `reloadGlobal`: read the global config layer again. */
-export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: boolean } = {}): Promise<InboxFiles> {
+/**
+ * One full read of the folder's CT files. Never throws. `reloadGlobal`: read the global config layer again.
+ * T1141: `cache` (the data source's) skips files that did not change; without it every file is read.
+ */
+export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: boolean; cache?: CtReadCache | null } = {}): Promise<InboxFiles> {
   const ctDir = `${folder}/_ct-workorders`
   let entries: Array<{ name: string; path: string; isDirectory: boolean }>
   try {
@@ -69,11 +83,12 @@ export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: bool
   if (!Array.isArray(entries)) entries = []
   const readErrors: string[] = []
 
+  const cache = opts.cache
   const [stateRead, bugRead, backlogRead, configRead, globalLayer] = await Promise.all([
-    readOptional(`${ctDir}/_tower-state.md`),
-    readOptional(`${ctDir}/_bug-tracker.md`),
-    readOptional(`${ctDir}/_backlog.md`),
-    readOptional(`${ctDir}/_tower-config.yaml`),
+    readOptionalCached(cache, `${ctDir}/_tower-state.md`),
+    readOptionalCached(cache, `${ctDir}/_bug-tracker.md`),
+    readOptionalCached(cache, `${ctDir}/_backlog.md`),
+    readOptionalCached(cache, `${ctDir}/_tower-config.yaml`),
     globalConfigLayer(folder, opts.reloadGlobal === true),
   ])
   const projectLayer = configRead.kind === 'loaded' ? parseTowerConfigYaml(configRead.content).values : null
@@ -93,12 +108,21 @@ export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: bool
   const waiting = new Map<string, string>()
   // PLAN-075 / T1113: frontmatter `deliverables` (parsed only; the files are checked by the section)
   const deliverableOrders: DeliverableOrder[] = []
-  for (const file of entries) {
-    if (file.isDirectory || !isWorkOrderFile(file.name)) continue
-    const read = await readOptional(file.path)
-    if (read.kind === 'error') { readErrors.push(file.name); continue }
-    if (read.kind !== 'loaded') continue
-    const order = parseWorkOrder(file.name, read.content)
+  const orderFiles = entries.filter(file => !file.isDirectory && isWorkOrderFile(file.name))
+  const loads = await cachedReadMany<OrderLoad>(cache, 'order', orderFiles.map(file => file.path), async (path, i) => {
+    const read = await readOptional(path)
+    return read.kind === 'loaded' ? { kind: 'loaded', order: parseWorkOrder(orderFiles[i].name, read.content) } : { kind: read.kind }
+  }, load => load.kind === 'loaded')
+  if (cache) {
+    const { reused, read } = cache.takeStats('order')
+    window.electronAPI.debug?.log?.(`[ct-read-cache] inbox orders: ${reused} unchanged, ${read} read`)
+  }
+  for (let i = 0; i < orderFiles.length; i++) {
+    const file = orderFiles[i]
+    const load = loads[i]
+    if (load.kind === 'error') { readErrors.push(file.name); continue }
+    if (load.kind !== 'loaded') continue
+    const order = load.order
     const known = byId.get(order.id)
     if (known === undefined || (known === 'UNKNOWN' && order.status !== 'UNKNOWN')) byId.set(order.id, order.status)
     // T0908: an open work order paused on a decision (`waiting_user`)
@@ -137,11 +161,13 @@ export function InboxDataSource({ folder }: { folder: string | null | undefined 
     let disposed = false
     let seq = 0
     let first = true
+    // T1141: this folder's unchanged files, while this data source is mounted (memory only)
+    const cache = new CtReadCache()
     const load = () => {
       const mine = ++seq
       const reloadGlobal = first
       first = false
-      void loadInboxFiles(folder, { reloadGlobal }).then(next => {
+      void loadInboxFiles(folder, { reloadGlobal, cache }).then(next => {
         if (!disposed && mine === seq) setInboxFiles(folder, next)
       })
     }
@@ -152,6 +178,7 @@ export function InboxDataSource({ folder }: { folder: string | null | undefined 
     })
     return () => {
       disposed = true
+      cache.clear()
       unsubscribe?.()
       release()
     }
@@ -171,9 +198,10 @@ export function InboxStateSource({ folder }: { folder: string | null | undefined
     const ctDir = `${folder}/_ct-workorders`
     let disposed = false
     let seq = 0
+    const cache = new CtReadCache() // T1141
     const load = () => {
       const mine = ++seq
-      void readOptional(`${ctDir}/_tower-state.md`).then(read => {
+      void readOptionalCached(cache, `${ctDir}/_tower-state.md`).then(read => {
         if (disposed || mine !== seq) return
         if (read.kind !== 'loaded') {
           setInboxStateOnly(folder, { batContract: null, lists: null })
@@ -192,6 +220,7 @@ export function InboxStateSource({ folder }: { folder: string | null | undefined
     })
     return () => {
       disposed = true
+      cache.clear()
       unsubscribe?.()
       release()
       setInboxStateOnly(folder, null)
