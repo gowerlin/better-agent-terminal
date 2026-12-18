@@ -45,12 +45,31 @@ const DEFAULTS_MD = `### 可用選項
 | \`archive_days\` | \`0\` - \`365\` | \`7\` | archive |
 `
 
+/**
+ * T1141: `fs:stat` as a real disk answers it — `mtimeMs` moves on when the file's text changes, `size` is its
+ * length — so the panel's unchanged-file cache (src/lib/ct-read-cache.ts) sees every write.
+ */
+function diskStat(disk: Map<string, string>, baseMs: number) {
+  const versions = new Map<string, { text: string; n: number }>()
+  return (p: string) => {
+    const text = disk.get(p)
+    if (text === undefined) return null
+    let v = versions.get(p)
+    if (!v || v.text !== text) {
+      v = { text, n: v ? v.n + 1 : 0 }
+      versions.set(p, v)
+    }
+    return { mtimeMs: baseMs + v.n, size: text.length }
+  }
+}
+
 function setup(
   files: Record<string, string>,
   sources: () => Promise<CtConfigSources>,
   actions: { onExecWorkOrder?: (id: string) => void; onDoneWorkOrder?: (id: string) => void } = {},
 ) {
   const disk = new Map(Object.entries(files))
+  const stamp = diskStat(disk, new Date(2026, 9, 25, 8, 30).getTime())
   let changed: ((path: string) => void) | null = null
   const fs = {
     readdir: vi.fn(async (dir: string) => {
@@ -60,7 +79,7 @@ function setup(
         .map(p => ({ name: p.slice(CT.length + 1), path: p, isDirectory: false }))
     }),
     readFile: vi.fn(async (p: string) => (disk.has(p) ? { content: disk.get(p) } : { error: 'Failed to read file' })),
-    stat: vi.fn(async (p: string) => (disk.has(p) ? { mtimeMs: new Date(2026, 9, 25, 8, 30).getTime(), size: 1 } : null)),
+    stat: vi.fn(async (p: string) => stamp(p)),
     watch: vi.fn(async () => true),
     unwatch: vi.fn(async () => true),
     resetWatch: vi.fn(async () => true),

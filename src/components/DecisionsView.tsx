@@ -9,6 +9,7 @@ import {
 } from '../types/decision-log'
 import { openFileInFilesTab } from '../state/openFileInFilesTab'
 import { ctItemTooltip } from '../lib/ct-frontmatter-summary'
+import { CT_FILE_READ_LIMIT_BYTES } from '../lib/file-read-limit'
 
 interface DecisionsViewProps {
   decisions: DecisionEntry[]
@@ -24,7 +25,8 @@ type DetailState = { kind: 'detail'; text: string } | { kind: 'loading' } | { ki
 
 /**
  * PLAN-077 W4 (T1140): archive files read for decisions whose detail is not in the hot file.
- * Read only when a decision is expanded, through `fs:readFile`, once per file: the text (null = could not be
+ * Read only when a decision is expanded, through `fs:readFile` with the CT read limit (T1141: same options as
+ * `readCtFile`, src/lib/file-read-limit.ts), once per file: the text (null = could not be
  * read) stays here until the panel reloads the decision log (`reloadKey`: ControlTowerPanel's `reloadAll` on
  * `fs:changed` for `_ct-workorders/` or `.git` gives a new `decisions` array), the hot file changes, or the CT
  * folder changes. No `fs.onChanged` subscription of its own: the panel already reloads on those events.
@@ -88,7 +90,7 @@ function useArchivedDecisionDetail(rawContent: string, ctDirPath: string | null 
       return
     }
     inflightRef.current.add(path)
-    readFile(`${ctDirPath}/${path}`)
+    readFile(`${ctDirPath}/${path}`, { maxBytes: CT_FILE_READ_LIMIT_BYTES })
       .then(result => finish(typeof result?.content === 'string' ? result.content : null))
       .catch(() => finish(null))
   }, [toRead, ctDirPath, generation])

@@ -25,6 +25,7 @@
 - 🔴 **遠端工作區不讀本機檔案冒充**：global / 預設兩層一律由視窗綁定的主機回答（`ct:read-config-sources` 是 proxied channel）；遠端 bat-server 沒有這個 handler 時顯示「遠端工作區無法讀取 global／預設」。
 - 🔴 沒有 `status` 的工單檔不算 pending（R4，見下）。
 - 🔴 **CT 檔的讀檔上限**（PLAN-077 W1 / T1139，U-225：A）：CT 讀取一律帶 `fs:readFile(path, { maxBytes: CT_FILE_READ_LIMIT_BYTES })`（4 MiB）；不帶參數的讀取（檔案頁籤、PathLinker、Git、Markdown 預覽、plan 檔）逐字不變（512 KiB）。見「讀檔上限（T1139）」。
+- 🔴 **重讀時跳過沒變的檔**（PLAN-077 W5 / T1141）：mtime 與 size 都相同才沿用上一次的結果；`fs:stat` 失敗、回傳形狀不符、檔案不見、上一次讀取是錯誤 → 重讀；手動 ↻ 一律全部重讀；快取只在記憶體（換工作區 / 面板隱藏 / 待辦資料來源卸載就清掉）；不新增 IPC。見「重讀時跳過沒變的檔（T1141）」。
 
 ## 唯一實作位置
 
@@ -39,6 +40,7 @@
 | 設定寫入（主機端，權威檢查） | `electron/handlers/ct-config.ts`（`ct:update-config`，`updateCtConfig`；本機 main 與 headless 共用） |
 | 編輯 Dialog | `src/components/TowerConfigEditDialog.tsx`；各層可否寫入 `configEditLayers`（`src/components/TowerOverview.tsx`）；寫入後的 toast 與重讀 `ControlTowerPanel.tsx`（`configEdit`） |
 | 讀檔上限（常數、主機端夾值） | `src/lib/file-read-limit.ts`（`CT_FILE_READ_LIMIT_BYTES`、`clampFileReadLimit`）；handler `electron/handlers/fs.ts`（`fs:readFile`，本機 main 與 headless 共用） |
+| 重讀時跳過沒變的檔（指揮塔與待辦分頁共用） | `src/lib/ct-read-cache.ts`（`CtReadCache`、`cachedRead`、`cachedReadMany`、`fileStampOf`）；接線 `ControlTowerPanel.tsx`（`readCacheFor`、`readCtFileCached`）、`inbox/InboxDataSource.tsx`（`loadInboxFiles` 的 `cache`） |
 | 無狀態工單、`PAUSED`、`TODO` 別名、引用區塊狀態 | `src/types/control-tower.ts`（`WorkOrderStatus` 的 `UNKNOWN` / `PAUSED`、`FRONTMATTER_STATUS_ALIASES`、`extractQuotedField`） |
 
 ## R1 塔台狀態
@@ -204,6 +206,8 @@ PLAN-073：W1 主機端（T1070）、W2 畫面與文件（T1071）；設計來�
 
 切換工作區時清空上一個工作區的總覽資料；非同步讀取結果屬於已離開的工作區時丟棄（`isStale`，同 BUG-127）。
 
+T1141 起，這些重讀先以 `fs:stat` 比對上一次讀取時的 mtime / size，沒變的檔沿用上一次的結果（見「重讀時跳過沒變的檔（T1141）」）；↻ 一律全部重讀。
+
 `_ct-workorders/` 的監看自 T0906 起經 `acquireDirWatch`（`src/stores/ct-dir-watch.ts`）：同一視窗內指揮塔與待辦分頁的資料來源共用一個 `fs:watch`，最後一個使用者離開才 `fs:unwatch`（主行程的 watcher 沒有計數，兩邊各自 unwatch 會互相關掉自動更新）。`_bmad-output/` 與 `.git` 的監看不變。
 
 ## 遠端工作區（WSL / SSH / Docker）
@@ -237,11 +241,11 @@ PLAN-073：W1 主機端（T1070）、W2 畫面與文件（T1071）；設計來�
 - `fs:readFile(path, options?)`（`electron/handlers/fs.ts`，本機 main 與 headless bat-server 共用 `registerFsHandlers`）：
   - 不帶 `options`（含 `null`）：上限 512 KiB（`DEFAULT_FILE_READ_LIMIT_BYTES`），回傳逐字不變（`{ error: 'File too large', size }`，沒有 `limit`）。preload 只在呼叫者給了 `options` 才送第二個參數。
   - 帶 `{ maxBytes }`：主機端以 `clampFileReadLimit` 夾在 512 KiB～8 MiB（`MAX_FILE_READ_LIMIT_BYTES`）；不是物件、沒有 `maxBytes`、不是數字（含 NaN）→ 512 KiB，負數 / 太小 → 512 KiB，太大 → 8 MiB，小數無條件捨去，不丟例外。太大時回 `{ error: 'File too large', size, limit }`，`limit` = 實際套用的上限。
-- CT 讀取帶 `CT_FILE_READ_LIMIT_BYTES` = 4 MiB（4,194,304；U-225：A）：`readCtFile`（`ControlTowerPanel.tsx`：epics、sprint-status、臭蟲、待辦池、決策日誌、熱區與封存單據）、總覽的 `_tower-state.md` / `_tower-config.yaml`（`readOverviewFile`）、待辦分頁的 `readOptional`（`InboxDataSource.tsx`）。常數只在 `src/lib/file-read-limit.ts`，各處不寫數字。`MAX_CT_CONFIG_FILE_BYTES`（`ct:read-config-sources` / 設定編輯，512 KiB）不變。PLAN 檔補優先級（`ControlTowerPanel.tsx` 的 `planResult`）沿用不帶參數的讀取。
+- CT 讀取帶 `CT_FILE_READ_LIMIT_BYTES` = 4 MiB（4,194,304；U-225：A）：`readCtFile`（`ControlTowerPanel.tsx`：epics、sprint-status、臭蟲、待辦池、決策日誌、熱區與封存單據）、總覽的 `_tower-state.md` / `_tower-config.yaml`（`readOverviewFile`）、待辦分頁的 `readOptional`（`InboxDataSource.tsx`）。常數只在 `src/lib/file-read-limit.ts`，各處不寫數字。`MAX_CT_CONFIG_FILE_BYTES`（`ct:read-config-sources` / 設定編輯，512 KiB）不變。PLAN 檔補優先級（`ControlTowerPanel.tsx` 的 `planResult`）沿用不帶參數的讀取。決策頁展開封存決策時讀的封存檔（`DecisionsView.tsx` `useArchivedDecisionDetail`）也帶同一個 options（T1141）。
 - 顯示：「上限 N KB」由錯誤回傳的 `limit` 換算（`ctReadLimitKb`），沒有 `limit`（舊 bat-server 忽略第二個參數）→ 512 KB；總覽的狀態檔 / 設定檔太大時改顯示 `controlTower.readError.tooLargeShort`（大小＋上限；T1137 時不帶大小）。
 - 相容：`fs:readFile` 是 proxied channel，路徑轉換只改第一個字串參數（`first-string`），`options` 原樣轉送。新 BAT 連舊 bat-server：超過 512 KiB 的 CT 檔照舊「無法讀取」（不是空清單）；舊 BAT 連新 bat-server：不帶參數 → 512 KiB。
 - 回報給塔台：`terminal:whoami` 對已宣告塔台多 `ctReadLimitBytes`（同一個常數，由回答的主機給；見 [helper-query-channels.md](helper-query-channels.md)），CT 依它決定大小預算（沒有欄位 = 舊主機 → 400 KB）。
-- 決策頁每列都畫：3,000 列以上切頁會卡（T1137 量測），分批顯示是 PLAN-077 W3，不在本單。
+- 決策頁原本每列都畫，3,000 列以上切頁會卡（T1137 量測）；T1140 起分批顯示，見「決策頁：分批顯示與封存決策的詳情」。
 
 ## 決策頁：分批顯示與封存決策的詳情（PLAN-077 W3 / W4，T1140）
 
@@ -256,7 +260,7 @@ PLAN-073：W1 主機端（T1070）、W2 畫面與文件（T1071）；設計來�
 
 - 用途：CT 把舊決策的詳細紀錄搬到 `_ct-workorders/_archive/decisions/*.md`、索引仍在熱檔，BAT 原本只在熱檔內容找 `### D###`，展開已封存的決策只顯示「（無詳細紀錄區塊）」。
 - 規則：展開一筆熱檔裡沒有詳情的 `D###` 時，讀熱檔 `## 封存`（或 `## 歸檔` / `## Archive`）區的連結（`parseDecisionArchiveLinks`，略過 fenced code），連結文字或檔名寫了範圍（`D001～D185`、`D001-D185`）的，先讀範圍涵蓋該編號的檔，再依序讀沒寫範圍的（`decisionArchiveCandidates`）；找到就顯示該檔的區塊（`extractDecisionDetail`，與熱檔同一個函式），讀的時候顯示「讀取封存的詳細紀錄中…」，讀不到或都沒有就顯示原本的「（無詳細紀錄區塊）」，不報錯。範圍 id（`D001-D012`）不查封存。
-- 🔴 只讀、點了才讀：沒展開時不讀任何封存檔；一律經 `fs:readFile`（`${ctDirPath}/<相對路徑>`，與熱檔同一條 channel，遠端視窗由主機讀；T1139 前沒有 CT 讀取上限參數，照現行呼叫）。不寫任何 CT 檔、不新增 IPC。
+- 🔴 只讀、點了才讀：沒展開時不讀任何封存檔；一律經 `fs:readFile`（`${ctDirPath}/<相對路徑>`，與熱檔同一條 channel，遠端視窗由主機讀；T1141 起帶 CT 讀取上限 `{ maxBytes: CT_FILE_READ_LIMIT_BYTES }`，與 `readCtFile` 同一個 options）。不寫任何 CT 檔、不新增 IPC。
 - 🔴 路徑：`resolveDecisionArchivePath` 只收相對於 `_ct-workorders/` 的 `.md` 路徑，解析 `.` / `..` 後仍在 `_ct-workorders/` 之下才讀；絕對路徑、磁碟代號、`~`、URL / `file:`、UNC、`..` 跑出目錄、熱檔自己一律略過（不讀）。
 - 快取：每個封存檔讀過（含讀不到）就記在元件記憶體，同一檔不再讀；面板重新載入決策日誌（`_ct-workorders/` 或工作區 `.git` 的 `fs:changed` → `reloadAll` → 新的 `decisions` 陣列）、熱檔內容改變、換 CT 資料夾時清掉。🔴 `DecisionsView` 不自己訂閱 `fs.onChanged`（面板已經訂閱；既有測試的 mock 只保留最後一個訂閱者，多訂一次會把面板的擠掉）。
 - 唯一實作：`resolveDecisionArchivePath` / `parseDecisionArchiveLinks` / `decisionArchiveCandidates` / `extractDecisionDetail`（`src/types/decision-log.ts`）、`useArchivedDecisionDetail`（`DecisionsView.tsx`）；字串 `controlTower.decisions.loadingDetail`。
@@ -272,6 +276,35 @@ PLAN-073：W1 主機端（T1070）、W2 畫面與文件（T1071）；設計來�
 
 隔離實例另以本 repo 的熱檔＋4 個封存檔複本展開 D150 / D300 / D500 / D700（各在一個封存檔），都看得到詳情。原始數字見 T1140 回報區。
 
+## 重讀時跳過沒變的檔（PLAN-077 W5 / T1141）
+
+- 用途：`_ct-workorders/` 的 `fs:changed`（塔台每回合都寫檔）讓指揮塔 `reloadAll` 與待辦分頁 `loadInboxFiles` 各自把全部熱區工單重讀、重新解析；T1137 量到成本由熱區工單張數決定（533 張 148 ms），遠端工作區每輪把全部熱區工單（本 repo 約 9.4 MB）再傳一次。
+- 規則（唯一實作 `CtReadCache`，`src/lib/ct-read-cache.ts`）：
+  - 讀之前先 `fs:stat`；`mtimeMs` 與 `size` 都等於上一次讀取前取得的值 → 沿用上一次的結果（工單沿用 `parseWorkOrder` 的結果，其他檔沿用讀到的內容），不呼叫 `fs:readFile`。
+  - stamp 在讀取**之前**取：兩者之間檔案被寫，下一輪 stamp 不同，會再讀。
+  - `fs:stat` 丟例外、回 `null`（檔案不見）、回傳不是 `{ mtimeMs: number, size: number }`（舊 bat-server 的形狀若不同）→ 照舊讀、不留結果。上一次讀取是錯誤 / 檔案不見（`keep` 為假）→ 下一輪照舊讀（所以不存在的 sprint-status 候選、epics 等每輪仍會問一次）。
+  - `clear()`：指揮塔 ↻（`forceRefresh`）、換工作區（`readCacheFor` 只給目前顯示的工作區，切換時丟掉舊的）、面板隱藏（隱藏時沒有監看）；待辦分頁的快取跟著 `InboxDataSource` / `InboxStateSource` 的 effect（換資料夾、卸載就沒有）；待辦分頁的 ↻ 呼叫 `loadInboxFiles` 時不帶快取 = 全部重讀。`clear()` 之前開始的讀取不會把結果放回快取。
+  - 檔案離開目錄 → 該檔的結果被丟掉（`cachedReadMany` 後 `retain`）。
+  - 工單一次最多 `CT_READ_CONCURRENCY` = 8 個同時 stat / 讀（原本逐張依序）；結果依檔名順序處理，去重與排序不變。
+  - 套用範圍：指揮塔的熱區工單、`_bug-tracker.md`、`_backlog.md`（含補優先級讀的 PLAN 檔）、`_decision-log.md`、`_tower-state.md` / `_tower-config.yaml`、epics、sprint-status；待辦分頁的 `_tower-state.md`、`_bug-tracker.md`、`_backlog.md`、`_tower-config.yaml` 與每張熱區工單、其他工作區的 `InboxStateSource`。封存區（含封存才讀）不經快取（只在切換與 ↻ 時讀）。
+  - 🔴 不新增 IPC（`fs:stat` / `fs:readFile` / `fs:readdir` 原有 proxied channel）、不寫任何 CT 檔、快取只在記憶體。
+- 日誌：每輪工單一行 `[ct-read-cache] panel orders: <N> unchanged, <M> read` / `inbox orders: …`（只有數字，不記路徑與內容）。
+- 行為變化：drift 遙測（`ctDrift.log`，T0348）只在工單被重新解析時送（每次檔案變更一次），不再每輪重送。
+- 實測（T1141，本機 Windows 11，T1137 的合成工作區 `ws-533wo-1300x70-state0.035`：533 張工單＋決策日誌 1,300 列＋狀態檔 35 KB；一輪 = readdir＋每張工單＋決策日誌＋狀態檔；暖身 1 次後 7 次中位數）：
+
+| 情境 | Electron 45.2.1 IPC | 讀到的內容 | localhost WSS | WSS 回應 frame |
+|---|---|---|---|---|
+| 修改前（每張依序讀） | 151.6 ms | 535 檔 / 9.57 MB | 144.8 ms | 9.77 MB |
+| 修改後，第一輪（空快取：stat＋讀全部，8 個並行） | 58.7 ms | 535 檔 / 9.57 MB（另 535 次 stat） | 119.0 ms | 9.82 MB |
+| 修改後，沒有檔案變更 | 12.8 ms | 0 | 14.8 ms | 162 KB（535 次 stat） |
+| 修改後，1 張工單＋狀態檔變更（塔台一回合的典型） | 12.2 ms | 2 檔 / 52.7 KB | 14.1 ms | 216 KB |
+
+  localhost WSS 只含序列化＋TLS＋ws 分框；真實網路要另加每次呼叫的延遲與「位元組 ÷ 頻寬」（〔推論〕修改前 535 次依序往返＋9.8 MB；修改後約 535 ÷ 8 ≈ 67 批 stat 往返＋數十 KB）。
+- 已知限制：
+  - mtime 與 size 都不變的改寫（同一毫秒內寫入同樣長度的不同內容、或工具刻意還原 mtime）不會被看到，要按 ↻ 或等下一次變更。
+  - 第一輪多了每檔一次 `fs:stat`（遠端多 535 次小往返；以 8 個並行抵消）。
+  - 指揮塔與待辦分頁各有一份快取（各自 stat），不共用結果。
+
 ## 已知限制
 
 - global / 預設兩層不監看：在 BAT 外改 global config 或升級 CT 後，要切回總覽或按 ↻ 才會更新。
@@ -285,11 +318,12 @@ PLAN-073：W1 主機端（T1070）、W2 畫面與文件（T1071）；設計來�
 - 引用區塊狀態（T0702）只支援盤點到的格式：引號後直接是 `狀態`（不含粗體，粗體 `> **狀態**：` 原本就由粗體規則讀到）；legacy 檔的其他欄位（工單編號、時間）寫在引用區塊時仍讀不到。
 - 不在 BAT frontmatter 列舉內、也不是別名的狀態（例 BAT 封存區 3 檔的 `CLOSED`）仍顯示為 `⚠️ Invalid`（列在進行中工單，勾「含封存」才會看到封存的）。
 - BAT 介面目前只有深色主題（`settings.theme` 沒有 UI 效果），沒有淺色畫面可驗。
-- 決策頁（T1140）：封存檔本身超過 `fs:readFile` 上限（T1139 前 512 KiB）時讀不到，顯示「（無詳細紀錄區塊）」。`_ct-workorders/` 的監看不保證回報子目錄的變更，只改 `_archive/decisions/` 下的檔（熱檔不變）時，已快取的詳情要等下一次 `_ct-workorders/` 變更或切換工作區才重讀。「顯示更多」按到全部時仍會畫出全部列（使用者自己要的）。
+- 決策頁（T1140）：封存檔本身超過 CT 讀取上限（4 MiB；舊 bat-server 512 KiB）時讀不到，顯示「（無詳細紀錄區塊）」。`_ct-workorders/` 的監看不保證回報子目錄的變更，只改 `_archive/decisions/` 下的檔（熱檔不變）時，已快取的詳情要等下一次 `_ct-workorders/` 變更或切換工作區才重讀。「顯示更多」按到全部時仍會畫出全部列（使用者自己要的）。
 
 ## 驗證清單
 
 - 讀檔上限（T1139）：`electron/__tests__/fs-read-limit-t1139.test.ts`（`clampFileReadLimit`、不帶參數逐字不變、帶參數的夾值與 `limit`、拒絕與讀取失敗不變、proxied 路徑轉換保留 `options`、headless bat-server wire level）；`src/components/__tests__/ct-read-limit-t1139.test.tsx`（面板與待辦分頁每個讀取都帶 4 MiB、600 KiB 決策日誌讀得到、`limit` 與舊 server 的 512 KB、總覽錯誤帶大小、非 CT 讀取的 source guard）；`control-tower-panel-read-errors.test.tsx`（舊 server 的回應形狀）。
+- 重讀時跳過沒變的檔（T1141）：`src/components/__tests__/ct-reload-skip-unchanged-t1141.test.tsx`（mtime / size 任一不同才讀、stat 失敗 / null / 形狀不符一律讀且不留、錯誤下一輪重讀、`clear()` 與進行中的讀取、kind 分開與離開目錄的檔、面板 `fs:changed` 只讀變更的檔、↻ 全讀、刪除的工單離開清單、與 stat 為 null（全讀）時畫面相同、舊 server / 沒有 stat handler、待辦 `loadInboxFiles` 帶快取與全讀結果相同、`InboxDataSource` 跨 `fs:changed`）；`tower-overview.test.tsx` / `tower-config-edit-dialog.test.tsx` 的 `fs:stat` mock 改成內容改了 mtime 就變（`diskStat`）；`decisions-view-batched-t1140.test.tsx`（封存檔讀取帶 CT 上限）。
 - 單元測試：`src/lib/__tests__/ct-tower-overview.test.ts`（摘要有 / 無 / 壞掉、`summary_version` 2、各種不合格的版本與 kind、最後更新 fallback、預設表、config 平 / 巢狀 / 壞掉、三層缺任一層、只在上層出現的鍵、工單分類、無 `status` 的工單檔；T0702：BMad-Guide `T0098` / `T0099-audit-report` 檔頭原文、引用區塊各寫法、報告檔仍 `UNKNOWN`、表頭搶先匹配、`PAUSED`、`TODO` 別名與 drift）；`src/components/__tests__/tower-overview.test.tsx`（畫面各狀態、R4 計數與同編號去重、T0702 計數 / 徽章 / 按鈕 / 總覽列出、R2 來源與被覆蓋值、遠端不支援、R3 sprint 區塊、R5 監看觸發更新與可見 / 重新整理重讀）；`electron/__tests__/ct-config-sources.test.ts`（候選順序、新路徑優先、過大檔案、註冊；T0711 `installs`）；T0711 兩種安裝並存的提示：`ct-tower-overview.test.ts` 的 `dualInstallNotices`、`tower-overview.test.tsx` 的「CT installed both as a zip and as a plugin」；`electron/remote/__tests__/path-aware-channels-coverage.test.ts`、`headless-parity.test.ts`（channel 分類與 headless 註冊）。
 - T0998：`src/lib/__tests__/ct-frontmatter-summary.test.ts`（欄位清單與順序、空值 / 陣列 / 物件 / 數字、截斷與全文、點號欄位、`skipKeys`、Date、非物件、`parseCtFrontmatterObject` 失敗與 kind 不符、tooltip 文字）；`src/components/__tests__/ct-card-tooltip-frontmatter-t0998.test.tsx`（四個頁籤的 tooltip、三個頁籤的表格、HTML 不解譯、解析失敗不顯示表格、表格內點擊不收合、既有按鈕仍在、決策沒有表格）。
 - 編輯設定（PLAN-073）：`src/lib/__tests__/ct-config-edit.test.ts`（規則分類、值的檢查、逐行改寫的各種格式與拒絕、CT 6.6.0 原文與本 repo `_tower-config.yaml` 逐鍵改值 / 移除 / 新增）；`electron/__tests__/ct-config-update.test.ts`（global 新 / 舊 / 建立、`CLAUDE_CONFIG_DIR`、`CONFLICT`、`NOT_ALLOWED`、原子寫入重試、日誌）；`electron/remote/__tests__/headless-ct-config-update.test.ts`（headless 經 `SyncedWorkspaceRoots`）；`src/components/__tests__/tower-config-edit-dialog.test.tsx`（每種控制項、層的選擇與停用原因、移除按鈕、覆蓋 / 與下層相同 / 舊路徑提示、`expectedHash`、`CONFLICT` 重讀、錯誤碼文字、舊 server 停用、新增設定、Esc = 取消、點遮罩不關閉、儲存後 toast 與 global 重讀）；`dialog-escape.test.tsx` / `dialog-no-outside-close.test.tsx` 的 source guard；e2e `e2e/t1071-ct-config-edit.spec.ts`（隔離實例：scratchpad 工作區改 project 值，檔案只改一行、註解保留、畫面更新；改 global 只寫到隔離 home 的 `CLAUDE_CONFIG_DIR`）。
