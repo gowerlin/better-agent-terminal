@@ -44,6 +44,7 @@ import {
   type HelperQueryScopeContext,
 } from '../remote/helper-capability'
 import { RemoteServer } from '../remote/remote-server'
+import { CT_FILE_READ_LIMIT_BYTES } from '../../src/lib/file-read-limit'
 import type { RemoteFrame } from '../remote/protocol'
 import {
   READ_OUTPUT_PARTIAL_LINE_MAX_CHARS,
@@ -376,6 +377,7 @@ describe('query handlers (T0582)', () => {
       agentKind: 'claude', agentSessionId: null, // T0988 (H-1): a claude-cli tab, no session-start yet
       towerContract: null, // T0903: tower without --bat-contract
       hooksStatus: { state: 'none', reason: 'no-report' }, // T0910: a claude-cli tab, no launch record, no report
+      ctReadLimitBytes: 4194304, // T1139 (PLAN-077 W2): a declared Tower only
     })
     expect(h.call('terminal:whoami', h.asHelper('wk'))).toEqual({
       ok: true, terminalId: 'wk', workspaceId: 'ws', role: 'worker', towerTerminalId: 'tw', workorder: 'T0582', yolo: true, cwd: CWD,
@@ -387,6 +389,22 @@ describe('query handlers (T0582)', () => {
     expect(h.call('terminal:whoami', h.asHelper('sh'))).toMatchObject({ ok: true, terminalId: 'sh', role: 'shell', yolo: false })
     // a parameter does not change who a helper is
     expect(h.call('terminal:whoami', h.asHelper('sh'), { terminalId: 'tw' })).toMatchObject({ terminalId: 'sh', role: 'shell' })
+  })
+
+  it('whoami: ctReadLimitBytes only for a declared Tower (T1139, U-226: A), = CT_FILE_READ_LIMIT_BYTES', () => {
+    scene()
+    expect(CT_FILE_READ_LIMIT_BYTES).toBe(4194304)
+    expect(h.call('terminal:whoami', h.asHelper('tw'))).toMatchObject({ role: 'tower', ctReadLimitBytes: CT_FILE_READ_LIMIT_BYTES })
+    expect(h.call('terminal:whoami', h.asHelper('wk'))).not.toHaveProperty('ctReadLimitBytes')
+    expect(h.call('terminal:whoami', h.asHelper('sh'))).not.toHaveProperty('ctReadLimitBytes')
+    // a server-token client asking about each tab: the key follows the tab's declaration, not the caller
+    const client: HandlerContext = { windowId: null, connectionId: 'client-1' }
+    expect(h.call('terminal:whoami', client, { terminalId: 'tw' })).toMatchObject({ ctReadLimitBytes: CT_FILE_READ_LIMIT_BYTES })
+    expect(h.call('terminal:whoami', client, { terminalId: 'wk' })).not.toHaveProperty('ctReadLimitBytes')
+    // only whoami: list / get-state rows never carry it
+    const list = h.call('terminal:list', h.asHelper('tw'), { scope: 'workspace' }) as { terminals: Array<Record<string, unknown>> }
+    for (const row of list.terminals) expect(row).not.toHaveProperty('ctReadLimitBytes')
+    expect(h.call('terminal:get-state', h.asHelper('tw'))).not.toHaveProperty('ctReadLimitBytes')
   })
 
   it('whoami without a capability (server token): terminalId required', () => {

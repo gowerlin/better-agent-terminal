@@ -409,6 +409,7 @@
 - 身分 = 權杖綁定（`HandlerContext.helper`），不接受參數宣告身分；範圍唯一實作 `authorizeHelperQueryTarget`（`electron/remote/helper-capability.ts`）：worker 對塔台只限 metadata。`list` 的 scope（`mine` / `workspace` / `towers`）誰能用由 `authorizeHelperListScope` 決定；`workspace` / `towers`（T0643）只給已宣告的塔台、只有 metadata，不放寬其他 channel。
 - read-output 必經遮罩 `redactTerminalSecrets`（`src/lib/terminal-output-redaction.ts`）；wait 上限 45 s、每呼叫者同時 8 個；稽核 `[helper-query]` 不記輸出內容與權杖。
 - 接回的 PTY（BUG-259 / T1067，`PtyManager.isReattached`：BAT 重開時從 `pty:list` 註冊、未 ⏻ 重啟 / 重建）沒記錄 `agentPreset` / workorder 時，查詢取已存分頁的值，Worker 再以 `claude-sessions.json` 還原的 agy id / claude session 名稱推 preset（`reattachedAgentPreset` / `reattachedWorkorder`）；🔴 PTY 自己記錄的值優先、不接受請求參數，見 docs「接回的 PTY 的 agent 與工單」。BAT 派出的 Worker（BUG-263 / T1068）：`createWithCommand` 以 `markDispatchedWorker` 標記，主行程把 preset＋`CT_MODE` / `CT_INTERACTIVE`＋pid 存進 `worker-launches.json`（`WorkerLaunchPersistence`，`electron/worker-launch-persistence.ts`），接回時同 pid 才以 `restoreWorkerLaunch` 只補空值（`isYoloTerminal` 讀 `launchCtEnv`）；🔴 不經 renderer、不寫 `customEnv` / `workorder`（`--close-worker` 歸屬不變），見 docs「接回的 Worker 的 preset 與 yolo」。
+- `ctReadLimitBytes`（PLAN-077 W2 / T1139，🔴 欄位名定案）：`terminal:whoami`（`bat_whoami`）只對已宣告的塔台回傳，值 = 回答的主機的 CT 讀檔上限（`CT_FILE_READ_LIMIT_BYTES`）；其他分頁、`list` / `get-state` 不帶，見 docs。
 - 完整契約表、state / cursor 規則、遮罩樣式、shim 須知、已知限制、驗證清單：[docs/agent-guide/helper-query-channels.md](docs/agent-guide/helper-query-channels.md)
 
 ## BAT MCP shim（PLAN-047 M1 / T0584）
@@ -579,6 +580,7 @@
 - 唯一實作：解析 `src/lib/ct-tower-overview.ts`（純函式）、畫面 `src/components/TowerOverview.tsx`、讀檔與監看 `ControlTowerPanel.tsx`（`loadTowerOverview` / `loadConfigSources`）；global / 預設兩層經 proxied `ct:read-config-sources`（`electron/handlers/ct-config.ts`，本機與 headless 共用，路徑固定在回答主機的家目錄）。🔴 遠端工作區不得讀本機檔案冒充；舊 bat-server 沒有 handler → 顯示無法讀取。
 - 編輯設定（PLAN-073，T1070 / T1071）：每列「✎」與「＋ 新增設定」開 Dialog，可改值或「移除此層設定（改用下層的值）」（不寫 reset）。🔴 必守：一次只寫一個鍵；逐行改寫＋寫回前以 `CORE_SCHEMA` 重新解析，只有目標鍵改變才寫（js-yaml 不輸出）；雜湊比對顯示時所讀內容（不符 `CONFLICT`、重讀）；`ct:update-config` 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；日誌不記值；只寫檔、不通知塔台（下次開工或 `*rescan` 才套用）；舊 bat-server 沒有 handler → 兩層都停用、不退回本機寫。唯一實作：純函式 `src/lib/ct-config-edit.ts`、主機 `updateCtConfig`（`electron/handlers/ct-config.ts`）、畫面 `src/components/TowerConfigEditDialog.tsx`。
 - 沒有狀態欄位的工單檔（報告）= `UNKNOWN`（`no status`），不算 pending；同編號時有狀態的檔優先（`loadWorkOrders` 去重）。
+- CT 讀檔上限（PLAN-077 W1 / T1139）：`fs:readFile(path, { maxBytes })` 主機端夾在 512 KiB～8 MiB（`clampFileReadLimit`），太大時多回 `limit`；CT 讀取（`readCtFile`、總覽狀態檔 / 設定檔、待辦分頁 `readOptional`）帶 `CT_FILE_READ_LIMIT_BYTES` = 4 MiB，常數唯一在 `src/lib/file-read-limit.ts`。🔴 不帶參數的讀取逐字不變（512 KiB、`{ error, size }`、不回 `limit`），非 CT 讀取不帶參數；「上限 N KB」用 `limit`，舊 bat-server 沒有 → 512 KB。見 docs「讀檔上限（T1139）」。
 - 自動更新：`_ct-workorders/` 內的來源跟既有 `fs.watch` 的 `reloadAll`；`_ct-workorders/` 外的兩層在總覽變成可見與按 ↻ 時重讀，不另外監看、不輪詢。
 - 完整契約、合併規則、分類表、編輯設定（寫入格式、值的檢查、channel、衝突、畫面）、遠端行為、已知限制、驗證清單：[docs/agent-guide/ct-tower-overview.md](docs/agent-guide/ct-tower-overview.md)
 

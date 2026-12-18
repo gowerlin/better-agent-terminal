@@ -487,3 +487,22 @@ describe('T1053: towerAutoNewConversation (bat_whoami, still read-only)', () => 
     expect(who.content[0].text).toBe('terminal t1 role=tower yolo bat-contract=2 new-conversation=off(threshold 25%, idle 30m, countdown 60s)')
   })
 })
+
+describe('T1139: ctReadLimitBytes (bat_whoami, still read-only)', () => {
+  it('described for declared towers only; structuredContent carries it as is; the summary names it; absent = not shown', async () => {
+    const whoami = TOOLS.find(t => t.name === 'bat_whoami')
+    expect(whoami.description).toContain('ctReadLimitBytes (declared tower tabs only')
+    expect(whoami.description).toContain('whose limit is 524288')
+    const { call } = setup({
+      'terminal:whoami': { ok: true, result: { ok: true, terminalId: 't1', role: 'tower', yolo: true, towerContract: 2, ctReadLimitBytes: 4194304 } },
+    })
+    const who = (await call('bat_whoami')).result
+    expect(who.structuredContent.ctReadLimitBytes).toBe(4194304)
+    expect(who.content[0].text).toBe('terminal t1 role=tower yolo bat-contract=2 ct-read-limit=4194304')
+    // an older host / a non-tower tab: no key, nothing added to the summary
+    const old = setup({ 'terminal:whoami': { ok: true, result: { ok: true, terminalId: 't2', role: 'worker', yolo: true } } })
+    const plain = (await old.call('bat_whoami')).result
+    expect(plain.structuredContent).not.toHaveProperty('ctReadLimitBytes')
+    expect(plain.content[0].text).toBe('terminal t2 role=worker yolo')
+  })
+})

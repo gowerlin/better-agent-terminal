@@ -31,6 +31,7 @@ import { BmadEpicsView } from './BmadEpicsView'
 import { TowerOverview, type TowerStateLoad, type ProjectConfigLoad, type ConfigSourcesLoad, type ConfigEditBinding } from './TowerOverview'
 import { parseTowerState, towerStateBatContract, towerStateSummaryLog, type SummaryErrorLogState } from '../lib/ct-tower-overview'
 import { unsupportedRemoteChannel } from '../lib/remote-unsupported'
+import { CT_FILE_READ_LIMIT_BYTES, DEFAULT_FILE_READ_LIMIT_BYTES } from '../lib/file-read-limit'
 import { acquireDirWatch } from '../stores/ct-dir-watch'
 import { OPEN_CONTROL_TOWER_TAB_EVENT, requestOpenInbox, takeControlTowerTabRequest, takeDeliverablesCategoryRequest, type ControlTowerTabRequest } from '../stores/inbox-store'
 import { useInboxVerdict } from './inbox/useInboxModel'
@@ -105,13 +106,37 @@ export function diffWorkOrders(
 
 /**
  * T0708 (BUG-172): a CT file that exists but could not be read — `fs:readFile` refuses files over
- * 512 KiB (`File too large`, with `size`). Shown as an error, never as an empty list.
+ * its limit (`File too large`, with `size`). Shown as an error, never as an empty list.
+ * T1139 (PLAN-077 W1): CT reads ask for `CT_FILE_READ_LIMIT_BYTES` (4 MiB); the host answers the
+ * limit it applied as `limit` (an older bat-server ignores the option: 512 KiB, no `limit`).
  */
 export interface CtReadError {
   /** Path shown to the user, relative to the workspace folder */
   file: string
   error: string
   size?: number
+  /** T1139: the limit the host applied (absent from an older bat-server ⇒ 512 KiB) */
+  limit?: number
+}
+
+/** T1139: every CT read passes this (one place; see src/lib/file-read-limit.ts). */
+const CT_READ_OPTIONS = { maxBytes: CT_FILE_READ_LIMIT_BYTES } as const
+
+/** T1139: the limit in KB a `File too large` answer reports; 512 KB when the host did not say (older bat-server). */
+export function ctReadLimitKb(limit: number | undefined): number {
+  return Math.round((typeof limit === 'number' && limit > 0 ? limit : DEFAULT_FILE_READ_LIMIT_BYTES) / 1024)
+}
+
+/** T1139: `fs:readFile` for the overview's `_tower-state.md` / `_tower-config.yaml` — CT limit, never throws. */
+function readOverviewFile(path: string): Promise<{ content?: string; error?: string; size?: number; limit?: number }> {
+  return window.electronAPI.fs.readFile(path, CT_READ_OPTIONS)
+    .catch(() => ({ error: 'Failed to read file' }))
+}
+
+/** T1139: an overview read error; `File too large` carries the size and the limit (before T1139 it had no size). */
+function overviewReadError(t: TFunction, result: { error?: string; size?: number; limit?: number }): string {
+  if (result.error !== 'File too large') return result.error ?? 'Failed to read file'
+  return t('controlTower.readError.tooLargeShort', { kb: Math.round((result.size ?? 0) / 1024), limitKb: ctReadLimitKb(result.limit) })
 }
 
 export type CtFileRead =
@@ -125,14 +150,16 @@ export type CtFileRead =
  * (as loadTowerOverview does): no stat → missing, keeping the empty-list behaviour.
  */
 export async function readCtFile(path: string, file: string): Promise<CtFileRead> {
-  let result: { content?: string | null; error?: string; size?: number }
+  let result: { content?: string | null; error?: string; size?: number; limit?: number }
   try {
-    result = await window.electronAPI.fs.readFile(path)
+    result = await window.electronAPI.fs.readFile(path, CT_READ_OPTIONS)
   } catch (err) {
     result = { error: err instanceof Error ? err.message : 'Failed to read file' }
   }
   if (result.content != null) return { kind: 'loaded', content: result.content }
-  if (result.error === 'File too large') return { kind: 'error', error: { file, error: result.error, size: result.size } }
+  if (result.error === 'File too large') {
+    return { kind: 'error', error: { file, error: result.error, size: result.size, ...(typeof result.limit === 'number' ? { limit: result.limit } : {}) } }
+  }
   let exists = false
   try {
     exists = !!(await window.electronAPI.fs.stat(path))
@@ -144,7 +171,7 @@ export async function readCtFile(path: string, file: string): Promise<CtFileRead
 
 export function formatCtReadError(t: TFunction, e: CtReadError): string {
   return e.error === 'File too large'
-    ? t('controlTower.readError.tooLarge', { file: e.file, kb: Math.round((e.size ?? 0) / 1024) })
+    ? t('controlTower.readError.tooLarge', { file: e.file, kb: Math.round((e.size ?? 0) / 1024), limitKb: ctReadLimitKb(e.limit) })
     : t('controlTower.readError.failed', { file: e.file, error: e.error })
 }
 
@@ -525,8 +552,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     const statePath = `${ctDirPath}/_tower-state.md`
     const configPath = `${ctDirPath}/_tower-config.yaml`
     const [stateResult, configResult] = await Promise.all([
-      window.electronAPI.fs.readFile(statePath).catch(() => ({ error: 'Failed to read file' } as { content?: string; error?: string })),
-      window.electronAPI.fs.readFile(configPath).catch(() => ({ error: 'Failed to read file' } as { content?: string; error?: string })),
+      readOverviewFile(statePath),
+      readOverviewFile(configPath),
     ])
 
     let nextState: TowerStateLoad
@@ -546,7 +573,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     } else {
       // fs:readFile reports a missing file as a read failure; tell them apart with stat
       const stat = await window.electronAPI.fs.stat(statePath).catch(() => null)
-      nextState = stat ? { status: 'error', error: stateResult.error ?? 'Failed to read file' } : { status: 'missing' }
+      nextState = stat ? { status: 'error', error: overviewReadError(t, stateResult) } : { status: 'missing' }
     }
 
     let nextConfig: ProjectConfigLoad
@@ -554,13 +581,13 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       nextConfig = { status: 'loaded', content: configResult.content }
     } else {
       const stat = await window.electronAPI.fs.stat(configPath).catch(() => null)
-      nextConfig = stat ? { status: 'error', error: configResult.error ?? 'Failed to read file' } : { status: 'missing' }
+      nextConfig = stat ? { status: 'error', error: overviewReadError(t, configResult) } : { status: 'missing' }
     }
 
     if (isStale(folder)) return
     setTowerState(nextState)
     setProjectConfig(nextConfig)
-  }, [ctDirPath, workspaceFolderPath, isStale])
+  }, [ctDirPath, workspaceFolderPath, isStale, t])
 
   // T0701: global + default config layers, read by the host this window is bound to. Outside the
   // watched directory, so reloaded when the overview becomes visible and on refresh (R5).

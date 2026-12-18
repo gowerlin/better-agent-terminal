@@ -21,6 +21,7 @@ import { LINUX_FONT_CHECK_IPC, type LinuxFontCheck } from '../src/lib/linux-font
 import { AGY_PLUGIN_INSTALL_CHANNEL, type AgyPluginInstallResult } from '../src/types/agy-plugin-install'
 import type { RemoteToolInstallKind, RemoteToolInstallRequest, RemoteToolInstallRequestResult, RemoteToolId, RemoteToolsDetectResult } from '../src/types/remote-tools'
 import type { ClientPathPurpose, ResolvedClientPath } from '../src/lib/client-paths'
+import type { FileReadOptions } from '../src/lib/file-read-limit'
 import type { TerminalRoleChangeInfo } from '../src/lib/tower-terminal-title'
 import type { UsageLimitContinueEvent, UsageLimitStatusEvent } from '../src/lib/usage-limit'
 import type { DetachedWaitingReport, TerminalAttentionEvent, TerminalAttentionSnapshotEntry } from '../src/lib/terminal-attention'
@@ -645,7 +646,10 @@ const electronAPI = {
       const raw = (await ipcRenderer.invoke('fs:readdir', dirPath)) as RawFileEntry[]
       return withPathKeys(raw)
     },
-    readFile: (filePath: string) => ipcRenderer.invoke('fs:readFile', filePath) as Promise<{ content?: string; error?: string; size?: number }>,
+    // T1139: `options` ({ maxBytes }) only when given, so other callers send exactly what they did
+    readFile: (filePath: string, options?: FileReadOptions) => (options === undefined
+      ? ipcRenderer.invoke('fs:readFile', filePath)
+      : ipcRenderer.invoke('fs:readFile', filePath, options)) as Promise<{ content?: string; error?: string; size?: number; limit?: number }>,
     stat: (filePath: string) => ipcRenderer.invoke('fs:stat', filePath) as Promise<{ mtimeMs: number; size: number } | null>,
     search: async (dirPath: string, query: string): Promise<FileEntry[]> => {
       const raw = (await ipcRenderer.invoke('fs:search', dirPath, query)) as RawFileEntry[]

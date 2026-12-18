@@ -56,6 +56,9 @@
  * BAT agy plugin's `conversationId`; codex / null kind = null; 🔴 null does not mean there is no session);
  * an exited tab keeps both. `towers` rows carry `agentKind` only (🔴 never a session id). An agy tab may
  * answer `blockedReason: permission` / `question` with `source: 'osc'` (its OSC kind; codex stays `input`).
+ * PLAN-077 W2 / T1139 (U-226: A): `terminal:whoami` of a declared Tower carries `ctReadLimitBytes` — the
+ * answering host's `fs:readFile` limit for CT files (`CT_FILE_READ_LIMIT_BYTES`, src/lib/file-read-limit.ts);
+ * other tabs never get the key. CT reads it to pick its size budget (no key ⇒ an older host, 512 KiB).
  *
  * Output: the PTY's raw replay buffer (`pty:get-buffer`'s, or the tail kept at exit) → plain text
  * (`plainTextFromOutput`, T0566) → `redactTerminalSecrets` (src/lib/terminal-output-redaction.ts)
@@ -91,6 +94,7 @@ import {
   type HelperQueryRole,
   type HelperQueryScopeContext,
 } from './remote/helper-capability'
+import { CT_FILE_READ_LIMIT_BYTES } from '../src/lib/file-read-limit'
 
 /** No output for this long ⇒ `idle` (the `--close-worker` quiet time; not a setting). */
 export const TERMINAL_QUERY_IDLE_MS = CLOSE_WORKER_IDLE_MS
@@ -666,6 +670,9 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
       ...(info.role === 'tower' && deps.getTowerAutoNewConversationConfig
         ? { towerAutoNewConversation: deps.getTowerAutoNewConversationConfig() }
         : {}),
+      // T1139 (PLAN-077 W2, U-226: A): only a declared Tower — this host's `fs:readFile` limit for CT
+      // files; CT uses a larger budget only when the key is there (an older host: no key)
+      ...(info.role === 'tower' ? { ctReadLimitBytes: CT_FILE_READ_LIMIT_BYTES } : {}),
     }
   })
 

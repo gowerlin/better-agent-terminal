@@ -18,14 +18,18 @@ import { parseBugTracker } from '../../types/bug-tracker'
 import { parseBacklog } from '../../types/backlog'
 import { isWorkOrderFile, parseWorkOrder, type WorkOrderStatus } from '../../types/control-tower'
 import type { DeliverableOrder } from '../../lib/ct-deliverables'
+import { CT_FILE_READ_LIMIT_BYTES } from '../../lib/file-read-limit'
 
 type Read = { kind: 'loaded'; content: string } | { kind: 'missing' } | { kind: 'error'; error: string }
 
-/** `fs:readFile`, telling a missing file from an unreadable one with `fs:stat` (as `readCtFile`). */
+/**
+ * `fs:readFile`, telling a missing file from an unreadable one with `fs:stat` (as `readCtFile`).
+ * T1139 (PLAN-077 W1): the CT limit, as `readCtFile` (src/lib/file-read-limit.ts).
+ */
 async function readOptional(path: string): Promise<Read> {
   let result: { content?: string | null; error?: string }
   try {
-    result = await window.electronAPI.fs.readFile(path)
+    result = await window.electronAPI.fs.readFile(path, { maxBytes: CT_FILE_READ_LIMIT_BYTES })
   } catch (err) {
     result = { error: err instanceof Error ? err.message : 'Failed to read file' }
   }

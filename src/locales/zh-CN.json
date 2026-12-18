@@ -1018,7 +1018,8 @@
     },
     "includeArchived": "包含归档",
     "readError": {
-      "tooLarge": "无法读取 {{file}}：文件太大，无法显示（{{kb}} KB，上限 512 KB）",
+      "tooLarge": "无法读取 {{file}}：文件太大，无法显示（{{kb}} KB，上限 {{limitKb}} KB）",
+      "tooLargeShort": "文件太大，{{kb}} KB，上限 {{limitKb}} KB",
       "failed": "无法读取 {{file}}：{{error}}"
     }
   },
