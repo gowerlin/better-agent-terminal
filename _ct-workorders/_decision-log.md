@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-18 10:14 (UTC+8)（第一百六十九 session 續 D949：T1142 收單）
+> 最後更新：2026-12-18 10:17 (UTC+8)（第一百六十九 session 續 D950：T1143 收單、BUG-282 FIXED）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D950 | 2026-12-18 | T1143 收單：BUG-282 FIXED（一鍵恢復的分頁先記暫定 session id）；`ct/T1143` `c063849d` 待同批合併 | T1143 / BUG-282 |
 | D949 | 2026-12-18 | T1142 收單：Markdown 未註冊語言不再記 ERROR、`--version` 第二實例不開視窗；`ct/T1142` `c3aaa5dd` 待與同批一起合併 | T1142 |
 | D948 | 2026-12-18 | T1144 收單：`--ask` 非 JSON 15 次都是 Worker 把題目寫成純文字（CT 摘要措辭），轉 CT；BAT 提示行列低優先候選 | T1144 |
 | D947 | 2026-12-18 | CT 塔台請求：開唯讀研究 T1144（`bat-notify --ask` stdin 非 JSON 14 次的分布） | T1144 |
@@ -927,6 +928,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D950 2026-12-18 10:17 — T1143 收單：BUG-282 FIXED
+
+- 使用者原文：「T1143 完成」。T1143 DONE（session `733077ce`），`ct/T1143` `c063849d`（base `504de3bc`）。
+- 內容：`ClaudeSessionPersistence` 記恢復用的暫定 session id（只在 main 記憶體、不寫 `claude-sessions.json`），SessionStart 一到就丟；Worker 路徑經 `resumeInterruptedDispatchAgent` 的 `onResumedSession`，使用者分頁路徑以 `onPtyExit` 候選＋恢復後的 dismiss 呼叫確認（30 s 內）；結束紀錄順序：現值 → 被中斷清單（BUG-271）→ 暫定值；恢復後 60 s 沒 SessionStart 記 `launch-suspect … resumed without session-start`（前 8 碼）。
+- 驗證：兩個 typecheck = 0、vite build 成功、相關 13 檔 240 測試與 `test:unit` 全套通過；實機需 Windows 關機，交下次週清查看日誌。已知限制：暫定值不跨 BAT 重開。後續建議：CLAUDE.md「Terminal Server 存活判定與 recovery」節補一句 T1143（合併時處理）。
+- worktree-status：ahead 1、behind 10（只有塔台檔）、dirty 0、conflicts 0；與 `ct/T1142` 的 `git merge-tree` 無衝突（兩單都改 `electron/main.ts`）。`--close-worker T1143 --worktree keep` exit 0。
 
 ---
 

@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-282
 title: "從「被中斷的 agent 分頁」一鍵恢復的 claude 分頁若沒回報 SessionStart，下次關機的結束紀錄仍沒有 session id"
-status: FIXING
+status: FIXED
 severity: low
 reproducibility: "2026-12-11 一次：一鍵恢復 8 個分頁後，其中 2 個 Worker 到關機前都沒有 hook 回報（T1138）"
 created_at: "2026-12-18T10:07:19+08:00"
-updated_at: "2026-12-18T10:07:19+08:00"
+updated_at: "2026-12-18T10:17:40+08:00"
 impact:
   - windows
   - shutdown
@@ -22,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（下次關機後一鍵恢復退回 `--resume` 選單） |
 | 可重現 | 偶發：恢復後 claude 沒回報 SessionStart 的分頁 |
-| **狀態** | ⏳ FIXING（T1143） |
+| **狀態** | ✅ FIXED（T1143 `c063849d`，待合併、發版後以週清查日誌驗收，D950） |
 | 回報者 | 塔台（週清查 T1138） |
 
 ## 現象
@@ -39,3 +39,4 @@ links:
 ## 狀態
 
 - 2026-12-18 10:07（D945）開單 FIXING：U-227：D → 修正單 T1143。
+- 2026-12-18 10:17（D950）FIXED：T1143 `c063849d`（分支 `ct/T1143`），待同批合併；發版後下次週清查看 `[claude-session] provisional` / `resumed tabs` / `launch-suspect … resumed without session-start`。
