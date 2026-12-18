@@ -302,7 +302,7 @@ agy 1.5.20 起可在 `/config` → Rendering Mode 選 `native terminal (inline)`
 | 塔台輸入框是空的卻扣住 Worker 通知的誤判修正：選單內自由回答、評分調查數字鍵、切換分頁或聚焦、打字後清空（清空後 5 秒放行）；暫停時塔台分頁顯示原因橫條，可按「我沒在輸入」回報並寫日誌檢查點（BUG-278） | `>= 0.8.3-pre.5` | 不需要（命令、輸出、查詢欄位與回答格式不變） |
 | 待辦分頁的回答早於塔台選單出現時不再卡住選單：新題的回答先留著、選單打開後關掉再送出；選單每題都已回答就自動關閉（BUG-279） | `>= 0.8.3-pre.6` | 建議 `>= v6.10.1`（`menu_open` 同一次寫入、選單標題只放題號；舊 CT 時「已回答自動關閉」不動作，其他照常） |
 | 待辦分頁「送出勾選（N）」：⏸ / 🙋 勾選的題目合成一則多行訊息（每行 = 該題的送出內容），塔台程式已開 bracketed paste 時一則送出、否則逐行送（T1129） | `>= 0.8.3` | `>= v6.2.0`（只在 `inbox_features` 含 `dismiss` 時出現；一則多行逐行處理是 CT 既有的回答規則，不需新版） |
-| 指揮塔與待辦分頁讀 CT 檔的上限放寬到 4 MiB（其他讀檔維持 512 KiB）；決策頁分批顯示、展開封存決策看得到詳情、重讀只讀有變動的檔；塔台分頁 `bat_whoami` 回報 `ctReadLimitBytes`（PLAN-077） | `>= 0.8.4-pre.1`（遠端視窗要 bat-server 同版） | 讀取不需要；`>= v6.11.0` 才依 `ctReadLimitBytes` 把熱檔預算放寬到上限 × 0.75（舊 CT 照舊 400 KB） |
+| 指揮塔與待辦分頁讀 CT 檔的上限放寬到 4 MiB（其他讀檔維持 512 KiB）；決策頁分批顯示、展開封存決策看得到詳情、重讀只讀有變動的檔；塔台分頁 `bat_whoami` 回報 `ctReadLimitBytes`（PLAN-077） | `>= 0.8.4-pre.1`（遠端視窗要 bat-server 同版） | 讀取不需要；`>= v6.11.0`（2026-12-18 發布）才依 `ctReadLimitBytes` 把熱檔預算放寬到上限 × 0.75 = 3 MiB（沒有這個欄位時與 v6.10.1 相同，400 KB；見 [CT 相容性](https://gowerlin.github.io/Control-Tower/versions/compatibility)） |
 
 <!-- #endregion compatibility -->
 
