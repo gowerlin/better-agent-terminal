@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-18 10:47 (UTC+8)（第一百六十九 session 續 D958：T1141 合併、push 前掃描命中）
+> 最後更新：2026-12-18 10:49 (UTC+8)（第一百六十九 session 續 D959：U-232：A，改寫未 push 歷史）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D959 | 2026-12-18 | U-232：A → 改寫未 push 的 59 個 commit（`filter-branch --index-filter` 只換 `_ct-workorders/` 內外部專案真名），附新舊 SHA 對照 | PLAN-077 |
 | D958 | 2026-12-18 | push 前掃描：5 個未 push 的塔台檔 commit 含外部專案真名；工作樹已改代稱（`8fd2d3df`），歷史怎麼處理交 U-232 | PLAN-077 |
 | D957 | 2026-12-18 | U-231：A → 合併後發 `0.8.4-pre.1` | — |
 | D956 | 2026-12-18 | U-230：A → T1141 直接合併進 main，刪 worktree 與分支 | PLAN-077 / T1141 |
@@ -936,6 +937,76 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D959 2026-12-18 10:49 — U-232：A → 改寫未 push 歷史，真名換成代稱
+
+- 使用者原文：「U-232：A」。
+- 做法：`git filter-branch --index-filter` 只作用於 `origin/main..main`（59 個 commit、6 個 merge），每個 commit 只改 `_ct-workorders/` 內含真名的檔（外部專案資料夾路徑 → `<專案A>`、名稱 → `專案A`），位元組級替換、保留換行。驗證：改寫後新增行 0 筆命中、commit 數與 merge 數不變、主旨逐筆相同、tip tree 不變（`8953490b`）。
+- 以下各筆決策與工單裡提到的這段期間的 SHA 都是**舊 SHA**，請依本表對照（產品分支 `ct/T1139`～`ct/T1143` 已刪，它們的 head 也在表內）。`ct/T1137`（PoC，worktree 保留）仍指向舊歷史、祖先含真名，**不得 push**；`ct/T1136`、`ct/T0885` 不受影響。整合 worktree 改 detach 到新 `main`。
+
+| 舊 SHA | 新 SHA | 主旨 |
+|---|---|---|
+| `7ebd0701` | `7ebd0701` | chore: session 169 startup (ct) |
+| `df5f5c6c` | `df5f5c6c` | chore: open PLAN-076 Bun evaluation (ct, D935) |
+| `1522c141` | `1522c141` | chore: PLAN-076 high, open research T1136 (ct, D936 D937) |
+| `e0a0c14e` | `e0a0c14e` | chore: T1136 dispatched (ct) |
+| `4d542ce7` | `4d542ce7` | chore: T1136 start (ct) |
+| `a39e047a` | `a39e047a` | chore: T1136 done, Bun evaluation: keep Node everywhere (ct) |
+| `804774c6` | `804774c6` | chore: T1136 record user decision Q-A (ct) |
+| `053027e0` | `053027e0` | chore: T1136 record user decision Q-C (ct) |
+| `763f66c7` | `763f66c7` | chore: T1136 closed, PLAN-076 done: keep Node (ct, D938) |
+| `079a805e` | `079a805e` | chore: session 169 wrap-up, archive session 164-165 snapshot (ct) |
+| `44922999` | `e6325add` | chore: record cross-project handover on BAT file read limit (ct) |
+| `19f0a6c5` | `ec0d0d22` | chore: add CT tower input to file read limit handover (ct) |
+| `e55268c9` | `42730bdc` | chore: open PLAN-077 and research T1137 on BAT file read limit (ct, D939) |
+| `93ce5956` | `cf0b0914` | chore: T1137 start (ct) |
+| `aa8f8859` | `7225f887` | chore: dispatch weekly log review T1138 (ct, D940) |
+| `0b7b070d` | `fbc0f697` | chore: T1138 start (ct) |
+| `317c16c2` | `61ad1ea5` | chore: T1137 DONE, read limit research report (ct) |
+| `cbc9fb84` | `1b94f8fe` | chore: T1138 report (weekly log review #4, before removing memory sampling) (ct) |
+| `4c6e02fc` | `b59a356d` | chore: T1138 DONE, weekly log review #4 report; memory sampling task removed (ct) |
+| `0f51e037` | `b6e877b3` | chore: T1137 and T1138 closed, BUG-271 closed (ct, D941-D942) |
+| `504de3bc` | `8a712e94` | chore: record U-225..U-228, open T1139-T1144 and BUG-282 (ct, D943-D947) |
+| `38a8b0f6` | `e4b247d2` | chore: T1139 IN_PROGRESS (ct) |
+| `d37f759e` | `b0b1fbc8` | chore: T1140 IN_PROGRESS (ct) |
+| `aadf1612` | `0b6a3448` | chore: T1142 IN_PROGRESS (ct) |
+| `99f09e13` | `42338e66` | chore: T1143 IN_PROGRESS (ct) |
+| `4ddfb8ac` | `64305dc9` | chore: T1144 DONE, --ask stdin not-json failure distribution (ct) |
+| `d9bf0653` | `45d3481b` | chore: T1144 closed, notify --ask failures traced to CT wording (ct, D948) |
+| `c3aaa5dd` | `7a81339b` | fix: Markdown preview skips unknown code languages; --version second instance opens no window (T1142) |
+| `c063849d` | `8832ac47` | fix(claude-session): resumed tab keeps its session id until SessionStart (T1143, BUG-282) |
+| `9aedf7d7` | `bbd9ab1d` | chore: note CT BUG-011 check for next weekly log review (ct) |
+| `d0ed15f6` | `a9453d95` | chore: T1142 DONE, report (ct) |
+| `0ec8667b` | `472cfbdd` | feat: CT file read limit parameter and ctReadLimitBytes (T1139) |
+| `1cba3490` | `d9043f71` | chore: T1142 closed, awaiting batch merge (ct, D949) |
+| `e53b7e9e` | `19a32c00` | feat(ct-panel): decisions tab draws 300 rows at a time; archived decision detail read on expand (T1140) |
+| `b2faaa2a` | `06ea66dd` | chore: T1143 DONE, report (ct) |
+| `8fd23799` | `a4ecdc28` | chore: T1143 closed, BUG-282 fixed, awaiting batch merge (ct, D950) |
+| `cb9aa8d6` | `e1ee19c9` | chore: T1139 DONE (ct) |
+| `9eaa743e` | `ba018f2e` | chore: T1139 closed, batch merge after T1140 (ct, D951) |
+| `8da520cd` | `3f362344` | fix(ct-panel): archived decision cache clears on the panel's reload, no own fs.onChanged subscription (T1140) |
+| `a94c4b49` | `7334d70f` | chore: T1140 DONE, decisions tab batched + archived detail report (ct) |
+| `fe76087f` | `2d7ee11d` | chore: T1140 closed, dispatch merge T1145 (ct, D952) |
+| `7f22e062` | `6b8d39f8` | chore: T1145 IN_PROGRESS (ct) |
+| `8ed87a7d` | `f9270aa9` | merge(ct): T1139 CT 讀檔上限（fs:readFile 上限參數、CT 檔 4 MiB） |
+| `64263184` | `47b31658` | merge(ct): T1140 決策頁分批顯示與封存決策詳情 |
+| `519367ef` | `daa298c8` | merge(ct): T1142 Markdown 未註冊語言不記 ERROR、--version 第二實例不開視窗 |
+| `17d9d33c` | `e16d47ba` | merge(ct): T1143 一鍵恢復的分頁先記暫定 session id（BUG-282） |
+| `097e10ad` | `961c6370` | chore: T1145 DONE, merged T1139/T1140/T1142/T1143 into ct-merge/T1139 (ct) |
+| `cb17d56f` | `1723ceb4` | chore: T1145 closed, merge verified, awaiting ff (ct, D953) |
+| `338f4a97` | `f5a8e407` | chore: U-229 A, ff merge of T1145 into main (ct, D954) |
+| `dda1c453` | `b601966c` | merge(ct): main tower files into ct-merge/T1139 before ff (T1145) |
+| `f95831a6` | `37246a15` | chore: record ff to main dda1c453 and cleanup (ct, D954) |
+| `9b4f6597` | `377830ab` | chore: T1141 IN_PROGRESS (ct) |
+| `ff540dea` | `f6c62eac` | feat: skip unchanged CT files on re-read (T1141, PLAN-077 W5) |
+| `33e0d99d` | `dcd22d21` | chore: T1141 DONE, report (ct) |
+| `375c1df1` | `fd97b737` | chore: T1141 closed, awaiting ff (ct, D955) |
+| `f8a59b00` | `e9d9a1a6` | chore: U-230 A, U-231 A (ct, D956-D957) |
+| `e279c412` | `bd0224b8` | merge(ct): T1141 CT reload skips unchanged files (PLAN-077 W5) |
+| `8fd2d3df` | `3d169ed6` | chore: use project alias in PLAN-077 records (ct, D176) |
+| `e8f81641` | `cb7da01a` | chore: T1141 merged; pre-push scan hit, awaiting U-232 (ct, D958) |
 
 ---
 
