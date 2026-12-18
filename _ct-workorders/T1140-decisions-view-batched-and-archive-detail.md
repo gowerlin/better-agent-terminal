@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1140
 title: "PLAN-077 W3＋W4：決策頁分批顯示（萬列不卡）；展開已封存的決策時，到封存檔讀它的詳細紀錄"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-18T10:07:19+08:00"
+started_at: "2026-12-18T10:07:36+08:00"
+updated_at: "2026-12-18T10:07:36+08:00"
 depends_on: []
 related:
   - "PLAN-077；T1137 回報區〈調查結論〉3、4、〈PoC 量測〉C、〈建議下一步〉W3 / W4；U-225：A、U-227：A（D943 / D945）"
