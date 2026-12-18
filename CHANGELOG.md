@@ -4,6 +4,18 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.4-pre.1] — 2026-12-18
+
+### Added
+- `fs:readFile(path, { maxBytes })` 呼叫者上限參數（主機端夾在 512 KiB～8 MiB，不帶 = 512 KiB 逐字不變），CT 讀取（指揮塔、總覽、待辦分頁）帶 4 MiB（`CT_FILE_READ_LIMIT_BYTES`，`src/lib/file-read-limit.ts`）；錯誤多回 `limit`、提示顯示實際上限；`terminal:whoami`（`bat_whoami`）對已宣告塔台回 `ctReadLimitBytes`（PLAN-077 W1 / W2，T1139，U-225 / U-226）
+- 決策頁每次畫 300 列＋「顯示更多」，搜尋仍搜全部（1 萬列切頁約 255 → 8 ms）；展開已封存的決策時依 `## 封存` 連結讀封存檔詳情（只讀 `_ct-workorders/` 內的 `.md`、每檔快取一次）（PLAN-077 W3 / W4，T1140）
+- 指揮塔與待辦分頁重讀時以 `fs:stat` 的 mtime / size 跳過沒變的 CT 檔（唯一實作 `src/lib/ct-read-cache.ts`；↻ 全讀；533 張工單一輪約 152 → 13 ms、9.6 MB → 0 B）（PLAN-077 W5，T1141）
+
+### Fixed
+- 一鍵恢復的 claude 分頁在 SessionStart 前先記恢復用的 session id（只在主行程記憶體），下次關機的結束紀錄不再是 `session=unknown`；恢復後 60 s 沒有 SessionStart 記 `launch-suspect … resumed without session-start`（BUG-282，T1143）
+- Markdown 預覽未註冊的程式語言改顯示純文字，不再寫 `[ERROR] Could not find the language`；補註冊 `powershell`、`dos`（含 `batch`）、`nginx`（T1142）
+- 第二個實例只帶 `--version` / `-v` / `--help` / `-h` 時不在執行中的 BAT 開新視窗（T1142）
+
 ## [0.8.3] — 2026-12-13
 
 `0.8.3` 預覽版線（`0.8.3-pre.1`–`0.8.3-pre.6`）的正式版；下列為 `pre.6` 之後的變更與版本線摘要，各項細節見下方各預覽版段落。`pre.6` 之後的項目未經預覽版。

@@ -2,6 +2,37 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.4-pre.1（2026-12-18）
+
+版號 0.8.4-pre.1，接續 `v0.8.3`。
+
+本版重點：指揮塔與待辦分頁讀得到更大的 Control Tower 檔（上限從 512 KB 放寬到 4 MB），決策頁上萬筆也不卡，重新整理時只讀有變動的檔；另含兩個小修正與 BUG-282。
+
+## 新增
+
+- **Control Tower 檔的讀取上限放寬到 4 MB**（PLAN-077）：指揮塔（決策、臭蟲、待辦池、工單、總覽）與待辦分頁讀 `_ct-workorders/` 的檔時，上限從 512 KB 放寬到 4 MB；檔案頁籤、Markdown 預覽等其他讀檔維持 512 KB。讀不到時的提示會顯示實際上限。塔台分頁的 `bat_whoami` 多回報這個上限（`ctReadLimitBytes`），讓 Control Tower 依此放寬檔案大小預算（需 Control Tower 6.11.0 以上）。
+- **決策頁分批顯示**（PLAN-077）：決策頁一次畫 300 筆，下方「顯示更多」；搜尋仍搜全部決策並顯示符合筆數。一萬筆決策時切到決策頁從約 250 ms 降到約 8 ms。
+- **展開已封存的決策看得到詳細紀錄**（PLAN-077）：決策日誌搬到封存檔的決策，展開時會依決策日誌的「封存」連結去讀對應封存檔，顯示原本的詳細紀錄。
+- **重新整理時跳過沒變的檔**（PLAN-077）：指揮塔與待辦分頁重讀時，只重讀修改時間或大小有變的檔。五百多張工單的工作區，一輪重讀從約 150 ms、9.5 MB 降到約 13 ms、0 B；遠端視窗省最多流量。按 ↻ 照舊全部重讀。
+
+## 修正
+
+- 一鍵恢復「被中斷的 agent 分頁」後，若 claude 在下次 Windows 關機前沒有回報啟動，重開後仍可以一鍵接回原本的對話（BUG-282）。
+- Markdown 預覽遇到沒有支援的程式語言（例如 ` ```foo `）直接顯示純文字，不再在日誌留下錯誤；並新增 PowerShell、batch、nginx 的語法上色。
+- 對已在執行的 BAT 再執行 `BetterAgentTerminal.exe --version`（或 `-v` / `--help` / `-h`）時，不再開出新視窗。
+
+## 已知事項
+
+- 待驗收：BUG-282（需要 Windows 關機才能重現，會在發版後由日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- 放寬後的 4 MB 上限只對回答該視窗的主機生效：遠端視窗（WSL / SSH / Docker）要等遠端主機的 bat-server 也更新到本版；更新前超過 512 KB 的檔照舊顯示「無法讀取」。
+- Control Tower 依 `ctReadLimitBytes` 放寬檔案大小預算需要 6.11.0 以上；舊版 Control Tower 照舊以 400 KB 為預算，不影響使用。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.3...v0.8.4-pre.1
+
 ## v0.8.3（2026-12-13）
 
 版號 0.8.3，接續 `v0.8.3-pre.6`。這是 `0.8.3` 預覽版線（`0.8.3-pre.1`–`0.8.3-pre.6`）的正式版。
