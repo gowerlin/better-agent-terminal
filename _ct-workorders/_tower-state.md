@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-15T19:19:29+08:00"
+updated_at: "2026-12-18T09:36:23+08:00"
 session: "2026-12-14 18:37 第一百六十九 session 收工（CT 6.10.1，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-076 Bun 改寫評估 DONE（研究 T1136：七個模組都維持 Node，D935～D938），PoC 分支 `ct/T1136` 與 worktree 保留；未 push；上一個：2026-12-13 12:14～16:46 第一百六十八 session（`v0.8.3` 正式版，D916～D934）"
 next_ids:
-  workorder: "T1137"
-  decision: "D939"
+  workorder: "T1138"
+  decision: "D940"
   bug: "BUG-282"
-  plan: "PLAN-077"
+  plan: "PLAN-078"
   user: "U-225"
   action: "A-47"
 todo:
-  - "跨專案 HANDOVER 待處理（2026-12-15 收件，未開單、不急）：專案A 塔台請 BAT 評估讀檔上限 512 KiB（`fs:readFile` 的 `File too large`，T0708 / BUG-172）能否提高（建議 4 MiB）、決策頁 / 總覽頁數千列的解析與渲染效能、不可行時能否接選項 C（封存範圍的索引列搬進 `_archive/decisions/*.md`、依 frontmatter `archive:` 需要時再讀）；結果交 CT 塔台定案並回覆該專案。正式紀錄 `<專案A>/_ct-workorders/_handover-2026-12-15-decision-log-index-budget.md`（該專案 commit `dada787dd`）。CT 塔台（BMad-Guide）已核對前提屬實（CT D1210），等 BAT 評估後才定 B／C／D；CT 補數據：BMad-Guide `_decision-log.md` 356,565 B、索引 209,513 B／1,209 列；CT 另問：放寬時 `_tower-state.md`、工單等同函式熱檔是否一起放寬。下次開工請使用者決定是否開 PLAN＋研究工單"
+  - "PLAN-077 IN_PROGRESS（D939）：評估放寬 BAT 讀檔上限 512 KiB（專案A HANDOVER 2026-12-15 `dada787dd`、CT D1210）；研究單 T1137（worktree `ct/T1137`）派工中；完成後回覆 CT 塔台與 專案A 塔台，需要 CT 配合的部分通知 CT 塔台（使用者指示）。HANDOVER 原檔 `<專案A>/_ct-workorders/_handover-2026-12-15-decision-log-index-budget.md`"
   - "`v0.8.3` 正式版已發佈（2026-12-13 16:33，D933）；BUG-280 / 281 使用者實機驗收通過 → CLOSED（D934）；CT 塔台已通知"
   - "T1129 送出勾選、T1131 BUG-280 經 T1132 進 `main` `0646d569`（D927）；T1130 已進 main（D923）；分支 `ct/T1129`～`ct/T1131`、`ct-merge/T1129`、`ct-merge/T1130` 與三個 worktree 已刪（D928）"
   - "BUG-278 / BUG-279 已 CLOSED（D908 / D915）；BUG-278 殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`"
