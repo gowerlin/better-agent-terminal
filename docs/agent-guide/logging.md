@@ -10,6 +10,7 @@
   - 修改時間在 14 天內的 `debug-*.log` 全部保留，另外不論新舊至少保留最近 10 個**一般啟動**的檔；目前這次的檔永遠不刪。
   - 硬上限：總大小 100 MiB、200 個檔；超過時先刪輔助實例的檔，再刪最舊的一般檔（各自由舊到新）。
   - 輔助實例：拿不到 single-instance lock 的第二實例（把 argv 交給執行中的 BAT 後結束）與安裝程式的 `--installer-quit-request` / `--uninstall-quit-request` 程序，在 `main.ts` 檢查 lock 之後立即 `logger.markAuxiliaryInstance(<role>)`，把已開的檔改名 `debug-<stamp>.second-instance.log` / `debug-<stamp>.installer-quit.log`（請求程序一律 `installer-quit`）。這些檔不算進 10 個、沒有最少保留數。日誌內容不變，只改檔名；改名失敗照舊名（視為一般檔）並記一行 warn。
+  - 資訊參數（T1142）：第二實例的 argv 含 `--version` / `-v` / `--help` / `-h`（整個元素相同才算）時，執行中的 BAT 不開新視窗、不聚焦，只在自己的日誌記一行 `[startup] second-instance: informational flag <旗標>, no window opened`（只記旗標名，不記其他 argv）；判斷唯一實作 `secondInstanceInfoFlag`（`electron/main.ts`）。安裝 / 解除安裝的結束請求（T0823 / T0860）與其他第二實例照舊。
   - 🔴 不改啟動順序：檔仍由 `app-paths-bootstrap` 在 lock 檢查前建立（T0485 early crash capture 要從最早的時點記錄），所以輔助實例的判斷只能事後改名。
   - 手動「Cleanup old logs」（`settings:cleanup-logs` → `cleanupOldLogs(10)`）不變：依修改時間只留最近 10 個。`bat-scripts.log` 的輪替（T0732）另見下方，不受影響。
   - 原因（T1042 週檢）：升級頻繁時每次升級多一個第二實例 / 安裝請求的小檔（約 447 bytes），10 個名額不到一週就用完，週檢有 5 天看不到。

@@ -30,15 +30,28 @@ renderer.code = function ({ text, lang }: { text: string; lang?: string }) {
     }
     return `<div class="mermaid">${text}</div>`
   }
-  let highlighted: string
+  return `<pre><code class="hljs${lang ? ` language-${lang}` : ''}">${highlightCodeBlock(text, lang)}</code></pre>`
+}
+
+function escapeCode(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+/**
+ * The HTML inside a fenced code block. T1142: a language highlight.js does not know (not registered in
+ * PathLinker.tsx, or `text` / `plaintext`) is shown as escaped plain text without calling `hljs.highlight`,
+ * which would `console.error` "Could not find the language" first (preload logs that as `[ERROR]`) and
+ * then throw. The result is the same as the old catch path.
+ */
+export function highlightCodeBlock(text: string, lang?: string): string {
+  if (lang && !hljs.getLanguage(lang)) return escapeCode(text)
   try {
-    highlighted = lang
+    return lang
       ? hljs.highlight(text, { language: lang }).value
       : hljs.highlightAuto(text).value
   } catch {
-    highlighted = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    return escapeCode(text)
   }
-  return `<pre><code class="hljs${lang ? ` language-${lang}` : ''}">${highlighted}</code></pre>`
 }
 
 renderer.link = function ({ href, text }: { href: string; text: string }) {
