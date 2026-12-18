@@ -910,7 +910,12 @@
       "total": "条",
       "noDecisions": "没有找到决策",
       "noDetail": "（无详细记录区块）",
-      "searchPlaceholder": "搜索决策..."
+      "searchPlaceholder": "搜索决策...",
+      "showing": "显示前 {{shown}} 条，共 {{count}} 条",
+      "matches": "符合 {{count}} 条",
+      "matchesShowing": "符合 {{count}} 条，显示前 {{shown}} 条",
+      "showMore": "显示更多（再 {{count}} 条）",
+      "loadingDetail": "正在读取归档的详细记录…"
     },
     "lane": {
       "TODO": "待办",

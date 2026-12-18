@@ -1,6 +1,12 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { type DecisionEntry } from '../types/decision-log'
+import {
+  type DecisionEntry,
+  DECISIONS_PAGE_SIZE,
+  decisionArchiveCandidates,
+  extractDecisionDetail,
+  parseDecisionArchiveLinks,
+} from '../types/decision-log'
 import { openFileInFilesTab } from '../state/openFileInFilesTab'
 import { ctItemTooltip } from '../lib/ct-frontmatter-summary'
 
@@ -13,48 +19,108 @@ interface DecisionsViewProps {
   readErrors?: string[]
 }
 
+/** Detail shown for the expanded decision: the block, still reading an archive file, or none. */
+type DetailState = { kind: 'detail'; text: string } | { kind: 'loading' } | { kind: 'none' }
+
 /**
- * Extract the decision detail block from rawContent for the given decisionId.
- * Supports both v3 (### D### date — title) and v4 (## D###：title) heading formats.
+ * PLAN-077 W4 (T1140): archive files read for decisions whose detail is not in the hot file.
+ * Read only when a decision is expanded, through `fs:readFile`, once per file: the text (null = could not be
+ * read) stays here until `_ct-workorders/` (or `.git`) changes, the hot file changes, or the CT folder changes.
  */
-function extractDecisionDetail(rawContent: string, decisionId: string): string {
-  // Range entries like "D001-D012" do not have dedicated detail sections
-  if (!decisionId.match(/^D\d+$/)) return ''
+function useArchivedDecisionDetail(rawContent: string, ctDirPath: string | null | undefined, expandedId: string | null): DetailState {
+  const archiveLinks = useMemo(() => parseDecisionArchiveLinks(rawContent), [rawContent])
+  const cacheRef = useRef(new Map<string, string | null>())
+  const inflightRef = useRef(new Set<string>())
+  const generationRef = useRef(0)
+  const [generation, setGeneration] = useState(0)
+  const [, setVersion] = useState(0)
 
-  // Match v3 (### D###) and v4 (## D###) headings
-  const startPattern = new RegExp(`^#{2,3}\\s+${decisionId}\\b`, 'm')
-  const startMatch = startPattern.exec(rawContent)
-  if (!startMatch) return ''
+  const clearCache = useCallback(() => {
+    generationRef.current++
+    cacheRef.current = new Map()
+    inflightRef.current = new Set()
+    setGeneration(generationRef.current)
+  }, [])
 
-  const afterStart = rawContent.slice(startMatch.index)
+  // A new hot file or another CT folder: archived details may have moved.
+  useEffect(() => clearCache(), [rawContent, ctDirPath, clearCache])
 
-  // Detect the heading level used so we stop at the same or higher level
-  const headingLevel = afterStart.startsWith('###') ? 3 : 2
+  useEffect(() => {
+    const onChanged = window.electronAPI?.fs?.onChanged
+    if (!ctDirPath || typeof onChanged !== 'function') return
+    const gitDir = `${ctDirPath.replace(/\/_ct-workorders$/, '')}/.git`
+    return onChanged((changedPath: string) => {
+      if (changedPath === ctDirPath || changedPath.startsWith(`${ctDirPath}/`) || changedPath === gitDir) clearCache()
+    })
+  }, [ctDirPath, clearCache])
 
-  // Stop at next heading of same or higher level, or horizontal rule
-  const stopPattern = headingLevel === 3
-    ? /\n---\n|\n#{1,3}\s+D\d+/
-    : /\n---\n|\n#{1,2}\s+D\d+/
-  const stopMatch = stopPattern.exec(afterStart.slice(1))
+  const hotDetail = expandedId && rawContent ? extractDecisionDetail(rawContent, expandedId) : ''
+  const candidates = useMemo(
+    () => (expandedId && !hotDetail && ctDirPath ? decisionArchiveCandidates(archiveLinks, expandedId) : []),
+    [expandedId, hotDetail, ctDirPath, archiveLinks],
+  )
 
-  const block = stopMatch
-    ? afterStart.slice(0, 1 + stopMatch.index)
-    : afterStart
+  // Walk the candidates in order; the first file not read yet decides: read it, or wait for it.
+  let state: DetailState = hotDetail ? { kind: 'detail', text: hotDetail } : { kind: 'none' }
+  let toRead: string | null = null
+  if (!hotDetail && expandedId) {
+    for (const c of candidates) {
+      if (!cacheRef.current.has(c.path)) {
+        state = { kind: 'loading' }
+        toRead = c.path
+        break
+      }
+      const text = cacheRef.current.get(c.path)
+      const detail = text ? extractDecisionDetail(text, expandedId) : ''
+      if (detail) {
+        state = { kind: 'detail', text: detail }
+        break
+      }
+    }
+  }
 
-  return block.trim()
+  useEffect(() => {
+    if (!toRead || !ctDirPath || inflightRef.current.has(toRead)) return
+    const readFile = window.electronAPI?.fs?.readFile
+    const path = toRead
+    const generation = generationRef.current
+    const finish = (text: string | null) => {
+      if (generation !== generationRef.current) return
+      inflightRef.current.delete(path)
+      cacheRef.current.set(path, text)
+      setVersion(v => v + 1)
+    }
+    if (typeof readFile !== 'function') {
+      finish(null)
+      return
+    }
+    inflightRef.current.add(path)
+    readFile(`${ctDirPath}/${path}`)
+      .then(result => finish(typeof result?.content === 'string' ? result.content : null))
+      .catch(() => finish(null))
+  }, [toRead, ctDirPath, generation])
+
+  return state
 }
 
 export function DecisionsView({ decisions, loading, rawContent = '', ctDirPath, readErrors = [] }: DecisionsViewProps) {
   const { t } = useTranslation()
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  // PLAN-077 W3 (T1140): rows drawn = the first `limit` of the (filtered) list; a new search starts over.
+  const [limit, setLimit] = useState(DECISIONS_PAGE_SIZE)
 
-  const filteredDecisions = search.trim()
-    ? decisions.filter(d =>
-        d.title.toLowerCase().includes(search.toLowerCase()) ||
-        d.id.toLowerCase().includes(search.toLowerCase())
-      )
-    : decisions
+  const query = search.trim().toLowerCase()
+  const filteredDecisions = useMemo(
+    () => query
+      ? decisions.filter(d => d.title.toLowerCase().includes(query) || d.id.toLowerCase().includes(query))
+      : decisions,
+    [decisions, query],
+  )
+  const shownDecisions = filteredDecisions.length > limit ? filteredDecisions.slice(0, limit) : filteredDecisions
+  const hiddenCount = filteredDecisions.length - shownDecisions.length
+
+  const detail = useArchivedDecisionDetail(rawContent, ctDirPath, expandedId)
 
   return (
     <div className="ct-decisions">
@@ -76,7 +142,10 @@ export function DecisionsView({ decisions, loading, rawContent = '', ctDirPath, 
           type="text"
           placeholder={t('controlTower.decisions.searchPlaceholder')}
           value={search}
-          onChange={e => setSearch(e.target.value)}
+          onChange={e => {
+            setSearch(e.target.value)
+            setLimit(DECISIONS_PAGE_SIZE)
+          }}
         />
         {ctDirPath && (
           <button
@@ -91,6 +160,16 @@ export function DecisionsView({ decisions, loading, rawContent = '', ctDirPath, 
         )}
       </div>
 
+      {(query || hiddenCount > 0) && !loading && (
+        <div className="ct-decision-count" data-testid="decision-count">
+          {query
+            ? (hiddenCount > 0
+              ? t('controlTower.decisions.matchesShowing', { count: filteredDecisions.length, shown: shownDecisions.length })
+              : t('controlTower.decisions.matches', { count: filteredDecisions.length }))
+            : t('controlTower.decisions.showing', { shown: shownDecisions.length, count: filteredDecisions.length })}
+        </div>
+      )}
+
       {/* Decision list */}
       <div className="ct-decision-list">
         {loading && <div className="ct-loading">{t('controlTower.loading')}</div>}
@@ -103,7 +182,7 @@ export function DecisionsView({ decisions, loading, rawContent = '', ctDirPath, 
           <div className="ct-empty-list">{t('controlTower.decisions.noDecisions')}</div>
         )}
 
-        {filteredDecisions.map(decision => (
+        {shownDecisions.map(decision => (
           <div
             key={decision.id}
             className={`ct-decision-item${expandedId === decision.id ? ' expanded' : ''}`}
@@ -122,17 +201,12 @@ export function DecisionsView({ decisions, loading, rawContent = '', ctDirPath, 
             {/* Expanded detail */}
             {expandedId === decision.id && (
               <div className="ct-decision-detail" onClick={e => e.stopPropagation()}>
-                {rawContent ? (
-                  (() => {
-                    const detail = extractDecisionDetail(rawContent, decision.id)
-                    return detail ? (
-                      <pre className="ct-decision-markdown">{detail}</pre>
-                    ) : (
-                      <div className="ct-decision-no-detail">
-                        {t('controlTower.decisions.noDetail')}
-                      </div>
-                    )
-                  })()
+                {detail.kind === 'detail' ? (
+                  <pre className="ct-decision-markdown">{detail.text}</pre>
+                ) : detail.kind === 'loading' ? (
+                  <div className="ct-decision-no-detail ct-decision-loading-detail">
+                    {t('controlTower.decisions.loadingDetail')}
+                  </div>
                 ) : (
                   <div className="ct-decision-no-detail">
                     {t('controlTower.decisions.noDetail')}
@@ -142,6 +216,16 @@ export function DecisionsView({ decisions, loading, rawContent = '', ctDirPath, 
             )}
           </div>
         ))}
+
+        {hiddenCount > 0 && (
+          <button
+            type="button"
+            className="ct-decision-show-more"
+            onClick={() => setLimit(l => l + DECISIONS_PAGE_SIZE)}
+          >
+            {t('controlTower.decisions.showMore', { count: Math.min(DECISIONS_PAGE_SIZE, hiddenCount) })}
+          </button>
+        )}
       </div>
     </div>
   )

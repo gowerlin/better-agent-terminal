@@ -910,7 +910,12 @@
       "total": "條",
       "noDecisions": "沒有找到決策",
       "noDetail": "（無詳細紀錄區塊）",
-      "searchPlaceholder": "搜尋決策..."
+      "searchPlaceholder": "搜尋決策...",
+      "showing": "顯示前 {{shown}} 筆，共 {{count}} 筆",
+      "matches": "符合 {{count}} 筆",
+      "matchesShowing": "符合 {{count}} 筆，顯示前 {{shown}} 筆",
+      "showMore": "顯示更多（再 {{count}} 筆）",
+      "loadingDetail": "讀取封存的詳細紀錄中…"
     },
     "lane": {
       "TODO": "待辦",

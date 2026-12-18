@@ -911,7 +911,12 @@
       "total": "total",
       "noDecisions": "No decisions found",
       "noDetail": "(No detail section available)",
-      "searchPlaceholder": "Search decisions..."
+      "searchPlaceholder": "Search decisions...",
+      "showing": "Showing the first {{shown}} of {{count}}",
+      "matches": "Matches: {{count}}",
+      "matchesShowing": "Matches: {{count}}, showing the first {{shown}}",
+      "showMore": "Show more ({{count}} more)",
+      "loadingDetail": "Reading the archived detail…"
     },
     "lane": {
       "TODO": "To Do",
