@@ -70,3 +70,4 @@ CT 有兩條規則互相拉扯：
 
 - 2026-12-18 09:34（D939）建立，**IN_PROGRESS**：使用者「讀檔上限 開 PLAN 和研究工單」；開研究單 **T1137**（`--isolation worktree`，分支 `ct/T1137`）。
 - 2026-12-18 09:50（D941）T1137 DONE：讀檔與解析不是瓶頸（4 MiB：IPC 15 ms、解析 ≤ 7 ms、localhost WSS 31 ms），瓶頸是決策頁每列都畫（1 萬列切頁 263 ms、清空搜尋 429 ms）。建議 B：`fs:readFile` 加呼叫者上限參數、只對 CT 檔放寬到 4 MiB（W1）＋ `bat_whoami` 回報 `ctReadLimitBytes`（W2）＋決策頁分批顯示（W3）；CT 預算 3 MiB 只在 BAT 回報上限時採用；不做 C。等 U-225 / U-226 / U-227。PoC `0acf6d17` 在分支 `ct/T1137`（worktree 保留）。
+- 2026-12-18 10:07（D943～D945）U-225：A（4 MiB／CT 預算 3 MiB）、U-226：A（`ctReadLimitBytes` 只給已宣告塔台）、U-227：A、B → 實作 T1139（W1＋W2）、T1140（W3＋W4）、T1141（W5，等 T1139）。CT 已採 B（CT D1213）。
