@@ -50,6 +50,7 @@ T1137 量到：`fs.watch` 觸發的整輪重讀（`ControlTowerPanel.tsx` `reloa
 3. 量測：用 T1137 的 harness 方式（分支 `ct/T1137` 的 `experiments/read-limit-eval/`）比較 533 張工單時一輪重讀的耗時與讀取位元組數（本機；遠端做不到就以 localhost WSS 近似並寫明）。
 4. 一併處理兩個收尾（D952）：
    - T1140 的封存決策詳情讀取（`DecisionsView.tsx` `useArchivedDecisionDetail`）改帶 T1139 的 CT 讀取上限（`src/lib/file-read-limit.ts` 的常數，與 `readCtFile` 同一個 options），測試補一項；
+   - `docs/agent-guide/ct-tower-overview.md` 合併後過時的兩句（T1145 回報〈後續〉）：「讀檔上限」節最後一行「分批顯示是 PLAN-077 W3，不在本單」、「決策頁」節「T1139 前沒有 CT 讀取上限參數，照現行呼叫」，改成合併後的現況；
    - CLAUDE.md「Terminal Server 存活判定與 recovery」節「被中斷的 agent 分頁」一點補一句 T1143（BUG-282：一鍵恢復的分頁在 SessionStart 前先記暫定 session id，只在 main 記憶體，唯一實作 `ClaudeSessionPersistence`）。
 5. docs：`ct-tower-overview.md` / `tower-inbox.md` 補一句；CLAUDE.md「指揮塔總覽」節加一句唯一實作位置。
 6. commit 到 `ct/T1141`。
