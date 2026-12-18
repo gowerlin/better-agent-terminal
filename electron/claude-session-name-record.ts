@@ -204,6 +204,27 @@ export interface ClaudeSessionPersistenceOptions {
 }
 
 /**
+ * BUG-282 / T1143: how long a resumed claude tab may go without a `SessionStart` before
+ * `[agent-command] launch-suspect … pattern="resumed without session-start"` is logged (log only).
+ */
+export const RESUMED_SESSION_START_WAIT_MS = 60_000
+/**
+ * BUG-282 / T1143: how long after a listed claude tab's PTY ended (the kill before the renderer's resume) its
+ * resume may be confirmed (`confirmTabResume`, the renderer's dismiss after `startClaudeCliPty`).
+ */
+export const TAB_RESUME_CONFIRM_MS = 30_000
+
+/** BUG-282 / T1143: which resume path set a provisional session id (logged). */
+export type ResumedSessionVia = 'dispatch' | 'tab'
+
+interface ProvisionalSession {
+  sessionId: string
+  at: number
+  via: ResumedSessionVia
+  timer: ReturnType<typeof setTimeout> | null
+}
+
+/**
  * T0642 (C-8): Electron's claude session store. `load` (whenReady, before the Terminal Server
  * reconnects) reads the previous process's entries as pending; `settle` (the Terminal Server's PTY
  * list, or no surviving Terminal Server) puts back those whose PTY still runs — the name into
@@ -212,11 +233,20 @@ export interface ClaudeSessionPersistenceOptions {
  * exit, the Terminal Server recovery) writes the running PTYs' entries plus the still-pending ones.
  * Nothing is written before `load`, nor when the content did not change. Never throws.
  * Logs `[claude-session] …` with a session id's first 8 characters only.
+ *
+ * BUG-282 / T1143: a claude tab resumed from the interrupted-agents list (`--resume=<id>`) keeps that id as a
+ * provisional one until its claude reports `SessionStart` (`noteResumed`; renderer tabs through
+ * `noteListedTabEnded` + `confirmTabResume`). It is used only where no `SessionStart` id exists: the end records
+ * (`endRecordEntries`) and the next recovery's snapshot (`fillResumedSessionIds`). 🔴 Never put into the tracker,
+ * the query answers (`claudeSessionId`, `agentStarted`) or `claude-sessions.json`; the id only ever comes from
+ * main's own interrupted-agents list. Dropped on `SessionStart`, PTY end and a recovery.
  */
 export class ClaudeSessionPersistence {
   private filePath: string | null = null
   private pending = new Map<string, PersistedClaudeSession>()
   private lastWritten: string | null = null
+  private readonly provisional = new Map<string, ProvisionalSession>()
+  private readonly tabResumeCandidates = new Map<string, { sessionId: string; at: number }>()
 
   constructor(private readonly opts: ClaudeSessionPersistenceOptions) {}
 
@@ -299,31 +329,134 @@ export class ClaudeSessionPersistence {
    * session id takes its listed one (`interruptedEntries`). An agy entry (`kind`) is left as is. Without a
    * listed id the result is `entries()` filtered to the running PTYs, as before. `fromInterrupted` = how many
    * ids came from the list (logged as a count). Never throws.
+   * BUG-282 / T1143: then a running PTY still without one takes its provisional id (a resumed tab whose claude
+   * reported no `SessionStart`); `fromResumed` = how many (only when > 0, logged as a count).
    */
-  endRecordEntries(runningIds: Iterable<string>): { sessions: PersistedClaudeSession[]; fromInterrupted: number } {
+  endRecordEntries(runningIds: Iterable<string>): { sessions: PersistedClaudeSession[]; fromInterrupted: number; fromResumed?: number } {
     const running = new Set(runningIds)
-    const sessions = this.entries().filter(session => running.has(session.terminalId))
+    let out = this.entries().filter(session => running.has(session.terminalId))
     let fromInterrupted = 0
     const listed = new Map<string, string>()
     for (const entry of this.interruptedEntries()) {
       if (running.has(entry.terminalId)) listed.set(entry.terminalId, entry.sessionId)
     }
-    if (listed.size === 0) return { sessions, fromInterrupted }
-    const seen = new Set<string>()
-    const out = sessions.map(session => {
-      seen.add(session.terminalId)
-      const sessionId = listed.get(session.terminalId)
-      if (session.sessionId !== null || session.kind || !sessionId) return session
-      fromInterrupted++
-      return { ...session, sessionId }
-    })
-    // a listed tab without a name record (entries() skips a PTY with neither name nor session id)
-    for (const [terminalId, sessionId] of listed) {
-      if (seen.has(terminalId)) continue
-      fromInterrupted++
-      out.push({ terminalId, name: this.opts.records.get(terminalId)?.name ?? null, sessionId })
+    const fill = (ids: Map<string, string>): number => {
+      if (ids.size === 0) return 0
+      let filled = 0
+      const seen = new Set<string>()
+      out = out.map(session => {
+        seen.add(session.terminalId)
+        const sessionId = ids.get(session.terminalId)
+        if (session.sessionId !== null || session.kind || !sessionId) return session
+        filled++
+        return { ...session, sessionId }
+      })
+      // a tab without a name record (entries() skips a PTY with neither name nor session id)
+      for (const [terminalId, sessionId] of ids) {
+        if (seen.has(terminalId)) continue
+        filled++
+        out.push({ terminalId, name: this.opts.records.get(terminalId)?.name ?? null, sessionId })
+      }
+      return filled
     }
-    return { sessions: out, fromInterrupted }
+    fromInterrupted = fill(listed)
+    const resumed = new Map<string, string>()
+    for (const [terminalId, entry] of this.provisional) {
+      if (running.has(terminalId)) resumed.set(terminalId, entry.sessionId)
+    }
+    const fromResumed = fill(resumed)
+    return { sessions: out, fromInterrupted, ...(fromResumed > 0 ? { fromResumed } : {}) }
+  }
+
+  // ── BUG-282 / T1143: the provisional session id of a resumed claude tab ──
+
+  /**
+   * A claude tab was resumed with `--resume=<sessionId>` (main's interrupted-agents list): keep the id until its
+   * claude reports `SessionStart`, and log `launch-suspect` once when none came within
+   * `RESUMED_SESSION_START_WAIT_MS`. An invalid id is ignored (false).
+   */
+  noteResumed(terminalId: string, sessionId: string, via: ResumedSessionVia): boolean {
+    if (!STORED_TERMINAL_ID_PATTERN.test(terminalId) || !CLAUDE_SESSION_ID_PATTERN.test(sessionId)) return false
+    this.dropProvisional(terminalId, null)
+    const now = this.opts.now ?? (() => Date.now())
+    const entry: ProvisionalSession = { sessionId, at: now(), via, timer: null }
+    const timer = setTimeout(() => {
+      if (this.provisional.get(terminalId) !== entry) return
+      entry.timer = null
+      this.opts.log.log(`[agent-command] launch-suspect terminal=${terminalId} pattern="resumed without session-start" session=${sessionId.slice(0, 8)} after=${RESUMED_SESSION_START_WAIT_MS}ms`)
+    }, RESUMED_SESSION_START_WAIT_MS)
+    timer.unref?.()
+    entry.timer = timer
+    this.provisional.set(terminalId, entry)
+    this.opts.log.log(`[claude-session] provisional: terminal=${terminalId} session=${sessionId.slice(0, 8)} (resumed, ${via}) — until its SessionStart`)
+    return true
+  }
+
+  /** The provisional id of a resumed tab still without `SessionStart`, or null. */
+  provisionalSessionId(terminalId: string): string | null {
+    return this.provisional.get(terminalId)?.sessionId ?? null
+  }
+
+  /**
+   * Drops a tab's provisional id: its claude reported `SessionStart` (the reported id wins), its PTY ended, or a
+   * recovery. `reason` null = no log line. A tab-resume candidate is not touched: the PTY end before a renderer
+   * resume is what records it (`noteListedTabEnded`, called after this).
+   */
+  dropProvisional(terminalId: string, reason: string | null): boolean {
+    const entry = this.provisional.get(terminalId)
+    if (!entry) return false
+    if (entry.timer) clearTimeout(entry.timer)
+    this.provisional.delete(terminalId)
+    if (reason) this.opts.log.log(`[claude-session] provisional dropped: terminal=${terminalId} session=${entry.sessionId.slice(0, 8)} (${reason})`)
+    return true
+  }
+
+  /** A Terminal Server recovery: every provisional id (after `fillResumedSessionIds` took them) and candidate goes. */
+  dropAllProvisional(reason: string): void {
+    for (const terminalId of [...this.provisional.keys()]) this.dropProvisional(terminalId, reason)
+    this.tabResumeCandidates.clear()
+  }
+
+  /**
+   * A recovery's sources: a claude source without a `SessionStart` id (and no agy id) takes its provisional one,
+   * so the interrupted-agents list can offer `--resume=<id>` again. `filled` = how many.
+   */
+  fillResumedSessionIds<T extends { terminalId: string; sessionId: string | null; agySessionId?: string | null }>(sources: readonly T[]): { sources: T[]; filled: number } {
+    let filled = 0
+    const out = sources.map(source => {
+      if (source.sessionId || source.agySessionId) return source
+      const sessionId = this.provisionalSessionId(source.terminalId)
+      if (!sessionId) return source
+      filled++
+      return { ...source, sessionId }
+    })
+    return { sources: out, filled }
+  }
+
+  /**
+   * Renderer path, step 1: the PTY of a listed claude tab ended (the renderer's resume kills it first; so do ✕
+   * and ⏻). Kept `TAB_RESUME_CONFIRM_MS` for `confirmTabResume`; `sessionId` null = nothing to keep.
+   */
+  noteListedTabEnded(terminalId: string, sessionId: string | null): void {
+    this.tabResumeCandidates.delete(terminalId)
+    if (!sessionId || !CLAUDE_SESSION_ID_PATTERN.test(sessionId)) return
+    const now = this.opts.now ?? (() => Date.now())
+    this.tabResumeCandidates.set(terminalId, { sessionId, at: now() })
+  }
+
+  /**
+   * Renderer path, step 2: the renderer's dismiss after `startClaudeCliPty` launched `--resume=<id>` into the
+   * tab's new PTY (the entry already left the list with its old PTY). A fresh candidate and a running PTY →
+   * the candidate's id becomes provisional. One-shot. True when it did.
+   */
+  confirmTabResume(terminalId: string, ptyRunning: boolean): boolean {
+    const candidate = this.tabResumeCandidates.get(terminalId)
+    if (!candidate) return false
+    this.tabResumeCandidates.delete(terminalId)
+    const now = this.opts.now ?? (() => Date.now())
+    const age = now() - candidate.at
+    if (!ptyRunning || age < 0 || age > TAB_RESUME_CONFIRM_MS) return false
+    return this.noteResumed(terminalId, candidate.sessionId, 'tab')
   }
 
   /** T0766: the listed interrupted tabs' session ids to store (validated; none = `[]`). */
