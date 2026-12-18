@@ -2,10 +2,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.10.1"
+ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-18T14:56:31+08:00"
-session: "2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
+updated_at: "2026-12-18T15:08:14+08:00"
+session: "2026-12-18 15:08 第一百七十 session 開工（CT 6.11.0，BAT 0.8.4-pre.1）；上一段：2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
 next_ids:
   workorder: "T1146"
   decision: "D966"
@@ -110,7 +110,10 @@ reminders:
 
 ## 🌅 起手式（Quick Recovery）
 
-> 最後更新：2026-12-18 14:56 UTC+8（第一百六十九 session 續收工）
+> 最後更新：2026-12-18 15:08 UTC+8（第一百七十 session 開工）
+
+### 第一百七十 session 開工（2026-12-18 15:08 (UTC+8)）
+- CT v6.11.0、BAT `0.8.4-pre.1`；塔台 session `94995332-9fa9-4ec6-8286-8bfe1e94fb4a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 生效預算 3 MiB，熱檔皆未超
 
 ### 近期完成
 - **PLAN-077 BAT 讀檔上限**（D939～D965）：CT 讀檔 4 MiB（`fs:readFile` `maxBytes`，其他讀檔 512 KiB 不變）、塔台 `bat_whoami` `ctReadLimitBytes`、決策頁分批 300 列＋封存詳情、重讀跳過沒變的檔；`v0.8.4-pre.1` 發佈；CT 6.11.0 聯合驗收 PASS（J8 已知未驗）；CT 6.11.0 2026-12-18 發布
