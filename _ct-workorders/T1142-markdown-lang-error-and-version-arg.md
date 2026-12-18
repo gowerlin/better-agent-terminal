@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1142
 title: "小修兩項：Markdown 預覽遇到沒註冊的程式語言不再記成 ERROR；第二實例帶 `--version` 等資訊參數時不在執行中的 BAT 開新視窗"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-18T10:07:19+08:00"
+started_at: "2026-12-18T10:07:39+08:00"
+updated_at: "2026-12-18T10:07:39+08:00"
 depends_on: []
 related:
   - "T1138 回報區〈改善計畫〉1、2；U-227：C（D945）"
