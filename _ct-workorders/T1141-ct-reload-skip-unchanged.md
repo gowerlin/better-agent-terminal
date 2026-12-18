@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1141
 title: "PLAN-077 W5：指揮塔與待辦分頁重讀時，以 `fs:stat` 的 mtime / size 跳過沒變的 CT 檔（遠端省流量）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: M
 isolation: worktree
 created_at: "2026-12-18T10:07:19+08:00"
+started_at: "2026-12-18T10:29:43+08:00"
+updated_at: "2026-12-18T10:29:43+08:00"
 depends_on: [T1139]
 related:
   - "PLAN-077；T1137 回報區〈調查結論〉3（`reloadAll` 成本由熱區工單張數決定）、〈PoC 量測〉D / E、〈建議下一步〉W5；U-227：B（D945）"
