@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1139
 title: "PLAN-077 W1＋W2：`fs:readFile` 加呼叫者上限參數、CT 檔放寬到 4 MiB；`bat_whoami` 回報 `ctReadLimitBytes`（只給已宣告塔台）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-18T10:07:19+08:00"
+started_at: "2026-12-18T10:07:45+08:00"
+updated_at: "2026-12-18T10:07:45+08:00"
 depends_on: []
 related:
   - "PLAN-077；T1137 回報區〈調查結論〉1～3、5、〈建議方向〉、〈建議下一步〉W1 / W2；U-225：A、U-226：A（D943 / D944）"
