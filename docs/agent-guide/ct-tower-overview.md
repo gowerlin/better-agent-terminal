@@ -243,6 +243,35 @@ PLAN-073：W1 主機端（T1070）、W2 畫面與文件（T1071）；設計來�
 - 回報給塔台：`terminal:whoami` 對已宣告塔台多 `ctReadLimitBytes`（同一個常數，由回答的主機給；見 [helper-query-channels.md](helper-query-channels.md)），CT 依它決定大小預算（沒有欄位 = 舊主機 → 400 KB）。
 - 決策頁每列都畫：3,000 列以上切頁會卡（T1137 量測），分批顯示是 PLAN-077 W3，不在本單。
 
+## 決策頁：分批顯示與封存決策的詳情（PLAN-077 W3 / W4，T1140）
+
+### 分批顯示（W3）
+
+- 用途：決策頁原本每一列都畫（元件在別的頁籤時以 `display: none` 掛著），T1137 實測 1 萬列切到決策頁 263 ms、清空搜尋框 429 ms；T1139 放寬 CT 檔上限後決策日誌可以長到數萬列。
+- 規則：只畫（篩選後）清單的前 `DECISIONS_PAGE_SIZE` = 300 列；超過時清單上方一行「顯示前 N 筆，共 X 筆」、清單最後「顯示更多（再 N 筆）」，每按一次多畫 300 列（最後一次只寫剩下的筆數）。搜尋（編號或標題，不分大小寫）仍搜全部決策，畫出符合的前 300 列，上方「符合 X 筆，顯示前 N 筆」（全部畫得下時只寫「符合 X 筆」）；改搜尋字串時回到前 300 列。資料重新載入（`fs:changed` → `reloadAll`）不重設已顯示的列數，只畫到使用者按過的數量。
+- 🔴 不改解析：`parseDecisionLog` 的輸出與順序不變，分批只影響畫出幾列；「前 N 列」就是現行順序的前 N 列（本 repo 的索引是降序，所以是最新的）。展開 / 收合、搜尋、📄 瀏覽檔案、讀取錯誤列照舊。
+- 唯一實作：常數 `DECISIONS_PAGE_SIZE`（`src/types/decision-log.ts`）、畫面 `DecisionsView`（`src/components/DecisionsView.tsx`）；字串 `controlTower.decisions.showing` / `matches` / `matchesShowing` / `showMore`。
+
+### 封存決策的詳情（W4）
+
+- 用途：CT 把舊決策的詳細紀錄搬到 `_ct-workorders/_archive/decisions/*.md`、索引仍在熱檔，BAT 原本只在熱檔內容找 `### D###`，展開已封存的決策只顯示「（無詳細紀錄區塊）」。
+- 規則：展開一筆熱檔裡沒有詳情的 `D###` 時，讀熱檔 `## 封存`（或 `## 歸檔` / `## Archive`）區的連結（`parseDecisionArchiveLinks`，略過 fenced code），連結文字或檔名寫了範圍（`D001～D185`、`D001-D185`）的，先讀範圍涵蓋該編號的檔，再依序讀沒寫範圍的（`decisionArchiveCandidates`）；找到就顯示該檔的區塊（`extractDecisionDetail`，與熱檔同一個函式），讀的時候顯示「讀取封存的詳細紀錄中…」，讀不到或都沒有就顯示原本的「（無詳細紀錄區塊）」，不報錯。範圍 id（`D001-D012`）不查封存。
+- 🔴 只讀、點了才讀：沒展開時不讀任何封存檔；一律經 `fs:readFile`（`${ctDirPath}/<相對路徑>`，與熱檔同一條 channel，遠端視窗由主機讀；T1139 前沒有 CT 讀取上限參數，照現行呼叫）。不寫任何 CT 檔、不新增 IPC。
+- 🔴 路徑：`resolveDecisionArchivePath` 只收相對於 `_ct-workorders/` 的 `.md` 路徑，解析 `.` / `..` 後仍在 `_ct-workorders/` 之下才讀；絕對路徑、磁碟代號、`~`、URL / `file:`、UNC、`..` 跑出目錄、熱檔自己一律略過（不讀）。
+- 快取：每個封存檔讀過（含讀不到）就記在元件記憶體，同一檔不再讀；面板重新載入決策日誌（`_ct-workorders/` 或工作區 `.git` 的 `fs:changed` → `reloadAll` → 新的 `decisions` 陣列）、熱檔內容改變、換 CT 資料夾時清掉。🔴 `DecisionsView` 不自己訂閱 `fs.onChanged`（面板已經訂閱；既有測試的 mock 只保留最後一個訂閱者，多訂一次會把面板的擠掉）。
+- 唯一實作：`resolveDecisionArchivePath` / `parseDecisionArchiveLinks` / `decisionArchiveCandidates` / `extractDecisionDetail`（`src/types/decision-log.ts`）、`useArchivedDecisionDetail`（`DecisionsView.tsx`）；字串 `controlTower.decisions.loadingDetail`。
+
+### 實測（T1140）
+
+| 情境 | 修改前 | 修改後 |
+|---|---|---|
+| T1137 harness（Electron 45.2.1，1 萬列 `dlog-10000x100`，同一次執行量新舊兩版，7 次中位數）切到決策頁 | 255.2 ms | 7.7 ms |
+| 同上，清空搜尋框 | 448.7 ms | 10.0 ms |
+| 隔離 BAT 實例，合成 1 萬列（368 KiB）切到決策頁（含一次 `setTimeout(0)`） | — | 15.8 ms |
+| 同上，清空搜尋框 | — | 8.8 ms |
+
+隔離實例另以本 repo 的熱檔＋4 個封存檔複本展開 D150 / D300 / D500 / D700（各在一個封存檔），都看得到詳情。原始數字見 T1140 回報區。
+
 ## 已知限制
 
 - global / 預設兩層不監看：在 BAT 外改 global config 或升級 CT 後，要切回總覽或按 ↻ 才會更新。
@@ -256,6 +285,7 @@ PLAN-073：W1 主機端（T1070）、W2 畫面與文件（T1071）；設計來�
 - 引用區塊狀態（T0702）只支援盤點到的格式：引號後直接是 `狀態`（不含粗體，粗體 `> **狀態**：` 原本就由粗體規則讀到）；legacy 檔的其他欄位（工單編號、時間）寫在引用區塊時仍讀不到。
 - 不在 BAT frontmatter 列舉內、也不是別名的狀態（例 BAT 封存區 3 檔的 `CLOSED`）仍顯示為 `⚠️ Invalid`（列在進行中工單，勾「含封存」才會看到封存的）。
 - BAT 介面目前只有深色主題（`settings.theme` 沒有 UI 效果），沒有淺色畫面可驗。
+- 決策頁（T1140）：封存檔本身超過 `fs:readFile` 上限（T1139 前 512 KiB）時讀不到，顯示「（無詳細紀錄區塊）」。`_ct-workorders/` 的監看不保證回報子目錄的變更，只改 `_archive/decisions/` 下的檔（熱檔不變）時，已快取的詳情要等下一次 `_ct-workorders/` 變更或切換工作區才重讀。「顯示更多」按到全部時仍會畫出全部列（使用者自己要的）。
 
 ## 驗證清單
 
@@ -263,4 +293,5 @@ PLAN-073：W1 主機端（T1070）、W2 畫面與文件（T1071）；設計來�
 - 單元測試：`src/lib/__tests__/ct-tower-overview.test.ts`（摘要有 / 無 / 壞掉、`summary_version` 2、各種不合格的版本與 kind、最後更新 fallback、預設表、config 平 / 巢狀 / 壞掉、三層缺任一層、只在上層出現的鍵、工單分類、無 `status` 的工單檔；T0702：BMad-Guide `T0098` / `T0099-audit-report` 檔頭原文、引用區塊各寫法、報告檔仍 `UNKNOWN`、表頭搶先匹配、`PAUSED`、`TODO` 別名與 drift）；`src/components/__tests__/tower-overview.test.tsx`（畫面各狀態、R4 計數與同編號去重、T0702 計數 / 徽章 / 按鈕 / 總覽列出、R2 來源與被覆蓋值、遠端不支援、R3 sprint 區塊、R5 監看觸發更新與可見 / 重新整理重讀）；`electron/__tests__/ct-config-sources.test.ts`（候選順序、新路徑優先、過大檔案、註冊；T0711 `installs`）；T0711 兩種安裝並存的提示：`ct-tower-overview.test.ts` 的 `dualInstallNotices`、`tower-overview.test.tsx` 的「CT installed both as a zip and as a plugin」；`electron/remote/__tests__/path-aware-channels-coverage.test.ts`、`headless-parity.test.ts`（channel 分類與 headless 註冊）。
 - T0998：`src/lib/__tests__/ct-frontmatter-summary.test.ts`（欄位清單與順序、空值 / 陣列 / 物件 / 數字、截斷與全文、點號欄位、`skipKeys`、Date、非物件、`parseCtFrontmatterObject` 失敗與 kind 不符、tooltip 文字）；`src/components/__tests__/ct-card-tooltip-frontmatter-t0998.test.tsx`（四個頁籤的 tooltip、三個頁籤的表格、HTML 不解譯、解析失敗不顯示表格、表格內點擊不收合、既有按鈕仍在、決策沒有表格）。
 - 編輯設定（PLAN-073）：`src/lib/__tests__/ct-config-edit.test.ts`（規則分類、值的檢查、逐行改寫的各種格式與拒絕、CT 6.6.0 原文與本 repo `_tower-config.yaml` 逐鍵改值 / 移除 / 新增）；`electron/__tests__/ct-config-update.test.ts`（global 新 / 舊 / 建立、`CLAUDE_CONFIG_DIR`、`CONFLICT`、`NOT_ALLOWED`、原子寫入重試、日誌）；`electron/remote/__tests__/headless-ct-config-update.test.ts`（headless 經 `SyncedWorkspaceRoots`）；`src/components/__tests__/tower-config-edit-dialog.test.tsx`（每種控制項、層的選擇與停用原因、移除按鈕、覆蓋 / 與下層相同 / 舊路徑提示、`expectedHash`、`CONFLICT` 重讀、錯誤碼文字、舊 server 停用、新增設定、Esc = 取消、點遮罩不關閉、儲存後 toast 與 global 重讀）；`dialog-escape.test.tsx` / `dialog-no-outside-close.test.tsx` 的 source guard；e2e `e2e/t1071-ct-config-edit.spec.ts`（隔離實例：scratchpad 工作區改 project 值，檔案只改一行、註解保留、畫面更新；改 global 只寫到隔離 home 的 `CLAUDE_CONFIG_DIR`）。
+- 決策頁（T1140）：`src/types/__tests__/decision-log-archive.test.ts`（路徑留在 `_ct-workorders/` 之下與各種拒絕、`## 封存` 區連結與範圍、fenced code、候選順序、範圍 id、封存檔的區塊、`parseDecisionLog` 不變）；`src/components/__tests__/decisions-view-batched-t1140.test.tsx`（1 萬列只畫 300、顯示更多、最後一批、全部畫得下不顯示、搜尋計數與清空、重新載入；熱檔詳情不讀檔、封存檔只讀一次並先顯示讀取中、找不到 / 讀不到、跑出目錄的連結不讀、重新載入後重讀（同一份資料的重繪不重讀）、不訂閱 `fs.onChanged`、沒有 `ctDirPath` 不讀）。
 - 實機（T0701 以隔離實例執行，見工單回報區）：BAT 工作區（沒有摘要）、BMad-Guide（有摘要、沒有 sprint-status.yaml）、scratchpad 工作區（摘要 + 巢狀 config）；外部改 `_tower-config.yaml` / 摘要 `todo` → 不按按鈕約 0.6 s 內更新 → 改回原值，`git diff` 乾淨。
