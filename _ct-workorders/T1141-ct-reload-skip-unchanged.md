@@ -16,6 +16,8 @@ related:
 affects_files:
   - src/components/ControlTowerPanel.tsx
   - src/components/inbox/InboxDataSource.tsx
+  - src/components/DecisionsView.tsx
+  - src/types/decision-log.ts
   - src/components/__tests__/**
   - docs/agent-guide/ct-tower-overview.md
   - docs/agent-guide/tower-inbox.md
@@ -28,7 +30,7 @@ interaction:
   interactive: false
   intervention_type: context-dependent
 memory_overrides:
-  - "🔴 依賴 T1139：本單在 T1139 合進 `main` 之後才派；base 必須含 T1139 的讀檔上限參數。"
+  - "🔴 依賴 T1139：本單在合併工單 T1145（T1139 / T1140 / T1142 / T1143）合進 `main` 之後才派；base 必須含 T1139 的讀檔上限參數與 T1140 的封存詳情讀取。"
   - "🔴 結果不得改變：跳過與不跳過時，畫面顯示的資料必須相同。mtime 與 size 都相同才跳過；`fs:stat` 失敗、檔案不見、上一次讀取是錯誤時一律重讀。手動 ↻ 一律全部重讀。快取只在記憶體，換工作區 / 關面板清掉。"
   - "🔴 不新增 IPC：只用既有 `fs:stat` / `fs:readFile` / `fs:readdir`（proxied）。舊 bat-server 的 `fs:stat` 回傳形狀若不同，回退成照舊重讀。"
   - "🔴 公開 repo（D176）：回報區與 commit 不寫家目錄（寫 `<使用者資料夾>`）、其他專案真名。不 push、不發版。"
@@ -46,8 +48,11 @@ T1137 量到：`fs.watch` 觸發的整輪重讀（`ControlTowerPanel.tsx` `reloa
 1. 在指揮塔與待辦分頁的重讀路徑，先 `fs:stat` 比對上一次讀取時的 mtime / size，沒變就沿用上一次的解析結果，有變才 `fs:readFile` 重新解析。兩邊共用同一個小工具（唯一實作），不要各寫一份。
 2. 測試：沒變的檔不呼叫 `fs:readFile`、變了的檔會重讀、stat 失敗 / 上次錯誤會重讀、手動 ↻ 全部重讀、畫面資料與全讀一致。
 3. 量測：用 T1137 的 harness 方式（分支 `ct/T1137` 的 `experiments/read-limit-eval/`）比較 533 張工單時一輪重讀的耗時與讀取位元組數（本機；遠端做不到就以 localhost WSS 近似並寫明）。
-4. docs：`ct-tower-overview.md` / `tower-inbox.md` 補一句；CLAUDE.md「指揮塔總覽」節加一句唯一實作位置。
-5. commit 到 `ct/T1141`。
+4. 一併處理兩個收尾（D952）：
+   - T1140 的封存決策詳情讀取（`DecisionsView.tsx` `useArchivedDecisionDetail`）改帶 T1139 的 CT 讀取上限（`src/lib/file-read-limit.ts` 的常數，與 `readCtFile` 同一個 options），測試補一項；
+   - CLAUDE.md「Terminal Server 存活判定與 recovery」節「被中斷的 agent 分頁」一點補一句 T1143（BUG-282：一鍵恢復的分頁在 SessionStart 前先記暫定 session id，只在 main 記憶體，唯一實作 `ClaudeSessionPersistence`）。
+5. docs：`ct-tower-overview.md` / `tower-inbox.md` 補一句；CLAUDE.md「指揮塔總覽」節加一句唯一實作位置。
+6. commit 到 `ct/T1141`。
 
 ## 驗證
 
