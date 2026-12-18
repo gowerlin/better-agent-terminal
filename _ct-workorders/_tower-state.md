@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.10.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-18T14:52:48+08:00"
-session: "2026-12-14 18:37 第一百六十九 session 收工（CT 6.10.1，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-076 Bun 改寫評估 DONE（研究 T1136：七個模組都維持 Node，D935～D938），PoC 分支 `ct/T1136` 與 worktree 保留；未 push；上一個：2026-12-13 12:14～16:46 第一百六十八 session（`v0.8.3` 正式版，D916～D934）"
+updated_at: "2026-12-18T14:56:31+08:00"
+session: "2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
 next_ids:
   workorder: "T1146"
   decision: "D966"
@@ -14,9 +14,9 @@ next_ids:
   user: "U-234"
   action: "A-48"
 todo:
-  - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單候選交 U-227（markdown 語言 ERROR、`--version` 開新視窗、BUG-271 剩餘缺口、W4 / W5）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄交 U-228"
+  - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單 U-227：A～D 已全部完成並隨 `v0.8.4-pre.1` 發佈（T1141 / T1142 / T1143，D954～D960）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄依 U-228：A 已刪"
   - "PLAN-077 DONE（D964：CT 6.11.0 聯合驗收 CT T0669 全部 PASS，J8 已知未驗；CT 6.11.0 正式版 2026-12-18 14:47 發布（CT D1225），README 對照列已更新（D965））；歷程：（D939 / D941 / D943～D945）：U-225：A（CT 檔上限 4 MiB、CT 預算 3 MiB）、U-226：A（`ctReadLimitBytes` 只給已宣告塔台）；T1139（W1＋W2）DONE（D951，`ct/T1139` `0ec8667b`）、T1140（W3＋W4）DONE（D952，`ct/T1140` `8da520cd`）；合併工單 T1145 DONE（D953，`ct-merge/T1139` `17d9d33c`，驗收全綠、SHA 比對通過），U-229：A → 已 ff 進 main `dda1c453`、四個 worktree 與分支已清（D954），合併後清理四個 worktree 與分支（要問）；T1141 DONE（D955）→ U-230：A 合進 main、U-231：A 發 `0.8.4-pre.1`（D956 / D957）——T1141 已合進 main `e279c412`、worktree 與分支已清；push 前掃描命中外部專案真名（D958）→ U-232：A 改寫未 push 歷史（D959，新舊 SHA 對照在 D959；`ct/T1137` 仍是舊歷史、不得 push）→ 已 push、`v0.8.4-pre.1` 已發佈（D960），CT 聯合驗收（CT T0669）進行中：BAT 協助的 J4 實機 PASS（A-47，D963）、J8 以程式與測試證據回覆（U-233：B，D962），已回 CT；範例檔 `%LOCALAPPDATA%/bat-j4-accept/` 可刪；三張都 worktree，合併時注意 `ControlTowerPanel.tsx`／語系檔衝突。CT 已採 B（CT D1213），已通知最終數字、欄位名與預計版號 `0.8.4-pre.N`，CT 收到即開 PLAN 出新版。PoC 分支 `ct/T1137` 與 worktree 保留"
-  - "T1138 後續（U-227：A～D，D945）：T1142 小修 DONE（D949，`ct/T1142` `c3aaa5dd`，無衝突，待同批合併）、BUG-282 FIXED → T1143 DONE（D950，`ct/T1143` `c063849d`，與 `ct/T1142` merge-tree 無衝突，待同批合併；合併時補 CLAUDE.md 一句 T1143）；T1144 DONE（D948）：`--ask` 非 JSON 15 次都是 Worker 寫成純文字，根因 CT `ct-exec/SKILL.md:370` 摘要措辭，已轉 CT；BAT 端 `not-json` 提示行為低優先候選。CT 已收（CT D1215 / BUG-011），修法併進 CT 6.11.0-pre.1；**下次週清查（12-25）請比對 `bat-notify` `ask-invalid-input`（`INVALID_INPUT`）／`no-message` 次數：分界點 = 本機三端裝好 CT 6.11.0 的 2026-12-18 14:32，之後應歸 0，結果回報 CT 塔台以結案 CT BUG-011**。日誌降噪、關機 recovery ERROR 降級為低優先候選（未開單）"
+  - "T1138 後續（U-227：A～D，D945）：T1142 小修、BUG-282（T1143）經 T1145 進 main 並隨 `v0.8.4-pre.1` 發佈（D954 / D960；BUG-282 FIXED，等 12-25 週清查看日誌驗收）；T1144 DONE（D948）：`--ask` 非 JSON 15 次都是 Worker 寫成純文字，根因 CT `ct-exec/SKILL.md:370` 摘要措辭，已轉 CT；BAT 端 `not-json` 提示行為低優先候選。CT 已收（CT D1215 / BUG-011），修法併進 CT 6.11.0-pre.1；**下次週清查（12-25）請比對 `bat-notify` `ask-invalid-input`（`INVALID_INPUT`）／`no-message` 次數：分界點 = 本機三端裝好 CT 6.11.0 的 2026-12-18 14:32，之後應歸 0，結果回報 CT 塔台以結案 CT BUG-011**。日誌降噪、關機 recovery ERROR 降級為低優先候選（未開單）"
   - "`v0.8.3` 正式版已發佈（2026-12-13 16:33，D933）；BUG-280 / 281 使用者實機驗收通過 → CLOSED（D934）；CT 塔台已通知"
   - "T1129 送出勾選、T1131 BUG-280 經 T1132 進 `main` `0646d569`（D927）；T1130 已進 main（D923）；分支 `ct/T1129`～`ct/T1131`、`ct-merge/T1129`、`ct-merge/T1130` 與三個 worktree 已刪（D928）"
   - "BUG-278 / BUG-279 已 CLOSED（D908 / D915）；BUG-278 殘留候選：Ctrl+W 清空不推算、vim 模式 Esc、點選項答調查後 30 min 內的單一數字鍵；週清查搜 `CHECKPOINT false-draft`、`single-key not answer`"
@@ -44,20 +44,20 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
-> 🛏 **第一百六十九 session 收工**（2026-12-14 18:37 (UTC+8)，CT v6.10.1；塔台 session `addbf5a6-d5a6-45f0-a537-477dbfe0c65c`）：PLAN-076 Bun 改寫評估 DONE（研究 T1136：七個模組都維持 Node，D935～D938）；PoC `c036b549` 在分支 `ct/T1136`，分支與 worktree 保留、不合併；未 push。
+> 🛏 **第一百六十九 session 續收工**（2026-12-18 14:56 (UTC+8)，CT v6.10.1 開工、本機三端 14:32 已裝 CT 6.11.0；塔台 session `addbf5a6-d5a6-45f0-a537-477dbfe0c65c`）：PLAN-077 BAT 讀檔上限 DONE（CT 檔 4 MiB、決策頁分批、`ctReadLimitBytes`，D939～D965）；`v0.8.4-pre.1` 發佈；CT 6.11.0 聯合驗收 PASS；已 push。
 
-> 最後更新:2026-12-14 18:37 (UTC+8) — **第一百六十九 session 收工**：PLAN-076（Bun 評估）DONE，結論維持 Node（D938）；報告頁 https://claude.ai/artifact/9NT2xPPmfFfXqbVdVXE489（私人）；本 session 的塔台 commit 未 push（使用者沒說 push）。
+> 最後更新:2026-12-18 14:56 (UTC+8) — **第一百六十九 session 續收工**：PLAN-077 DONE（D964）、CT 6.11.0 發布後 README 對照已更新（D965）；收工 push。
 >
 > **下次起手**：熱區無進行中工單、無待你決定 / 待你執行。
-> - PLAN-067 週清查 2026-12-17（開工提示；讀 `BAT-mem-sampling` CSV 後移除排程；BUG-271 看日誌驗收；`test:unit` 負載逾時觀察；搜 `CHECKPOINT false-draft` / `single-key not answer`）。
-> - 待外部：BUG-269（外部測試者A macOS 驗收）、BUG-273（卡頓資料），issue #39。
-> - 下一條預覽版線 `0.8.4-pre.N`（發前確認）；可挑的低優先候選見 frontmatter `todo`。
+> - PLAN-067 週清查 2026-12-25：BUG-282 日誌（`[claude-session] provisional`、`launch-suspect … resumed without session-start`）；CT BUG-011 比對 `ask-invalid-input` / `no-message`（分界 12-18 14:32，之後應歸 0，結果回 CT）；renderer 記憶體。
+> - 🔴 `ct/T1137` 是改寫前的舊歷史（含外部專案真名），不得 push（D959）。範例檔 `%LOCALAPPDATA%/bat-j4-accept/` 不在 repo，可刪。
+> - 待外部：BUG-269（外部測試者A macOS 驗收）、BUG-273（卡頓資料），issue #39。下一條預覽版線 `0.8.4-pre.N`（發前確認）。
 
 ---
 
-## 🛏 本 Session 收工快照 (第一百六十九 session, 2026-12-14 11:07 - 2026-12-14 18:37)
+## 🛏 本 Session 收工快照 (第一百六十九 session, 2026-12-14 11:07 - 2026-12-18 14:56；12-18 為同一 session 續)
 
-### 主軸：PLAN-076 評估 BAT 哪些模組適合用 Bun 改寫
+### 主軸：PLAN-076 Bun 評估（12-14）；PLAN-077 BAT 讀檔上限與 `v0.8.4-pre.1`（12-18）
 
 #### 重點（時間取自系統 / git）
 
@@ -65,12 +65,19 @@ reminders:
 2. 15:53 使用者 `*plan` Bun 改寫評估 → PLAN-076（D935）；U-223：A、U-224：C → IN_PROGRESS 🔴 High，研究單 T1136 以 worktree 派工（D936 / D937）
 3. 17:05 T1136 收單 DONE：七個模組都維持 Node（hook p99 13 ms，只占 1.8 s 時限約 3%；Bun 下 node-pty Linux 0/5；`process.binding`、`hrtime` 起點、`FORCE_COLOR` 三處會讓保護無聲失效；單一執行檔約 110 MiB 超過安裝檔上限）；使用者 Q-A 結案、Q-C 分支只保留 → PLAN-076 DONE（D938，`763f66c7`）
 4. 18:37 使用者「收工」→ 收尾清單、封存（未 push）
+5. 12-18 09:36 外部專案（專案A）與 CT 塔台 HANDOVER：放寬 512 KiB 讀檔上限 → PLAN-077、研究 T1137；週清查 T1138（D939 / D940）
+6. T1137 建議 B → U-225：A（CT 檔 4 MiB / CT 預算 3 MiB）、U-226：A（`ctReadLimitBytes` 只給塔台）、U-227 → T1139～T1144（D941～D950）
+7. T1145 合併 T1139 / T1140 / T1142 / T1143 ff 進 main（D953 / D954）；T1141 直接合併（D955 / D956）
+8. push 前掃描命中外部專案真名 → U-232：A 以 `filter-branch` 改寫未 push 歷史（D958 / D959，新舊 SHA 對照在 D959）
+9. 11:17 `v0.8.4-pre.1` 發佈＋三文件＋Pages（D960）
+10. 13:39～14:20 CT 聯合驗收 T0669：J4 實機 PASS（A-47）、J8 程式證據（U-233：B）、CT 全部 PASS → PLAN-077 DONE（D961～D964）
+11. 14:52 CT 6.11.0 發布 → README 對照列更新（D965）；14:56「收工 push」
 
 ### 本輪戰績
-- 工單 1（T1136 研究單 DONE，worktree，PoC 分支保留）；PLAN 新開 1、DONE 1（PLAN-076）；決策 D935～D938；發版 0；push 0
+- 工單 11（T1136 / T1137 研究、T1138 週清查、T1139～T1143 實作、T1144 調查、T1145 合併，全部 DONE）；PLAN 新開 2、DONE 2（PLAN-076 / 077）；BUG-282 FIXED；決策 D935～D965；發版 1（`v0.8.4-pre.1`）；push 收工時
 
 ### 編號起始（下 session）
-- **T1137** / **BUG-282** / **PLAN-077** / **D939** / **U-225** / **A-47**
+- **T1146** / **BUG-283** / **PLAN-078** / **D966** / **U-234** / **A-48**
 
 ---
 
@@ -103,9 +110,11 @@ reminders:
 
 ## 🌅 起手式（Quick Recovery）
 
-> 最後更新：2026-12-14 18:37 UTC+8（第一百六十九 session 收工）
+> 最後更新：2026-12-18 14:56 UTC+8（第一百六十九 session 續收工）
 
 ### 近期完成
+- **PLAN-077 BAT 讀檔上限**（D939～D965）：CT 讀檔 4 MiB（`fs:readFile` `maxBytes`，其他讀檔 512 KiB 不變）、塔台 `bat_whoami` `ctReadLimitBytes`、決策頁分批 300 列＋封存詳情、重讀跳過沒變的檔；`v0.8.4-pre.1` 發佈；CT 6.11.0 聯合驗收 PASS（J8 已知未驗）；CT 6.11.0 2026-12-18 發布
+- **`v0.8.4-pre.1`**（D960）：含 PLAN-077 W1～W5、BUG-282（T1143，一鍵恢復的 claude 分頁暫定 session id）、T1142（Markdown 未知語言、`--version` 第二實例）
 - **PLAN-076 Bun 改寫評估**（D935～D938）：研究 T1136 結論七個模組都維持 Node、不開實作工單；PoC `c036b549` 在 `ct/T1136`（分支與 worktree 保留、不合併）；報告頁 https://claude.ai/artifact/9NT2xPPmfFfXqbVdVXE489（私人）；再評估條件見 T1136〈建議下一步〉
 - **`v0.8.3` 正式版**（D930 / D933）：接續 `0.8.3-pre.6`；本版新增 T1129 待辦分頁 ⏸ / 🙋「送出勾選」（一則多行＋bracketed paste，退回逐行）、T1130 預覽「↗ 以應用程式開啟」、BUG-280（T1131，「在檔案管理員中開啟」選取該檔）、BUG-281（T1134，切檔不再閃前一檔）；BUG-280 / 281 實機驗收 CLOSED（D934）；T1133 送出勾選 e2e spec（真 claude 段 `BAT_E2E_REAL_MODEL=1`）
 - **T1128**（D916 / D917）：6 個驗收 spec 的截圖與證據改成每次執行一個子目錄 `%TEMP%/bat-<id>-shots/<版號>-<時間>/`（共用 `e2e/fixtures/acceptance-shots.ts`），已進 `main` `982e9a5f`
@@ -116,7 +125,7 @@ reminders:
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
 1. 目前無待你決定 / 待你執行；熱區無進行中工單
-2. PLAN-067 週清查 2026-12-17（開工提示；讀 `BAT-mem-sampling` CSV 後移除排程；BUG-271 看日誌驗收；`test:unit` 負載逾時觀察；搜 `CHECKPOINT false-draft` / `single-key not answer`）
+2. PLAN-067 週清查 2026-12-25（BUG-282 日誌、CT BUG-011 `ask-invalid-input` / `no-message` 以 12-18 14:32 為分界、renderer 記憶體；`test:unit` 負載逾時觀察）
 3. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
 4. 低優先候選：決策日誌 D110～D118 有索引無詳細紀錄（D894）；其他見 frontmatter `todo`
 
@@ -130,14 +139,14 @@ reminders:
 - 時間戳一律取系統時間（R-G001）；frontmatter 檢查與 commit 串接時以 `PASS` 判斷再 commit（L186）
 
 ### 快速連結
-- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 141 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 35 / DROPPED 2）
-- Decision Log → [_decision-log.md](_decision-log.md)（最大 D938；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
+- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 142 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 36 / DROPPED 2）
+- Decision Log → [_decision-log.md](_decision-log.md)（最大 D965；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
 - PLAN-068 網頁版使用說明 → https://claude.ai/artifact/8mepgGP16ghS3m9hsu2Wst（私人）
 - 網站 → https://gowerlin.github.io/better-agent-terminal/
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（180 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1137** / **BUG-282** / **PLAN-077** / **D939** / **U-225** / **A-47** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1146** / **BUG-283** / **PLAN-078** / **D966** / **U-234** / **A-48** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
