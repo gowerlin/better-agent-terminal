@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1143
 title: "BUG-282：一鍵恢復的 claude 分頁先記恢復用的 session id，沒回報 SessionStart 時關機紀錄也有 session"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-18T10:07:19+08:00"
+started_at: "2026-12-18T10:07:42+08:00"
+updated_at: "2026-12-18T10:07:42+08:00"
 depends_on: []
 related:
   - "BUG-282；T1138 回報區〈調查結論〉2「BUG-271 剩餘缺口」、〈改善計畫〉3；U-227：D（D945）"
