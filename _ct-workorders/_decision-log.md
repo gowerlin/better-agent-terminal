@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-18 13:39 (UTC+8)（第一百六十九 session 續 D961：CT 聯合驗收 J4 / J8 範例檔）
+> 最後更新：2026-12-18 14:18 (UTC+8)（第一百六十九 session 續 D962 / D963：CT 聯合驗收 J8 證據、J4 PASS）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D963 | 2026-12-18 | A-47：完成 → CT 聯合驗收 J4 實機 PASS（600 KB 決策頁分批、檔案頁籤 too large、4.3 MB 無法讀取＋4096 KB） | PLAN-077 |
+| D962 | 2026-12-18 | U-233：B → J8 不實機，回 CT 程式與測試證據 | PLAN-077 |
 | D961 | 2026-12-18 | CT 聯合驗收 J4 / J8：產生 600 KB / 4.3 MB 範例 `_decision-log.md`；J4 交 A-47 實機看，J8 怎麼驗交 U-233 | PLAN-077 |
 | D960 | 2026-12-18 | `v0.8.4-pre.1` 發佈（PLAN-077 W1～W5、BUG-282、T1142）；更版重點與三文件已同步；通知 CT 版號 | PLAN-077 / BUG-282 |
 | D959 | 2026-12-18 | U-232：A → 改寫未 push 的 59 個 commit（`filter-branch --index-filter` 只換 `_ct-workorders/` 內外部專案真名），附新舊 SHA 對照 | PLAN-077 |
@@ -939,6 +941,24 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D963 2026-12-18 14:18 — A-47：完成 → CT 聯合驗收 J4 實機 PASS
+
+- 使用者原文：「A-47：完成」。使用者以 BAT `0.8.4-pre.1` 開範例工作區看完三件事：① 600,000 B 的 `_decision-log.md` 決策頁讀得到、分批顯示；② 同一檔在檔案頁籤顯示 too large；③ 4,300,000 B 的決策頁顯示「無法讀取」並附上限 4096 KB。
+- 已回 CT 塔台。範例檔 `%LOCALAPPDATA%\bat-j4-accept\` 可刪（不在 repo）。
+
+---
+
+### D962 2026-12-18 14:18 — U-233：B → J8 以程式與測試證據回覆
+
+- 使用者原文：「U-233：B」。
+- 證據：
+  - ① `v0.8.3` 的 `electron/terminal-query-handlers.ts` 沒有 `ctReadLimitBytes`（0 處）；這個欄位從 T1139 才加（`terminal-query-handlers.ts:675`，只給已宣告塔台）。
+  - ② `v0.8.3` 的 `fs:readFile` handler 只收 `filePath`（`electron/handlers/fs.ts:313`），超過 `512 * 1024` 就回 `{ error: 'File too large', size }`，沒有 `limit`。新版前端遇到沒有 `limit` 的回答，就顯示「無法讀取」並附 512 KB。
+- 測試：`ct-read-limit-t1139.test.tsx`（舊 bat-server 三案：決策頁、總覽、待辦）、`fs-read-limit-t1139.test.ts`、`terminal-query-handlers.test.ts`（whoami 只給塔台），3 檔 54 個測試全過（2026-12-18 14:18 本機）。
+- 未實機（使用者選 B）。已回 CT 塔台。
 
 ---
 
