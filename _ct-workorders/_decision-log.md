@@ -938,7 +938,7 @@
 ### D954 2026-12-18 10:28 — U-229：A → ff 進 main 並清理
 
 - 使用者原文：「U-229：A」（選單被中斷後以文字回答；塔台推薦 A）。
-- 處置：依收單 SHA 比對第 5 步，在整合 worktree 對 `ct-merge/T1139` `--no-ff` 合併 `main`（兩者差異只有 `_ct-workorders/**`，不重跑驗收），再 `git merge --ff-only ct-merge/T1139`；之後整合 worktree 離開合併分支、`git worktree remove`（不加 `--force`）T1139 / T1140 / T1142 / T1143，刪 `ct/T1139`、`ct/T1140`、`ct/T1142`、`ct/T1143`、`ct-merge/T1139`。結果 SHA 見下一筆收尾紀錄。
+- 處置：依收單 SHA 比對第 5 步，在整合 worktree 對 `ct-merge/T1139` `--no-ff` 合併 `main`（兩者差異只有 `_ct-workorders/**`，不重跑驗收），再 `git merge --ff-only ct-merge/T1139`；之後整合 worktree 離開合併分支、`git worktree remove`（不加 `--force`）T1139 / T1140 / T1142 / T1143，刪 `ct/T1139`、`ct/T1140`、`ct/T1142`、`ct/T1143`、`ct-merge/T1139`。結果：整合 worktree 合併 `main` 的 merge commit `dda1c453`（^1 `17d9d33c` ^2 `338f4a97`，差異只有 `_ct-workorders/**`）；`main` ff `338f4a97..dda1c453`（36 個產品檔）。四個 worktree 已 `worktree remove`、五個分支 `branch -d` 已刪，整合 worktree detached 於 `dda1c453`。保留中：`ct/T0885`、`ct/T1136`、`ct/T1137`（各自 worktree）。接著派 T1141。
 
 ---
 
