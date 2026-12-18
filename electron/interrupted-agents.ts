@@ -290,6 +290,11 @@ export interface ResumeDispatchDeps {
   /** `PtyManager.writeDispatchCommand` (or `write`), with the trailing `\r`. */
   writeCommand(terminalId: string, command: string): void
   logger: InterruptedAgentsLogger
+  /**
+   * BUG-282 / T1143: a claude tab was resumed with `--resume=<sessionId>` (the listed id; `mode: 'session'`) —
+   * `ClaudeSessionPersistence.noteResumed`. Absent = not recorded.
+   */
+  onResumedSession?(terminalId: string, sessionId: string): void
 }
 
 /**
@@ -325,6 +330,10 @@ export async function resumeInterruptedDispatchAgent(deps: ResumeDispatchDeps, t
     : isAgyCliAgent(agent.agent) ? agyResumeArgs(agent.agySessionId, '')
     : claudeResumeArgs(agent.claudeSessionId, ''))
   deps.writeCommand(terminalId, built.command + '\r')
+  // BUG-282 / T1143: the session id this resume used, until its claude reports `SessionStart`
+  if (isClaudeCliAgent(agent.agent) && decision.mode === 'session' && agent.claudeSessionId) {
+    try { deps.onResumedSession?.(terminalId, agent.claudeSessionId) } catch { /* a listener must not fail the resume */ }
+  }
   deps.store.remove(terminalId, 'resumed')
   deps.logger.log(`[interrupted-agents] resumed dispatch: ${describeInterruptedAgent(agent)} mode=${decision.mode}${decision.reason ? ` reason=${decision.reason}` : ''}`)
   return { ok: true, mode: decision.mode, ...(decision.reason ? { reason: decision.reason } : {}) }

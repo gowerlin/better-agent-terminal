@@ -25,7 +25,7 @@ import { createClaudeNameSupportCheck } from './claude-version-check'
 import { CLAUDE_SESSION_STORE_FILE, ClaudeSessionPersistence, claudeSessionNameRecords, readClaudeSessionStore } from './claude-session-name-record'
 import { ROLE_CHANGED_CHANNEL, TOWER_ROLE_STORE_FILE, TowerRolePersistence, sendTowerRoleChanges } from './terminal-role'
 import { WORKER_LAUNCH_STORE_FILE, WorkerLaunchPersistence } from './worker-launch-persistence'
-import { InterruptedAgentsStore, buildInterruptedAgentSnapshot, resumeInterruptedDispatchAgent } from './interrupted-agents'
+import { InterruptedAgentsStore, buildInterruptedAgentSnapshot, isClaudeCliAgent, resumeInterruptedDispatchAgent } from './interrupted-agents'
 import { LAST_RUN_VERSION_FILE, UpgradeInterruptionCheck, decideHolderReattach, shouldReplaceIdleServer } from './upgrade-interruption'
 import { SESSION_END_RECORD_FILE, SessionEndRecorder, bootTimeFromUptime, readServerStartedAt, takeSessionEndRecord, writeSessionEndRecord } from './session-end-record'
 import * as os from 'os'
@@ -1516,6 +1516,11 @@ function createElectronPtyDeps(): PtyManagerDeps {
       towerNewConversation?.onPtyExit(id) // T1053 (before the held notifications are dropped)
       notifyHold?.onPtyExit(id) // T0788: the notifications held for it are dropped
       towerQuestionHandlers?.terminalEnded(id) // T0607: questions it asked / was asked → cancelled
+      // BUG-282 / T1143: its resumed claude (if any) is gone; a listed claude tab's id is kept briefly for the
+      // renderer's resume (`confirmTabResume` on its dismiss) — before the entry leaves the list
+      claudeSessionPersistence.dropProvisional(id, 'pty-ended')
+      const listedAgent = interruptedAgents.get(id)
+      if (listedAgent && isClaudeCliAgent(listedAgent.agent)) claudeSessionPersistence.noteListedTabEnded(id, listedAgent.claudeSessionId)
       interruptedAgents.remove(id, 'pty-ended') // T0766: closed / restarted / resumed tab
       claudeSessionPersistence.persist() // T0642: its claude session is no longer stored
       towerRolePersistence.persist() // T0949: nor its Tower declaration
@@ -1524,7 +1529,10 @@ function createElectronPtyDeps(): PtyManagerDeps {
       towerCards?.terminalEnded(id) // T0905: its turn cards (exit / kill, so ⏻ restart too)
     },
     // PLAN-055 B1 / T0766: the tabs the recovery interrupts — taken before it clears their session ids
-    onAgentsInterrupted: (sources) => {
+    onAgentsInterrupted: (rawSources) => {
+      // BUG-282 / T1143: a resumed claude tab that reported no SessionStart keeps the id it was resumed with
+      const { sources, filled } = claudeSessionPersistence.fillResumedSessionIds(rawSources)
+      if (filled > 0) logger.log(`[interrupted-agents] ${filled} claude session id(s) taken from resumed tabs without SessionStart`)
       const snapshot = buildInterruptedAgentSnapshot(sources, {
         nameOf: id => claudeSessionNameRecords.get(id)?.name ?? null,
         now: Date.now(),
@@ -1541,6 +1549,7 @@ function createElectronPtyDeps(): PtyManagerDeps {
     onServerRecovery: () => {
       towerQuestionHandlers?.serverRecovered()
       claudeSessionPersistence.persist()
+      claudeSessionPersistence.dropAllProvisional('Terminal Server recovery') // BUG-282 / T1143: after the snapshot took them
       towerRolePersistence.persist() // T0949: the rebuilt shells are other processes
       workerLaunchPersistence.persist() // BUG-263 / T1068: same (their new pids come with `pty:created`)
       towerNewConversation?.onServerRecovery() // T1053: every swap ends
@@ -1562,6 +1571,7 @@ function createElectronPtyDeps(): PtyManagerDeps {
     onClaudeSessionChange: (id) => {
       interruptedAgents.remove(id, 'session-start')
       claudeSessionPersistence.persist()
+      claudeSessionPersistence.dropProvisional(id, 'session-start') // BUG-282 / T1143: the reported id wins
       towerNewConversation?.onClaudeSessionChange(id) // T1053
     },
     // T0609: a hook `blocked` entered / cleared → the windows' Worker badges
@@ -2810,9 +2820,11 @@ let _quitConfirmed = false
 // BUG-271 / T1089: the running PTYs and their claude sessions for an end record — one snapshot for `session-end`
 // and the installer quit. A Terminal Server recovery that already ran (Windows ended the PTY holder first) cleared
 // the session ids; `endRecordEntries` takes them from the interrupted-agents list. `fromInterrupted` = how many.
+// BUG-282 / T1143: then a resumed tab without SessionStart takes the id it was resumed with (`fromResumed`, logged here).
 function collectEndedTerminals() {
   const ids = ptyManager?.listTerminalIds() ?? []
-  const { sessions, fromInterrupted } = claudeSessionPersistence.endRecordEntries(ids)
+  const { sessions, fromInterrupted, fromResumed } = claudeSessionPersistence.endRecordEntries(ids)
+  if (fromResumed) logger.log(`[claude-session] end record: ${fromResumed} claude session id(s) taken from resumed tabs without SessionStart`)
   return {
     ptys: ids.map(id => ({ id, cwd: ptyManager?.getCwd(id) ?? undefined })),
     claudeSessions: sessions,
@@ -5300,7 +5312,12 @@ function registerLocalHandlers() {
   // PLAN-063 / T0821: the upgrade notice — the first window that asks gets it, then null (shown once)
   ipcMain.handle('terminal-server:query-upgrade-interruption', () => upgradeInterruptionCheck?.takeNotice() ?? null)
   ipcMain.handle('terminal:dismiss-interrupted-agent', (_event, terminalId: unknown) => {
-    return typeof terminalId === 'string' ? interruptedAgents.remove(terminalId, 'dismissed') : false
+    if (typeof terminalId !== 'string') return false
+    const removed = interruptedAgents.remove(terminalId, 'dismissed')
+    // BUG-282 / T1143: the renderer's resume dismisses after launching `--resume=<id>` into the tab's new PTY —
+    // the entry left with the old PTY; its id (main's own, kept at that PTY end) becomes provisional
+    if (!removed) claudeSessionPersistence.confirmTabResume(terminalId, !!ptyManager?.getTerminalInfo(terminalId))
+    return removed
   })
   ipcMain.handle('terminal:resume-interrupted-agent', (_event, terminalId: unknown) => resumeInterruptedDispatchAgent({
     store: interruptedAgents,
@@ -5319,6 +5336,7 @@ function registerLocalHandlers() {
     },
     writeCommand: (id, command) => ptyManager?.writeDispatchCommand(id, command),
     logger,
+    onResumedSession: (id, sessionId) => { claudeSessionPersistence.noteResumed(id, sessionId, 'dispatch') }, // BUG-282 / T1143
   }, terminalId))
 
   // T0111: Pull-model query — renderer calls this after mounting to catch events sent before listener was ready
