@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1137
 title: "研究：BAT 讀檔上限 512 KiB 能否放寬、放寬到多少；CT 大檔的解析與顯示效能；選項 C（讀封存檔索引）可行性"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: maintenance
 priority: P2
 sizing: M
 created_at: "2026-12-18T09:34:55+0800"
+started_at: "2026-12-18T09:36:53+0800"
+updated_at: "2026-12-18T09:36:53+0800"
 depends_on: []
 related:
   - "PLAN-077；D939；T0708 / BUG-172；專案A HANDOVER 2026-12-15；CT D1210"
@@ -40,7 +42,7 @@ memory_overrides:
 
 - **工單編號**：T1137
 - **任務名稱**：研究：BAT 讀檔上限 512 KiB 能否放寬、大檔效能、選項 C 可行性
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **類型**：research
 - **互動模式**：enabled（`on`，可問使用者，每次 ≤ 3 題）
 - **intervention_type**：context-dependent
