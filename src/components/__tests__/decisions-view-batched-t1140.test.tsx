@@ -126,16 +126,12 @@ const ARCHIVE_1 = '# 封存\n\n### D151 2026-10-02 — 後一筆\n\n- 151\n\n###
 const ARCHIVE_2 = '# 封存\n\n### D301 2026-11-02 — 別筆\n\n- 301\n'
 
 function setupFs(files: Record<string, string>) {
-  let changed: ((path: string) => void) | null = null
   const fs = {
     readFile: vi.fn(async (path: string) => (path in files ? { content: files[path] } : { error: 'Failed to read file' })),
-    onChanged: vi.fn((cb: (path: string) => void) => {
-      changed = cb
-      return () => { changed = null }
-    }),
+    onChanged: vi.fn(() => () => {}),
   }
   ;(window as unknown as { electronAPI: unknown }).electronAPI = { fs, debug: { log: vi.fn() } }
-  return { fs, fire: (path: string) => act(() => changed?.(path)) }
+  return { fs }
 }
 
 function renderHot() {
@@ -209,21 +205,30 @@ describe('W4: archived decision detail', () => {
     expect(detailText()).toBe(i18n.t('controlTower.decisions.noDetail'))
   })
 
-  it('reads again after fs:changed for _ct-workorders/, not after an unrelated change', async () => {
-    const { fs, fire } = setupFs({ [`${CT}/_archive/decisions/_decision-log-D001-D185.md`]: ARCHIVE_1 })
-    renderHot()
+  it('reads again after a reload (the panel gives new decisions on fs:changed), not after a re-render with the same data', async () => {
+    const { fs } = setupFs({ [`${CT}/_archive/decisions/_decision-log-D001-D185.md`]: ARCHIVE_1 })
+    const decisions = parseDecisionLog(HOT)
+    const { rerender } = render(<DecisionsView decisions={decisions} loading={false} rawContent={HOT} ctDirPath={CT} />)
     toggle('D150')
     await flush()
     expect(fs.readFile).toHaveBeenCalledTimes(1)
 
-    fire('/elsewhere')
+    rerender(<DecisionsView decisions={decisions} loading={false} rawContent={HOT} ctDirPath={CT} />)
     await flush()
     expect(fs.readFile).toHaveBeenCalledTimes(1)
 
-    fire(CT)
+    rerender(<DecisionsView decisions={parseDecisionLog(HOT)} loading={false} rawContent={HOT} ctDirPath={CT} />)
     await flush()
     expect(fs.readFile).toHaveBeenCalledTimes(2)
     expect(detailText()).toContain('封存內容 150')
+  })
+
+  it('has no fs.onChanged subscription of its own (it would take the panel\'s place in single-listener mocks)', async () => {
+    const { fs } = setupFs({})
+    renderHot()
+    toggle('D150')
+    await flush()
+    expect(fs.onChanged).not.toHaveBeenCalled()
   })
 
   it('without ctDirPath nothing is read', async () => {

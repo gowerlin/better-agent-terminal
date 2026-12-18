@@ -25,9 +25,11 @@ type DetailState = { kind: 'detail'; text: string } | { kind: 'loading' } | { ki
 /**
  * PLAN-077 W4 (T1140): archive files read for decisions whose detail is not in the hot file.
  * Read only when a decision is expanded, through `fs:readFile`, once per file: the text (null = could not be
- * read) stays here until `_ct-workorders/` (or `.git`) changes, the hot file changes, or the CT folder changes.
+ * read) stays here until the panel reloads the decision log (`reloadKey`: ControlTowerPanel's `reloadAll` on
+ * `fs:changed` for `_ct-workorders/` or `.git` gives a new `decisions` array), the hot file changes, or the CT
+ * folder changes. No `fs.onChanged` subscription of its own: the panel already reloads on those events.
  */
-function useArchivedDecisionDetail(rawContent: string, ctDirPath: string | null | undefined, expandedId: string | null): DetailState {
+function useArchivedDecisionDetail(rawContent: string, ctDirPath: string | null | undefined, expandedId: string | null, reloadKey: unknown): DetailState {
   const archiveLinks = useMemo(() => parseDecisionArchiveLinks(rawContent), [rawContent])
   const cacheRef = useRef(new Map<string, string | null>())
   const inflightRef = useRef(new Set<string>())
@@ -42,17 +44,8 @@ function useArchivedDecisionDetail(rawContent: string, ctDirPath: string | null 
     setGeneration(generationRef.current)
   }, [])
 
-  // A new hot file or another CT folder: archived details may have moved.
-  useEffect(() => clearCache(), [rawContent, ctDirPath, clearCache])
-
-  useEffect(() => {
-    const onChanged = window.electronAPI?.fs?.onChanged
-    if (!ctDirPath || typeof onChanged !== 'function') return
-    const gitDir = `${ctDirPath.replace(/\/_ct-workorders$/, '')}/.git`
-    return onChanged((changedPath: string) => {
-      if (changedPath === ctDirPath || changedPath.startsWith(`${ctDirPath}/`) || changedPath === gitDir) clearCache()
-    })
-  }, [ctDirPath, clearCache])
+  // A reload (fs:changed), a new hot file or another CT folder: archived details may have moved.
+  useEffect(() => clearCache(), [reloadKey, rawContent, ctDirPath, clearCache])
 
   const hotDetail = expandedId && rawContent ? extractDecisionDetail(rawContent, expandedId) : ''
   const candidates = useMemo(
@@ -120,7 +113,7 @@ export function DecisionsView({ decisions, loading, rawContent = '', ctDirPath, 
   const shownDecisions = filteredDecisions.length > limit ? filteredDecisions.slice(0, limit) : filteredDecisions
   const hiddenCount = filteredDecisions.length - shownDecisions.length
 
-  const detail = useArchivedDecisionDetail(rawContent, ctDirPath, expandedId)
+  const detail = useArchivedDecisionDetail(rawContent, ctDirPath, expandedId, decisions)
 
   return (
     <div className="ct-decisions">
