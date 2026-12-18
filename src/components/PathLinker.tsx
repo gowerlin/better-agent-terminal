@@ -32,6 +32,10 @@ import sql from 'highlight.js/lib/languages/sql'
 import graphql from 'highlight.js/lib/languages/graphql'
 import dockerfile from 'highlight.js/lib/languages/dockerfile'
 import makefile from 'highlight.js/lib/languages/makefile'
+// T1142: languages Markdown code blocks commonly name (T1138 log review: powershell / batch / nginx)
+import powershell from 'highlight.js/lib/languages/powershell'
+import dos from 'highlight.js/lib/languages/dos'
+import nginx from 'highlight.js/lib/languages/nginx'
 import { useTranslation } from 'react-i18next'
 import { useIsRemoteWindow } from '../hooks/useIsRemoteWindow'
 import { copyRemotePath } from '../lib/client-paths'
@@ -65,6 +69,10 @@ hljs.registerLanguage('sql', sql)
 hljs.registerLanguage('graphql', graphql)
 hljs.registerLanguage('dockerfile', dockerfile)
 hljs.registerLanguage('makefile', makefile)
+hljs.registerLanguage('powershell', powershell) // aliases pwsh / ps / ps1
+hljs.registerLanguage('dos', dos) // aliases bat / cmd
+hljs.registerAliases(['batch'], { languageName: 'dos' })
+hljs.registerLanguage('nginx', nginx) // alias nginxconf
 
 const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'ico'])
 

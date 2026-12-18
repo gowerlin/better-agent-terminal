@@ -265,6 +265,19 @@ if (!gotTheLock) {
 }
 
 /**
+ * T1142: the informational flag a second instance's argv carries (`--version`, `-v`, `--help`, `-h`, exact
+ * elements only), or null. The running BAT opens no window for such an argv (`second-instance` in whenReady).
+ * Self-contained on purpose: electron/__tests__/second-instance-info-flags.test.ts evaluates its source.
+ */
+function secondInstanceInfoFlag(argv: readonly string[]): string | null {
+  const flags = ['--version', '-v', '--help', '-h']
+  for (const arg of argv) {
+    if (flags.includes(arg)) return arg
+  }
+  return null
+}
+
+/**
  * PLAN-063 子項 3 / T0823: started by the NSIS installer with `--installer-quit-request` while no BAT
  * window process holds the lock — at most a Terminal Server the user kept runs. This process records
  * that server's PTYs, asks it to shut down (TCP `server:shutdown`), and exits; it never opens a window
@@ -2691,6 +2704,13 @@ app.whenReady().then(async () => {
     // T0823: the installer's quit request — handled by the listener registered at load, no new window
     if (isInstallerQuitRequest(argv)) return
     if (isUninstallQuitRequest(argv)) return // T0860: the uninstaller's request, same listener
+    // T1142: `BetterAgentTerminal.exe --version` (or another informational flag) asks for information, not a
+    // window: no new window, no focus. Only the flag name is logged, never the rest of argv.
+    const infoFlag = secondInstanceInfoFlag(argv)
+    if (infoFlag) {
+      logger.log(`[startup] second-instance: informational flag ${infoFlag}, no window opened`)
+      return
+    }
     // Check if launched with --profile=
     const profileArg2 = argv.find(a => a.startsWith('--profile='))
     const profileId2 = profileArg2 ? profileArg2.split('=')[1] || null : null
