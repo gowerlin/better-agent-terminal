@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1138
 title: "研究：每週日誌清查（PLAN-067 第 4 次）：2026-12-10 之後的 BAT 日誌、一週記憶體取樣 CSV、CI 失敗紀錄（唯讀）"
 type: research
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-12-18T09:39:09+08:00"
+updated_at: "2026-12-18T09:39:09+08:00"
 repo: better-agent-terminal
 project: maintenance
 priority: P2
