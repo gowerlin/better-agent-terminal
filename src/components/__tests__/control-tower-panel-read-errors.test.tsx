@@ -56,7 +56,8 @@ async function flush() {
   }
 }
 
-const tooLarge = (file: string) => i18n.t('controlTower.readError.tooLarge', { file, kb: 600 })
+// T1139: these mocks answer like an older bat-server (no `limit`) ⇒ the panel shows 512 KB
+const tooLarge = (file: string) => i18n.t('controlTower.readError.tooLarge', { file, kb: 600, limitKb: 512 })
 const readErrorTexts = () => Array.from(document.querySelectorAll('.ct-read-error')).map(el => el.textContent)
 
 beforeAll(async () => {

@@ -1018,7 +1018,8 @@
     },
     "includeArchived": "包含封存",
     "readError": {
-      "tooLarge": "無法讀取 {{file}}：檔案太大，無法顯示（{{kb}} KB，上限 512 KB）",
+      "tooLarge": "無法讀取 {{file}}：檔案太大，無法顯示（{{kb}} KB，上限 {{limitKb}} KB）",
+      "tooLargeShort": "檔案太大，{{kb}} KB，上限 {{limitKb}} KB",
       "failed": "無法讀取 {{file}}：{{error}}"
     }
   },

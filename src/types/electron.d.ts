@@ -989,7 +989,12 @@ interface ElectronAPI {
   }
   fs: {
     readdir: (dirPath: string) => Promise<import('./file').FileEntry[]>
-    readFile: (filePath: string) => Promise<{ content?: string; error?: string; size?: number }>
+    /**
+     * T1139: `options.maxBytes` is clamped by the host into 512 KiB … 8 MiB (src/lib/file-read-limit.ts);
+     * without options 512 KiB. `limit` (the applied limit) comes back with `File too large` only when
+     * options were given, and only from a host that knows them (an older bat-server ignores them).
+     */
+    readFile: (filePath: string, options?: import('../lib/file-read-limit').FileReadOptions) => Promise<{ content?: string; error?: string; size?: number; limit?: number }>
     stat: (filePath: string) => Promise<{ mtimeMs: number; size: number } | null>
     search: (dirPath: string, query: string) => Promise<import('./file').FileEntry[]>
     /** T0916: `{ recreate: true }` keeps watching a directory that does not exist yet or is deleted later (see electron/handlers/fs.ts `FsWatchOptions`) */

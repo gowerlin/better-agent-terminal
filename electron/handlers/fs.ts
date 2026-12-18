@@ -9,6 +9,7 @@
  *   - the `fileWatchers` map is per registration, closed by the returned disposer
  *     (headless `stop()`)
  *   - T0916: `fs:watch` takes an optional `{ recreate: true }` (see `FsWatchOptions`)
+ *   - T1139: `fs:readFile` takes an optional `{ maxBytes }` (see src/lib/file-read-limit.ts)
  *
  * Host differences:
  *   - path guard: Electron passes the window-registry allowlist (`electron/path-guard.ts`,
@@ -28,6 +29,7 @@ import * as fsSync from 'fs'
 import * as path from 'path'
 import { logger } from '../logger'
 import { MAX_IMAGE_SIZE, type SyncRootsOutcome } from '../path-guard'
+import { clampFileReadLimit, DEFAULT_FILE_READ_LIMIT_BYTES } from '../../src/lib/file-read-limit'
 import type { HandlerModuleDisposer, HandlerRegistrar, HostEmit, HostPathGuard } from './types'
 
 /** Where `workspace:sync-roots` stores a connection's roots (headless: `SyncedWorkspaceRoots`). */
@@ -310,11 +312,18 @@ export function registerFsHandlers(register: HandlerRegistrar, deps: FsHandlerDe
         .map(e => ({ name: e.name, path: path.join(dirPath, e.name), isDirectory: e.isDirectory() }))
     } catch { return [] }
   })
-  register('fs:readFile', async (_ctx, filePath: string) => {
+  // T1139 (PLAN-077 W1): optional `{ maxBytes }`, clamped here (`clampFileReadLimit`); only a call
+  // that passed it gets `limit` back. Without it: 512 KiB and the answer exactly as before.
+  register('fs:readFile', async (_ctx, filePath: string, options?: unknown) => {
     if (!isPathAllowed(filePath)) return { error: 'Path access denied' }
     try {
       const stat = await fs.stat(filePath)
-      if (stat.size > 512 * 1024) return { error: 'File too large', size: stat.size }
+      if (options === undefined || options === null) {
+        if (stat.size > DEFAULT_FILE_READ_LIMIT_BYTES) return { error: 'File too large', size: stat.size }
+      } else {
+        const limit = clampFileReadLimit(options)
+        if (stat.size > limit) return { error: 'File too large', size: stat.size, limit }
+      }
       const content = await fs.readFile(filePath, 'utf-8')
       return { content }
     } catch { return { error: 'Failed to read file' } }
