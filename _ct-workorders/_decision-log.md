@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-18 10:17 (UTC+8)（第一百六十九 session 續 D950：T1143 收單、BUG-282 FIXED）
+> 最後更新：2026-12-18 10:18 (UTC+8)（第一百六十九 session 續 D951：T1139 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D951 | 2026-12-18 | T1139 收單：CT 檔讀取上限參數（4 MiB）與 `ctReadLimitBytes`；`ct/T1139` `0ec8667b`；等 T1140 完成後四張同批合併 | PLAN-077 / T1139 |
 | D950 | 2026-12-18 | T1143 收單：BUG-282 FIXED（一鍵恢復的分頁先記暫定 session id）；`ct/T1143` `c063849d` 待同批合併 | T1143 / BUG-282 |
 | D949 | 2026-12-18 | T1142 收單：Markdown 未註冊語言不再記 ERROR、`--version` 第二實例不開視窗；`ct/T1142` `c3aaa5dd` 待與同批一起合併 | T1142 |
 | D948 | 2026-12-18 | T1144 收單：`--ask` 非 JSON 15 次都是 Worker 把題目寫成純文字（CT 摘要措辭），轉 CT；BAT 提示行列低優先候選 | T1144 |
@@ -928,6 +929,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D951 2026-12-18 10:18 — T1139 收單：PLAN-077 W1＋W2 完成
+
+- 使用者原文：「T1139 完成」。T1139 DONE（session `15bbb0ae`），`ct/T1139` `0ec8667b`（base `504de3bc`）。
+- 內容：`fs:readFile(path, { maxBytes })` 夾在 512 KiB～8 MiB，不帶（含 `null`）逐字不變；常數與夾值唯一在 `src/lib/file-read-limit.ts`（`CT_FILE_READ_LIMIT_BYTES` = 4,194,304）；CT 讀取（`readCtFile`、總覽 `readOverviewFile`、待辦 `readOptional`）帶 4 MiB；錯誤多回 `limit`，語系改 `{{limitKb}}`，總覽錯誤補大小；`terminal:whoami` 只對 `role === 'tower'` 回 `ctReadLimitBytes`，`bat_whoami` 帶出並加摘要。
+- 偏差（接受）：新增範圍外檔 `src/lib/file-read-limit.ts`（renderer 與主機要共用常數，`fs.ts` 不能被 renderer import）；`_tower-config.yaml` 錯誤也補大小；PLAN 補優先級讀取維持不帶參數。
+- 驗證：兩個 typecheck = 0、vite build、`test:unit` 全套通過；headless wire level 測試；隔離實例實機 PASS（635,020 B 決策日誌在決策頁讀得到、檔案頁籤顯示 too large、塔台 whoami 有 `ctReadLimitBytes=4194304`、一般分頁沒有）。
+- 合併：`git merge-tree` 與 `ct/T1142`、`ct/T1143` 無衝突；與 `ct/T1140` 在 `CLAUDE.md`、`docs/agent-guide/ct-tower-overview.md` 有文字衝突。塔台決定等 T1140 完成，四張開一張合併工單同批處理（解 docs 衝突、補 CLAUDE.md 一句 T1143、全套驗證），合進 main 後再派 T1141。`--close-worker T1139 --worktree keep` exit 0。
 
 ---
 
