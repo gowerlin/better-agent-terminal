@@ -1,4 +1,4 @@
-import { creditModeCreateFields } from '../lib/credit-mode'
+import { creditModeCreateFields, normalizeCreditMode, type CreditMode } from '../lib/credit-mode'
 import { v4 as uuidv4 } from 'uuid'
 import type { Workspace, TerminalInstance, AppState, CtWorktreeInfo } from '../types'
 import { AgentPresetId, getAgentPreset } from '../types/agent-presets'
@@ -385,6 +385,24 @@ class WorkspaceStore {
         if (agent) next.defaultAgent = agent
         else delete next.defaultAgent
         return next
+      })
+    }
+    this.notify()
+    this.save()
+  }
+
+  // PLAN-078 W4 / T1155: the "+" menu's default credit mode of the workspace ('api' or undefined = none); the flag
+  // only, saved at once (like setWorkspaceDefaultAgent). Read through `workspaceDefaultCreditMode` (src/lib/credit-mode.ts).
+  setWorkspaceDefaultCreditMode(id: string, mode: CreditMode | undefined): void {
+    const next = normalizeCreditMode(mode)
+    this.state = {
+      ...this.state,
+      workspaces: this.state.workspaces.map(w => {
+        if (w.id !== id) return w
+        const updated = { ...w }
+        if (next) updated.defaultCreditMode = next
+        else delete updated.defaultCreditMode
+        return updated
       })
     }
     this.notify()

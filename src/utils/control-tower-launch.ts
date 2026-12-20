@@ -220,6 +220,12 @@ export interface ControlTowerDispatchInput {
   workspaceId: string
   /** `alias || name` of the workspace (the claude session name). */
   workspaceName?: string
+  /**
+   * PLAN-078 W4 / T1155: a panel dispatch (▶ 執行) is never an API credit tab — the workspace's default credit mode
+   * (the workspace settings) does not apply here, and neither payload below carries a credit mode.
+   * 🔴 Typed `never` so no caller can pass one (source guard: src/lib/__tests__/credit-mode-workspace-default.test.ts).
+   */
+  creditMode?: never
 }
 
 export interface ControlTowerDispatchHost extends ControlTowerCommandHost {

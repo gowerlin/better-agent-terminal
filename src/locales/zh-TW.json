@@ -2413,5 +2413,13 @@
     },
     "refusedNotice": "[BAT] {{message}}",
     "claudePromptHint": "互動式 claude 不扣附送的 API 額度：詢問是否使用這把 API key 時建議選 No（繼續扣訂閱）；選 Yes 會把 key 的最後 20 碼寫進 .claude.json。要扣 API 額度請用 claude -p。"
+  },
+  "workspaceCreditDefault": {
+    "section": "API 額度",
+    "label": "「+」→「終端」預設開 API 額度分頁",
+    "hint": "只影響這個工作區從「+」選單手動開的一般終端：塔台、agent 分頁（Claude、Codex…）、所有派工與還原的分頁不受影響。API 額度分頁開不了（沒有 key、遠端視窗等）時不會改開一般終端；要開一般終端請選「終端（一般 / 訂閱）」。",
+    "defaultTag": "預設",
+    "plainItem": "終端（一般 / 訂閱）",
+    "plainHint": "一般 shell 分頁，不帶 API 額度 key（扣訂閱）"
   }
 }

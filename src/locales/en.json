@@ -2414,5 +2414,13 @@
     },
     "refusedNotice": "[BAT] {{message}}",
     "claudePromptHint": "Interactive claude does not use the included API credit: when it asks whether to use this API key, choose No (keep using the subscription); Yes writes the key's last 20 characters into .claude.json. Use claude -p to spend API credit."
+  },
+  "workspaceCreditDefault": {
+    "section": "API credit",
+    "label": "\"+\" → \"Terminal\" opens an API credit tab by default",
+    "hint": "Only affects regular terminals opened by hand from this workspace's \"+\" menu: Tower tabs, agent tabs (Claude, Codex…), every dispatch and restored tabs are not affected. When an API credit tab cannot be opened (no key, a remote window…), no regular terminal is opened instead; pick \"Terminal (regular / subscription)\" for one.",
+    "defaultTag": "Default",
+    "plainItem": "Terminal (regular / subscription)",
+    "plainHint": "A regular shell tab without the API credit key (uses the subscription)"
   }
 }
