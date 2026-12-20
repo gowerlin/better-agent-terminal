@@ -2,6 +2,37 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.4-pre.2（2026-12-20）
+
+版號 0.8.4-pre.2，接續 `v0.8.4-pre.1`。
+
+本版重點：新增「API 額度模式」。Claude Max／Ultra 訂閱每月附送一筆 Claude Platform API 額度（當期沒用完就作廢），只有用 API key 執行的 `claude -p`、腳本、Agent SDK、Messages／Batches API 才會用到它。現在可以把 API key 加密存在 BAT 裡，只開給指定的分頁使用；其他分頁、塔台與 Worker 照舊使用訂閱額度，不會被影響。
+
+## 新增
+
+- **API 額度 key**（PLAN-078）：Settings → 進階「API 額度 key」可以貼上、測試、清除 API key。key 以作業系統的加密功能保存（Windows DPAPI／macOS Keychain），系統無法加密時（例如 Linux 沒有 keyring）拒絕存檔，不會存成明文；畫面、日誌、設定檔都看不到 key。只適用本機視窗。
+- **「終端（API 額度）」分頁**（PLAN-078）：「+」→「終端 ▸」→「終端（API 額度）」開一個 shell 分頁，只有這個分頁帶有 `ANTHROPIC_API_KEY`，縮圖與標題有「API」標示。在裡面跑 `claude -p`、腳本或 Batches 就會用到 API 額度。⏻ 重啟、BAT 重開後接回都維持 API 模式。沒有 key、環境裡有 `ANTHROPIC_AUTH_TOKEN`、或在遠端視窗時，不會建立分頁、也不會改開一般分頁，並說明原因。
+- **片段「在新的 API 額度分頁執行」**（PLAN-078）：片段的雙擊動作可以選這一項，雙擊後開新的 API 分頁並執行片段內容，不會寫進目前的分頁；適合經常重複的 `claude -p` 或批次工作。片段內容是互動式 `claude`（沒有 `-p`）時，編輯視窗會提示它不扣附送的 API 額度。
+- **工作區預設 API 額度模式**（PLAN-078）：工作區設定可以勾選「「+」→「終端」預設開 API 額度分頁」，只影響這個工作區從「+」手動開的一般終端；塔台、agent 分頁、派工、還原、片段都不受影響。選單另有明確的「終端（一般 / 訂閱）」。
+- **環境變數裡有 API key 時提示一次**（PLAN-078）：BAT 啟動時若從系統環境繼承到 `ANTHROPIC_API_KEY` 或 `ANTHROPIC_AUTH_TOKEN`，主視窗會提示一次（只顯示變數名稱）：這會讓 BAT 開的 claude 分頁改用 key 計費。
+
+## 更新
+
+- 終端輸出遮罩多遮一種寫法：claude 詢問是否使用 API key 時顯示的「金鑰前綴...＋末碼」。縮圖預覽（含 Antigravity CLI 分頁的畫面預覽）也經過同一套遮罩。
+
+## 已知事項
+
+- 互動式 `claude` 在 API 分頁裡遇到「要不要使用這把 API key」時建議選 No（繼續使用訂閱）：官方說明互動式 Claude Code 不在附送 API 額度涵蓋範圍，而且選擇後 claude 會把 key 的末 20 碼記在 `.claude.json`。BAT 會在 API 分頁提示一次，不會代為作答。
+- 附送額度用完後，若 Console 組織還有儲值餘額，會接著扣儲值；要「用完就停」，請在 Console 不儲值、關閉自動加值，或另開 workspace 設定每月上限。
+- API 額度模式目前只支援本機視窗；Claude Agent 面板的 API 模式與 Message Batches 批次執行器會在之後的版本提供。
+- 待驗收：BUG-282（需要 Windows 關機才能重現，發版後由日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.4-pre.1...v0.8.4-pre.2
+
 ## v0.8.4-pre.1（2026-12-18）
 
 版號 0.8.4-pre.1，接續 `v0.8.3`。

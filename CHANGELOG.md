@@ -4,6 +4,19 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.4-pre.2] — 2026-12-20
+
+### Added
+- API 額度 key：Settings → 進階貼上 / 測試（`GET /v1/models`）/ 清除，safeStorage 加密保存（明文退回時拒存），本機 IPC `api-credit:*`，主行程專用 `apiCreditEnv()`（PLAN-078 W1，T1148）
+- 「終端（API 額度）」分頁：只有該 PTY 的 env 帶 `ANTHROPIC_API_KEY`，縮圖 / 標題「API」標示，⏻ / recovery / 接回保留；沒有 key（`API_KEY_UNAVAILABLE`）、繼承 `ANTHROPIC_AUTH_TOKEN`（`AUTH_TOKEN_INHERITED`）、遠端（`API_MODE_LOCAL_ONLY`）時拒絕建立、不退回一般分頁；互動式 claude 的 key 詢問畫面只讀偵測、提示一次（PLAN-078 W2，T1153）
+- 片段動作 `api-tab`「在新的 API 額度分頁執行」：雙擊開新 API 分頁並以 launch command 送出，不寫目前分頁（PLAN-078 W3，T1154）
+- 工作區預設 API 額度模式 `Workspace.defaultCreditMode`：只影響「+」手動開的一般終端，塔台 / agent / 派工 / 還原 / 片段不讀（PLAN-078 W4，T1155）
+- 啟動時繼承到 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 時，本機主視窗提示一次（只顯示名稱）（PLAN-078 W0，T1147）
+
+### Changed
+- `redactTerminalSecrets` 多遮「`sk-` 前綴...末碼」寫法；縮圖預覽與 agy 畫面預覽都經遮罩（PLAN-078 W0，T1147 / T1150）
+- CLAUDE.md 瘦身到 ≤ 100k 字元，細節逐字搬到 `docs/agent-guide/`（新增 `electron-runtime.md`、`testing-and-typecheck.md`）（T1151）
+
 ## [0.8.4-pre.1] — 2026-12-18
 
 ### Added
