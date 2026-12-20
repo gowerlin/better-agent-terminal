@@ -224,3 +224,84 @@ export function isInteractiveClaudeSnippet(content: string): boolean {
 export function workspaceDefaultCreditMode(w: { defaultCreditMode?: unknown } | null | undefined): CreditMode | undefined {
   return normalizeCreditMode(w?.defaultCreditMode)
 }
+
+// ── Claude Agent panel (PLAN-078 W5 / T1157) ──────────────────────────────
+
+/**
+ * PLAN-078 W5 / T1157: the "API credit" Claude Agent panel — a `claude-code` panel (`TerminalInstance.creditMode:
+ * 'api'`) whose SDK spawn env alone gets the key (electron/claude-agent-manager.ts `sdkSpawnEnv(…, { apiKey })`, the
+ * key read by main right before each query). The renderer sends the flag with `claude:start-session` (in its options)
+ * and `claude:resume-session` (`PANEL_RESUME_CREDIT_ARG`); 🔴 never a key, and nothing extra without the flag.
+ */
+export const API_CREDIT_PANEL_PRESET = 'claude-code'
+
+/**
+ * `claude:resume-session`'s argument index of `{ creditMode: 'api' }` — after the 13 positional arguments preload has
+ * sent since T0718 (main reads them by position). Without the flag preload does not send it at all.
+ */
+export const PANEL_RESUME_CREDIT_ARG = 13
+
+/** What `claude:start-session`'s options gain for panel `t`: the flag, or nothing (options unchanged). */
+export function panelCreditStartFields(t: { creditMode?: unknown } | null | undefined): { creditMode?: CreditMode } {
+  return creditModeCreateFields(t)
+}
+
+/** `claude:resume-session`'s extra trailing argument for panel `t` — `[]` for a plain panel (arguments unchanged). */
+export function panelCreditResumeArgs(t: { creditMode?: unknown } | null | undefined): [] | [{ creditMode: CreditMode }] {
+  return isApiCreditTerminal(t) ? [{ creditMode: 'api' }] : []
+}
+
+/** Whether `claude:start-session` / `claude:resume-session` arguments `args` ask for an API panel. Other channels: false. */
+export function requestsPanelCreditMode(channel: string, args: readonly unknown[]): boolean {
+  if (channel === 'claude:start-session') return isApiCreditTerminal(args[1] as { creditMode?: unknown } | null)
+  if (channel === 'claude:resume-session') return isApiCreditTerminal(args[PANEL_RESUME_CREDIT_ARG] as { creditMode?: unknown } | null)
+  return false
+}
+
+/** A refused API panel start / resume (`claude:start-session` / `claude:resume-session` answer). */
+export interface PanelCreditRefusal {
+  ok: false
+  code: CreditModeRefusalCode
+}
+
+export function isPanelCreditRefusal(value: unknown): value is PanelCreditRefusal {
+  return !!value && typeof value === 'object' && (value as { ok?: unknown }).ok === false
+    && isCreditModeRefusalCode((value as { code?: unknown }).code)
+}
+
+/**
+ * The answer to a remote profile window's `claude:start-session` / `claude:resume-session` that asks for an API panel
+ * (main's proxied route): refused here, never forwarded — the key stays on this machine. null = not such a request.
+ */
+export function panelCreditModeProxyRefusal(channel: string, args: readonly unknown[]): PanelCreditRefusal | null {
+  if (!requestsPanelCreditMode(channel, args)) return null
+  return { ok: false, code: API_MODE_LOCAL_ONLY }
+}
+
+/**
+ * The `claude:error` text main sends when an API panel's query cannot run with the key (the key was cleared, an
+ * `ANTHROPIC_AUTH_TOKEN` appeared): nothing is sent — 🔴 never on the subscription instead. The panel shows its own
+ * translated text for it (`panelCreditRefusalCodeOf`).
+ */
+export function panelCreditErrorText(code: CreditModeRefusalCode): string {
+  return `API credit mode: not sent (${code})`
+}
+
+/** The refusal code in a `claude:error` text from `panelCreditErrorText`, or null. */
+export function panelCreditRefusalCodeOf(text: unknown): CreditModeRefusalCode | null {
+  if (typeof text !== 'string') return null
+  const match = /^API credit mode: not sent \(([A-Z_]+)\)$/.exec(text.trim())
+  return match && isCreditModeRefusalCode(match[1]) ? match[1] : null
+}
+
+/**
+ * The panel header's `apiKeySource` (the SDK's `accountInfo().apiKeySource`, e.g. `ANTHROPIC_API_KEY` /
+ * `apiKeyHelper` / `/login managed key`): shown as is when it is a short label; anything else (absent, empty, long,
+ * or looking like a key) → null, and nothing is shown (never guessed).
+ */
+export function panelApiKeySourceLabel(value: unknown): string | null {
+  if (typeof value !== 'string') return null
+  const label = value.trim()
+  if (label === '' || label.length > 40 || !/^[A-Za-z0-9_ ./-]+$/.test(label) || /\bsk-/i.test(label)) return null
+  return label
+}

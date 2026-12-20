@@ -2425,5 +2425,23 @@
     "defaultTag": "Default",
     "plainItem": "Terminal (regular / subscription)",
     "plainHint": "A regular shell tab without the API credit key (uses the subscription)"
+  },
+  "apiCreditPanel": {
+    "menuItem": "Claude Agent (API credit)",
+    "menuHint": "A Claude Agent panel whose Agent SDK alone gets the API credit key saved in Settings (usage is charged to API credit); other tabs and panels keep using the subscription",
+    "badgeTooltip": "API credit mode: this panel's Agent SDK runs with an API key; usage is charged to API credit",
+    "keySource": "Key source: {{source}}",
+    "keySourceTooltip": "The API key source the Agent SDK reports (apiKeySource)",
+    "costHint": "API credit mode is billed by usage; for batches prefer Haiku / Sonnet",
+    "refused": {
+      "API_MODE_LOCAL_ONLY": "API credit panels are for local windows only. Not started.",
+      "API_KEY_UNAVAILABLE": "No usable API credit key (not set, or it cannot be decrypted). The API credit panel was not started. Check Settings → Advanced.",
+      "AUTH_TOKEN_INHERITED": "The ANTHROPIC_AUTH_TOKEN environment variable takes precedence over the API key. The API credit panel was not started. Remove that variable and restart BAT."
+    },
+    "notSent": {
+      "API_MODE_LOCAL_ONLY": "API credit panels are for local windows only: the message was not sent (it is never sent on the subscription instead).",
+      "API_KEY_UNAVAILABLE": "No usable API credit key (not set, or it cannot be decrypted): the message was not sent (it is never sent on the subscription instead). Check Settings → Advanced.",
+      "AUTH_TOKEN_INHERITED": "The ANTHROPIC_AUTH_TOKEN environment variable takes precedence over the API key: the message was not sent (it is never sent on the subscription instead). Remove that variable and restart BAT."
+    }
   }
 }

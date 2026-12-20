@@ -38,6 +38,12 @@ import {
 import { ClaudeLoginGuideCard } from './ClaudeLoginGuideCard'
 import { ModalOverlay } from './common/ModalOverlay'
 import { PANEL_TOWER_ANSWER_EVENT, type PanelTowerAnswerDetail } from '../lib/inbox-answer'
+import {
+  apiCreditTerminalTitle, creditModeCreateFields, isApiCreditTerminal, isPanelCreditRefusal, panelApiKeySourceLabel,
+  panelCreditRefusalCodeOf, panelCreditResumeArgs, panelCreditStartFields,
+} from '../lib/credit-mode'
+import { reportPanelCreditRefused } from './apiCreditPanel'
+import { ApiCreditBadge } from './ApiCreditBadge'
 
 interface SessionMeta {
   model?: string
@@ -144,6 +150,8 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
   const isRemoteConnectedRef = useRef(!!isRemoteConnected)
   const terminal = workspaceStore.getState().terminals.find(t => t.id === sessionId)
   const isWorktreeSession = terminal?.agentPreset === 'claude-code-worktree'
+  // PLAN-078 W5 / T1157: an API credit panel (the flag only; main puts the key into its SDK spawn env)
+  const isApiPanel = isApiCreditTerminal(terminal)
   const [messages, setMessages] = useState<MessageItem[]>([])
   const inputValueRef = useRef('')
   const [isStreaming, setIsStreaming] = useState(false)
@@ -249,7 +257,7 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
     memoryFiles?: { path: string; type: string; tokens: number }[]
     mcpTools?: { name: string; serverName: string; tokens: number; isLoaded?: boolean }[]
   } | null>(null)
-  const [accountInfo, setAccountInfo] = useState<{ email?: string; organization?: string; subscriptionType?: string } | null>(null)
+  const [accountInfo, setAccountInfo] = useState<{ email?: string; organization?: string; subscriptionType?: string; apiKeySource?: string } | null>(null)
   const [statuslineExtras, setStatuslineExtras] = useState<{ accountLabel?: string; planLabel?: string; memsync?: { status: string; queueSize: number; age: string }; rateLimits?: { five_hour?: { used_percentage: number; resets_at: number }; seven_day?: { used_percentage: number; resets_at: number } } }>({})
   const [slashCommands, setSlashCommands] = useState<SlashCommandInfo[]>([])
   const [fsSkills, setFsSkills] = useState<SlashCommandInfo[]>([])
@@ -321,11 +329,18 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
   }, [isRemoteConnected])
 
   const refreshLoginGuide = useCallback(async (force: boolean) => {
+    // PLAN-078 W5 / T1157: an API credit panel authenticates with the key, not the claude.ai login — the guide (which
+    // reads `claude auth status`) does not apply; its auth errors are the key's (shown as they are)
+    if (isApiCreditTerminal(workspaceStore.getState().terminals.find(t => t.id === sessionId))) {
+      loginGuideShownRef.current = false
+      setLoginGuide(null)
+      return
+    }
     const status = await getClaudeAuthStatus(() => window.electronAPI.claude.authStatus(), { force })
     const show = shouldShowClaudeLoginGuide(status)
     loginGuideShownRef.current = show
     setLoginGuide(show ? { checking: false, stillLoggedOut: false } : null)
-  }, [])
+  }, [sessionId])
 
   // Before the first message: a fresh panel checks once (shared across panels, see getClaudeAuthStatus).
   useEffect(() => {
@@ -819,6 +834,9 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
 
       api.onError((sid: string, error: string) => {
         if (sid !== sessionId) return
+        // PLAN-078 W5 / T1157: an API credit panel's message that main did not send (no key / an AUTH_TOKEN)
+        const creditCode = panelCreditRefusalCodeOf(error)
+        if (creditCode) error = t(`apiCreditPanel.notSent.${creditCode}`)
         const hint = cliTooOldHint(error)
         setMessages(prev => {
           // Skip the hint if this turn's assistant text already carries it (same API error)
@@ -1071,6 +1089,23 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
     setIsStreaming(false)
   }
 
+  // PLAN-078 W5 / T1157: main refused this API credit panel's start / resume (`{ ok: false, code }`). One that never had
+  // a conversation is removed (reportPanelCreditRefused); one with a conversation stays, not started, with the reason.
+  // 🔴 Never started again as a plain panel. Any other answer: nothing happens.
+  const showPanelCreditRefusal = (result: unknown): void => {
+    if (!isPanelCreditRefusal(result)) return
+    const event = reportPanelCreditRefused(sessionId, result.code)
+    if (event.removed) return
+    setMessages(prev => [...prev, {
+      id: `credit-refused-${Date.now()}`,
+      sessionId,
+      role: 'system' as const,
+      content: t(`apiCreditPanel.refused.${result.code}`),
+      timestamp: Date.now(),
+    }])
+    setIsStreaming(false)
+  }
+
   // Start session on mount (guarded against StrictMode double-mount)
   // If a saved sdkSessionId exists (from a previous /resume), auto-resume that session
   useEffect(() => {
@@ -1100,7 +1135,10 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
         dlog(`${stag} AUTO-RESUME sdkSessionId=${savedSdkSessionId.slice(0, 8)}`)
         historyLoadedRef.current = true
         window.electronAPI.claude.resumeSession(sessionId, savedSdkSessionId, cwd, savedModel, undefined,
-          useWorktree ? true : undefined, terminal?.worktreePath, terminal?.worktreeBranch)
+          useWorktree ? true : undefined, terminal?.worktreePath, terminal?.worktreeBranch,
+          // PLAN-078 W5 / T1157: an API credit panel's flag (a plain panel: no extra argument)
+          undefined, undefined, undefined, undefined, undefined, ...panelCreditResumeArgs(terminal))
+          .then(showPanelCreditRefusal)
           .catch(showRemoteUnsupported)
       } else {
         dlog(`${stag} FRESH startSession`)
@@ -1109,7 +1147,8 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
           cwd, permissionMode, model: effectiveModel,
           effort: effectiveEffort as EffortLevel,
           ...(useWorktree ? { useWorktree: true, worktreePath: terminal?.worktreePath, worktreeBranch: terminal?.worktreeBranch } : {}),
-        }).catch(showRemoteUnsupported)
+          ...panelCreditStartFields(terminal), // PLAN-078 W5 / T1157: an API credit panel's flag (nothing for a plain one)
+        }).then(showPanelCreditRefusal).catch(showRemoteUnsupported)
       }
     }
     return () => {
@@ -1315,7 +1354,15 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
     sessionStartedRef.current = false
     // Mark that history will be loaded — prevents sys-init from wiping messages
     historyLoadedRef.current = true
-    await window.electronAPI.claude.resumeSession(sessionId, sdkSessionId, cwd)
+    // PLAN-078 W5 / T1157: an API credit panel stays one (a plain panel: the call is unchanged)
+    const creditArgs = panelCreditResumeArgs(workspaceStore.getState().terminals.find(t => t.id === sessionId))
+    const resumed = creditArgs.length > 0
+      ? await window.electronAPI.claude.resumeSession(sessionId, sdkSessionId, cwd, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, ...creditArgs)
+      : await window.electronAPI.claude.resumeSession(sessionId, sdkSessionId, cwd)
+    if (isPanelCreditRefusal(resumed)) {
+      showPanelCreditRefusal(resumed)
+      return
+    }
     workspaceStore.setTerminalSdkSessionId(sessionId, sdkSessionId)
   }, [sessionId, cwd])
 
@@ -1348,7 +1395,10 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
       setAttachedImages([])
     }
 
-    const newTerminal = workspaceStore.addTerminal(workspaceId, 'claude-code' as AgentPresetId)
+    // PLAN-078 W5 / T1157: a fork of an API credit panel is one too (the flag and the " · API" title)
+    const sourceTerminal = workspaceStore.getState().terminals.find(t => t.id === sessionId)
+    const newTerminal = workspaceStore.addTerminal(workspaceId, 'claude-code' as AgentPresetId, creditModeCreateFields(sourceTerminal))
+    if (isApiCreditTerminal(newTerminal)) workspaceStore.setAutoTitle(newTerminal.id, apiCreditTerminalTitle(newTerminal.title))
     dlog(`${tag} newTerminal=${newTerminal.id.slice(0, 8)}`)
     workspaceStore.setTerminalSdkSessionId(newTerminal.id, result.newSdkSessionId)
     if (currentModel) {
@@ -3888,6 +3938,17 @@ export function ClaudeAgentPanel({ sessionId, cwd, isActive, workspaceId, isRemo
                 <option key={level} value={level}>{level}</option>
               ))}
             </select>
+            {/* PLAN-078 W5 / T1157: an API credit panel — the badge, the key source the SDK reports (none → nothing
+                shown, never guessed) and the cost hint; a plain panel shows none of these */}
+            {isApiPanel && <ApiCreditBadge />}
+            {isApiPanel && panelApiKeySourceLabel(accountInfo?.apiKeySource) && (
+              <span className="claude-status-btn api-credit-key-source" data-api-key-source title={t('apiCreditPanel.keySourceTooltip')}>
+                {t('apiCreditPanel.keySource', { source: panelApiKeySourceLabel(accountInfo?.apiKeySource) })}
+              </span>
+            )}
+            {isApiPanel && (
+              <span className="api-credit-cost-hint" data-api-credit-cost-hint>{t('apiCreditPanel.costHint')}</span>
+            )}
             {accountInfo?.organization && (
               <span className="claude-status-btn claude-account-info" title={`${accountInfo.email || ''} (${accountInfo.subscriptionType || 'unknown'})`}>
                 {accountInfo.organization}

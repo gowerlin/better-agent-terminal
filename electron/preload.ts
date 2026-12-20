@@ -341,7 +341,8 @@ const electronAPI = {
     },
   } satisfies RemoteUploadApi,
   claude: {
-    startSession: (sessionId: string, options: { cwd: string; prompt?: string; permissionMode?: string; model?: string; effort?: string; useWorktree?: boolean; worktreePath?: string; worktreeBranch?: string; autoCompactWindow?: number; agentPreset?: string; codexSandboxMode?: string; codexApprovalPolicy?: string }) =>
+    // PLAN-078 W5 / T1157: `options.creditMode: 'api'` = an API credit panel (the flag only, never a key)
+    startSession: (sessionId: string, options: { cwd: string; prompt?: string; permissionMode?: string; model?: string; effort?: string; useWorktree?: boolean; worktreePath?: string; worktreeBranch?: string; autoCompactWindow?: number; agentPreset?: string; codexSandboxMode?: string; codexApprovalPolicy?: string; creditMode?: 'api' }) =>
       ipcRenderer.invoke('claude:start-session', sessionId, options),
     sendMessage: (sessionId: string, prompt: string, images?: string[]) =>
       ipcRenderer.invoke('claude:send-message', sessionId, prompt, images),
@@ -413,7 +414,7 @@ const electronAPI = {
     getSupportedModels: (sessionId: string) =>
       ipcRenderer.invoke('claude:get-supported-models', sessionId),
     getAccountInfo: (sessionId: string) =>
-      ipcRenderer.invoke('claude:get-account-info', sessionId) as Promise<{ email?: string; organization?: string; subscriptionType?: string } | null>,
+      ipcRenderer.invoke('claude:get-account-info', sessionId) as Promise<{ email?: string; organization?: string; subscriptionType?: string; apiKeySource?: string } | null>,
     getSupportedCommands: (sessionId: string) =>
       ipcRenderer.invoke('claude:get-supported-commands', sessionId) as Promise<{ name: string; description: string; argumentHint: string }[]>,
     getSupportedAgents: (sessionId: string) =>
@@ -483,8 +484,12 @@ const electronAPI = {
     listSessions: (cwd: string, agentPreset?: string) =>
       ipcRenderer.invoke('claude:list-sessions', cwd, agentPreset),
     // T0718: argument 4 (`retiredApiVersion`, formerly 'v1' | 'v2') is ignored by main; kept for the positions
-    resumeSession: (sessionId: string, sdkSessionId: string, cwd: string, model?: string, retiredApiVersion?: undefined, useWorktree?: boolean, worktreePath?: string, worktreeBranch?: string, agentPreset?: string, codexSandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access', codexApprovalPolicy?: 'untrusted' | 'on-request' | 'never', permissionMode?: string, effort?: string) =>
-      ipcRenderer.invoke('claude:resume-session', sessionId, sdkSessionId, cwd, model, retiredApiVersion, useWorktree, worktreePath, worktreeBranch, agentPreset, codexSandboxMode, codexApprovalPolicy, permissionMode, effort),
+    // PLAN-078 W5 / T1157: `credit` ({ creditMode: 'api' }, an API credit panel) is sent as a 14th argument only when
+    // given — a plain panel's arguments are exactly as before
+    resumeSession: (sessionId: string, sdkSessionId: string, cwd: string, model?: string, retiredApiVersion?: undefined, useWorktree?: boolean, worktreePath?: string, worktreeBranch?: string, agentPreset?: string, codexSandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access', codexApprovalPolicy?: 'untrusted' | 'on-request' | 'never', permissionMode?: string, effort?: string, credit?: { creditMode: 'api' }) =>
+      credit
+        ? ipcRenderer.invoke('claude:resume-session', sessionId, sdkSessionId, cwd, model, retiredApiVersion, useWorktree, worktreePath, worktreeBranch, agentPreset, codexSandboxMode, codexApprovalPolicy, permissionMode, effort, credit)
+        : ipcRenderer.invoke('claude:resume-session', sessionId, sdkSessionId, cwd, model, retiredApiVersion, useWorktree, worktreePath, worktreeBranch, agentPreset, codexSandboxMode, codexApprovalPolicy, permissionMode, effort),
     forkSession: (sessionId: string) =>
       ipcRenderer.invoke('claude:fork-session', sessionId) as Promise<{ newSdkSessionId: string } | null>,
     rewindToPrompt: (sessionId: string, promptIndex: number) =>
