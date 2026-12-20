@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1153
 title: "PLAN-078 W2：API 額度模式終端分頁（只有該分頁的 shell 注入 ANTHROPIC_API_KEY，縮圖 / 標題有「API」標示，遠端拒絕）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-12-20T14:49:21+0800"
+updated_at: "2026-12-20T14:49:21+0800"
 repo: better-agent-terminal
 priority: P2
 sizing: M
