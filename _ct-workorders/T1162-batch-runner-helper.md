@@ -67,6 +67,12 @@ PLAN-078 W0～W5 與 API 預整理工具（T1159，`tools/api-prep/`，只在 re
 - 本 repo 以 `--dry-run` 對一組實際檔案（例：`_ct-workorders/_archive/workorders/` 的 10 份）跑一次，回報筆數 / 估計 token / 估計花費。
 - 回報區寫 `base_sha` / `validated_sha` / `head_sha`；列出給使用者的真跑步驟（建片段 → API 分頁真跑一小批 → 看 `meta.json` 與 Console），塔台轉 A-n。
 
+## 塔台補充（派工前：API 預整理摘要）
+
+- 使用者 2026-12-20 17:51 在 API 額度分頁跑 `node tools/api-prep/run.mjs workorder T1162`（A-55）：`claude-haiku-5-5`、`apiKeySource: ANTHROPIC_API_KEY`、USD 0.012。
+- 摘要：`$CT_HOME/.api-prep/20261220-175123-workorder-T1162.md`（主 checkout，gitignore；worktree 內沒有這個檔，請用 `$CT_HOME` 讀）。六節：一句話、相關檔案與函式、既有規則（🔴）、可能的衝突點、建議先讀的順序、材料不足之處。
+- 先讀摘要當盤點起點，再以實際程式核對；回報區加一節〈預整理摘要的幫助〉：摘要哪些內容正確可用、哪些有誤或缺漏、大約省了多少讀檔（給 PLAN-078 評估這個流程用）。
+
 ---
 
 ## 回報區

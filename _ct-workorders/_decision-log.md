@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 17:50 (UTC+8)（第一百七十一 session D1019 / D1020：A-52～A-54 完成、開 W6）
+> 最後更新：2026-12-20 17:51 (UTC+8)（第一百七十一 session D1021：A-55 完成、W6 派工）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1021 | 2026-12-20 | A-55：完成 → `workorder T1162` 預整理摘要（Haiku、key、USD 0.012，六節）補進 T1162〈塔台補充（派工前）〉並要求回報〈預整理摘要的幫助〉；派 W6 | PLAN-078 / T1162 |
 | D1020 | 2026-12-20 | 開 W6 T1162（Batches 批次執行器做成安裝檔 helper `bat-batch.mjs`，流程唯一實作 `scripts/_bat-batches.mjs` 與 `tools/api-prep` 共用）；第一次實際走「API 預整理」：先 A-55 請使用者跑 `workorder T1162`，摘要路徑以執行中補充交 Worker 再派工 | PLAN-078 / T1162 |
 | D1019 | 2026-12-20 | A-52 / A-53 / A-54：完成 → W5 真 key、預整理 `logs` 真跑（Haiku、`apiKeySource` = key、USD 0.0027）、BUG-283 / 284 畫面確認 → 兩張 CLOSED；候選：`.meta.json` 的 `input_tokens` 只記非快取輸入（4） | PLAN-078 / BUG-283 / BUG-284 |
 | D1018 | 2026-12-20 | `v0.8.4-pre.3` 發佈：CI run `50605872151` 全綠、四個安裝檔＋`server-bundle-v0.8.4-pre.3`；更版重點、三文件 `c817bb98`；Pages 綠、link-check 0 錯、首頁版號正確；NSIS 不需要；開 A-52～A-54 | PLAN-078 / BUG-283 / BUG-284 |
@@ -998,6 +999,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1021 2026-12-20 17:51 — A-55：完成，W6 派工
+
+- 使用者回答 A-55：完成。`.api-prep/20261220-175123-workorder-T1162.meta.json`：`claude-haiku-5-5`、`apiKeySource: ANTHROPIC_API_KEY`、USD 0.0122（輸出 7,119 token＋快取寫入 38,063，比 dry-run 估計 0.0037 高，主因輸出量）、30 s；摘要 11.8 KB、六節。
+- T1162 加〈塔台補充（派工前：API 預整理摘要）〉：摘要以 `$CT_HOME/.api-prep/…` 讀（worktree 沒有 gitignore 的檔）；回報加〈預整理摘要的幫助〉評估正確性、缺漏與省下的讀檔。
+- 派 T1162（worktree，yolo）。
 
 ---
 
