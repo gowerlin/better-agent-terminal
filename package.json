@@ -199,7 +199,9 @@
           "bat-hook.mjs",
           "_bat-cert.mjs",
           "_bat-logger.mjs",
-          "_bat-connect-retry.mjs"
+          "_bat-connect-retry.mjs",
+          "bat-batch.mjs",
+          "_bat-batches.mjs"
         ]
       },
       {
