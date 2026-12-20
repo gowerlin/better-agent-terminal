@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 17:11 (UTC+8)（第一百七十一 session D1016 / D1017：W5＋預整理進 main、發 0.8.4-pre.3）
+> 最後更新：2026-12-20 17:35 (UTC+8)（第一百七十一 session D1018：`v0.8.4-pre.3` 發佈）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1018 | 2026-12-20 | `v0.8.4-pre.3` 發佈：CI run `50605872151` 全綠、四個安裝檔＋`server-bundle-v0.8.4-pre.3`；更版重點、三文件 `c817bb98`；Pages 綠、link-check 0 錯、首頁版號正確；NSIS 不需要；開 A-52～A-54 | PLAN-078 / BUG-283 / BUG-284 |
 | D1017 | 2026-12-20 | U-252：A → 發 `0.8.4-pre.3`：去識別掃描（兩處命中皆為已在 origin 的誤判說明；金鑰樣式命中為 T1159 測試的假私鑰樣本）→ push `bd741920`、`pre-release.yml` run `50605872151` | PLAN-078 |
 | D1016 | 2026-12-20 | U-251：A → T1161 進 main：`main` = `bd741920`；刪 `ct/T1157`、`ct/T1159`、`ct-merge/T1157`，移除兩個 worktree | PLAN-078 / T1161 |
 | D1015 | 2026-12-20 | T1161 收單 DONE：`ct-merge/T1157` `98bc4643`（只 `api-credit-mode.md` 兩節衝突，原樣並存），test:unit 12,048 通過、CLAUDE.md 99,984、無範圍外檔案 → U-251 ff；U-252 問發 0.8.4-pre.3 | PLAN-078 / T1161 |
@@ -995,6 +996,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1018 2026-12-20 17:35 — `v0.8.4-pre.3` 發佈完成
+
+- CI：`pre-release.yml` run `50605872151` success；Release `v0.8.4-pre.3`（prerelease，publishedAt 2026-12-20T09:32:39Z）四個資產與前版相同；`server-bundle-v0.8.4-pre.3` 已建立。
+- 更版重點：`gh release edit --notes-file` 寫入（新增：Claude Agent 面板 API 額度模式；修正：BUG-283、BUG-284；開發者工具：API 預整理與指南；已知事項：模型清單以訂閱讀取、用 key 依用量計費與模型 / 工作區建議、儲值會接著扣、待驗收清單）；確認已非自動內容。
+- 三文件：`CHANGELOG.md` `[0.8.4-pre.3]`、`release-note.md`、README「API 額度模式」條目補 Claude Agent 面板與 `docs/api-prep-guide.md` 連結（CT 協作章節不需改）→ `c817bb98` push（同批含塔台記帳 `994d8927`，無真名、無金鑰）。Pages run `50608144633` success（lychee Errors 0），首頁 `0.8.4-pre.3`。NSIS 重裝驗收不需要。
+- 開 A-52（W5 真 key）、A-53（預整理片段真跑）、A-54（BUG-283 / 284 畫面）。
 
 ---
 
