@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 16:59 (UTC+8)（第一百七十一 session D1012：T1157 收單）
+> 最後更新：2026-12-20 17:04 (UTC+8)（第一百七十一 session D1013 / D1014：T1159 收單、合併工單 T1161）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1014 | 2026-12-20 | 開合併工單 T1161（模式 ②）：T1157 → T1159 依序合進 `ct-merge/T1157`（base `6bd0651c`），只 `api-credit-mode.md` 兩節衝突 | PLAN-078 / T1161 |
+| D1013 | 2026-12-20 | T1159 收單 DONE（API 預整理工具組 `tools/api-prep/` 五個用例＋學習指南 `docs/api-prep-guide.md`，`ct/T1159` `d4585719`）；五個用例 dry-run 估計 USD 0.001～0.05 / 次 | PLAN-078 / T1159 |
 | D1012 | 2026-12-20 | T1157 收單 DONE（W5 Claude Agent 面板 API 額度模式，`ct/T1157` `ab835b0a`）：階段一假 key 實測 SDK 帶 key 不詢問、不寫 key 片段；接受偏離（API 面板不顯示「尚未登入」引導卡）；判準 1 不成立（main 多了 T1158 / T1160）→ 等 T1159 一起派合併工單 | PLAN-078 / T1157 |
 | D1011 | 2026-12-20 | U-250：A → T1160 進 main：`main` = `b048e7dd`；刪 `ct/T1160`、`ct-merge/T1160`，移除 worktree | BUG-284 / T1160 |
 | D1010 | 2026-12-20 | T1160 收單 DONE、BUG-284 FIXED（CSS 限定工作區設定對話框，與 Settings 欄位同色、API 列 gap 4px）；模式 ① 直接合併 `2564bb7f` → U-250 ff | BUG-284 / T1160 |
@@ -990,6 +992,22 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1014 2026-12-20 17:04 — 開合併工單 T1161（模式 ②）
+
+- T1157（base `2b198d23`）、T1159（base `2eb7f3a5`）之後 main 多了 T1158 / T1160 的 CSS 與測試（判準 1 不成立）；兩分支互相只在 `docs/agent-guide/api-credit-mode.md` 衝突（`git merge-tree` 確認）→ 一張模式 ② 合併工單 T1161，`ct-merge/T1157` 從 `6bd0651c` 開，依序合 T1157 → T1159；衝突節兩邊保留（T1157 在前）、文字不改；最後一個 merge commit 上完整驗收（含 `tools/api-prep` 測試被收進全套、BUG-283 / 284 守門）。ff 前斷點 E。
+
+---
+
+### D1013 2026-12-20 17:04 — T1159 收單 DONE（API 預整理）
+
+- 收單：DONE；`ct/T1159` base `2eb7f3a5`、validated = head `d4585719`；`test:unit` 11,987 通過（新 5 檔 65 項）、typecheck 0 / 0、vite build；`.api-prep/` 被 gitignore、`tools/` 不在 `build.files` / `extraResources`；金鑰樣式 0。只改 `tools/api-prep/**`、`docs/api-prep-guide.md`、`api-credit-mode.md`、docs README、`vite.config.ts`（`test.include` 一行）、`.gitignore`；未動 `src/` / `electron/` / `scripts/` / CLAUDE.md / `package.json`。
+- 工具：`node tools/api-prep/run.mjs workorder|logs|release-notes|summarize|review`；沒有 key → exit 4；`stream-json --verbose` 讀 `apiKeySource`，非 key → exit 5 不寫結果；`--bare`、`--tools ""`、`--system-prompt-file`、`--no-session-persistence`、`--max-budget-usd`（預設 1）等旗標以 `claude --help` 2.1.345 確認，無 key 實跑旗標全被接受、花費 0；summarize ≥ 4 份走 Message Batches（可續取）；送出材料經 `redactTerminalSecrets` 的 JS 複本（測試比對一致）並替換家目錄。
+- dry-run（本 repo）：A `workorder` ≈ 24.9k token / USD 0.0037（Haiku）；B `logs` 14 檔 3.9 萬行 → 只送統計＋樣本 ≈ 1.9k / USD 0.0012；C `release-notes` 61 commit ≈ 9.2k / USD 0.048（Sonnet）；D `summarize D110-D118` ≈ 19.3k / USD 0.0055（Batches 約半）；E `review` ≈ 4.0k / USD 0.038（Sonnet）。
+- 指南 `docs/api-prep-guide.md` 列在工單 `deliverables`（待合併後檔案才在 main）。接受決定：遮罩用 JS 複本（工單允許同等規則）、片段指令 `cd "<repo>"; node …`（cmd.exe 不適用，指南已註明）、`logs` 樣式依實際日誌調整並先遮罩再分組。
+- session 快照已寫；Worker 分頁 `--worktree keep` 回收。真跑步驟（建片段 → API 分頁跑 `logs` 或 `workorder` → 看 `.meta.json` → Console 對帳）於合併、發版後轉 A-n。
 
 ---
 
