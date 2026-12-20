@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-20T18:10:40+08:00"
+updated_at: "2026-12-20T18:16:31+08:00"
 
 
 
@@ -37,7 +37,9 @@ updated_at: "2026-12-20T18:10:40+08:00"
 
 
 
-session: "2026-12-20 13:17 第一百七十一 session 開工（CT 6.11.0，BAT 0.8.4-pre.1）；13:36 開 PLAN-078 訂閱 / API 額度分流（D966）；13:40 U-234：B、U-235：A～D、U-236：A（D967～D969）→ 研究單 T1146（D970），A-48 準備 key 檔；13:47 A-48：完成（D971）；13:56 T1146 DONE（D972）；13:59 U-237：A → T1147（W0）/ T1148（W1）worktree 派工（D973），等 A-49 / A-50；14:03 A-49 部分回覆（D974）；14:08 A-49 結案：本月 US$0.01 由附送額度支付、儲值未動、自動儲值已關（D975）；T1147 Q-1 答 A（D976）；14:13 T1148 DONE（`ct/T1148` `b058ef3d`，D977），等 T1147 後一起合併；14:14 T1147 DONE（`ct/T1147` `d15464e6`，D978）→ 合併工單 T1149（模式 ②，D979）已派；14:15 A-50：完成（D980）；14:21 T1149 DONE（`ct-merge/T1147` `ec36bb22`，D981）→ 斷點 E U-238；後續候選開 T1150 / T1151（D982）；14:22 U-238：A → `main` ff 到 `38fdb075`、T1147 / T1148 worktree 已移除（分支 `ct/T1147`、`ct/T1148`、`ct-merge/T1147` 保留待同意刪除）、T1150 / T1151 已派（D983）；T1151 Q-1 答 B（D983 後補記於工單）；14:28 T1150 DONE、直接合併到 `ct-merge/T1150` `2e936760`（D984）→ U-239 ff、U-240 刪已合併分支；14:34 U-239：A → `main` = `1ea8f35a`（D985）、U-240：A → 刪 5 條已合併分支（D986）；14:44 T1151 DONE（CLAUDE.md 126,231 → 99,199，`ct/T1151` `9f676b70`）→ 判準 1 不成立 → 合併工單 T1152（D987）；14:47 T1152 DONE（`ct-merge/T1151` `9171cf92`，D988）→ 斷點 E U-241；14:49 U-241：A → `main` = `eb43fb14`、T1151 分支與 worktree 清掉（D989）；開 W2 T1153（D990）；15:14 T1153 DONE、直接合併 `ct-merge/T1153` `76d3efee`（D991）→ U-242 ff；A-51 真 key 實機確認（等含 W2 的版本）；15:16 U-242：A → `main` = `d7d91d3a`、T1153 分支與 worktree 清掉（D992）；開 W3 T1154、W4 T1155 並行（D993）；15:29 T1154 DONE（`ct/T1154` `94040b52`，D994），等 T1155 後一起派合併工單；15:32 T1155 DONE（`ct/T1155` `78c698f0`，D995）→ 合併工單 T1156（D996）；15:40 T1156 DONE（`ct-merge/T1154` `746b105d`，D997）→ U-243 ff、U-244 發 0.8.4-pre.2；15:43 U-243：A → `main` = `b0654552`、分支 / worktree 清掉（D998）；U-244：A → 去識別掃描通過、push、`pre-release.yml` run `50597765275`（D999）；16:06 `v0.8.4-pre.2` 發佈完成（更版重點、三文件 `246ffaaf`、Pages 綠，D1000）；16:27 使用者升級 BAT（塔台分頁接回、宣告保留）、A-51：完成（D1001，成本提示寫進 docs `297f09b5`）→ U-245 PLAN-078 收尾；16:30 U-245（自由回答）：W5、W6 依序 → 開 W5 T1157（D1002），W6 等 W5 合併後開；16:32 使用者要求「API 預整理」模式＋學習用片段＋其他用例 → 對齊 U-246 / U-247（D1003）；16:34 使用者回報片段「限定此工作區」版面 → BUG-283（既有，非 W3 回歸）、修正 T1158（D1004）；16:42 U-246：A、U-247：A～E → 開 T1159 API 預整理工具組＋學習指南（D1005 / D1006）；16:45 T1158 DONE、BUG-283 FIXED、直接合併 `ct-merge/T1158` `71ac2f53`（D1007）→ U-248 ff、U-249 工作區設定版面；16:46 U-248：A → `main` = `09bfb8f3`、T1158 分支 / worktree 清掉（D1008）；U-249：A → BUG-284、T1160（D1009）；16:57 T1160 DONE、BUG-284 FIXED、直接合併 `ct-merge/T1160` `2564bb7f`（D1010）→ U-250 ff；16:57 U-250：A → `main` = `b048e7dd`、T1160 分支 / worktree 清掉（D1011）；16:59 T1157 DONE（W5，`ct/T1157` `ab835b0a`，D1012），等 T1159 後一起派合併工單；17:04 T1159 DONE（`ct/T1159` `d4585719`，D1013）→ 合併工單 T1161（D1014）；17:08 T1161 DONE（`ct-merge/T1157` `98bc4643`，D1015）→ U-251 ff、U-252 發 0.8.4-pre.3；17:11 U-251：A → `main` = `bd741920`、分支 / worktree 清掉（D1016）；U-252：A → 掃描通過、push、`pre-release.yml` run `50605872151`（D1017）；17:35 `v0.8.4-pre.3` 發佈完成（更版重點、三文件 `c817bb98`、Pages 綠，D1018）→ A-52 W5 真 key、A-53 預整理片段真跑、A-54 BUG-283 / 284 畫面；17:50 A-52～A-54：完成（`logs` 真跑 Haiku USD 0.0027、`apiKeySource` = key）、BUG-283 / 284 CLOSED（D1019）；開 W6 T1162，先 A-55 預整理再派（D1020）；17:51 A-55：完成（`workorder T1162` 摘要 USD 0.012）→ 摘要路徑補進 T1162、派工（D1021）；18:09 T1162 DONE（W6 `bat-batch`，`ct/T1162` `f4376e92`）、直接合併 `ct-merge/T1162` `fede7511`（D1022）→ U-253 ff、U-254 發 0.8.4-pre.4；18:10 U-253：A → `main` = `cf03cf6b`、分支 / worktree 清掉（D1023）；U-254：A → 掃描通過、push、`pre-release.yml` run `50611626209`（D1024）；上一段：2026-12-18 15:08 第一百七十 session 只開工；上一段：2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
+
+session: "2026-12-20 18:16 第一百七十一 session *clear（CT 6.11.0，BAT 0.8.4-pre.3）：PLAN-078 W0～W6＋API 預整理進 main（D966～D1024），`v0.8.4-pre.2` / `pre.3` 發佈並實機確認，`pre.4` CI 中（交給下一 session 收尾）"
+
 next_ids:
   workorder: "T1163"
   decision: "D1025"
@@ -46,6 +48,8 @@ next_ids:
   user: "U-255"
   action: "A-56"
 todo:
+  - "🔴 `v0.8.4-pre.4` 發佈收尾（D1024）：CI run `50611626209` 綠後 `gh release edit --notes-file .api-prep/release-notes-0.8.4-pre.4.md`、`release-note.md` 插入、與工作樹未 commit 的 `CHANGELOG.md` / `README.md` 一起 commit＋push、Pages 確認；再開 A-n 真跑 bat-batch（T1162 回報步驟），通過即 PLAN-078 DONE"
+  - "PLAN-078（D966～D1024）：W0～W6、API 預整理（`tools/api-prep/`、`docs/api-prep-guide.md`）都在 main；預整理首例 T1162 省約 15～20% 盤點（D1022）；候選：`.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
   - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單 U-227：A～D 已全部完成並隨 `v0.8.4-pre.1` 發佈（T1141 / T1142 / T1143，D954～D960）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄依 U-228：A 已刪"
   - "PLAN-077 DONE（D964：CT 6.11.0 聯合驗收 CT T0669 全部 PASS，J8 已知未驗；CT 6.11.0 正式版 2026-12-18 14:47 發布（CT D1225），README 對照列已更新（D965））；歷程：（D939 / D941 / D943～D945）：U-225：A（CT 檔上限 4 MiB、CT 預算 3 MiB）、U-226：A（`ctReadLimitBytes` 只給已宣告塔台）；T1139（W1＋W2）DONE（D951，`ct/T1139` `0ec8667b`）、T1140（W3＋W4）DONE（D952，`ct/T1140` `8da520cd`）；合併工單 T1145 DONE（D953，`ct-merge/T1139` `17d9d33c`，驗收全綠、SHA 比對通過），U-229：A → 已 ff 進 main `dda1c453`、四個 worktree 與分支已清（D954），合併後清理四個 worktree 與分支（要問）；T1141 DONE（D955）→ U-230：A 合進 main、U-231：A 發 `0.8.4-pre.1`（D956 / D957）——T1141 已合進 main `e279c412`、worktree 與分支已清；push 前掃描命中外部專案真名（D958）→ U-232：A 改寫未 push 歷史（D959，新舊 SHA 對照在 D959；`ct/T1137` 仍是舊歷史、不得 push）→ 已 push、`v0.8.4-pre.1` 已發佈（D960），CT 聯合驗收（CT T0669）進行中：BAT 協助的 J4 實機 PASS（A-47，D963）、J8 以程式與測試證據回覆（U-233：B，D962），已回 CT；範例檔 `%LOCALAPPDATA%/bat-j4-accept/` 可刪；三張都 worktree，合併時注意 `ControlTowerPanel.tsx`／語系檔衝突。CT 已採 B（CT D1213），已通知最終數字、欄位名與預計版號 `0.8.4-pre.N`，CT 收到即開 PLAN 出新版。PoC 分支 `ct/T1137` 與 worktree 保留"
   - "T1138 後續（U-227：A～D，D945）：T1142 小修、BUG-282（T1143）經 T1145 進 main 並隨 `v0.8.4-pre.1` 發佈（D954 / D960；BUG-282 FIXED，等 12-25 週清查看日誌驗收）；T1144 DONE（D948）：`--ask` 非 JSON 15 次都是 Worker 寫成純文字，根因 CT `ct-exec/SKILL.md:370` 摘要措辭，已轉 CT；BAT 端 `not-json` 提示行為低優先候選。CT 已收（CT D1215 / BUG-011），修法併進 CT 6.11.0-pre.1；**下次週清查（12-25）請比對 `bat-notify` `ask-invalid-input`（`INVALID_INPUT`）／`no-message` 次數：分界點 = 本機三端裝好 CT 6.11.0 的 2026-12-18 14:32，之後應歸 0，結果回報 CT 塔台以結案 CT BUG-011**。日誌降噪、關機 recovery ERROR 降級為低優先候選（未開單）"
@@ -61,7 +65,7 @@ todo:
   - "CT 6.8.0 agy 長形題號協作測試（T1081）PASS、CT HANDOVER RESOLVED（CT D1158），CT 6.8.1 已發布（CT D1162，BAT 不需動作）；agy 沙箱擋 `--set-role` 已由 CT 代理測試結案（D801：安裝版預設不擋，`--sandbox` 塔台不支援）；`%LOCALAPPDATA%/ct681-accept/` 由 CT 等使用者同意後清理"
   - "觀察（T1076，只記錄）：linux-acceptance ubuntu-24.04 t0797 L1 PARTIAL（`--no-sandbox` 來自命令列，runner kernel `7.0.0-1018-aws`）；`e2e/v071-pre2-acceptance.spec.ts` 版本寫死 `0.7.1-pre.2`"
   - "低優先候選（未開單，第一百五十一 session 從已結的 todo 條目收斂）：決策日誌 D110～D118 有索引無詳細紀錄（D894）；wsl-keepalive 收到 `0x40010004` 後仍排 30 s 重啟計時（T1050）；`[notify-hold] held` text / enter 行 `workorder=` 來源不一致；`verify-server-bundle.js` tarball 抽查清單補 `_bat-connect-retry.mjs` / `bat-hook.mjs`（T1044）；塔台重新宣告後自動再綁重建的 Worker 分頁（T1010 延伸）；W6 spec 加「升級後畫面有塔台宣告」斷言（T1025 後續）；T1017 限制：BAT 重開還原 / detached 視窗內的 helper agy 分頁縮圖照舊；Windows 分頁 shell 結束後附著程序持續輸出時晚顯示已結束（D656）；`headless-blocked-state-e2e` / `docker-bundle-volume` 負載下逾時觀察；CLAUDE.md「關閉分頁時的程序樹」可補一句 T1020；`ct-accept-act.mjs` 對非作用中分頁先切換或報錯；面板「▶ 執行」新派工在接回後塔台分頁未重送 `pty:create` 時可能判 `no-tower`（T1078 觀察）；agy 上游候選：全螢幕無可點 Jump to bottom、一般模式 resize 整段重印、ask_question Esc = Skip"
-  - "後續候選（未開單）：`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 約 103k 超過 100k 目標（T0595 瘦身）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"
+  - "後續候選（未開單）：`headless-helper-capability.test.ts` 平行偶發（日誌清查觀察）；BUG-239 未列入的 `AI_AGENT` / `TRACEPARENT` / `CLAUDE_CODE_STARTER_MAY_HOLD_CONNECTOR_FILE` / `CLAUDE_PLUGIN_ROOT`；Codex 面板 SDK env；registry `suggested` 欄位已無讀者；未加引號的時間值被讀成 Date；CLAUDE.md 已瘦身到 ≤ 100k（T1151，現 99,984，新增小節要同時精簡）；PowerShell 5.1 信任 JSON 引號；BAT 從 Git Bash 啟動時 Git Bash 分頁依繼承的 `ORIGINAL_PATH` 重建 PATH（T1002 觀察）；`bat_whoami` `restricted` 是否升為穩定契約欄位（CT D975）；Worker claude `/exit` 後同分頁手打 claude，get-state 仍是上一個 Worker 的 session 欄位（CT D975，低優先）；R8-BX codex 情境補跑（需 Codex 隔離環境）"
   - "PLAN-066 後續延後（D521）：`pty:create` 只送 env 差異（省約 3 MB 有上限高水位；之後有其他工單要改協定 / holder 時一起做）；由 BAT 關閉的分頁仍約 1 handle／分頁（node-pty 原生層，未查明）。分支：`ct/T0885`（Rust 評估，D307 保留不合併，worktree 保留）、`ct/T0886`（node-pty Worker 研究，worktree 已移除）"
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板）；PLAN-043 Phase 3（從零安裝＋重開機接續，W5～W8，需驗收 VM，要做時另開 PLAN，D779）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
@@ -76,18 +80,52 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
-> 🛏 **第一百六十九 session 續收工**（2026-12-18 14:56 (UTC+8)，CT v6.10.1 開工、本機三端 14:32 已裝 CT 6.11.0；塔台 session `addbf5a6-d5a6-45f0-a537-477dbfe0c65c`）：PLAN-077 BAT 讀檔上限 DONE（CT 檔 4 MiB、決策頁分批、`ctReadLimitBytes`，D939～D965）；`v0.8.4-pre.1` 發佈；CT 6.11.0 聯合驗收 PASS；已 push。
+> 🛏 **第一百七十一 session *clear**（2026-12-20 18:16 (UTC+8)，CT v6.11.0、BAT `0.8.4-pre.3`；塔台 session `671b7bef-9afb-413a-addc-6c131fae61b1`）：PLAN-078 訂閱 / API 額度分流 W0～W6 與 API 預整理工具完成並進 `main`（D966～D1024）；`v0.8.4-pre.2`、`pre.3` 發佈並實機確認；`pre.4` CI 進行中。
 
-> 最後更新:2026-12-18 14:56 (UTC+8) — **第一百六十九 session 續收工**：PLAN-077 DONE（D964）、CT 6.11.0 發布後 README 對照已更新（D965）；收工 push。
+> 最後更新:2026-12-20 18:16 (UTC+8) — **第一百七十一 session *clear**：交接見起手式「第一百七十二 session 起手」。
 >
-> **下次起手**：熱區無進行中工單、無待你決定 / 待你執行。
-> - PLAN-067 週清查 2026-12-25：BUG-282 日誌（`[claude-session] provisional`、`launch-suspect … resumed without session-start`）；CT BUG-011 比對 `ask-invalid-input` / `no-message`（分界 12-18 14:32，之後應歸 0，結果回 CT）；renderer 記憶體。
-> - 🔴 `ct/T1137` 是改寫前的舊歷史（含外部專案真名），不得 push（D959）。範例檔 `%LOCALAPPDATA%/bat-j4-accept/` 不在 repo，可刪。
-> - 待外部：BUG-269（外部測試者A macOS 驗收）、BUG-273（卡頓資料），issue #39。下一條預覽版線 `0.8.4-pre.N`（發前確認）。
+> **下次起手**：🔴 先完成 `v0.8.4-pre.4` 發佈（起手式第一點有完整步驟與草稿位置）。
+> - PLAN-067 週清查 2026-12-25：BUG-282 日誌；CT BUG-011 比對 `ask-invalid-input` / `no-message`（分界 12-18 14:32）；renderer 記憶體。可先用 API 預整理 `node tools/api-prep/run.mjs logs` 預篩。
+> - 🔴 `ct/T1137` 是改寫前的舊歷史（含外部專案真名），不得 push（D959）。
+> - 待外部：BUG-269（外部測試者A macOS 驗收）、BUG-273（卡頓資料），issue #39。
 
 ---
 
-## 🛏 本 Session 收工快照 (第一百六十九 session, 2026-12-14 11:07 - 2026-12-18 14:56；12-18 為同一 session 續)
+## 🛏 本 Session 收工快照 (第一百七十一 session, 2026-12-20 13:17 - 18:16；第一百七十 session 只開工)
+
+### 主軸：PLAN-078 訂閱 / API 額度分流（W0～W6、API 預整理）、`v0.8.4-pre.2` / `pre.3` 發佈、`pre.4` 發佈中
+
+#### 重點（時間取自系統 / git）
+
+### 第一百七十一 session 開工（2026-12-20 13:17 (UTC+8)）
+- CT v6.11.0、BAT `0.8.4-pre.1`；塔台 session `671b7bef-9afb-413a-addc-6c131fae61b1`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304，熱檔皆未超
+- 補正 PLAN-067 frontmatter：`last_review_at` / `last_review_workorder` 改為 T1138（2026-12-18 09:48，T1138 收單時漏改，清查紀錄已有該列）
+- 13:36 開 PLAN-078（訂閱 / API 額度分流、BAT「API 額度模式」，D966），等 U-234～U-236 對齊後開研究單；編號起始改為 PLAN-079 / D967 / U-237
+- 13:40 U-234：B、U-235：A、B、C、D、U-236：A（D967～D969）→ PLAN-078 IN_PROGRESS、研究單 T1146（D970）；A-48 準備 API key 檔；編號起始 T1147 / D971 / A-49
+- 13:47 A-48：完成（key 檔已填，只檢查長度與一行，D971）；編號起始 D972
+- 13:56 T1146 收單 DONE（D972）：互動式 claude 帶 key 實測沒被擋、扣哪裡待 A-49 對帳；建議 API 模式分頁＝shell 分頁、key 用 safeStorage、拆 W0～W6 → U-237；A-50 建議設 workspace 上限；編號起始 T1147 / D973 / U-238 / A-51
+- 13:59 U-237：A（D973）→ 開 T1147（W0 遮罩＋繼承 key 提示）、T1148（W1 key 加密存放），皆 `isolation: worktree` 並行；合併順序 T1147 → T1148（同改 `main.ts`、語系、CLAUDE.md、`api-credit-mode.md`）；W2 等 T1148 合併後開；W3 / W4 接著開；編號起始 T1149 / D974
+- 14:00～14:21 T1147（W0 遮罩＋繼承 key 提示）、T1148（W1 key 加密保存）DONE → 合併 T1149 → U-238 進 main；A-49 對帳：附送額度支付（D975）；A-50 調支出上限（D980）；後續候選開 T1150（agy 預覽遮罩）、T1151（CLAUDE.md 瘦身）（D974～D983）
+- 14:22～14:48 T1150 DONE 直接合併（U-239）、T1151 DONE 經合併 T1152 進 main（U-241）；已合併分支刪除（U-240）；開 W2 T1153（D984～D990）
+- 14:49～15:33 T1153（W2 API 額度終端分頁）DONE 直接合併（U-242）；W3 T1154（片段 api-tab）、W4 T1155（工作區預設）並行 → 合併 T1156（D991～D996）
+- 15:40～16:05 U-243 進 main；U-244 發 `v0.8.4-pre.2`；A-51 真 key 確認（未指定模型在 repo 根目錄一次 USD 0.56 → docs 使用提示 `297f09b5`）（D997～D1001）
+- 16:28～16:47 U-245（自由回答）W5、W6 依序 → W5 T1157；使用者要求「API 預整理」→ U-246：A、U-247：A～E → T1159；使用者回報片段勾選框版面 → BUG-283 / T1158；U-249 → BUG-284 / T1160（D1002～D1009）
+- 16:44～17:40 T1158、T1160 直接合併（U-248 / U-250）；T1157 / T1159 經合併 T1161 進 main（U-251）；U-252 發 `v0.8.4-pre.3`（D1007～D1018）
+- 17:46～18:09 A-52～A-54 完成、BUG-283 / 284 CLOSED；W6 T1162 先由使用者跑預整理（A-55，USD 0.012）再派工 → DONE 直接合併（U-253）；U-254 發 `v0.8.4-pre.4`（CI 中）（D1019～D1024）
+
+### 第一百七十 session 開工（2026-12-18 15:08 (UTC+8)）
+- CT v6.11.0、BAT `0.8.4-pre.1`；塔台 session `94995332-9fa9-4ec6-8286-8bfe1e94fb4a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 生效預算 3 MiB，熱檔皆未超
+- 18:16 使用者 `*clear` → 收尾清單；`v0.8.4-pre.4` CI 仍在跑，發佈收尾交給下一個 session（起手式第一點）
+
+### 本輪戰績
+- 工單 17（T1146 研究、T1147～T1162 實作 / 合併 / 修正，全部 DONE）；BUG 新開 2、CLOSED 2（283 / 284）；PLAN-078 IN_PROGRESS；決策 D966～D1024；發版 2（`v0.8.4-pre.2`、`pre.3`）＋ `pre.4` CI 中
+
+### 編號起始（下 session）
+- **T1163** / **BUG-285** / **PLAN-079** / **D1025** / **U-255** / **A-56**
+
+---
+
+## 🛏 前 Session 收工快照 (第一百六十九 session, 2026-12-14 11:07 - 2026-12-18 14:56；12-18 為同一 session 續)
 
 ### 主軸：PLAN-076 Bun 評估（12-14）；PLAN-077 BAT 讀檔上限與 `v0.8.4-pre.1`（12-18）
 
@@ -113,65 +151,27 @@ reminders:
 
 ---
 
-## 🛏 前 Session 收工快照 (第一百六十六～一百六十八 session, 2026-12-12 09:16 - 2026-12-13 16:46)
-
-### 主軸：待辦分頁「送出勾選」、檔案頁籤兩項、`v0.8.3` 正式版
-
-#### 重點（時間取自系統 / git）
-
-1. 第一百六十六（12-12 09:16）、一百六十七（12-12 16:49）session 只開工
-2. 12-13 12:14 第一百六十八 session 以 CT 6.10.1 開工；12:48 第一次收工：T1128 驗收 spec 截圖每次執行一個子目錄（D916～D918，含 push 前去識別改寫未 push 歷史）
-3. 14:28 使用者提出待辦分頁「全部送出」→ U-217：A（一則多行訊息）、U-218（⏸ / 🙋 各自一顆）、U-219（只送勾選的題）→ T1129（D919～D921）
-4. 14:46 使用者要求預覽「以應用程式開啟」→ T1130（D922）→ 14:55 U-220：A ff 進 `main`（D923）
-5. 14:56 使用者更正「在檔案總管開啟」= 選取該檔 → BUG-280 / T1131（D924）
-6. 15:04 T1129 DONE，main 已有 T1130 產品檔 → 合併工單 T1132（模式 ②，D925）；15:07 T1131 DONE，整合 worktree 被占用 → T1132 執行中 #1 一起合（D926）；15:11 U-221：A ff 進 `main`（D927）
-7. 15:13 刪 T1129～T1131 分支（D928）；候選開單 BUG-281 / T1134、T1133（D929）；15:17 使用者改發 `0.8.3` 正式版（D930）
-8. 16:06 T1133 / T1134 DONE、依序合併，U-222：A ff（D931）→ push、`v0.8.3` tag → release run `49085357350`；T1135 版本文件（D932）
-9. 16:33 `v0.8.3` 發佈（Latest）→ 更版重點、文件 push、Pages 綠、通知 CT 塔台（D933）；16:44 使用者驗收 BUG-280 / 281 通過 → CLOSED（D934）；收工、push
-
-### 本輪戰績
-- 工單 8（T1128～T1135 全 DONE；含合併工單 T1132）；BUG 新開 2、CLOSED 2（280 / 281）；決策 D916～D934；發版 1（`v0.8.3` 正式版）；push 3
-- 流程：原生選單 3 次被使用者以文字回答取代（U-215、U-217～U-219、U-221），U-216 / U-220 / U-222 在選單作答；更正一次塔台說法（非 yolo 下模式 ② 仍要斷點 E，D926）；整合 worktree 被合併工單占用時，以執行中補充把下一張併入同一合併工單（D926）
-
-### 編號起始（下 session）
-- **T1136** / **BUG-282** / **PLAN-076** / **D935** / **U-223** / **A-47**
-
----
-
----
-
 ## 🌅 起手式（Quick Recovery）
 
-> 最後更新：2026-12-20 13:17 UTC+8（第一百七十一 session 開工）
+> 最後更新：2026-12-20 18:16 UTC+8（第一百七十一 session *clear）
 
-### 第一百七十一 session 開工（2026-12-20 13:17 (UTC+8)）
-- CT v6.11.0、BAT `0.8.4-pre.1`；塔台 session `671b7bef-9afb-413a-addc-6c131fae61b1`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304，熱檔皆未超
-- 補正 PLAN-067 frontmatter：`last_review_at` / `last_review_workorder` 改為 T1138（2026-12-18 09:48，T1138 收單時漏改，清查紀錄已有該列）
-- 13:36 開 PLAN-078（訂閱 / API 額度分流、BAT「API 額度模式」，D966），等 U-234～U-236 對齊後開研究單；編號起始改為 PLAN-079 / D967 / U-237
-- 13:40 U-234：B、U-235：A、B、C、D、U-236：A（D967～D969）→ PLAN-078 IN_PROGRESS、研究單 T1146（D970）；A-48 準備 API key 檔；編號起始 T1147 / D971 / A-49
-- 13:47 A-48：完成（key 檔已填，只檢查長度與一行，D971）；編號起始 D972
-- 13:56 T1146 收單 DONE（D972）：互動式 claude 帶 key 實測沒被擋、扣哪裡待 A-49 對帳；建議 API 模式分頁＝shell 分頁、key 用 safeStorage、拆 W0～W6 → U-237；A-50 建議設 workspace 上限；編號起始 T1147 / D973 / U-238 / A-51
-- 13:59 U-237：A（D973）→ 開 T1147（W0 遮罩＋繼承 key 提示）、T1148（W1 key 加密存放），皆 `isolation: worktree` 並行；合併順序 T1147 → T1148（同改 `main.ts`、語系、CLAUDE.md、`api-credit-mode.md`）；W2 等 T1148 合併後開；W3 / W4 接著開；編號起始 T1149 / D974
-
-### 第一百七十 session 開工（2026-12-18 15:08 (UTC+8)）
-- CT v6.11.0、BAT `0.8.4-pre.1`；塔台 session `94995332-9fa9-4ec6-8286-8bfe1e94fb4a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 生效預算 3 MiB，熱檔皆未超
+### 第一百七十二 session 起手（第一百七十一 session *clear 交接，2026-12-20 18:16 (UTC+8)）
+- 🔴 **先把 `v0.8.4-pre.4` 發佈做完**（D1024，CI run `50611626209`，headSha `cf03cf6b`）：`gh run view 50611626209 -R gowerlin/better-agent-terminal` 綠 → `gh release edit v0.8.4-pre.4 -R gowerlin/better-agent-terminal --notes-file .api-prep/release-notes-0.8.4-pre.4.md`（草稿已備，gitignore）→ `release-note.md` 最上方插入同內容（標題 `## v0.8.4-pre.4（<發佈日>）`）→ 與工作樹裡已改好未 commit 的 `CHANGELOG.md`（`[0.8.4-pre.4] — 2026-12-20`，日期依 `publishedAt` 校正）、`README.md`（API 額度模式條目補 `bat-batch`）一起 commit `docs: release notes for v0.8.4-pre.4 (ct)` → push → Pages 綠 / link-check / 首頁版號 → 開 A-n 真跑 bat-batch（T1162 回報〈給使用者的真跑步驟〉1～5）→ 通過即 PLAN-078 DONE。CI 若失敗：不 push 文件，回報使用者
+- PLAN-078 狀態：W0～W6、API 預整理工具（T1159）都已進 `main`；`v0.8.4-pre.2` / `pre.3` 已發佈並實機確認（A-51～A-55）；只差 pre.4 發佈＋bat-batch 真跑
+- 熱區無進行中工單；無待你決定；`main` 與 origin 只差塔台記帳 commit（收尾後 push 前照 D176 掃描）
 
 ### 近期完成
+- **PLAN-078 訂閱 / API 額度分流**（D966～D1024）：API 額度 key（safeStorage）、「終端（API 額度）」分頁、片段 `api-tab`、工作區預設、Claude Agent 面板 API 模式、`bat-batch`（Message Batches）、遮罩補強；API 預整理工具 `tools/api-prep/`＋指南 `docs/api-prep-guide.md`；預整理實測省約 15～20% 盤點（D1022）
+- **`v0.8.4-pre.3`**（D1018）：W5 面板 API 模式、BUG-283 / BUG-284（使用者確認 CLOSED，D1019）；**`v0.8.4-pre.2`**（D1000）：W0～W4
+- **T1151 CLAUDE.md 瘦身**（D987～D989）：126,231 → 99,199 字元（現 99,984），細節逐字搬到 `docs/agent-guide/`；🔴 新增小節要同時精簡
 - **PLAN-077 BAT 讀檔上限**（D939～D965）：CT 讀檔 4 MiB（`fs:readFile` `maxBytes`，其他讀檔 512 KiB 不變）、塔台 `bat_whoami` `ctReadLimitBytes`、決策頁分批 300 列＋封存詳情、重讀跳過沒變的檔；`v0.8.4-pre.1` 發佈；CT 6.11.0 聯合驗收 PASS（J8 已知未驗）；CT 6.11.0 2026-12-18 發布
 - **`v0.8.4-pre.1`**（D960）：含 PLAN-077 W1～W5、BUG-282（T1143，一鍵恢復的 claude 分頁暫定 session id）、T1142（Markdown 未知語言、`--version` 第二實例）
-- **PLAN-076 Bun 改寫評估**（D935～D938）：研究 T1136 結論七個模組都維持 Node、不開實作工單；PoC `c036b549` 在 `ct/T1136`（分支與 worktree 保留、不合併）；報告頁 https://claude.ai/artifact/9NT2xPPmfFfXqbVdVXE489（私人）；再評估條件見 T1136〈建議下一步〉
-- **`v0.8.3` 正式版**（D930 / D933）：接續 `0.8.3-pre.6`；本版新增 T1129 待辦分頁 ⏸ / 🙋「送出勾選」（一則多行＋bracketed paste，退回逐行）、T1130 預覽「↗ 以應用程式開啟」、BUG-280（T1131，「在檔案管理員中開啟」選取該檔）、BUG-281（T1134，切檔不再閃前一檔）；BUG-280 / 281 實機驗收 CLOSED（D934）；T1133 送出勾選 e2e spec（真 claude 段 `BAT_E2E_REAL_MODEL=1`）
-- **T1128**（D916 / D917）：6 個驗收 spec 的截圖與證據改成每次執行一個子目錄 `%TEMP%/bat-<id>-shots/<版號>-<時間>/`（共用 `e2e/fixtures/acceptance-shots.ts`），已進 `main` `982e9a5f`
-- **`v0.8.3-pre.6`**（D914）：BUG-279 回答早於選單出現；實機驗收 A-46 PASS → CLOSED（D915）
-- **`v0.8.3-pre.5`**（D907）：BUG-278 空的塔台輸入框被判定有草稿而扣住 Worker 通知；實機驗收 A-45 PASS → CLOSED（D908）
-- **CT 6.10.1**（D911）：`menu_open` 與 `awaiting_user` 同一筆寫入、AskUserQuestion header = 題號；交接 RESOLVED
-- **`v0.8.3-pre.4`**（D895）：BUG-277 舊式遠端 profile 失敗說明；安裝版驗收 T1124 PASS → CLOSED（D896）
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-1. 目前無待你決定 / 待你執行；熱區無進行中工單
-2. PLAN-067 週清查 2026-12-25（BUG-282 日誌、CT BUG-011 `ask-invalid-input` / `no-message` 以 12-18 14:32 為分界、renderer 記憶體；`test:unit` 負載逾時觀察）
+1. 🔴 `v0.8.4-pre.4` 發佈收尾＋bat-batch 真跑 A-n → PLAN-078 DONE（起手式第一點）
+2. PLAN-067 週清查 2026-12-25（BUG-282 日誌、CT BUG-011 `ask-invalid-input` / `no-message` 以 12-18 14:32 為分界、renderer 記憶體；可先跑 API 預整理 `logs`）
 3. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
-4. 低優先候選：決策日誌 D110～D118 有索引無詳細紀錄（D894）；其他見 frontmatter `todo`
+4. 低優先候選：`tools/api-prep` `.meta.json` 的 `input_tokens` 只記非快取輸入、`summarize` 本機輸出保留檔名、BAT 批次畫面入口（D1019 / D1022）；決策日誌 D110～D118 補詳細（可用 API 預整理 `summarize D110-D118`）；其他見 frontmatter `todo`
 
 ### ⚠️ 鐵則
 - **所有 `gh` 指令必須帶 `-R gowerlin/better-agent-terminal`**（L122）
@@ -190,7 +190,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（180 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1146** / **BUG-283** / **PLAN-078** / **D966** / **U-234** / **A-48** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1163** / **BUG-285** / **PLAN-079** / **D1025** / **U-255** / **A-56** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
@@ -201,16 +201,16 @@ reminders:
 |------|------|
 | **專案** | better-agent-terminal |
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
-| **目前版號** | `main` `package.json` **0.8.3**（T1135；CI 以 `VERSION` 覆寫）；下一條預覽版線 `0.8.4-pre.N`（發前確認；從 `main` 發，D344） |
-| **最新 release** | `v0.8.3` 正式版（2026-12-13 16:33 (UTC+8)，release run `49085357350`，`092b6745`，D933，Latest）；上一版 `v0.8.3-pre.6`（2026-12-12 04:16，D914，prerelease）；前一正式版 `v0.8.2`（D793） |
-| **目前主軸** | `v0.8.3` 正式版已發佈（D933）；BUG-269 / 271 待外部驗收；PLAN-067 週清查 12-17 |
-| **工單最大編號** | **T1136** DONE（Bun 評估研究單）；熱區全部終態 |
-| **BUG 最大編號** | **BUG-281** CLOSED；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 271）/ Closed 141 / WONTFIX 1 |
-| **PLAN 最大編號** | **PLAN-076** DONE（Bun 評估，研究 T1136：維持 Node，D938）；IN_PROGRESS 1（PLAN-067 常設）；PLANNED 0；IDEA 3；DONE 35 |
-| **決策最大編號** | **D938**（T1136 收單：維持 Node，PLAN-076 結案） |
+| **目前版號** | `main` `package.json` **0.8.3**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.4-pre.N`（pre.4 發佈中） |
+| **最新 release** | `v0.8.4-pre.3`（2026-12-20，D1018，prerelease）；`v0.8.4-pre.4` CI 中（run `50611626209`，D1024）；前一正式版 `v0.8.3`（D933） |
+| **目前主軸** | PLAN-078 收尾：`v0.8.4-pre.4` 發佈＋bat-batch 真跑；PLAN-067 週清查 12-25 |
+| **工單最大編號** | **T1162** DONE（W6 bat-batch）；熱區全部終態 |
+| **BUG 最大編號** | **BUG-284** CLOSED；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 144 / WONTFIX 1 |
+| **PLAN 最大編號** | **PLAN-078** IN_PROGRESS（訂閱 / API 額度分流）；IN_PROGRESS 2（含 PLAN-067 常設）；IDEA 3；DONE 36 |
+| **決策最大編號** | **D1024**（發 `0.8.4-pre.4`） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
-| **塔台版本** | Control Tower **v6.10.1**（第一百六十四 session 起；BAT ↔ CT 契約 v2 ＋ `inbox_features` 含 `prefix`） |
-| **unit test 基線** | `main`：**11657 passed / 650 files**（T1132 合併結果 `0646d569`）；typecheck 0 / 0 |
+| **塔台版本** | Control Tower **v6.11.0**（第一百七十 session 起） |
+| **unit test 基線** | `main`：**12,068 passed / 683 files**（T1162 `f4376e92`）；typecheck 0 / 0 |
 | **舊值** | 瘦身前的長版本見 [`_archive/state-snapshots/2026-Q4-b.md`](_archive/state-snapshots/2026-Q4-b.md)〈基本資訊舊值〉 |
 
 ---
