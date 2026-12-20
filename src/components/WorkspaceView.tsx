@@ -17,7 +17,7 @@ import { isClaudeCli, isIntegrated, isWorktreeAgent } from '../types/agent-runti
 import type { AgentDefinition } from '../types/agent-runtime'
 import { dispatchControlTowerWorkOrder, resolveControlTowerAgentRuntime } from '../utils/control-tower-launch'
 import { applyPanelDispatchOutcome, panelWorkerCreateFields } from '../lib/panel-worker'
-import { creditModeCreateFields, parseSnippetApiTabRequest, SNIPPET_API_TAB_EVENT } from '../lib/credit-mode'
+import { creditModeCreateFields, parseSnippetApiTabRequest, SNIPPET_API_TAB_EVENT, workspaceDefaultCreditMode } from '../lib/credit-mode'
 import { openApiCreditTab } from './apiCreditTab'
 import { useApiCreditTerminal } from './useApiCreditTerminal'
 import { detectShellFamily, quoteCommandPath } from '../utils/shell-quote'
@@ -1612,7 +1612,13 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
         onSplitTerminal={handleSplitTerminal}
         onAddTerminal={handleAddTerminal}
         onAddTerminalWithShell={handleAddTerminalWithShell}
-        apiCreditTerminal={{ onAdd: () => { void handleAddApiCreditTerminal() }, disabledReason: apiCredit.disabledReason, onMenuOpen: apiCredit.refresh }}
+        apiCreditTerminal={{
+          onAdd: () => { void handleAddApiCreditTerminal() },
+          disabledReason: apiCredit.disabledReason,
+          onMenuOpen: apiCredit.refresh,
+          // PLAN-078 W4 / T1155: the workspace default — read here only (the "+" menu), never by Tower / agent / dispatch / restore
+          ...(workspaceDefaultCreditMode(workspace) === 'api' ? { isDefault: true } : {}),
+        }}
         onAddAgent={handleAddAgent}
         agentDefinitions={agentDefinitions.filter(d => d.id !== 'none').filter(d => !d.debug || isDebugMode).filter(d => !isWorktreeAgent(d.id) || (isDebugMode && isGitRepo))}
         unavailableAgents={isRemoteConnected ? remoteUnavailableAgents : undefined}

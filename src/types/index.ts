@@ -22,6 +22,12 @@ export interface Workspace {
   color?: string;                // Workspace 顏色標籤
   archived?: boolean;            // 是否已歸檔（隱藏但不停止終端）
   lastSdkSessionId?: string;     // 上次使用的 SDK session ID，下次自動 resume
+  /**
+   * PLAN-078 W4 / T1155: `'api'` = the "+" menu's 「終端」 of this workspace opens an API credit tab by default.
+   * Only the flag (never a key). Read only through `workspaceDefaultCreditMode` (src/lib/credit-mode.ts) and only by
+   * the "+" menu: Tower / agent tabs, dispatches, restore and snippets never read it.
+   */
+  defaultCreditMode?: 'api';
 }
 
 export const WORKSPACE_COLORS = [

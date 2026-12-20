@@ -255,6 +255,59 @@ API 分頁裡出現 claude 的「Detected a custom API key … Do you want to us
 - `electron/__tests__/snippet-db-api-tab.test.ts`：建立 / 更新 / 重新載入保留 `api-tab`，舊片段補 `terminal` 不變。
 - 實機（隔離實例＋隔離 userData、假 key）：見 T1154 回報區。
 
+## 工作區預設（W4 / T1155）
+
+### 用途
+
+專門跑批次 / `claude -p` 的工作區可在「工作區設定 → API 額度」勾選「「+」→「終端」預設開 API 額度分頁」（`Workspace.defaultCreditMode: 'api'`）。之後該工作區從縮圖列「+」選單手動開的一般終端，預設就是 W2 的 API 額度分頁。其他入口一律不變。
+
+### 必守規則（與 CLAUDE.md「API 額度模式（PLAN-078）」節相同）
+
+- 🔴 塔台、agent 分頁、所有派工、還原、片段不讀它（source guard），開不了不退回一般分頁。
+- 只影響一個入口：該工作區「+」選單（含縮圖列空白處右鍵開的同一個選單）裡的「終端」。以下一律不受影響：
+  - 「以塔台開啟 Claude / Antigravity」（`launchRole: 'tower'`）；
+  - 所有 agent 分頁（Claude CLI、Codex、Claude Agent 面板…）；
+  - helper 派工：主行程不讀這個欄位，`electron/**` 裡沒有它；
+  - 面板「▶ 執行」派工：`ControlTowerDispatchInput.creditMode?: never`（`src/utils/control-tower-launch.ts`），兩種 payload 都不帶 credit mode；
+  - 還原已存分頁（BAT 重開、⏻）：以分頁自己的 `creditMode` 為準（`creditModeCreateFields(terminal)`）；
+  - 片段（W3）：用自己的 action，不看工作區預設；
+  - 工作區沒有分頁時的「新增終端」按鈕、新工作區自動建立的預設終端：照舊開一般終端（不是「+」選單）。
+- 只存旗標（`'api'`），不存 key；`setWorkspaceDefaultCreditMode` 每次變更立即 `save()`（比照 `setWorkspaceDefaultAgent`）。detached 視窗唯讀：勾選框停用、不寫入（`workspace:save` 從 detached 視窗只合併分頁清單）。
+- 讀取一律經 `workspaceDefaultCreditMode`（`'api'` 以外的值一律當成沒有設定），不在 consumer 內聯。
+
+### 「+」選單
+
+| 工作區設定 | 「終端 ▸」本身 | 子選單 |
+|---|---|---|
+| 沒設定（預設） | 開一般終端（與 W2 相同） | 各 shell …、最後「終端（API 額度）」（與 W2 相同） |
+| 預設 API | 開 API 額度分頁；名稱旁有「API」徽章 | 第一項「終端（API 額度）」標「預設」，第二項「終端（一般 / 訂閱）」，之後各 shell |
+
+不會無聲退回：預設 API、但 API 分頁開不了（沒有 key、key 無法解密、遠端視窗、繼承 `ANTHROPIC_AUTH_TOKEN`）時：
+- 子選單的「終端（API 額度）」停用並顯示原因（仍標「預設」）；
+- 點「終端 ▸」本身走同一個 `handleAddApiCreditTerminal`：先 `checkBeforeAdd` 以 toast 說明原因、不建立分頁；主行程拒絕（`AUTH_TOKEN_INHERITED` 等）時移除剛加的分頁並 toast（W2 規則）。
+- 要一般終端請明確選「終端（一般 / 訂閱）」或任一 shell。
+
+### 唯一實作
+
+| 位置 | 內容 |
+|---|---|
+| `src/types/index.ts` | `Workspace.defaultCreditMode?: 'api'` |
+| `src/lib/credit-mode.ts` | `workspaceDefaultCreditMode`（獨立一段，W2 段落不動） |
+| `src/stores/workspace-store.ts` | `setWorkspaceDefaultCreditMode` |
+| `src/components/WorkspaceEnvDialog.tsx` | 勾選框（`data-testid="workspace-default-credit-mode"`）；沒傳 callback 時直接呼叫 store（`App.tsx` 不必改），`readOnly` 時不寫 |
+| `src/components/WorkspaceView.tsx` | 唯一讀取點：傳給 `ThumbnailBar` 的 `apiCreditTerminal.isDefault` |
+| `src/components/ThumbnailBar.tsx` | 依 `isDefault` 決定「終端 ▸」本身開哪一種、子選單順序與「終端（一般 / 訂閱）」項目（`data-add-menu="terminal" / "api-credit-terminal" / "plain-terminal"`）；字串 `workspaceCreditDefault.*`（三語） |
+
+### 已知限制
+
+- 設定是工作區層級、不分視窗；遠端 profile 視窗的工作區勾了也只會看到停用的 API 項目（API 分頁只適用本機視窗）。
+- 目前手動開一般終端只有「+」選單與空工作區的「新增終端」按鈕（後者不套用，T1155 範圍只到「+」選單）；日後新增入口（例如快捷鍵）時，要決定是否套用並更新本節與 source guard。
+
+### 驗證
+
+- `src/lib/__tests__/credit-mode-workspace-default.test.ts`：查找函式只認 `'api'`；store 只改目標工作區、立即存檔、存檔 / 載入保留、另一個工作區不受影響、新分頁（含塔台、agent）不因工作區預設帶旗標；source guard：`defaultCreditMode` 只出現在型別、查找函式、store setter，`workspaceDefaultCreditMode(` 只在 `WorkspaceView` 的 `apiCreditTerminal` prop 與設定對話框，塔台 / 派工 / 還原路徑不要求 API 分頁，面板派工 `creditMode?: never`，`electron/**` 不讀。
+- `src/components/__tests__/workspace-credit-default.test.tsx`：預設 API 時「終端 ▸」本身開 API、子選單順序與「預設」標記、「終端（一般 / 訂閱）」開一般終端；不可用時停用並顯示原因、點本身不改開一般終端；沒設定時與 W2 相同；設定對話框的勾選、預設經 store、detached 唯讀；三語鍵一致。
+
 ## CLAUDE.md 原文（T1151 移出）
 
 T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
@@ -271,3 +324,10 @@ T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身
 T1153（W2）把 CLAUDE.md 該節下列一行的結尾「目前沒有呼叫者」改成「唯一呼叫者是 W2 的 PtyManager `creditEnv`」（source guard 同步改），改寫前原文：
 
 - 🔴 `api-credit:status|set|clear|test` 只是 `main.ts` 的 `ipcMain.handle`（不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`），遠端 profile 視窗的區塊停用；🔴 W1 不注入（`buildPtyEnv` / `sdkSpawnEnv` / 啟動命令不變），`apiCreditEnv()` 只給主行程、目前沒有呼叫者（source guard）。
+
+### T1155 改寫前的原文
+
+T1155（W4）為了放進 W3、W4 各一行，把 CLAUDE.md 該節下列兩行精簡（非 🔴 文字），改寫前原文：
+
+- 用途：PLAN-078（訂閱與 API 額度分流）。W0（T1147）：輸出遮罩與縮圖預覽補上 `sk-` 金鑰「前綴 `...`（或 `…`）＋末碼」寫法；繼承的 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 記一行 `[api-key-hint] inherited: <名稱>` 並在第一個本機主視窗提示一次。W1（T1148）：Settings → 進階「API 額度 key」以 safeStorage 加密存在 `<userData>/api-credit-key.json`，只供 W2 的「API 模式」分頁 / 面板使用。
+- 原則全文、遮罩規則與已知限制、提示規則、key 存放的介面 / 檔案格式 / 日誌、API 分頁、驗證：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)

@@ -210,3 +210,17 @@ export function isInteractiveClaudeSnippet(content: string): boolean {
   if (!/^claude(?:\.exe|\.cmd)?$/i.test(words[0] ?? '')) return false
   return !words.slice(1).some(word => word === '-p' || word === '--print' || word.startsWith('--print='))
 }
+
+// ── workspace default (PLAN-078 W4 / T1155, renderer, "+" menu only) ──────
+
+/**
+ * PLAN-078 W4 / T1155: the credit mode the "+" menu's 「終端」 of workspace `w` opens by default
+ * (`Workspace.defaultCreditMode`; any other value = none). 🔴 Its only caller is the "+" menu (WorkspaceView →
+ * ThumbnailBar `apiCreditTerminal.isDefault`). Tower tabs (`launchRole: 'tower'`), agent tabs, helper dispatch (main
+ * never reads it), the panel's ▶ dispatch (src/utils/control-tower-launch.ts), restoring saved tabs (each tab's own
+ * `creditMode`) and snippets never read it (source guard: src/lib/__tests__/credit-mode-workspace-default.test.ts).
+ * 🔴 No silent fallback: when the default is API and an API tab cannot be opened, nothing is opened instead.
+ */
+export function workspaceDefaultCreditMode(w: { defaultCreditMode?: unknown } | null | undefined): CreditMode | undefined {
+  return normalizeCreditMode(w?.defaultCreditMode)
+}

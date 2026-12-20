@@ -2416,5 +2416,13 @@
     },
     "refusedNotice": "[BAT] {{message}}",
     "claudePromptHint": "交互式 claude 不扣赠送的 API 额度：询问是否使用这把 API key 时建议选 No（继续扣订阅）；选 Yes 会把 key 的最后 20 位写进 .claude.json。要扣 API 额度请用 claude -p。"
+  },
+  "workspaceCreditDefault": {
+    "section": "API 额度",
+    "label": "「+」→「终端」默认打开 API 额度标签页",
+    "hint": "只影响这个工作区从「+」菜单手动打开的普通终端：塔台、agent 标签页（Claude、Codex…）、所有派工与还原的标签页不受影响。API 额度标签页无法打开（没有 key、远程窗口等）时不会改开普通终端；要打开普通终端请选「终端（普通 / 订阅）」。",
+    "defaultTag": "默认",
+    "plainItem": "终端（普通 / 订阅）",
+    "plainHint": "普通 shell 标签页，不带 API 额度 key（扣订阅）"
   }
 }

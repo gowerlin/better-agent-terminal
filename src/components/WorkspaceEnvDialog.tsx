@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import type { Workspace, EnvVariable } from '../types'
 import { AgentPresetId, getAgentPreset, getVisiblePresets } from '../types/agent-presets'
 import { settingsStore } from '../stores/settings-store'
+import { workspaceStore } from '../stores/workspace-store'
+import { workspaceDefaultCreditMode, type CreditMode } from '../lib/credit-mode'
 import {
     hasWorkspaceArgsOverride,
     resolveEffectiveAgentArgs,
@@ -22,6 +24,11 @@ interface WorkspaceEnvDialogProps {
     onSetDefaultAgent?: (agent: AgentPresetId | undefined) => void
     /** T0529: a string (empty included) overrides the global args of the preset; undefined = follow Settings. */
     onSetAgentArg?: (presetId: string, args: string | undefined) => void
+    /**
+     * PLAN-078 W4 / T1155: the "+" menu's default credit mode ('api' / undefined = none). Defaults to
+     * `workspaceStore.setWorkspaceDefaultCreditMode` (saved at once); never called when `readOnly`.
+     */
+    onSetDefaultCreditMode?: (mode: CreditMode | undefined) => void
     /**
      * T0529 / D142: detached windows only show the values — `workspace:save` from a detached
      * window merges its terminal list only, so an edit there would never reach the main window.
@@ -43,6 +50,7 @@ export function WorkspaceEnvDialog({
     onClose,
     onSetDefaultAgent,
     onSetAgentArg,
+    onSetDefaultCreditMode,
     readOnly = false,
 }: Readonly<WorkspaceEnvDialogProps>) {
     const { t } = useTranslation()
@@ -54,6 +62,12 @@ export function WorkspaceEnvDialog({
     const effectiveDefault = resolveEffectiveDefaultAgent(workspace, settings)
     const sourceText = (source: AgentLaunchSource) => t(`workspaceSettings.source.${source}`)
     const canEdit = !readOnly
+    const defaultApiCredit = workspaceDefaultCreditMode(workspace) === 'api'
+    const setDefaultCreditMode = (mode: CreditMode | undefined) => {
+        if (!canEdit) return
+        if (onSetDefaultCreditMode) onSetDefaultCreditMode(mode)
+        else workspaceStore.setWorkspaceDefaultCreditMode(workspace.id, mode)
+    }
 
     return (
         <ModalOverlay className="dialog-overlay" onEscape={onClose}>
@@ -138,6 +152,22 @@ export function WorkspaceEnvDialog({
                                 )
                             })}
                         </div>
+                    </section>
+
+                    {/* PLAN-078 W4 / T1155: the "+" menu's 「終端」 of this workspace opens an API credit tab by default */}
+                    <section className="workspace-settings-section" data-testid="workspace-settings-credit-mode">
+                        <h3>{t('workspaceCreditDefault.section')}</h3>
+                        <label className="workspace-settings-label workspace-credit-default">
+                            <input
+                                type="checkbox"
+                                data-testid="workspace-default-credit-mode"
+                                checked={defaultApiCredit}
+                                disabled={!canEdit}
+                                onChange={e => setDefaultCreditMode(e.target.checked ? 'api' : undefined)}
+                            />
+                            {t('workspaceCreditDefault.label')}
+                        </label>
+                        <p className="env-dialog-hint">{t('workspaceCreditDefault.hint')}</p>
                     </section>
 
                     <section className="workspace-settings-section">
