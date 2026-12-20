@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1151
 title: "CLAUDE.md 瘦身到 ≤ 100k 字元（T0595 目標）：細節移到 docs/agent-guide，保留所有必守規則與唯一實作位置"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: M
 isolation: worktree
 created_at: "2026-12-20T14:20:14+08:00"
+started_at: "2026-12-20T14:22:32+08:00"
+updated_at: "2026-12-20T14:22:32+08:00"
 depends_on: [T1149]
 related:
   - "T0595（CLAUDE.md 撰寫規則）；T1147 回報〈遭遇問題〉：合併後約 125k 字元；D978；使用者 2026-12-20「後續候選，可開單」（D982）"
