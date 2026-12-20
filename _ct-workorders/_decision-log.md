@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 17:08 (UTC+8)（第一百七十一 session D1015：T1161 收單）
+> 最後更新：2026-12-20 17:11 (UTC+8)（第一百七十一 session D1016 / D1017：W5＋預整理進 main、發 0.8.4-pre.3）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1017 | 2026-12-20 | U-252：A → 發 `0.8.4-pre.3`：去識別掃描（兩處命中皆為已在 origin 的誤判說明；金鑰樣式命中為 T1159 測試的假私鑰樣本）→ push `bd741920`、`pre-release.yml` run `50605872151` | PLAN-078 |
+| D1016 | 2026-12-20 | U-251：A → T1161 進 main：`main` = `bd741920`；刪 `ct/T1157`、`ct/T1159`、`ct-merge/T1157`，移除兩個 worktree | PLAN-078 / T1161 |
 | D1015 | 2026-12-20 | T1161 收單 DONE：`ct-merge/T1157` `98bc4643`（只 `api-credit-mode.md` 兩節衝突，原樣並存），test:unit 12,048 通過、CLAUDE.md 99,984、無範圍外檔案 → U-251 ff；U-252 問發 0.8.4-pre.3 | PLAN-078 / T1161 |
 | D1014 | 2026-12-20 | 開合併工單 T1161（模式 ②）：T1157 → T1159 依序合進 `ct-merge/T1157`（base `6bd0651c`），只 `api-credit-mode.md` 兩節衝突 | PLAN-078 / T1161 |
 | D1013 | 2026-12-20 | T1159 收單 DONE（API 預整理工具組 `tools/api-prep/` 五個用例＋學習指南 `docs/api-prep-guide.md`，`ct/T1159` `d4585719`）；五個用例 dry-run 估計 USD 0.001～0.05 / 次 | PLAN-078 / T1159 |
@@ -993,6 +995,20 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1017 2026-12-20 17:11 — U-252：A，發 0.8.4-pre.3
+
+- 使用者回答 U-252：A（推薦），含 push 授權。`.private/` 8 條樣式：7 條 0；第 7 條命中 `_decision-log.md` 兩行，都是說明「repo 網址 `gowerlin` 被對照詞命中屬誤判」的文字（D895、D999，皆已在 `origin/main`）→ 不處理。新增內容的金鑰樣式命中 1 處：`tools/api-prep/__tests__/redact.test.mjs:23` 的假私鑰樣本（內文只有 `MIIE`，遮罩測試用）→ 非金鑰。新 commit 訊息的金鑰 / 真名樣式 0。
+- `git push origin main`：`246ffaaf..bd741920`；`v0.8.4-pre.3` 未使用 → `pre-release.yml -f version=0.8.4-pre.3` run `50605872151`（headSha `bd741920`）。內容：W5（T1157）、API 預整理工具與指南（T1159）、BUG-283（T1158）、BUG-284（T1160）。未改安裝程式路徑 → NSIS 驗收不需要。
+- CI 綠後：更版重點（草稿已備）、CHANGELOG / release-note / README（README「AI Agent 整合」API 額度模式條目補 Claude Agent 面板與預整理指南連結）、Pages 確認；之後開 A-n：W5 真 key、預整理片段真跑、BUG-283 / 284 畫面確認。
+
+---
+
+### D1016 2026-12-20 17:11 — U-251：A，W5＋API 預整理進 main
+
+- 使用者回答 U-251：A（推薦）。`main` 自 `6bd0651c` 只多 `_ct-workorders/**` → 整合 worktree `--no-ff` 併 `main` 進 `ct-merge/T1157` → `--ff-only`：`main` = `bd741920`；`git diff 98bc4643 main` 產品檔 0 差異。整合 worktree detach；T1157 / T1159 worktree 乾淨 → 移除；`git branch -d` 刪 `ct/T1157`（`ab835b0a`）、`ct/T1159`（`d4585719`）、`ct-merge/T1157`（`bd741920`）。
 
 ---
 

@@ -19,7 +19,7 @@ links:
 ## 元資料
 
 - **標題**：訂閱額度與 API 額度分流
-- **狀態**：IN_PROGRESS（U-234：B、U-235：A、B、C、D、U-236：A，D967～D969；研究單 T1146 DONE（D972）；U-237：A（D973）→ W0 T1147 DONE（D978）、W1 T1148 DONE（D977）→ 合併工單 T1149 DONE，已 ff 進 main `38fdb075`（D981 / D983）；收尾 T1150 DONE、已進 main `1ea8f35a`（D985），W2 T1153 DONE、已進 main `d7d91d3a`（D992）；W3 T1154 DONE（D994）、W4 T1155 DONE（D995）→ 合併 T1156 DONE、已進 main `b0654552`（D998）；`v0.8.4-pre.2` 已發佈（D1000），A-51 真 key 實機確認完成（D1001）；U-245：W5、W6 依序（D1002）→ W5 T1157 DONE（D1012，合併工單 T1161），W6 之後（開工前先用 API 預整理）；API 預整理工具組＋學習指南 T1159 DONE（D1013）→ 與 W5 一起合併 T1161（D1014）；W5 面板 API 模式與 W6 Batches 未開）
+- **狀態**：IN_PROGRESS（U-234：B、U-235：A、B、C、D、U-236：A，D967～D969；研究單 T1146 DONE（D972）；U-237：A（D973）→ W0 T1147 DONE（D978）、W1 T1148 DONE（D977）→ 合併工單 T1149 DONE，已 ff 進 main `38fdb075`（D981 / D983）；收尾 T1150 DONE、已進 main `1ea8f35a`（D985），W2 T1153 DONE、已進 main `d7d91d3a`（D992）；W3 T1154 DONE（D994）、W4 T1155 DONE（D995）→ 合併 T1156 DONE、已進 main `b0654552`（D998）；`v0.8.4-pre.2` 已發佈（D1000），A-51 真 key 實機確認完成（D1001）；U-245：W5、W6 依序（D1002）→ W5 T1157 DONE、已進 main `bd741920`（D1016），W6 之後（開工前先用 API 預整理）；API 預整理工具組＋學習指南 T1159 DONE（D1013）→ 與 W5 一起經 T1161 進 main（D1016）；`0.8.4-pre.3` 發佈中（D1017）；W5 面板 API 模式與 W6 Batches 未開）
 - **優先級**：🟡 Medium
 - **類型**：研究 → 功能設計
 - **建立時間**：2026-12-20 13:36 (UTC+8)
