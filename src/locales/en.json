@@ -2400,5 +2400,19 @@
     "copied": "Copied",
     "dontShowAgain": "Don't show again",
     "close": "Close"
+  },
+  "apiCreditTab": {
+    "menuItem": "Terminal (API credit)",
+    "menuHint": "Only this tab's shell gets the API credit key stored in Settings (claude -p and scripts in it use API credit); other tabs keep using the subscription",
+    "disabledNoKey": "No API credit key: set one in Settings → Advanced",
+    "disabledRemote": "Local windows only",
+    "badgeTooltip": "API credit mode: this tab's shell has the API key; usage is billed to API credit",
+    "refused": {
+      "API_MODE_LOCAL_ONLY": "API credit tabs work in local windows only. Not created.",
+      "API_KEY_UNAVAILABLE": "No usable API credit key (not set, or it cannot be decrypted). The API credit tab was not created. Check Settings → Advanced.",
+      "AUTH_TOKEN_INHERITED": "The ANTHROPIC_AUTH_TOKEN environment variable takes precedence over the API key, so the API credit tab was not created. Remove that variable and restart BAT, then open the API credit tab again."
+    },
+    "refusedNotice": "[BAT] {{message}}",
+    "claudePromptHint": "Interactive claude does not use the included API credit: when it asks whether to use this API key, choose No (keep using the subscription); Yes writes the key's last 20 characters into .claude.json. Use claude -p to spend API credit."
   }
 }

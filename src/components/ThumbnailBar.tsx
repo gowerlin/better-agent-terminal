@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { TerminalInstance, ShellType } from '../types'
 import { SHELL_OPTIONS } from '../types'
 import { TerminalThumbnail } from './TerminalThumbnail'
+import { ApiCreditBadge } from './ApiCreditBadge'
 import { getAgentPreset } from '../types/agent-presets'
 import type { AgentDefinition } from '../types/agent-runtime'
 import { AddMenu, type AddMenuSection } from './common/AddMenu'
@@ -18,6 +19,12 @@ interface ThumbnailBarProps {
   onSplitTerminal?: (id: string, side?: 'left' | 'right') => void
   onAddTerminal?: () => void
   onAddTerminalWithShell?: (shell: ShellType) => void
+  /**
+   * PLAN-078 W2 / T1153: "Terminal (API credit)" — the last item of the 「終端 ▸」 submenu. `disabledReason` set →
+   * shown disabled with it (no key, a remote window). `onMenuOpen` runs each time the add menu opens (the caller
+   * re-reads the key status there).
+   */
+  apiCreditTerminal?: { onAdd: () => void; disabledReason?: string; onMenuOpen?: () => void }
   onAddAgent?: (definitionId: string) => void
   /** Agent definitions to show in the add menu (fetched from registry) */
   agentDefinitions?: AgentDefinition[]
@@ -62,6 +69,7 @@ export function ThumbnailBar({
   onSplitTerminal,
   onAddTerminal,
   onAddTerminalWithShell,
+  apiCreditTerminal,
   onAddAgent,
   agentDefinitions = [],
   unavailableAgents,
@@ -103,6 +111,11 @@ export function ThumbnailBar({
   const [canScrollRight, setCanScrollRight] = useState(false)
   const addBtnRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  // T1153: the API credit item's availability is read again whenever the add menu opens
+  const onApiCreditMenuOpen = apiCreditTerminal?.onMenuOpen
+  useEffect(() => {
+    if (showAddMenu) onApiCreditMenuOpen?.()
+  }, [showAddMenu, onApiCreditMenuOpen])
 
   // Platform-filtered shell options (exclude 'auto' — clicking the parent item does that)
   const platform = (window as any).electronAPI?.platform || 'darwin'
@@ -263,9 +276,9 @@ export function ThumbnailBar({
                 <span className="thumbnail-add-menu-icon">⌘</span>
                 {t('terminal.terminalLabel')}
                 <span className="thumbnail-submenu-arrow">{submenuDir === 'left' ? '◂' : '▸'}</span>
-                {shellSubmenu && onAddTerminalWithShell && shellOptions.length > 0 && (
+                {shellSubmenu && ((onAddTerminalWithShell && shellOptions.length > 0) || apiCreditTerminal) && (
                   <div className="thumbnail-add-submenu" style={submenuDir === 'left' ? { left: 'auto', right: '100%' } : undefined}>
-                    {shellOptions.map(opt => (
+                    {onAddTerminalWithShell && shellOptions.map(opt => (
                       <div
                         key={opt.id}
                         className="thumbnail-add-menu-item"
@@ -275,6 +288,33 @@ export function ThumbnailBar({
                         {opt.name}
                       </div>
                     ))}
+                    {/* PLAN-078 W2 / T1153: the API credit shell tab (disabled with the reason: no key, a remote window) */}
+                    {apiCreditTerminal && (apiCreditTerminal.disabledReason
+                      ? (
+                        <div
+                          className="thumbnail-add-menu-item disabled api-credit-menu-item"
+                          aria-disabled="true"
+                          data-add-menu="api-credit-terminal"
+                          title={apiCreditTerminal.disabledReason}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <span className="thumbnail-add-menu-icon api-credit-menu-icon">⌘</span>
+                          {t('apiCreditTab.menuItem')}
+                          <span className="thumbnail-add-menu-unavailable">{apiCreditTerminal.disabledReason}</span>
+                        </div>
+                      )
+                      : (
+                        <div
+                          className="thumbnail-add-menu-item api-credit-menu-item"
+                          data-add-menu="api-credit-terminal"
+                          title={t('apiCreditTab.menuHint')}
+                          onClick={(e) => { e.stopPropagation(); apiCreditTerminal.onAdd(); setShowAddMenu(false); setShellSubmenu(false) }}
+                        >
+                          <span className="thumbnail-add-menu-icon api-credit-menu-icon">⌘</span>
+                          {t('apiCreditTab.menuItem')}
+                          <ApiCreditBadge />
+                        </div>
+                      ))}
                   </div>
                 )}
               </div>

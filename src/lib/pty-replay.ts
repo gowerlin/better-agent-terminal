@@ -11,6 +11,7 @@
  * usually runs first), so replay requests go through a small id → sink registry.
  */
 import { PTY_LIMIT_REACHED, type CreatePtyOptions, type PtyCreateResult, type PtyReplayBuffer } from '../types'
+import { isCreditModeRefusalCode } from './credit-mode'
 import { rememberTerminalShell } from './terminal-drop'
 import { leaveLeftoverAltScreen, resetLeftoverMouseTracking, showLeftoverHiddenCursor } from './mouse-tracking-reset'
 
@@ -23,6 +24,8 @@ export function normalizePtyCreateResult(raw: unknown): PtyCreateResult {
       result.code = PTY_LIMIT_REACHED
       if (typeof r.limit === 'number' && Number.isFinite(r.limit)) result.limit = r.limit
     }
+    // PLAN-078 W2 / T1153: an API credit tab refused (remote / no usable key)
+    if (!result.ok && isCreditModeRefusalCode(r.code)) result.code = r.code
     return result
   }
   // Pre-T0403 server: `true` / `false` / undefined. Always "created", as before.
@@ -202,7 +205,7 @@ export async function createPtyWithReplay(
     void leaveLeftoverAltScreen(options.id) // T0950: so is the alternate screen
     void showLeftoverHiddenCursor(options.id) // BUG-233 / T0957: and a cursor it hid
   }
-  if (isPtyLimitResult(result)) emitPtyCreateRefused(options, result)
+  if (isPtyLimitResult(result) || isCreditModeRefusalCode(result.code)) emitPtyCreateRefused(options, result)
   return result
 }
 
@@ -219,7 +222,7 @@ export type PtyRestartOutcome =
   | { ok: false; via: 'restart' | 'create'; reason: string; limited: boolean }
 
 type PtyRestartApi = PtyCreateApi & {
-  restart: (id: string, cwd: string, shell?: string, opts?: { holdInputUntilLaunch?: boolean }) => Promise<boolean>
+  restart: (id: string, cwd: string, shell?: string, opts?: { holdInputUntilLaunch?: boolean; creditMode?: 'api' }) => Promise<boolean | PtyCreateResult>
 }
 
 export async function restartOrCreatePty(
@@ -231,11 +234,23 @@ export async function restartOrCreatePty(
   let restarted: unknown
   try {
     // BUG-231 / T0951: the launch hold of `options` goes with the restart too (4th argument only when asked)
-    restarted = options.holdInputUntilLaunch
-      ? await api.restart(options.id, options.cwd, options.shell, { holdInputUntilLaunch: true })
+    // PLAN-078 W2 / T1153: so does an API credit tab's flag (never a key)
+    const restartOpts = {
+      ...(options.holdInputUntilLaunch ? { holdInputUntilLaunch: true } : {}),
+      ...(options.creditMode === 'api' ? { creditMode: 'api' as const } : {}),
+    }
+    restarted = Object.keys(restartOpts).length > 0
+      ? await api.restart(options.id, options.cwd, options.shell, restartOpts)
       : await api.restart(options.id, options.cwd, options.shell)
   } catch (err) {
     return { ok: false, via: 'restart', reason: err instanceof Error ? err.message : String(err), limited: false }
+  }
+  // T1153: an API credit tab's restart refused (no usable key / not local) — the running shell is left as it is;
+  // never retried as a plain create
+  const refusal = restarted && typeof restarted === 'object' ? (restarted as { code?: unknown }).code : undefined
+  if (isCreditModeRefusalCode(refusal)) {
+    emitPtyCreateRefused(options, { ok: false, created: false, code: refusal })
+    return { ok: false, via: 'restart', reason: refusal, limited: false }
   }
   if (restarted === true) {
     requestPtySizeSync(options.id)

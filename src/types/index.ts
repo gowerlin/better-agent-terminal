@@ -131,6 +131,12 @@ export interface TerminalInstance {
    * restore, ⏻ restart, launch commands, titles, wheel reports keep treating the tab as before.
    */
   previewAgentPreset?: string;
+  /**
+   * PLAN-078 W2 / T1153: an "API credit" shell tab — main puts the stored API credit key into this tab's shell
+   * env alone (`ANTHROPIC_API_KEY`, electron/api-credit-key.ts). Only the flag is kept (never the key); saved with
+   * the tab and sent with every `pty:create` / `pty:restart` of it (`creditModeCreateFields`, src/lib/credit-mode.ts).
+   */
+  creditMode?: 'api';
 }
 
 /** PLAN-047 W1 / T0583: a `--isolation worktree` Worker's worktree (main's `CtWorktreeRecord`). */
@@ -179,6 +185,12 @@ export interface CreatePtyOptions {
    * Not passed on to the PTY; a server before T1010 ignores it.
    */
   helperWorker?: { towerTerminalId: string };
+  /**
+   * PLAN-078 W2 / T1153: an API credit tab (`TerminalInstance.creditMode`). Main checks it (a local window,
+   * a usable key) and injects the key into this PTY's env only. Never the key itself. A remote host / an older
+   * server: refused (`API_MODE_LOCAL_ONLY`) or ignored.
+   */
+  creditMode?: 'api';
 }
 
 /**
@@ -202,7 +214,16 @@ export interface PtyCreateResult {
  * error crosses the remote WebSocket and Electron IPC as its message string only.
  */
 export const PTY_LIMIT_REACHED = 'PTY_LIMIT_REACHED' as const;
-export type PtyCreateFailureCode = typeof PTY_LIMIT_REACHED;
+/** PLAN-078 W2 / T1153: an API credit tab asked of a remote host / a remote profile window — only this machine has the key. */
+export const API_MODE_LOCAL_ONLY = 'API_MODE_LOCAL_ONLY' as const;
+/** PLAN-078 W2 / T1153: an API credit tab with no usable key (not set, decrypt failed, plaintext refused) — not created. */
+export const API_KEY_UNAVAILABLE = 'API_KEY_UNAVAILABLE' as const;
+/**
+ * PLAN-078 W2 / T1153 (Q-1): an API credit tab while BAT passes on a non-empty `ANTHROPIC_AUTH_TOKEN` (inherited or a
+ * workspace / global env var) — claude would use it before the key, so the tab is not created.
+ */
+export const AUTH_TOKEN_INHERITED = 'AUTH_TOKEN_INHERITED' as const;
+export type PtyCreateFailureCode = typeof PTY_LIMIT_REACHED | typeof API_MODE_LOCAL_ONLY | typeof API_KEY_UNAVAILABLE | typeof AUTH_TOKEN_INHERITED;
 
 /**
  * T0403: `pty:get-buffer` result — the tail of the PTY's raw output (VT sequences

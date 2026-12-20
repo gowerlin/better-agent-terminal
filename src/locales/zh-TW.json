@@ -2399,5 +2399,19 @@
     "copied": "已複製",
     "dontShowAgain": "不再提示",
     "close": "關閉"
+  },
+  "apiCreditTab": {
+    "menuItem": "終端（API 額度）",
+    "menuHint": "只有這個分頁的 shell 會帶入 Settings 存的 API 額度 key（在裡面跑 claude -p、腳本扣 API 額度）；其他分頁照舊扣訂閱",
+    "disabledNoKey": "未設定 API 額度 key：請到 Settings → 進階設定",
+    "disabledRemote": "只適用本機視窗",
+    "badgeTooltip": "API 額度模式：這個分頁的 shell 帶有 API key，用量扣 API 額度",
+    "refused": {
+      "API_MODE_LOCAL_ONLY": "API 額度分頁只適用本機視窗，未建立。",
+      "API_KEY_UNAVAILABLE": "沒有可用的 API 額度 key（未設定或無法解密），API 額度分頁未建立。請到 Settings → 進階設定檢查。",
+      "AUTH_TOKEN_INHERITED": "環境變數 ANTHROPIC_AUTH_TOKEN 的優先順序高於 API key，API 額度分頁未建立。請移除該環境變數並重開 BAT 後再開 API 額度分頁。"
+    },
+    "refusedNotice": "[BAT] {{message}}",
+    "claudePromptHint": "互動式 claude 不扣附送的 API 額度：詢問是否使用這把 API key 時建議選 No（繼續扣訂閱）；選 Yes 會把 key 的最後 20 碼寫進 .claude.json。要扣 API 額度請用 claude -p。"
   }
 }

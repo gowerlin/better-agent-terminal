@@ -185,7 +185,8 @@ interface ElectronAPI {
     resize: (id: string, cols: number, rows: number) => Promise<void>
     kill: (id: string) => Promise<boolean>
     /** BUG-231 / T0951: `opts.holdInputUntilLaunch` — input waits for `launchCommand` (a server before T0951 ignores it). */
-    restart: (id: string, cwd: string, shell?: string, opts?: { holdInputUntilLaunch?: boolean }) => Promise<boolean>
+    /** PLAN-078 W2 / T1153: `opts.creditMode` — an API credit tab; a refusal answers `{ ok: false, created: false, code }` instead of `false`. */
+    restart: (id: string, cwd: string, shell?: string, opts?: { holdInputUntilLaunch?: boolean; creditMode?: 'api' }) => Promise<boolean | PtyCreateResult>
     /** BUG-231 / T0951: `pty:launch-command` — the launch command (`null`: none), then the held input; rejects (`No handler`) on a server before T0951. */
     launchCommand: (id: string, command: string | null) => Promise<{ ok: boolean; reason?: string }>
     getCwd: (id: string) => Promise<string | null>

@@ -17,6 +17,8 @@ import { isClaudeCli, isIntegrated, isWorktreeAgent } from '../types/agent-runti
 import type { AgentDefinition } from '../types/agent-runtime'
 import { dispatchControlTowerWorkOrder, resolveControlTowerAgentRuntime } from '../utils/control-tower-launch'
 import { applyPanelDispatchOutcome, panelWorkerCreateFields } from '../lib/panel-worker'
+import { apiCreditTerminalTitle, creditModeCreateFields } from '../lib/credit-mode'
+import { useApiCreditTerminal } from './useApiCreditTerminal'
 import { detectShellFamily, quoteCommandPath } from '../utils/shell-quote'
 import { createPtyThenLaunch, createPtyWithReplay, restartOrCreatePty, showPtyNotice } from '../lib/pty-replay'
 import { resetLeftoverMouseTracking } from '../lib/mouse-tracking-reset'
@@ -228,6 +230,8 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
   }
   // T0424: remote PTY cap refusals → terminal notice + toast (instead of a blank terminal).
   usePtyLimitNotice(workspace.id, addNoticeToast)
+  // PLAN-078 W2 / T1153: the API credit terminal tab — "+" menu availability, refusals, claude's custom key prompt hint
+  const apiCredit = useApiCreditTerminal(workspace.id, terminals, !!isRemoteConnected, addNoticeToast)
   // PLAN-071 P1 / T0986: an Antigravity CLI tab of this workspace whose shell cannot find `agy` →
   // one toast with the official install command (BAT installs nothing). A remote window's host is
   // assumed to be macOS / Linux (the posix command).
@@ -540,6 +544,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
             customEnv,
             workspaceId: workspace.id,  // T0176: BAT_WORKSPACE_ID env injection
             ...panelWorkerCreateFields(terminal), // BUG-245 / T1007: main decides a panel Worker's role again
+            ...creditModeCreateFields(terminal), // PLAN-078 W2 / T1153: an API credit tab stays one (the flag only)
           }
           if (!agentPreset || agentPreset === 'none') {
             void createPtyWithReplay(createOpts, restorePtyApi)
@@ -702,6 +707,31 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
     workspaceStore.setFocusedTerminal(terminal.id)
     workspaceStore.save()
   }, [workspace.id, workspace.folderPath, workspace.envVars])
+
+  // PLAN-078 W2 / T1153: "+" → 「終端 ▸」 → "Terminal (API credit)": a shell tab (the default shell) whose shell alone
+  // gets the API credit key. Checked first (no tab when it may not be opened); a refusal by main removes the tab again
+  // (the toast comes from useApiCreditTerminal) — never kept as a plain tab.
+  const handleAddApiCreditTerminal = useCallback(async () => {
+    if (!(await apiCredit.checkBeforeAdd())) return
+    const terminal = workspaceStore.addTerminal(workspace.id, undefined, { creditMode: 'api' })
+    workspaceStore.setAutoTitle(terminal.id, apiCreditTerminalTitle(terminal.title))
+    workspaceStore.setFocusedTerminal(terminal.id)
+    const shell = await getShellFromSettings()
+    const settings = settingsStore.getSettings()
+    const customEnv = mergeEnvVars(settings.globalEnvVars, workspace.envVars)
+    const result = await createPtyWithReplay({
+      id: terminal.id,
+      cwd: workspace.folderPath,
+      type: 'terminal',
+      shell,
+      customEnv,
+      workspaceId: workspace.id,  // T0176: BAT_WORKSPACE_ID env injection
+      creditMode: 'api',
+    })
+    window.electronAPI.debug.log(`[credit-mode] add terminal=${terminal.id.slice(0, 8)} ok=${result.ok}${result.code ? ` code=${result.code}` : ''}`)
+    if (!result.ok) workspaceStore.removeTerminal(terminal.id)
+    workspaceStore.save()
+  }, [apiCredit, workspace.id, workspace.folderPath, workspace.envVars])
 
   // Execute a Control Tower work order in a new terminal
   const handleExecWorkOrder = useCallback(async (workOrderId: string) => {
@@ -1146,6 +1176,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
           workspaceId: workspace.id,
           ...(launchesAgent ? { holdInputUntilLaunch: true } : {}),
           ...panelWorkerCreateFields(terminal), // BUG-245 / T1007: a new PTY of a panel Worker tab
+          ...creditModeCreateFields(terminal), // PLAN-078 W2 / T1153: ⏻ keeps an API credit tab one
         })
         window.electronAPI.debug.log(`[BUG-137] restart terminal=${id} via=${outcome.via} ok=${outcome.ok}${outcome.ok ? ` spawned=${outcome.spawned}` : ` reason=${outcome.reason}`}`)
         if (!outcome.ok) {
@@ -1572,6 +1603,7 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
         onSplitTerminal={handleSplitTerminal}
         onAddTerminal={handleAddTerminal}
         onAddTerminalWithShell={handleAddTerminalWithShell}
+        apiCreditTerminal={{ onAdd: () => { void handleAddApiCreditTerminal() }, disabledReason: apiCredit.disabledReason, onMenuOpen: apiCredit.refresh }}
         onAddAgent={handleAddAgent}
         agentDefinitions={agentDefinitions.filter(d => d.id !== 'none').filter(d => !d.debug || isDebugMode).filter(d => !isWorktreeAgent(d.id) || (isDebugMode && isGitRepo))}
         unavailableAgents={isRemoteConnected ? remoteUnavailableAgents : undefined}

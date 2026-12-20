@@ -29,6 +29,7 @@ import { describePtyFdGuardSkip, guardPtySpawnFds, type PtyFdGuardDeps, type Pty
 import { holderKeyOfDir } from './pty-holder'
 import { BracketedPasteTracker } from './notify-hold'
 import { claudeSessionEnvDropLine, isClaudeSessionIdentityEnvKey } from './claude-session-env'
+import { API_KEY_UNAVAILABLE, applyApiCreditEnv, AUTH_TOKEN_INHERITED, AUTH_TOKEN_NAME, CREDIT_MODE_LOG_TAG, hasAuthToken, normalizeCreditMode, type CreditMode, type CreditModeRefusalCode } from '../src/lib/credit-mode'
 import {
   claudeHooksRecords,
   computeHooksStatus,
@@ -77,6 +78,11 @@ interface PtyInstance {
    * survive them.
    */
   customEnv?: Record<string, string>
+  /**
+   * PLAN-078 W2 / T1153: an API credit tab — every new shell of it (⏻ restart, Terminal Server recovery
+   * rebuild) gets the key again from `deps.creditEnv` (`buildPtyEnv`). The flag only: 🔴 the key is never kept here.
+   */
+  creditMode?: CreditMode
   /**
    * T0523 / BUG-129: the workspace this PTY was created for (its `BAT_WORKSPACE_ID`). `restart`
    * passes it on; before T0523 a restarted PTY got `BAT_WORKSPACE_ID=''`.
@@ -234,6 +240,25 @@ interface PtyEnvSpec {
   agentPreset?: string
   /** BUG-245 / T1007: a restricted panel Worker — no `BAT_TOWER_TERMINAL_ID` at all (CT reads it as the role). */
   helperRole?: 'restricted'
+  /** PLAN-078 W2 / T1153: an API credit tab (its key comes with the build call, never with the spec). */
+  creditMode?: CreditMode
+}
+
+/**
+ * PLAN-078 W2 / T1153: an API credit tab that cannot be spawned as one — no usable key (`API_KEY_UNAVAILABLE`: not
+ * set, decrypt failed) or a non-empty `ANTHROPIC_AUTH_TOKEN` it would inherit (`AUTH_TOKEN_INHERITED`, Q-1). The PTY
+ * is not created, never created as a plain tab; the `pty:create` handler answers the code.
+ */
+export class CreditModeRefusedError extends Error {
+  constructor(readonly code: Exclude<CreditModeRefusalCode, 'API_MODE_LOCAL_ONLY'>) {
+    super(`API credit tab refused: ${code}`)
+    this.name = 'CreditModeRefusedError'
+  }
+}
+
+/** T1153: the log reason of a refusal (🔴 a variable name at most — never a value). */
+function creditRefusalLogReason(code: Exclude<CreditModeRefusalCode, 'API_MODE_LOCAL_ONLY'>): string {
+  return code === AUTH_TOKEN_INHERITED ? `${AUTH_TOKEN_NAME} is set (it would win over the key)` : 'API credit key unavailable'
 }
 
 /**
@@ -398,6 +423,13 @@ export interface PtyManagerDeps {
    * A throwing listener is logged and ignored. Undefined = no hook (headless).
    */
   onWorkerLaunchChange?: (id: string) => void
+  /**
+   * PLAN-078 W2 / T1153: the stored API credit key, for an API credit tab's spawn env only (Electron:
+   * `ApiCreditKeyStore` in electron/api-credit-key.ts, wired in main.ts — its only caller). null = no usable key. 🔴 Asked right before a
+   * spawn, the answer is passed to `buildPtyEnv` and dropped — never stored, logged or sent. Undefined (headless)
+   * = there is no key: an API credit tab is never created.
+   */
+  creditEnv?: () => Promise<{ ANTHROPIC_API_KEY: string } | null>
   /**
    * PLAN-050 / T0642: a `session-start` report changed running PTY `id`'s claude session id
    * (`getClaudeSessionId`). Not called when the PTY ends (`onPtyExit`) or for the Terminal Server
@@ -705,9 +737,11 @@ export class PtyManager implements CloseWorkerPtyManager {
     id: string,
     spec: PtyEnvSpec,
     helperEnv: Record<string, string>,
-    { noFlicker = true }: { noFlicker?: boolean } = {},
+    { noFlicker = true, credit = null }: { noFlicker?: boolean; credit?: { ANTHROPIC_API_KEY: string } | null } = {},
   ): Record<string, string> {
     const { customEnv, workspaceId, agentPreset } = spec
+    // PLAN-078 W2 / T1153: an API credit tab never spawns without its key (never as a plain tab)
+    if (spec.creditMode === 'api' && !credit) throw new CreditModeRefusedError(API_KEY_UNAVAILABLE)
     const env: Record<string, string> = {
       ...this.inheritedEnv() as Record<string, string>,
       // PLAN-071 P2 / T0988 (H-5): an agy tab on Windows writes OSC 7501 only with this (ConPTY drops the
@@ -756,6 +790,10 @@ export class PtyManager implements CloseWorkerPtyManager {
     for (const key of ['BAT_REMOTE_PORT', 'BAT_REMOTE_TOKEN']) {
       if (!(key in helperEnv) && !(key in customEnv)) delete env[key]
     }
+    // PLAN-078 W2 / T1153: an API credit tab only — the key over customEnv / locale / the inherited env (helperEnv
+    // has BAT_* names only, so it still wins where it sets anything). A tab that would get ANTHROPIC_AUTH_TOKEN is
+    // never built (`creditSpawnRefusal`, Q-1). Without the flag this does nothing (PLAN-078 principle 1).
+    if (spec.creditMode === 'api' && credit) applyApiCreditEnv(env, credit, this.deps.hostPlatform ?? process.platform)
     // BUG-245 / T1007: a restricted Worker reports to no Tower — not even one inherited from the env BAT started with
     if (spec.helperRole === 'restricted') delete env.BAT_TOWER_TERMINAL_ID
     return env
@@ -2056,10 +2094,54 @@ export class PtyManager implements CloseWorkerPtyManager {
    * Throws `PtyLimitError` over the cap; the `pty:create` handler turns it into result
    * fields (T0424).
    */
-  createWithResult(options: PtyManagerCreateOptions): PtyCreateResult {
+  createWithResult(options: PtyManagerCreateOptions, credit: { ANTHROPIC_API_KEY: string } | null = null): PtyCreateResult {
     const existed = this.instances.has(options.id)
-    const ok = this.create(options)
+    const ok = this.create(options, credit)
     return { ok, created: ok && !existed }
+  }
+
+  /**
+   * PLAN-078 W2 / T1153: the API credit key for one spawn of an API credit tab (`deps.creditEnv`), null when there
+   * is no usable one (or no such dependency: headless). Never rejects. 🔴 The caller passes it straight to
+   * `create` / `restart` and drops it.
+   */
+  async resolveCreditEnv(): Promise<{ ANTHROPIC_API_KEY: string } | null> {
+    if (!this.deps.creditEnv) return null
+    try {
+      const env = await this.deps.creditEnv()
+      return env && typeof env.ANTHROPIC_API_KEY === 'string' && env.ANTHROPIC_API_KEY ? env : null
+    } catch {
+      return null
+    }
+  }
+
+  /** PLAN-078 W2 / T1153: PTY `id` is an API credit tab (its flag as main recorded it). */
+  creditModeOf(id: string): CreditMode | undefined {
+    return this.instances.get(id)?.creditMode
+  }
+
+  /**
+   * PLAN-078 W2 / T1153: why a new shell of an API credit tab may not be spawned, or null. No key → `API_KEY_UNAVAILABLE`;
+   * a non-empty `ANTHROPIC_AUTH_TOKEN` in the env it would inherit (this process's, which the Terminal Server shares)
+   * or in its custom env vars → `AUTH_TOKEN_INHERITED` (Q-1: the server would add its own copy back, so it is
+   * refused rather than removed).
+   */
+  creditSpawnRefusal(credit: { ANTHROPIC_API_KEY: string } | null, customEnv: Record<string, string> | undefined): Exclude<CreditModeRefusalCode, 'API_MODE_LOCAL_ONLY'> | null {
+    if (!credit) return API_KEY_UNAVAILABLE
+    const platform = this.deps.hostPlatform ?? process.platform
+    if (hasAuthToken(this.inheritedEnv() as Record<string, string | undefined>, platform) || hasAuthToken(customEnv ?? {}, platform)) return AUTH_TOKEN_INHERITED
+    return null
+  }
+
+  /**
+   * T1153: why `restart(id, …, credit, requested)` would refuse an API credit tab whose shell runs, or null (not an
+   * API tab, no PTY — the renderer then creates one, which checks the same —, or nothing against it).
+   */
+  creditRestartRefusal(id: string, credit: { ANTHROPIC_API_KEY: string } | null, requested?: CreditMode): Exclude<CreditModeRefusalCode, 'API_MODE_LOCAL_ONLY'> | null {
+    const instance = this.instances.get(id)
+    if (!instance) return null
+    const creditMode = instance.creditMode ?? normalizeCreditMode(requested)
+    return creditMode ? this.creditSpawnRefusal(credit, this.respawnCustomEnv(instance)) : null
   }
 
   /**
@@ -2135,8 +2217,10 @@ export class PtyManager implements CloseWorkerPtyManager {
     }, timeoutMs)
   }
 
-  create(options: PtyManagerCreateOptions): boolean {
+  create(options: PtyManagerCreateOptions, credit: { ANTHROPIC_API_KEY: string } | null = null): boolean {
     const { id, cwd, type, shell: shellOverride, customEnv = {}, workspaceId, agentPreset } = options
+    // PLAN-078 W2 / T1153: an API credit tab (the flag; its key is `credit`, never part of `options`)
+    const creditMode = normalizeCreditMode(options.creditMode)
     // BUG-245 / T1007: a restricted panel Worker (main-side only, like workorder)
     const helperRole = options.helperRole === 'restricted' ? 'restricted' as const : undefined
     // T0535: recorded only when it is a valid work order id (same grammar as --workorder)
@@ -2149,7 +2233,16 @@ export class PtyManager implements CloseWorkerPtyManager {
       logger.warn(`[PtyManager] pty:create REFUSED id=${id} — PTY limit reached (${this.instances.size}/${limit})`)
       throw new PtyLimitError(limit)
     }
-    const envSpec: PtyEnvSpec = { customEnv, workspaceId, agentPreset, ...(helperRole ? { helperRole } : {}) }
+    const envSpec: PtyEnvSpec = { customEnv, workspaceId, agentPreset, ...(helperRole ? { helperRole } : {}), ...(creditMode ? { creditMode } : {}) }
+    // T1153: an API credit tab that cannot spawn as one → refused before anything is spawned or issued
+    // (an idempotent re-create of a running one needs nothing: its shell has its env)
+    if (creditMode && !this.instances.has(id)) {
+      const refusal = this.creditSpawnRefusal(credit, customEnv)
+      if (refusal) {
+        logger.warn(`[PtyManager] pty:create REFUSED id=${id} ${CREDIT_MODE_LOG_TAG} — ${creditRefusalLogReason(refusal)}`)
+        throw new CreditModeRefusedError(refusal)
+      }
+    }
     this.noteAgyLaunch(id, agentPreset) // T0988 (H-5)
 
     const shell = shellOverride || this.getDefaultShell()
@@ -2185,6 +2278,8 @@ export class PtyManager implements CloseWorkerPtyManager {
         if (existing && !existing.workorder && workorder) existing.workorder = workorder
         if (existing && !existing.worktree && worktree) existing.worktree = worktree
         if (existing && !existing.helperRole && helperRole) existing.helperRole = helperRole
+        // T1153: a reattached API credit tab — the renderer's saved flag, so a later ⏻ / recovery keeps API mode
+        if (existing && !existing.creditMode && creditMode) existing.creditMode = creditMode
         return true
       }
       // T0983: a server that kept this id's self-exited PTY releases it before the spawn
@@ -2197,12 +2292,12 @@ export class PtyManager implements CloseWorkerPtyManager {
         cwd,
         cols: 120,
         rows: 30,
-        env: this.buildPtyEnv(id, envSpec, this.helperEnvFor(id, customEnv, helperRole)),
+        env: this.buildPtyEnv(id, envSpec, this.helperEnvFor(id, customEnv, helperRole), { credit }),
       })
       // T0112: Store shell/args so handleServerDeath() can rebuild after crash.
       // T0525: + what the env was built from, so the rebuild can build it again.
-      this.instances.set(id, { process: null, type, cwd, usePty: true, shell, shellArgs: args, awaitingCreated: true, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}) })
-      logger.log(`[PtyManager] pty:create ${id} → Terminal Server`)
+      this.instances.set(id, { process: null, type, cwd, usePty: true, shell, shellArgs: args, awaitingCreated: true, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}), ...(creditMode ? { creditMode } : {}) })
+      logger.log(`[PtyManager] pty:create ${id} → Terminal Server${creditMode ? ` ${CREDIT_MODE_LOG_TAG}` : ''}`)
       return true
     }
 
@@ -2211,6 +2306,8 @@ export class PtyManager implements CloseWorkerPtyManager {
     // keeps arriving under the same id) and the old exit would later delete the new entry.
     if (this.instances.has(id)) {
       logger.log(`[PtyManager] pty:create SKIP (idempotent, direct) id=${id} — already running`)
+      const existing = this.instances.get(id)
+      if (existing && !existing.creditMode && creditMode) existing.creditMode = creditMode // T1153
       return true
     }
 
@@ -2229,7 +2326,7 @@ export class PtyManager implements CloseWorkerPtyManager {
     if (ptyAvailable && pty) {
       try {
         // Set UTF-8 and terminal environment variables, merge custom env (T0525: buildPtyEnv)
-        const envWithUtf8 = this.buildPtyEnv(id, envSpec, helperEnv)
+        const envWithUtf8 = this.buildPtyEnv(id, envSpec, helperEnv, { credit })
 
         // BUG-038: strip ELECTRON_RUN_AS_NODE so `npm run dev` / `npx electron .` inside BAT
         // terminals don't inherit Node-only mode from the Claude SDK fallback (claude-agent-manager.ts:511,1233).
@@ -2254,9 +2351,9 @@ export class PtyManager implements CloseWorkerPtyManager {
           this.handleDirectExit(id, ptyProcess, exitCode)
         })
 
-        this.instances.set(id, { process: ptyProcess, type, cwd, usePty: true, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}), ...(isValidPid(ptyProcess.pid) ? { pid: ptyProcess.pid } : {}) })
+        this.instances.set(id, { process: ptyProcess, type, cwd, usePty: true, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}), ...(creditMode ? { creditMode } : {}), ...(isValidPid(ptyProcess.pid) ? { pid: ptyProcess.pid } : {}) })
         usedPty = true
-        logger.log('Created terminal using node-pty')
+        logger.log(`Created terminal using node-pty${creditMode ? ` ${CREDIT_MODE_LOG_TAG}` : ''}`)
       } catch (e) {
         logger.warn('node-pty spawn failed, falling back to child_process:', e)
         ptyAvailable = false // Don't try again
@@ -2277,7 +2374,7 @@ export class PtyManager implements CloseWorkerPtyManager {
         }
 
         // Set UTF-8 and terminal environment variables, merge custom env (child_process fallback)
-        const envWithUtf8 = this.buildPtyEnv(id, envSpec, helperEnv, { noFlicker: false })
+        const envWithUtf8 = this.buildPtyEnv(id, envSpec, helperEnv, { noFlicker: false, credit })
 
         // BUG-038: strip ELECTRON_RUN_AS_NODE (same rationale as node-pty branch above).
         delete (envWithUtf8 as Record<string, string | undefined>).ELECTRON_RUN_AS_NODE
@@ -2313,8 +2410,8 @@ export class PtyManager implements CloseWorkerPtyManager {
         // Send initial message
         this.broadcast('pty:output', id, `[Terminal - child_process mode]\r\n`)
 
-        this.instances.set(id, { process: childProcess, type, cwd, usePty: false, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}), ...(isValidPid(childProcess.pid) ? { pid: childProcess.pid } : {}) })
-        logger.log('Created terminal using child_process fallback')
+        this.instances.set(id, { process: childProcess, type, cwd, usePty: false, customEnv, workspaceId, agentPreset, workorder, worktree, createdAt: Date.now(), ...(helperRole ? { helperRole } : {}), ...(creditMode ? { creditMode } : {}), ...(isValidPid(childProcess.pid) ? { pid: childProcess.pid } : {}) })
+        logger.log(`Created terminal using child_process fallback${creditMode ? ` ${CREDIT_MODE_LOG_TAG}` : ''}`)
       } catch (error) {
         logger.error('Failed to create terminal:', error)
         // T0433: nothing was spawned — revoke what `helperEnv` issued for it
@@ -2629,7 +2726,7 @@ export class PtyManager implements CloseWorkerPtyManager {
    * T0565: + the declared role / Tower mode, so a restarted yolo Tower stays one.
    * T0903: + the declared BAT ↔ CT contract (`towerContract`).
    */
-  restart(id: string, cwd: string, shell?: string): boolean {
+  restart(id: string, cwd: string, shell?: string, credit: { ANTHROPIC_API_KEY: string } | null = null, requestedCreditMode?: CreditMode): boolean {
     const instance = this.instances.get(id)
     if (instance) {
       const type = instance.type
@@ -2637,6 +2734,14 @@ export class PtyManager implements CloseWorkerPtyManager {
       const respawnEnv = this.respawnCustomEnv(instance)
       const customEnv = respawnEnv ? { ...respawnEnv } : undefined
       const { workspaceId, agentPreset, workorder, worktree, helperRole, role, towerMode, towerContract, towerAgent, dispatchedWorker } = instance
+      // PLAN-078 W2 / T1153: an API credit tab stays one (its own flag, or the tab's sent with this restart);
+      // no usable key / an ANTHROPIC_AUTH_TOKEN → refused before the running shell is killed (never a plain tab)
+      const creditMode = instance.creditMode ?? normalizeCreditMode(requestedCreditMode)
+      const refusal = creditMode ? this.creditSpawnRefusal(credit, customEnv) : null
+      if (refusal) {
+        logger.warn(`[PtyManager] pty:restart REFUSED id=${id} ${CREDIT_MODE_LOG_TAG} — ${creditRefusalLogReason(refusal)} (the running shell is kept)`)
+        return false
+      }
       this.kill(id)
       const ok = this.create({
         id, cwd, type, shell,
@@ -2646,7 +2751,8 @@ export class PtyManager implements CloseWorkerPtyManager {
         ...(workorder ? { workorder } : {}),
         ...(worktree ? { worktree } : {}),
         ...(helperRole ? { helperRole } : {}), // BUG-245 / T1007
-      })
+        ...(creditMode ? { creditMode } : {}), // T1153
+      }, credit)
       // BUG-263 / T1068: still the dispatched Worker (its new pid is recorded with `pty:created`)
       if (ok && dispatchedWorker) this.markDispatchedWorker(id)
       if (ok && role) {
@@ -2876,6 +2982,9 @@ export class PtyManager implements CloseWorkerPtyManager {
       // Helper values are the current ones; customEnv / workspace / preset are the recorded ones.
       const oldInstances = new Map(this.instances)
       this.instances.clear()
+      // PLAN-078 W2 / T1153: an API credit tab is rebuilt with the key again (asked once, dropped after the loop);
+      // with none usable it is not rebuilt (never as a plain tab) — it ends like an exited PTY
+      const credit = [...oldInstances.values()].some(inst => inst.creditMode && !inst.process) ? await this.resolveCreditEnv() : null
       for (const [id, inst] of oldInstances) {
         // T0704: a PTY spawned directly while no server was connected (a create during the
         // recovery) keeps its own process; rebuilding it on the server would orphan that shell
@@ -2884,14 +2993,24 @@ export class PtyManager implements CloseWorkerPtyManager {
           this.instances.set(id, inst)
           continue
         }
+        const creditRefusal = inst.creditMode ? this.creditSpawnRefusal(credit, this.respawnCustomEnv(inst)) : null
+        if (creditRefusal) {
+          logger.warn(`[PtyManager] recovery: PTY ${id} ${CREDIT_MODE_LOG_TAG} — ${creditRefusalLogReason(creditRefusal)}, not rebuilt`)
+          this.replayBuffers.delete(id)
+          this.clearActivity(id)
+          this.notifyPtyExit(id)
+          this.broadcast('pty:exit', id, 1)
+          continue
+        }
         const shell = inst.shell || this.getDefaultShell()
         const args = inst.shellArgs || []
         // BUG-263 / T1068: + the CT dispatch flags restored onto a reattached Worker (none → as before)
         const customEnv = this.respawnCustomEnv(inst) ?? {}
         const env = this.buildPtyEnv(
           id,
-          { customEnv, workspaceId: inst.workspaceId, agentPreset: inst.agentPreset, ...(inst.helperRole ? { helperRole: inst.helperRole } : {}) },
+          { customEnv, workspaceId: inst.workspaceId, agentPreset: inst.agentPreset, ...(inst.helperRole ? { helperRole: inst.helperRole } : {}), ...(inst.creditMode ? { creditMode: inst.creditMode } : {}) },
           this.helperEnvFor(id, customEnv, inst.helperRole),
+          inst.creditMode ? { credit } : {},
         )
         this.sendToServer({
           type: 'pty:create',

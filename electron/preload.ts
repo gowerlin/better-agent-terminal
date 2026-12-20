@@ -61,7 +61,8 @@ const electronAPI = {
     resize: (id: string, cols: number, rows: number) => ipcRenderer.invoke('pty:resize', id, cols, rows),
     kill: (id: string) => ipcRenderer.invoke('pty:kill', id),
     // BUG-231 / T0951: `opts.holdInputUntilLaunch` — the input waits for `launchCommand` (sent only when set)
-    restart: (id: string, cwd: string, shell?: string, opts?: { holdInputUntilLaunch?: boolean }) =>
+    // PLAN-078 W2 / T1153: `opts.creditMode: 'api'` — an API credit tab (the flag only; main reads the key)
+    restart: (id: string, cwd: string, shell?: string, opts?: { holdInputUntilLaunch?: boolean; creditMode?: 'api' }) =>
       opts ? ipcRenderer.invoke('pty:restart', id, cwd, shell, opts) : ipcRenderer.invoke('pty:restart', id, cwd, shell),
     // BUG-231 / T0951: the launch command (or `null`: none) of a shell created / restarted with `holdInputUntilLaunch`
     launchCommand: (id: string, command: string | null) => ipcRenderer.invoke('pty:launch-command', id, command),
