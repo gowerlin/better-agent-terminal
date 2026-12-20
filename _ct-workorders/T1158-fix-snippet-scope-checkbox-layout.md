@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1158
 title: "修正 BUG-283：片段編輯視窗「限定此工作區」勾選框與文字分離；順帶檢查其他對話框的勾選框＋文字列"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-20T16:35:39+08:00"
+started_at: "2026-12-20T16:34:43+08:00"
+updated_at: "2026-12-20T16:34:43+08:00"
 depends_on: []
 related:
   - "BUG-283；使用者 2026-12-20 截圖；D1004"
