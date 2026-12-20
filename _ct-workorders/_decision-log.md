@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 15:16 (UTC+8)（第一百七十一 session D992 / D993：W2 進 main、開 W3 / W4）
+> 最後更新：2026-12-20 15:29 (UTC+8)（第一百七十一 session D994：T1154 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D994 | 2026-12-20 | T1154 收單 DONE（W3 片段 api-tab，`ct/T1154` `94040b52`）；建議的 CLAUDE.md 一行以 T1155 執行中補充 #1 交給 W4；等 T1155 後一起派合併工單 | PLAN-078 / T1154 / T1155 |
 | D993 | 2026-12-20 | 開 W3 T1154（片段 api-tab）、W4 T1155（工作區預設 API 模式），worktree 並行；CLAUDE.md 只剩約 170 字元 → W3 不改 CLAUDE.md、W4 補 W3 / W4 各一行 | PLAN-078 / T1154 / T1155 |
 | D992 | 2026-12-20 | U-242：A → T1153 進 main：`main` = `d7d91d3a`；刪 `ct/T1153`、`ct-merge/T1153`，移除 worktree | PLAN-078 / T1153 |
 | D991 | 2026-12-20 | T1153 收單 DONE（W2 API 額度終端分頁，`ct/T1153` `89863042`）；接受延伸：工作區 / 全域環境變數的 `ANTHROPIC_AUTH_TOKEN` 也拒絕；模式 ① 直接合併 `76d3efee` → U-242；A-51 真 key 實機確認 | PLAN-078 / T1153 |
@@ -971,6 +972,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D994 2026-12-20 15:29 — T1154 收單 DONE（W3）
+
+- 收單：DONE；`ct/T1154` base `216a8d0d`、validated = head `94040b52`；typecheck 0 / 0、vite build、`test:unit` 11,909 通過（新測試 25 項）；金鑰樣式 grep 0；CLAUDE.md 未改。實機（隔離實例、假 key、Terminal Server 模式）：真滑鼠雙擊 `api-tab` 片段 → 新分頁 `New Terminal · API` 印 `KEYCHECK:set`、目前分頁 0 字元寫入；清除 key 後雙擊不建分頁、toast 原因；userData 42 檔無 key 片段。
+- 接受的偏離：W2 的開分頁步驟移到 `src/components/apiCreditTab.ts` `openApiCreditTab`（為了可測試；「+」選單參數與 T1153 相同、測試釘住）；遠端視窗片段淡化＋原因、雙擊由 W2 檢查 toast（不建不送）；互動式 claude 提示只看第一個字與 `-p` / `--print`；舊版 BAT 編輯視窗下拉選單沒有 `api-tab`（不改動作存檔仍保留）。
+- 建議的 CLAUDE.md 一行（81 字元）以 T1155〈塔台補充（執行中 #1）〉交給 W4 照原文放入。
+- session 快照已寫；Worker 分頁 `--worktree keep` 回收。合併：T1154 與 T1155 都改 `credit-mode.ts`、型別、語系、`WorkspaceView.tsx` → 等 T1155 DONE 後派一張模式 ② 合併工單依序合（比照 T1149），只問一次 ff。
+- 真 key 實機確認併入 A-51（片段步驟在 T1154 回報區〈要使用者用真 key 實機確認的步驟〉）。
 
 ---
 
