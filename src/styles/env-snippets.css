@@ -526,6 +526,26 @@
   border-color: var(--accent-color);
 }
 
+/* BUG-283 / T1158: checkbox + text row (「限定此工作區」).
+   `.snippet-edit-body .form-group input` above has the same specificity as
+   `.form-group-inline input[type="checkbox"]` and comes later, so the checkbox
+   got `width: 100%` and the text-field padding, pushing the label to the far
+   right where it wrapped. These rules are scoped to the inline row only and
+   are more specific than the text-field rules. */
+.snippet-edit-body .form-group.form-group-inline input[type="checkbox"] {
+  flex: none;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.snippet-edit-body .form-group.form-group-inline label {
+  display: inline;
+  margin: 0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
 .snippet-edit-footer {
   display: flex;
   gap: 12px;
