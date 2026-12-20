@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1146
 title: "研究：訂閱額度與 API 額度怎麼確實區分（含小量實測），並設計 BAT「API 額度模式」（API 分頁、片段開新分頁、批次快捷、工作區預設、key 存放比較）"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: maintenance
 priority: P2
 sizing: M
 created_at: "2026-12-20T13:40:29+0800"
+started_at: "2026-12-20T13:42:12+0800"
+updated_at: "2026-12-20T13:42:12+0800"
 depends_on: []
 related:
   - "PLAN-078；D966～D969（U-234：B、U-235：A、B、C、D、U-236：A）；A-48（API key 檔）"
@@ -37,7 +39,7 @@ memory_overrides:
 
 - **工單編號**：T1146
 - **類型**：research
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：PLAN-078（D966～D969）
 - **建立時間**：2026-12-20 13:40 (UTC+8)
