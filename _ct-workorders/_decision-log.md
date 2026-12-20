@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 16:57 (UTC+8)（第一百七十一 session D1011：BUG-284 進 main）
+> 最後更新：2026-12-20 16:59 (UTC+8)（第一百七十一 session D1012：T1157 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1012 | 2026-12-20 | T1157 收單 DONE（W5 Claude Agent 面板 API 額度模式，`ct/T1157` `ab835b0a`）：階段一假 key 實測 SDK 帶 key 不詢問、不寫 key 片段；接受偏離（API 面板不顯示「尚未登入」引導卡）；判準 1 不成立（main 多了 T1158 / T1160）→ 等 T1159 一起派合併工單 | PLAN-078 / T1157 |
 | D1011 | 2026-12-20 | U-250：A → T1160 進 main：`main` = `b048e7dd`；刪 `ct/T1160`、`ct-merge/T1160`，移除 worktree | BUG-284 / T1160 |
 | D1010 | 2026-12-20 | T1160 收單 DONE、BUG-284 FIXED（CSS 限定工作區設定對話框，與 Settings 欄位同色、API 列 gap 4px）；模式 ① 直接合併 `2564bb7f` → U-250 ff | BUG-284 / T1160 |
 | D1009 | 2026-12-20 | U-249：A → 開 BUG-284（工作區設定原生白底欄位、API 列間距）＋修正 T1160（worktree，只改外觀、限定該對話框） | BUG-284 / T1160 |
@@ -989,6 +990,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1012 2026-12-20 16:59 — T1157 收單 DONE（W5）
+
+- 階段一（假 key、暫存 config、SDK 0.3.331 / CLI 2.1.331）：① `system/init` 與 `accountInfo()` 的 `apiKeySource` = `ANTHROPIC_API_KEY`；② 沒有互動式詢問（2.5 s 以 401 結束）；③ 暫存 config 6 檔無 key 片段、`.claude.json` 無 `customApiKeyResponses`；④ 失敗形狀 `authentication_failed` / `Invalid API key · Fix external API key`、`total_cost_usd: 0`。→ 與互動式 CLI 不同，SDK 帶 key 不留 key 片段，進入階段二。
+- 階段二：「+」選單「Claude Agent（API 額度）」；`sdkSpawnEnv(runtime, { electronRunAsNode, apiKey })` 唯一實作（無 `apiKey` 逐字不變）、每次 query 前由主行程 `creditEnv` 取 key、`getSupportedModels` 不帶 key、全域 `process.env` 不寫；拒絕 `API_MODE_LOCAL_ONLY` / `AUTH_TOKEN_INHERITED` / `API_KEY_UNAVAILABLE`，proxied 路由轉送前拒絕；resume / reset / fork 保留（`apiCreditSessions`）；徽章、` · API` 後綴、模型列「key 來源」與成本提示；日誌只記 `creditMode=api`、錯誤文字先遮 key。驗證：typecheck 0 / 0、`test:unit` 11,970 通過（新 43 項）、vite build、金鑰 grep 0；實機（隔離、假 key）入口停用 / 可用、`Invalid API key`、key 來源顯示、一般面板無 `creditMode=api`、清除 key 後拒絕且「訊息未送出（不會改扣訂閱）」、userData＋Claude 設定目錄無 key 片段。CLAUDE.md 99,984 字元（W1 行結尾事實描述因多一個呼叫者改寫，原文留 docs）。
+- 接受偏離：API 面板不顯示「Claude 尚未登入」引導卡（依 claude.ai 登入判斷，會誤導；一般面板不變，有 source guard）。後續：`docs/agent-guide/README.md` 的 `api-credit-mode.md` 索引說明補到 W5（合併工單可一併補）；模型清單以訂閱 CLI 讀取，可能與 key 可用模型不同（docs 已知限制）。
+- 合併：`bat_worktree_status` conflicts [] / outOfScope [] / dirty []，但 base `2b198d23` 之後 main 多了 T1158 / T1160 的 CSS 與測試（判準 1 不成立）；T1159 也改 `api-credit-mode.md` → 等 T1159 DONE 後派一張模式 ② 合併工單依序合（T1157 → T1159）。
+- session 快照已寫；Worker 分頁 `--worktree keep` 回收。真 key 實機確認步驟（Worker 回報 1～8）於合併、發版後轉 A-n。
 
 ---
 
