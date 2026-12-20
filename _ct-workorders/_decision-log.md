@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 18:48 (UTC+8)（第一百七十二 session D1029：BUG-285＋T1163）
+> 最後更新：2026-12-20 18:58 (UTC+8)（第一百七十二 session D1030：T1163 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1030 | 2026-12-20 | T1163 收單 DONE（`bd8add0f`）：bat-batch 估計改偏高（ASCII ÷1.8、非 ASCII ×2），同組 76,499 / 最壞 USD 0.0089 ≥ 實際；BUG-285 FIXED；U-256 問合併 | BUG-285 / T1163 |
 | D1029 | 2026-12-20 | 使用者要求修 D1028 兩個小問題 → BUG-285（bat-batch 估計低估）＋T1163（worktree）；指南問題更正為補「用錯 shell」排錯提示 | BUG-285 / T1163 |
 | D1028 | 2026-12-20 | A-57：完成 → bat-batch 真送 10 / 10（估 USD 0.0076），PLAN-078 DONE；dry-run 低估中文輸入、說明文件 Git Bash 寫法列低優先候選 | PLAN-078 / T1162 |
 | D1027 | 2026-12-20 | U-255：A → 先在 API 額度分頁真送一小批 bat-batch（A-57），看 `meta.json` 與 Console 對帳後再結案 PLAN-078 | PLAN-078 / T1162 |
@@ -1007,6 +1008,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1030 2026-12-20 18:58 — T1163 收單 DONE，BUG-285 FIXED
+
+- 回報核對：`ct/T1163` = `bd8add0f`（base `e199e6e7`，1 commit、6 檔：`scripts/_bat-batches.mjs`、`scripts/bat-batch.mjs`、新測試 `scripts/__tests__/bat-batch-estimate.test.mjs`、`tools/api-prep/__tests__/common.test.mjs`、`docs/api-prep-guide.md`、`docs/agent-guide/api-credit-mode.md`）；`--worktree-status`：dirty 0、範圍外 0、衝突 0、behind 2（塔台記帳 `1a35d737` / `1ae128f2`）。validated = head；typecheck 0 / 0、vite build、`test:unit` 12,073 通過、`verify:helpers` 通過。
+- 原因：字元比例（每筆實際 ÷ 估計 1.52～1.64），不是漏算包裝文字；新規則 ASCII 每 1.8 字元 1 token、非 ASCII 每字 2 token；同組 dry-run 76,499（≥ 61,981）、最壞 USD 0.0089（≥ 0.0076448）。指南補 shell 排錯提示。
+- BUG-285 → FIXED（發版後下次真跑確認）。`session_ids` 已由 Worker 寫入；`--close-worker T1163 --delay-ms 10000 --worktree keep` exit 0。
+- 候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（實測平均 1,818，4 / 10 筆寫滿 2048），一般估計仍偏低；預算檢查用最壞情況不受影響。
+- 開 U-256：合併方式（A 直接合併＋清理，推薦）。
 
 ---
 
