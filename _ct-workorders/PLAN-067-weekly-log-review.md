@@ -6,10 +6,10 @@ title: "每週日誌清查：每週檢查一次 BAT 日誌、程序記憶體與�
 status: IN_PROGRESS
 priority: medium
 created_at: "2026-11-25T01:11:21+08:00"
-updated_at: "2026-12-11T01:22:59+08:00"
+updated_at: "2026-12-20T13:16:51+08:00"
 review_interval_days: 7
-last_review_at: "2026-12-10T19:51:28+08:00"
-last_review_workorder: T1087
+last_review_at: "2026-12-18T09:48:42+08:00"
+last_review_workorder: T1138
 links:
   source: "使用者 2026-11-25 第一百三十 session `*plan`；D323"
   related: [T0892, BUG-216, BUG-217, BUG-218]
