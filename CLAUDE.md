@@ -334,9 +334,10 @@
 - 🔴 不帶 key 的輸出遮罩結果逐字不變；縮圖預覽只遮已截短的結果（T0667 上限與 150 ms flush 不改），**最後一行完整了才遮**。
 - 🔴 繼承 key 只提示、不去掉（`buildPtyEnv` / `sdkSpawnEnv` 不改）；日誌、IPC、畫面只有變數名稱；`api-key-hint:claim` 是本機 `ipcMain.handle`（非 helper channel），只給第一個 `senderIsLocalWindow` 的視窗；whenReady 裡才讀 `process.env`。
 - 🔴 key 只在主行程記憶體與加密檔：IPC 回傳、事件、日誌、settings.json、錯誤訊息不含 key 或任何片段（含長度、前後碼）；renderer 只在儲存時單向送一次、拿不回來；加密一律經 `electron/remote/secrets.ts` 的 async strategy，只能明文時拒存。
-- 🔴 `api-credit:status|set|clear|test` 只是 `main.ts` 的 `ipcMain.handle`（不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`），遠端 profile 視窗的區塊停用；🔴 W1 不注入（`buildPtyEnv` / `sdkSpawnEnv` / 啟動命令不變），`apiCreditEnv()` 只給主行程、目前沒有呼叫者（source guard）。
+- 🔴 `api-credit:status|set|clear|test` 只是 `main.ts` 的 `ipcMain.handle`（不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`），遠端 profile 視窗的區塊停用；🔴 W1 不注入（`buildPtyEnv` / `sdkSpawnEnv` / 啟動命令不變），`apiCreditEnv()` 只給主行程，唯一呼叫者是 W2 的 PtyManager `creditEnv`（source guard）。
+- W2（T1153）：「+」→「終端 ▸」→「終端（API 額度）」開 shell 分頁（`creditMode: 'api'`，只存旗標），只有該 PTY 的 env 有 `ANTHROPIC_API_KEY`；縮圖 / 標題列固定「API」徽章，標題後綴經 `setAutoTitle`。🔴 沒有旗標的分頁 env 與命令逐字不變；key 只在 spawn 前由主行程取得、交給 `buildPtyEnv` 後丟掉（不存、不記、不送）；沒有 key（`API_KEY_UNAVAILABLE`）、會傳下非空 `ANTHROPIC_AUTH_TOKEN`（`AUTH_TOKEN_INHERITED`，不改 Terminal Server）、非本機（`API_MODE_LOCAL_ONLY`，proxied 路由先拒）一律不建立、不退回一般分頁；⏻ / recovery 保留 API 模式，拒絕時不殺 shell。不提供帶 key 的互動式 Claude CLI 分頁。唯一實作 `src/lib/credit-mode.ts`、`PtyManager.creditSpawnRefusal`、`creditModeRefusalOf`（`electron/handlers/pty.ts`）、`src/components/useApiCreditTerminal.ts`。
 - 唯一實作：W0 `src/lib/terminal-output-redaction.ts`、`redactPreview`（`src/lib/thumbnail-preview.ts`）、`electron/inherited-api-key-hint.ts`（不 import electron），`main.ts` / `preload.ts` / `App.tsx` 只接線；W1 `ApiCreditKeyStore`（`electron/api-credit-key.ts`，不 import electron、userData lazy）、`src/components/ApiCreditKeySection.tsx`。
-- 原則全文、遮罩規則與已知限制、提示規則、key 存放的介面 / 檔案格式 / 日誌、驗證：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)
+- 原則全文、遮罩規則與已知限制、提示規則、key 存放的介面 / 檔案格式 / 日誌、API 分頁、驗證：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)
 
 ## Electron Runtime
 

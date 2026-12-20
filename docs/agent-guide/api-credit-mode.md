@@ -1,7 +1,7 @@
 # API 額度模式（PLAN-078）：必守原則、輸出遮罩、繼承 key 提示、key 存放
 
 > CLAUDE.md「API 額度模式（PLAN-078）」節的完整說明。改這個功能時兩邊一起更新。
-> PLAN-078 的總文件：W0（T1147）寫「必守原則」「輸出遮罩」「繼承 key 提示」三節，W1（T1148）寫「key 存放」；之後的工單（API 模式分頁、片段、工作區預設、面板、Batches）各自補節。
+> PLAN-078 的總文件：W0（T1147）寫「必守原則」「輸出遮罩」「繼承 key 提示」三節，W1（T1148）寫「key 存放」，W2（T1153）寫「API 額度模式終端分頁」；之後的工單（片段、工作區預設、面板、Batches）各自補節。
 
 PLAN-078 讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣訂閱附送的 API 額度），其他分頁照舊扣訂閱。
 
@@ -103,6 +103,7 @@ PLAN-078 讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣訂�
 - 🔴 加密一律經 `electron/remote/secrets.ts` 的 async safeStorage strategy（T0785，不呼叫同步 API）。只能以明文保存時（secrets 退回 `PlaintextStrategy`，或 Linux `safeStorage.getSelectedStorageBackend()` = `basic_text`，即沒有 keyring）**拒絕存檔**、UI 說明原因；磁碟上若出現 `encrypted: false` 的紀錄，一律不使用。
 - 🔴 IPC 只在本機：`api-credit:status` / `api-credit:set` / `api-credit:clear` / `api-credit:test` 都是 `main.ts` 的 `ipcMain.handle`，不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`（helper / PTY 權杖、遠端視窗都碰不到）。遠端 profile 視窗的 Settings 區塊顯示「只適用本機」並全部停用。
 - 🔴 W1 不注入：不改 `PtyManager.buildPtyEnv`、`sdkSpawnEnv`、任何啟動命令。主行程取用介面 `apiCreditEnv()` 目前沒有任何呼叫者（source guard 釘住），由 W2 接線。
+  - W2（T1153）起：唯一呼叫者是 `main.ts` 的 PtyManager `creditEnv`，只用於 API 額度模式終端分頁（見下節「API 額度模式終端分頁」；source guard 改釘這個呼叫點）。
 - userData 一律 lazy（檔案路徑是 getter），模組不 import electron、不在 import 期取 userData。
 
 ### 唯一實作
@@ -147,6 +148,66 @@ PLAN-078 讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣訂�
 - `src/components/__tests__/api-credit-key-section.test.tsx`：儲存 / 清除（頁內確認）/ 測試 / 原因說明 / 遠端視窗停用 / 三語系鍵一致 / 掛在進階頁。
 - 測試的假 key 在執行時組字串，原始碼與測試檔不得出現完整的金鑰樣式（`grep -E "sk-ant-[A-Za-z0-9_-]{20,}"` = 0）。
 
+## API 額度模式終端分頁（W2 / T1153）
+
+### 用途
+
+縮圖列「+」→「終端 ▸」子選單最後一項「終端（API 額度）」開一個 **shell 分頁**（預設 shell）。主行程只把 W1 存的 key 放進這個分頁的 shell env（`ANTHROPIC_API_KEY`），使用者在裡面跑 `claude -p`、腳本、Batches，用量扣 API 額度；其他分頁照舊扣訂閱。第一版不提供帶 key 的互動式 Claude CLI 分頁（T1146：互動式不扣附送額度，且會把 key 末 20 碼寫進 `.claude.json`）。
+
+### 必守規則（與 CLAUDE.md「API 額度模式（PLAN-078）」節相同）
+
+- 🔴 原則 1：沒有 `creditMode` 的分頁、所有 agent 分頁、塔台、helper / 面板派工、Claude Agent 面板，env 與啟動命令逐字不變。`applyApiCreditEnv` 只在 `spec.creditMode === 'api'` 時呼叫；沒有旗標的 `pty:create` / `pty:restart` 不會向 key store 要 key（handler 維持同步回傳）。
+- 🔴 原則 2：只有旗標（`creditMode: 'api'`）會被存檔或送出——分頁、工作區存檔、`pty:create` / `pty:restart` 的參數。key 由主行程在 spawn 前經 `PtyManagerDeps.creditEnv`（main.ts 接 `apiCreditKeyStore.apiCreditEnv()`，全 electron 唯一呼叫者，source guard）取得，交給 `buildPtyEnv` 後丟掉：不存進 `PtyInstance`、不進日誌（只記 `creditMode=api` 與代碼）、不進 IPC 回傳 / 事件、不進命令列。Terminal Server 模式下 key 在送給 server 的 `pty:create` env 裡（IPC，只在記憶體），server 的 registry 不存 env。
+- 🔴 原則 3：分頁標題後綴 ` · API` 經 `workspaceStore.setAutoTitle`（使用者改名後不動）；縮圖與主面板標題列有固定顏色的「API」徽章（`ApiCreditBadge`，`API_CREDIT_BADGE_COLOR`，各主題相同）。
+- 🔴 不建立、不退回一般分頁的情況（`pty:create` 回 `{ ok: false, created: false, code }`，renderer 移除剛加的分頁並 toast）：
+  - `API_KEY_UNAVAILABLE`：沒有可用的 key（未設定、解密失敗、明文拒存）。
+  - `AUTH_TOKEN_INHERITED`（Q-1 / D990）：新 shell 會繼承到非空的 `ANTHROPIC_AUTH_TOKEN`（主行程 `process.env`，Terminal Server 同源；或工作區 / 全域環境變數），它的優先順序高於 key。畫面請使用者移除該變數並重開 BAT。日誌只記變數名稱。
+  - `API_MODE_LOCAL_ONLY`：不是本機視窗——遠端 profile 視窗的 proxied `pty:create` / `pty:restart` 在 main.ts 轉送前就拒絕（`creditModeProxyRefusal`），key 不送到遠端主機；RemoteServer 連線、helper 權杖、headless bat-server（沒有 `creditModeLocal`）也拒絕。`buildHeadlessHelperEnv` 不動。
+- 🔴 ⏻ 重啟與 Terminal Server recovery 保留 API 模式（同一個 key 來源）：`restart` 沿用 `PtyInstance.creditMode`（或 renderer 帶來的旗標）並重新取 key；取不到 / 有 AUTH_TOKEN → 拒絕且**不殺掉正在跑的 shell**，`pty:restart` 回 `{ ok: false, created: false, code }`（而不是 `false`，renderer 不會改建一般分頁）。recovery 重建時取一次 key；取不到 → 該分頁不重建（`pty:exit`），一般分頁照舊重建。
+- 新 PTY 一律經 `createPtyWithReplay` / `restartOrCreatePty`；env 只在 `PtyManager.buildPtyEnv()` 組裝（key 在 customEnv / locale / 繼承 env 之上；`helperEnv` 只有 `BAT_*`）；Linux fd guard、BUG-239 env 清除、`claudeUpdateGuardEnv` 不變。
+
+### BAT 重開、Terminal Server 存活
+
+shell 本身的 env 還在。主行程的 `creditMode` 由 renderer 在接回時的冪等 `pty:create`（分頁存檔的旗標，`creditModeCreateFields`）補回 `PtyInstance`，之後的 ⏻ / recovery 照上面的規則。選這個做法而不是比照 `WorkerLaunchPersistence` 以「旗標＋pid」另存一檔：旗標本來就是分頁的屬性、已隨工作區存檔，接回時 renderer 本來就會送這次冪等 create（T0111 / T0525 同樣這樣補 `customEnv` / `agentPreset`），不需要新的檔案與 pid 比對；冪等 create 不 spawn，所以不需要 key。
+
+### 互動式 claude 的詢問畫面
+
+API 分頁裡出現 claude 的「Detected a custom API key … Do you want to use this API key?」時，該視窗顯示一次 toast：互動式 claude 不扣附送額度、建議選 No、選 Yes 會把 key 末 20 碼寫進 `.claude.json`、要扣 API 額度請用 `claude -p`。🔴 只讀 `pty:output`（與 xterm 收到的相同），不寫 PTY、不回答、不攔截；每個分頁每個視窗一次。標記字串 `CLAUDE_CUSTOM_API_KEY_PROMPT_MARKERS`（兩個都要出現），claude 改字串時同步改此常數與測試。
+
+### 唯一實作
+
+| 位置 | 內容 |
+|---|---|
+| `src/lib/credit-mode.ts` | 旗標判斷（`normalizeCreditMode` / `isApiCreditTerminal` / `creditModeCreateFields`）、拒絕代碼、`applyApiCreditEnv`、`hasAuthToken`、`creditModeProxyRefusal`、標題後綴與徽章常數、claude 詢問畫面比對（`ClaudeApiKeyPromptWatcher`）。main 與 renderer 共用，不 import electron / DOM |
+| `src/types/index.ts` | `TerminalInstance.creditMode` / `CreatePtyOptions.creditMode`、代碼 `API_MODE_LOCAL_ONLY` / `API_KEY_UNAVAILABLE` / `AUTH_TOKEN_INHERITED` |
+| `electron/pty-manager.ts` | `PtyManagerDeps.creditEnv`、`resolveCreditEnv`、`creditSpawnRefusal` / `creditRestartRefusal`、`CreditModeRefusedError`、`buildPtyEnv` 的注入、`create` / `restart` / recovery |
+| `electron/handlers/pty.ts` | `creditModeRefusalOf`、`pty:create` / `pty:restart` 的本機檢查與取 key、`PtyHandlerDeps.creditModeLocal` |
+| `electron/main.ts` | `creditEnv` 接線、`creditModeLocal: true`、proxied 路由的拒絕 |
+| `src/lib/pty-replay.ts` | `restartOrCreatePty` 帶旗標、拒絕不改建一般分頁；拒絕代碼通知 `onPtyCreateRefused` |
+| `src/stores/workspace-store.ts` | `addTerminal(..., { creditMode })`、存檔 / 載入 |
+| `src/components/useApiCreditTerminal.ts` | 選單可用性、拒絕提示、詢問畫面提示 |
+| `src/components/WorkspaceView.tsx` / `ThumbnailBar.tsx` / `TerminalThumbnail.tsx` / `MainPanel.tsx` / `ApiCreditBadge.tsx` | 接線與畫面；字串 `apiCreditTab.*`（三語） |
+
+### 日誌
+
+- 主行程：`[PtyManager] pty:create <id> → Terminal Server creditMode=api`、`Created terminal using node-pty creditMode=api`、`pty:create REFUSED id=<id> creditMode=api — API credit key unavailable | ANTHROPIC_AUTH_TOKEN is set (it would win over the key)`、`pty:restart REFUSED …（the running shell is kept）`、`recovery: PTY <id> creditMode=api — …, not rebuilt`、`[pty] pty:create|pty:restart id=<id> creditMode=api refused: API_MODE_LOCAL_ONLY`。
+- renderer：`[credit-mode] add terminal=<8> ok=… code=…`、`[credit-mode] pty refused terminal=<8> code=…`、`[credit-mode] claude custom API key prompt seen terminal=<8> (hint shown)`。
+- 🔴 不記 key、長度、前後碼，也不記 `ANTHROPIC_AUTH_TOKEN` 的值。
+
+### 已知限制
+
+- `ANTHROPIC_AUTH_TOKEN`：不從分頁 env 拿掉而是拒絕建立（Q-1）。Terminal Server 的 `buildServerPtyEnv` 先放 server 自己繼承的 env 再疊主行程送來的 env，主行程刪掉的鍵會被補回；改 server 協定需要 W6 真實升級驗收，不值得為這個少見情況做。
+- key 在 API 分頁的 process env 裡，同一個使用者的其他程式讀得到（原則 2 補充）；分頁裡的子程式（含使用者手動開的互動式 claude）都會看到 key。
+- 接回（BAT 重開、server 存活）的 API 分頁在 Settings 清除 key 後仍帶著舊 key 執行，直到它結束或 ⏻（⏻ 會被拒絕並保留它）。
+- 詢問畫面提示只看文字樣式，claude 改字串就偵測不到（不影響任何行為，只是少一次提示）；每個視窗各提示一次。
+- 遠端 profile 視窗與 headless 沒有 API 分頁（設計如此）。
+
+### 驗證
+
+- `electron/__tests__/api-credit-pty.test.ts`：沒有旗標時 env 與沒有 key 來源的 manager 完全相同；有旗標才有 key（node-pty、Terminal Server）；Windows 大小寫；沒有 key / 繼承或自訂 AUTH_TOKEN（Windows 大小寫、空白值）拒絕且不 spawn、不發權杖；⏻ 保留與拒絕時不殺 shell；接回後冪等 create 補旗標；recovery 重建帶 key、沒有 key 不重建；handler 的本機檢查（RemoteServer 連線、helper、headless）、取 key 時機、未知旗標值；main.ts proxied 路由的拒絕位置（source guard）；🔴 所有日誌、handler 回傳、`PtyInstance` 不含假 key 任何 8 碼片段。
+- `electron/__tests__/api-credit-key.test.ts`：source guard 改為「`apiCreditEnv()` 只有 main.ts 的 `creditEnv` 一個呼叫者」。
+- `src/lib/__tests__/credit-mode.test.ts`、`credit-mode-store.test.ts`：旗標、標題、env、`hasAuthToken`、請求判斷、詢問畫面比對、`restartOrCreatePty` 帶旗標與拒絕、存檔 / 載入只有旗標。
+- `src/components/__tests__/api-credit-terminal-tab.test.tsx`：選單項目（位置、停用原因、點擊）、徽章、`useApiCreditTerminal`（原因、遠端視窗、拒絕 toast＋分頁提示、詢問畫面只提示一次且不寫 PTY）、三語鍵一致。
 
 ## CLAUDE.md 原文（T1151 移出）
 
@@ -158,3 +219,9 @@ T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身
 - 🔴 不帶 key 的輸出遮罩結果逐字不變；縮圖預覽只遮已截短的結果（T0667 上限與 150 ms flush 不改），**最後一行完整了才遮**（上一次預覽會接上新輸出再算，先遮半個值會讓剩下的漏出來）。
 - 🔴 繼承 key 只提示、不去掉（`buildPtyEnv` / `sdkSpawnEnv` 不改）；日誌、IPC、畫面只有變數名稱；IPC `api-key-hint:claim` 是本機 `ipcMain.handle`（非 helper channel、不 proxied），只給第一個 `senderIsLocalWindow` 的視窗；whenReady 裡才讀 `process.env`。
 - 🔴 key 只在主行程記憶體與加密檔：IPC 回傳、事件、日誌、settings.json、錯誤訊息不含 key 或任何片段（含長度、前後碼）；renderer 只在儲存時單向送一次、拿不回來；日誌只記狀態代碼。加密一律經 `electron/remote/secrets.ts` 的 async strategy，只能明文（`PlaintextStrategy`、Linux `basic_text`）時拒存，磁碟上的明文紀錄不使用。
+
+### T1153 改寫前的原文
+
+T1153（W2）把 CLAUDE.md 該節下列一行的結尾「目前沒有呼叫者」改成「唯一呼叫者是 W2 的 PtyManager `creditEnv`」（source guard 同步改），改寫前原文：
+
+- 🔴 `api-credit:status|set|clear|test` 只是 `main.ts` 的 `ipcMain.handle`（不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`），遠端 profile 視窗的區塊停用；🔴 W1 不注入（`buildPtyEnv` / `sdkSpawnEnv` / 啟動命令不變），`apiCreditEnv()` 只給主行程、目前沒有呼叫者（source guard）。

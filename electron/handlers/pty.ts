@@ -19,7 +19,8 @@ import { logger } from '../logger'
 import type { NotifyHoldController } from '../notify-hold'
 import { hasMouseButtonPress } from '../terminal-blocked-state'
 import { describePanelWorkerRole, rebuiltWorkerCreateOptions, takeSavedWorkerFields, type SavedWorkerKind } from '../panel-worker-role'
-import { PtyLimitError, type PtyManager } from '../pty-manager'
+import { CreditModeRefusedError, PtyLimitError, type PtyManager } from '../pty-manager'
+import { API_MODE_LOCAL_ONLY, CREDIT_MODE_LOG_TAG, normalizeCreditMode } from '../../src/lib/credit-mode'
 import { resolveShellPath } from '../shell-path-resolver'
 import type { HandlerContext, HandlerRegistrar } from './types'
 
@@ -52,6 +53,21 @@ export interface PtyHandlerDeps {
    * know its workspace (reattached). Absent (headless: no reattach) → as before T1078.
    */
   savedWorkspaceOf?: (terminalId: string) => string | undefined
+  /**
+   * PLAN-078 W2 / T1153: this host holds the API credit key (Electron main: true). An API credit tab
+   * (`creditMode: 'api'`) is created / restarted only here and only for a local window (no remote connection, no
+   * helper); anything else answers `API_MODE_LOCAL_ONLY`. Absent (headless) = never.
+   */
+  creditModeLocal?: boolean
+}
+
+/**
+ * PLAN-078 W2 / T1153: why a request for an API credit tab from `ctx` is refused here, or null. Only a local
+ * window of the host that holds the key may ask (a RemoteServer client or a helper never may).
+ */
+export function creditModeRefusalOf(ctx: HandlerContext, deps: Pick<PtyHandlerDeps, 'creditModeLocal'>): typeof API_MODE_LOCAL_ONLY | null {
+  if (deps.creditModeLocal !== true || ctx.connectionId || ctx.helper) return API_MODE_LOCAL_ONLY
+  return null
 }
 
 /**
@@ -120,7 +136,7 @@ export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandler
   // BUG-231 / T0951: `holdInputUntilLaunch` (a renderer that types an agent's launch command next)
   // → the input for a shell spawned here waits for `pty:launch-command` (PtyManager.holdInputForLaunch),
   // started in this tick, before any later `pty:write`. The flag is not passed on to PtyManager.
-  register('pty:create', (_ctx, options: unknown): PtyCreateResult | Promise<PtyCreateResult> => {
+  register('pty:create', (ctx, options: unknown): PtyCreateResult | Promise<PtyCreateResult> => {
     const raw = options as CreatePtyOptions
     if (rejectShell('pty:create', raw?.shell)) return { ok: false, created: false }
     const manager = deps.getPtyManager()
@@ -130,6 +146,20 @@ export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandler
     if (raw && typeof raw === 'object' && 'holdInputUntilLaunch' in raw) {
       const { holdInputUntilLaunch: _flag, ...rest } = raw
       opts = rest
+    }
+    // PLAN-078 W2 / T1153: an API credit tab — the flag only ('api'; any other value is dropped). Refused unless a
+    // local window of the host with the key asks; the key is asked for right before the spawn (`withCredit`).
+    const creditMode = raw && typeof raw === 'object' ? normalizeCreditMode(raw.creditMode) : undefined
+    if (opts && typeof opts === 'object' && 'creditMode' in opts) {
+      const { creditMode: _mode, ...rest } = opts
+      opts = creditMode ? { ...rest, creditMode } : rest
+    }
+    if (creditMode) {
+      const refusal = creditModeRefusalOf(ctx, deps)
+      if (refusal) {
+        logger.warn(`[pty] pty:create id=${typeof opts?.id === 'string' ? opts.id : '?'} ${CREDIT_MODE_LOG_TAG} refused: ${refusal}`)
+        return { ok: false, created: false, code: refusal }
+      }
     }
     // BUG-245 / T1007 (Q-3: A): a saved panel Worker tab (`panelWorker`) gets its role from main — bound again to
     // the tower it saved while that tower runs declared in the workspace, else restricted (never a tower token).
@@ -141,7 +171,7 @@ export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandler
       opts = taken.options as CreatePtyOptions
       saved = taken.saved
     }
-    const create = (): PtyCreateResult => {
+    const create = (credit: { ANTHROPIC_API_KEY: string } | null): PtyCreateResult => {
       // D594: decided now — after a Recovery hold is released, against the towers declared at this moment
       // BUG-262 / T1045: logged after the create, with what happened (a PTY still running keeps its env and role)
       let decided: { kind: SavedWorkerKind; role: string } | null = null
@@ -158,21 +188,30 @@ export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandler
       }
       let result: PtyCreateResult
       try {
-        result = manager.createWithResult(opts)
+        // a plain tab: called exactly as before T1153 (one argument)
+        result = creditMode ? manager.createWithResult(opts, credit) : manager.createWithResult(opts)
         if (holdInputUntilLaunch && result.ok && result.created) manager.holdInputForLaunch(opts.id)
       } catch (err) {
-        if (!(err instanceof PtyLimitError)) {
+        // T1153: an API credit tab that cannot spawn as one (no usable key / an ANTHROPIC_AUTH_TOKEN) — not created
+        if (err instanceof CreditModeRefusedError) {
+          result = { ok: false, created: false, code: err.code }
+        } else if (!(err instanceof PtyLimitError)) {
           if (decided) logger.log(rebuiltWorkerCreateLogLine(opts.id, decided.kind, decided.role, null))
           throw err
+        } else {
+          result = { ok: false, created: false, code: err.code, limit: err.limit }
         }
-        result = { ok: false, created: false, code: err.code, limit: err.limit }
       }
       if (decided) logger.log(rebuiltWorkerCreateLogLine(opts.id, decided.kind, decided.role, result))
       return result
     }
+    // T1153: the key (API credit tab only) is asked for after the hold, right before the spawn; dropped after it
+    const withCredit = (): PtyCreateResult | Promise<PtyCreateResult> => creditMode
+      ? manager.resolveCreditEnv().then(credit => create(credit))
+      : create(null)
     // BUG-146 / T0578: Electron holds creates while the Recovery prompt is unanswered (headless never does)
-    if (manager.isCreateHeld?.()) return manager.whenCreatesReleased(opts?.id).then(create)
-    return create()
+    if (manager.isCreateHeld?.()) return manager.whenCreatesReleased(opts?.id).then(withCredit)
+    return withCredit()
   })
   // T0215 (BUG-050 階段 1):改用 writeWithResult 回 `{ok, reason}`,讓 bat-notify 可據以 exit 1
   // T0535 (PLAN-041): a write from a local window (Electron IPC, no remote connection) is the
@@ -240,21 +279,48 @@ export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandler
   register('pty:kill', (_ctx, id: string) => deps.getPtyManager()?.kill(id))
   // BUG-231 / T0951: 4th argument `{ holdInputUntilLaunch: true }` — as `pty:create` (an older client
   // sends three arguments; an older server ignores the fourth)
-  register('pty:restart', (_ctx, id: string, cwd: string, shellPath?: string, restartOpts?: unknown) => {
+  // PLAN-078 W2 / T1153: `{ creditMode: 'api' }` (4th argument) — the tab is an API credit tab. A PTY main recorded
+  // as one stays one either way. Refused unless a local window asks (`API_MODE_LOCAL_ONLY`); no usable key / an
+  // ANTHROPIC_AUTH_TOKEN → the running shell is kept and the answer is `{ ok: false, created: false, code }` (an
+  // object instead of `false`, so the renderer does not create a plain tab in its place).
+  register('pty:restart', (ctx, id: string, cwd: string, shellPath?: string, restartOpts?: unknown) => {
     // Validate before restart() kills the running shell.
     if (rejectShell('pty:restart', shellPath)) return false
     const manager = deps.getPtyManager()
     const holdInput = !!restartOpts && typeof restartOpts === 'object'
       && (restartOpts as { holdInputUntilLaunch?: unknown }).holdInputUntilLaunch === true
-    const restart = (): boolean | undefined => {
-      const restarted = manager?.restart(id, cwd, shellPath)
+    const requestedCreditMode = !!restartOpts && typeof restartOpts === 'object'
+      ? normalizeCreditMode((restartOpts as { creditMode?: unknown }).creditMode)
+      : undefined
+    const creditMode = requestedCreditMode ?? manager?.creditModeOf?.(id)
+    if (creditMode) {
+      const refusal = creditModeRefusalOf(ctx, deps)
+      if (refusal) {
+        logger.warn(`[pty] pty:restart id=${id} ${CREDIT_MODE_LOG_TAG} refused: ${refusal}`)
+        return { ok: false, created: false, code: refusal }
+      }
+    }
+    const restart = (credit: { ANTHROPIC_API_KEY: string } | null): boolean | undefined | PtyCreateResult => {
+      // T1153: a refused restart leaves the running shell (restart answers false with it still there)
+      const refusal = creditMode ? manager?.creditRestartRefusal(id, credit, requestedCreditMode) ?? null : null
+      if (refusal) {
+        logger.warn(`[pty] pty:restart id=${id} ${CREDIT_MODE_LOG_TAG} refused: ${refusal} (the running shell is kept)`)
+        return { ok: false, created: false, code: refusal }
+      }
+      // a plain tab: called exactly as before T1153 (three arguments)
+      const restarted = creditMode
+        ? manager?.restart(id, cwd, shellPath, credit, requestedCreditMode)
+        : manager?.restart(id, cwd, shellPath)
       if (holdInput && restarted === true) manager?.holdInputForLaunch(id)
       return restarted
     }
+    const withCredit = (): ReturnType<typeof restart> | Promise<ReturnType<typeof restart>> => creditMode && manager
+      ? manager.resolveCreditEnv().then(credit => restart(credit))
+      : restart(null)
     // BUG-146 / T0580: restart creates the new shell too — wait for the Recovery answer like
     // `pty:create` (after a recover the surviving id is registered, so it restarts on the server)
-    if (manager?.isCreateHeld?.()) return manager.whenCreatesReleased(id, { channel: 'pty:restart' }).then(restart)
-    return restart()
+    if (manager?.isCreateHeld?.()) return manager.whenCreatesReleased(id, { channel: 'pty:restart' }).then(withCredit)
+    return withCredit()
   })
   // BUG-231 / T0951: the launch command the renderer typed into a shell `pty:create` / `pty:restart`
   // held the input of — `command` (a string, with its `\r`) is written, then the held input; `null`

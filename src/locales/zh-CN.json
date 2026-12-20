@@ -2399,5 +2399,19 @@
     "copied": "已复制",
     "dontShowAgain": "不再提示",
     "close": "关闭"
+  },
+  "apiCreditTab": {
+    "menuItem": "终端（API 额度）",
+    "menuHint": "只有这个标签页的 shell 会带入 Settings 保存的 API 额度 key（在里面运行 claude -p、脚本扣 API 额度）；其他标签页照旧扣订阅",
+    "disabledNoKey": "未设置 API 额度 key：请到 Settings → 高级设置",
+    "disabledRemote": "仅适用本机窗口",
+    "badgeTooltip": "API 额度模式：这个标签页的 shell 带有 API key，用量扣 API 额度",
+    "refused": {
+      "API_MODE_LOCAL_ONLY": "API 额度标签页仅适用本机窗口，未创建。",
+      "API_KEY_UNAVAILABLE": "没有可用的 API 额度 key（未设置或无法解密），API 额度标签页未创建。请到 Settings → 高级设置检查。",
+      "AUTH_TOKEN_INHERITED": "环境变量 ANTHROPIC_AUTH_TOKEN 的优先级高于 API key，API 额度标签页未创建。请移除该环境变量并重新打开 BAT 后再打开 API 额度标签页。"
+    },
+    "refusedNotice": "[BAT] {{message}}",
+    "claudePromptHint": "交互式 claude 不扣赠送的 API 额度：询问是否使用这把 API key 时建议选 No（继续扣订阅）；选 Yes 会把 key 的最后 20 位写进 .claude.json。要扣 API 额度请用 claude -p。"
   }
 }

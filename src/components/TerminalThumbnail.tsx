@@ -30,6 +30,8 @@ import { NOTIFY_HOLD_SKIPPABLE_REASONS, type NotifyHoldItem, type NotifyHoldReas
 import { OPEN_NOTIFY_HOLD_LIST_EVENT, openNotifyHoldListTarget } from '../lib/notify-hold-reminder'
 import { useTowerNewConversation } from '../stores/tower-new-conversation-store'
 import { TowerNewConversationThumbnailMark, TowerNewConversationThumbnailOverlay } from './TowerNewConversationThumbnailOverlay'
+import { ApiCreditBadge } from './ApiCreditBadge'
+import { isApiCreditTerminal } from '../lib/credit-mode'
 
 /** PLAN-044 / T0566: `15:05`-style local clock time of an epoch. */
 function clockTime(epoch: number | null): string {
@@ -413,6 +415,7 @@ export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isA
           {terminal.remoteOrigin && (
             <span className="remote-origin-badge" title={t('workerTabs.remoteOriginTooltip')}>{t('profiles.remote')}</span>
           )}
+          {isApiCreditTerminal(terminal) && <ApiCreditBadge />}
           {showWorkerBadge && (
             <span
               className={`worker-badge${attention ? ` ${attention.kind}` : ''}`}

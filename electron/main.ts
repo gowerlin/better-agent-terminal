@@ -91,6 +91,7 @@ import { ClaudeAgentManager, createElectronClaudeEmit, createElectronNotifier, t
 import { PickedWorkerAlertSounds, readWorkerAlertSound, workerAlertSoundExtension, WORKER_ALERT_PICKED_FILE } from './worker-alert-sound'
 import { WORKER_ALERT_SOUND_EXTENSIONS } from '../src/lib/worker-alerts'
 import { API_CREDIT_KEY_FILE, ApiCreditKeyStore } from './api-credit-key'
+import { CREDIT_MODE_LOG_TAG, creditModeProxyRefusal } from '../src/lib/credit-mode'
 import { CodexAgentManager } from './codex-agent-manager'
 import { checkForUpdates, parseUpdateSettings, StartupUpdateCheck, type UpdateCheckOutcome, type UpdateCheckResult, type UpdateSettings } from './update-checker'
 import { appMenuHideItems } from './app-menu-hide'
@@ -1501,6 +1502,8 @@ function createElectronPtyDeps(): PtyManagerDeps {
     dataDir: app.getPath('userData'),
     helperDir: localHelperDir(),
     dropInheritedEnv: isClaudeSessionIdentityEnvKey, // BUG-239 / T0995: not the session that started BAT
+    // PLAN-078 W2 / T1153: the API credit key for an API credit tab's spawn env only — the key store's one caller
+    creditEnv: () => apiCreditKeyStore.apiCreditEnv(),
     // PLAN-044 / T0566: the usage-limit scheduler reads each tab's screen from the live output.
     onPtyOutput: (id, data) => {
       usageLimitScheduler?.onOutput(id, data)
@@ -3361,6 +3364,7 @@ function registerProxiedHandlers() {
     },
     notifyHold,
     savedWorkspaceOf: id => savedTabsFromRegistry(windowRegistry.getCachedEntries()).get(id)?.workspaceId, // BUG-266 / T1078
+    creditModeLocal: true, // PLAN-078 W2 / T1153: API credit tabs only here, for a local window
   })
   // PLAN-041 / T0535: terminal:close-worker — `terminal:close-requested` goes to every window
   // (detached ones too); the one holding the tab closes it like ✕.
@@ -3781,6 +3785,12 @@ function bindProxiedHandlersToIpc() {
       const conn = senderProfileId ? remoteConnections.connectionState(senderProfileId) : null
       const route = planProfileProxiedInvokeRoute({ senderIsRemote, senderProfileId, conn })
       if (route.kind === 'local') return invokeHandler(channel, args, windowId)
+      // PLAN-078 W2 / T1153: an API credit tab is never asked of a remote host — refused here, the key stays on this machine
+      const creditRefusal = creditModeProxyRefusal(channel, args)
+      if (creditRefusal) {
+        logger.warn(`[pty] ${channel} ${CREDIT_MODE_LOG_TAG} refused for a remote profile window: ${creditRefusal.code}`)
+        return creditRefusal
+      }
       const senderClient = route.kind === 'remote' ? liveRemoteClient(senderProfileId) : null
       if (senderClient) return senderClient.invoke(channel, args)
       const profileId = route.kind === 'refuse' ? route.profileId : senderProfileId ?? ''

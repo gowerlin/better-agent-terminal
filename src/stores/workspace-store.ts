@@ -1,3 +1,4 @@
+import { creditModeCreateFields } from '../lib/credit-mode'
 import { v4 as uuidv4 } from 'uuid'
 import type { Workspace, TerminalInstance, AppState, CtWorktreeInfo } from '../types'
 import { AgentPresetId, getAgentPreset } from '../types/agent-presets'
@@ -184,6 +185,8 @@ function toTerminalInstance(saved: Partial<TerminalInstance>, workspaceMap: Map<
     ...(t.launchRole === 'tower' ? { launchRole: 'tower' as const } : {}),
     // BUG-245 / T1007: a panel-dispatched Worker tab (saved before T1007: none)
     ...(t.panelWorker === 'worker' || t.panelWorker === 'restricted' ? { panelWorker: t.panelWorker } : {}),
+    // PLAN-078 W2 / T1153: an API credit tab (the flag only; saved before T1153: none)
+    ...creditModeCreateFields(t),
     scrollbackBuffer: [],
     pid: undefined,
   }
@@ -500,8 +503,11 @@ class WorkspaceStore {
   }
 
   // Terminal actions
-  /** T0644: `options.launchRole` = the tab's claude session name role (`TerminalInstance.launchRole`). */
-  addTerminal(workspaceId: string, agentPreset?: AgentPresetId, options?: { launchRole?: 'tower' }): TerminalInstance {
+  /**
+   * T0644: `options.launchRole` = the tab's claude session name role (`TerminalInstance.launchRole`).
+   * PLAN-078 W2 / T1153: `options.creditMode` = an API credit shell tab (`TerminalInstance.creditMode`).
+   */
+  addTerminal(workspaceId: string, agentPreset?: AgentPresetId, options?: { launchRole?: 'tower'; creditMode?: 'api' }): TerminalInstance {
     const workspace = this.state.workspaces.find(w => w.id === workspaceId)
     if (!workspace) throw new Error('Workspace not found')
 
@@ -522,6 +528,7 @@ class WorkspaceStore {
       lastActivityTime: Date.now(),
       agentParams: normalizeAgentParams(agentPreset),
       ...(options?.launchRole === 'tower' ? { launchRole: 'tower' as const } : {}),
+      ...creditModeCreateFields(options),
     }
 
     // Auto-focus if it's an agent terminal or no current focus
@@ -1238,6 +1245,7 @@ class WorkspaceStore {
         autoTitle: t.autoTitle,
         launchRole: t.launchRole,
         panelWorker: t.panelWorker, // BUG-245 / T1007
+        creditMode: t.creditMode, // PLAN-078 W2 / T1153: the flag only (never a key)
       }))
       const data = JSON.stringify({
         workspaces: this.state.workspaces,

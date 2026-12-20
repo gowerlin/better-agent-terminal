@@ -7,7 +7,8 @@
  *  - 🔴 no return value, log line or error carries the key or any 8-char fragment of it
  *  - testKey: ok / http <code> / network-error (mocked fetch; no real request), timeout
  *  - source guards: the api-credit:* channels are local ipcMain.handle only (not registered, proxied or a
- *    helper channel); no sync safeStorage API; no electron import; nothing injects the key yet (W2)
+ *    helper channel); no sync safeStorage API; no electron import; W2 (T1153): apiCreditEnv() has one caller,
+ *    main.ts' PtyManager `creditEnv` dep (an API credit terminal tab's spawn env, electron/__tests__/api-credit-pty.test.ts)
  * 🔴 The fake key is built at run time; no file holds a complete key-shaped literal.
  */
 import * as crypto from 'crypto'
@@ -335,11 +336,16 @@ describe('source guards', () => {
     expect(src).not.toMatch(/getPath\(/)
   })
 
-  it('W1 injects nothing: apiCreditEnv is used by no other electron file yet (W2 wires it)', () => {
+  it('W2 (T1153): apiCreditEnv() has exactly one caller — the PtyManager `creditEnv` dep in main.ts', () => {
     const users = sourceFiles(ELECTRON_DIR)
       .filter(f => !f.endsWith('api-credit-key.ts'))
       .filter(f => /apiCreditEnv/.test(fs.readFileSync(f, 'utf8')))
       .map(f => path.relative(ELECTRON_DIR, f))
-    expect(users).toEqual([])
+    expect(users).toEqual(['main.ts'])
+    const main = read('main.ts')
+    expect(main.match(/apiCreditEnv\(/g)).toHaveLength(1)
+    expect(main).toContain('creditEnv: () => apiCreditKeyStore.apiCreditEnv(),')
+    // the renderer side never reaches it (no preload method returns the key)
+    expect(read('preload.ts')).not.toMatch(/apiCreditEnv/)
   })
 })

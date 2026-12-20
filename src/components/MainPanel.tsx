@@ -14,6 +14,8 @@ import { VoicePreviewPopover } from './voice/VoicePreviewPopover'
 import { RemoteAgentUnavailable } from './RemoteAgentUnavailable'
 import { isAgentPresetUnsupportedRemotely } from '../lib/remote-unsupported'
 import { ModalOverlay } from './common/ModalOverlay'
+import { ApiCreditBadge } from './ApiCreditBadge'
+import { isApiCreditTerminal } from '../lib/credit-mode'
 
 // Lazy load Claude Agent SDK (~240KB chunk) — only needed for claude-code terminals
 const ClaudeAgentPanel = lazy(() => import('./ClaudeAgentPanel').then(m => ({ default: m.ClaudeAgentPanel })))
@@ -115,6 +117,7 @@ export const MainPanel = memo(function MainPanel({ terminal, isActive, onClose, 
           ) : (
             <span>{terminal.title}</span>
           )}
+          {isApiCreditTerminal(terminal) && <ApiCreditBadge />}
         </div>
         {isClaudeCode && (
           <div className="msg-filter-bar">
