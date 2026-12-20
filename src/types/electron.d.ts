@@ -946,8 +946,8 @@ interface ElectronAPI {
   snippet: {
     getAll: () => Promise<unknown>
     getById: (id: number) => Promise<unknown>
-    create: (input: { title: string; content: string; format?: string; category?: string; tags?: string; isFavorite?: boolean; workspaceId?: string }) => Promise<unknown>
-    update: (id: number, updates: { title?: string; content?: string; format?: string; category?: string; tags?: string; isFavorite?: boolean; workspaceId?: string }) => Promise<unknown>
+    create: (input: { title: string; content: string; format?: string; action?: string; category?: string; tags?: string; isFavorite?: boolean; workspaceId?: string }) => Promise<unknown>
+    update: (id: number, updates: { title?: string; content?: string; format?: string; action?: string; category?: string; tags?: string; isFavorite?: boolean; workspaceId?: string }) => Promise<unknown>
     delete: (id: number) => Promise<unknown>
     toggleFavorite: (id: number) => Promise<unknown>
     search: (query: string) => Promise<unknown>

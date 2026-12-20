@@ -720,3 +720,28 @@
   opacity: 0.5;
   text-decoration: line-through;
 }
+
+/* PLAN-078 W3 / T1154: snippet action 'api-tab' (run in a new API credit tab) */
+.snippet-item-action-badge.api-tab {
+  padding: 0;
+  background: transparent;
+}
+
+.snippet-item-action-badge.api-tab .api-credit-badge {
+  margin-left: 0;
+}
+
+.snippet-sidebar-item.snippet-api-tab-disabled {
+  opacity: 0.55;
+}
+
+.snippet-edit-note {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.snippet-edit-note.warning {
+  color: #f59e0b;
+}

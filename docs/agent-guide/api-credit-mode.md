@@ -209,6 +209,52 @@ API 分頁裡出現 claude 的「Detected a custom API key … Do you want to us
 - `src/lib/__tests__/credit-mode.test.ts`、`credit-mode-store.test.ts`：旗標、標題、env、`hasAuthToken`、請求判斷、詢問畫面比對、`restartOrCreatePty` 帶旗標與拒絕、存檔 / 載入只有旗標。
 - `src/components/__tests__/api-credit-terminal-tab.test.tsx`：選單項目（位置、停用原因、點擊）、徽章、`useApiCreditTerminal`（原因、遠端視窗、拒絕 toast＋分頁提示、詢問畫面只提示一次且不寫 PTY）、三語鍵一致。
 
+## 片段 api-tab（W3 / T1154）
+
+### 用途
+
+片段（`electron/snippet-db.ts`）多一種雙擊動作 `api-tab`「在新的 API 額度分頁執行」：雙擊時在片段面板所在的工作區開一個**新的** API 額度分頁（W2 的路徑），shell 建好後把片段內容＋Enter 打進這個新分頁。給經常重複的 `claude -p` / 腳本工作一鍵執行。
+
+### 必守規則
+
+- 🔴 一律開新的 API 分頁（`creditMode: 'api'`，經 `createPtyWithReplay`），**絕不**寫進目前分頁或任何其他分頁；片段內容經 `sendLaunchCommand`（`holdInputUntilLaunch: true`，T0951 launch 保留）寫入＋`\r`，PTY 建好前使用者的按鍵排在命令之後。`autoExecute` 對 `api-tab` 不適用（一定執行）。
+- 🔴 W2 的拒絕照樣適用：`checkBeforeAdd` 不過（沒有 key、遠端視窗）→ toast、不建分頁、不呼叫 `pty:create`；主行程拒絕（`API_KEY_UNAVAILABLE` / `AUTH_TOKEN_INHERITED` / `API_MODE_LOCAL_ONLY`）→ 移除剛加的分頁、toast（沿用 W2 文字），不退回一般分頁、內容不送到任何分頁。`pty:create` 回 `created: false`（不會發生在新 id 上）→ `releaseLaunchHold`、不送。
+- 🔴 既有動作（`terminal` / `agent` / `clipboard` / `edit`、沒有 `action` 的舊片段 = `terminal`）行為與徽章逐字不變；不認得的動作仍開編輯視窗（`snippetDoubleClickAction`）。舊版 BAT 讀到 `api-tab` 走的就是這個 fallback（開編輯視窗、不送出），測試以 T1154 前的分派邏輯釘住。`snippet:*` channel 仍只在本機（`ALWAYS_LOCAL`），沒有新增 IPC：面板 → 工作區畫面只用同一視窗的 window 事件。
+- 🔴 編輯視窗：動作選 `api-tab` 時多一行說明；內容第一個字是 `claude`（含 `.exe` / `.cmd`）且沒有 `-p` / `--print` / `--print=` → 多一行提示「互動式 claude 不扣附送額度」（`isInteractiveClaudeSnippet`），**只提示、不擋存檔**。
+- 🔴 遠端 profile 視窗：`api-tab` 片段在清單中淡化並以 tooltip 顯示「僅限本機視窗」，編輯視窗在動作下方顯示同一句；雙擊仍交給工作區畫面，由 `checkBeforeAdd` toast 原因並不建分頁（同 W2）。
+- 🔴 日誌只記分頁 id 前 8 碼、代碼與 `snippet=api-tab`，不記片段內容。不讀、不用真實 key（測試沒有用到 key）。
+
+### 流程
+
+1. `SnippetSidebar` 雙擊 → `snippetDoubleClickAction(snippet.action) === 'api-tab'` 且有 `workspaceId` → `requestSnippetApiTab(workspaceId, content)` 發 window 事件 `bat:snippet-api-tab`（`SNIPPET_API_TAB_EVENT`，`detail` = `{ workspaceId, content }`）；沒有 `workspaceId` → 開編輯視窗。面板本身對 `api-tab` 不呼叫 `pty.write` / `onPasteToTerminal` / `onSendToAgent`。
+2. 同視窗內 `workspace.id` 相符的 `WorkspaceView` 收事件（`parseSnippetApiTabRequest` 檢查形狀、內容非空白）→ 切到「終端」分頁 → `handleAddApiCreditTerminal(content)`。兩個片段面板入口（WorkspaceView 自己的片段分頁、App.tsx 的 docked 面板）都走這條，所以 App.tsx 不需要改。
+3. `openApiCreditTab`（`src/components/apiCreditTab.ts`）：`checkBeforeAdd` → `addTerminal(..., { creditMode: 'api' })`＋` · API` 標題（`setAutoTitle`）＋聚焦 → `createPtyWithReplay({ ..., creditMode: 'api', holdInputUntilLaunch: true })` → 成功且 `created` → `sendLaunchCommand(id, snippetApiTabLaunchCommand(content))`（去掉結尾換行後加一個 `\r`）。W2「+」選單也呼叫同一個函式（不帶 `launch`：不加 `holdInputUntilLaunch`、不送任何東西，與 T1153 相同）。
+
+### 唯一實作
+
+| 位置 | 內容 |
+|---|---|
+| `src/lib/credit-mode.ts`「snippet action api-tab」段 | `SNIPPET_API_TAB_ACTION`、`SNIPPET_API_TAB_EVENT`、`parseSnippetApiTabRequest`、`snippetApiTabLaunchCommand`、`isInteractiveClaudeSnippet` |
+| `src/components/apiCreditTab.ts` | `openApiCreditTab`：開 API 分頁（W2 的步驟自 WorkspaceView 移出，行為不變）＋片段的 launch |
+| `src/components/SnippetPanel.tsx` | `snippetDoubleClickAction`、`requestSnippetApiTab`、編輯視窗選項與提示、遠端停用顯示 |
+| `src/components/WorkspaceView.tsx` | 事件接收（只收自己的 `workspace.id`）、`handleAddApiCreditTerminal(launch?)` |
+| `electron/snippet-db.ts` | `SnippetAction` 加 `'api-tab'`（存取不檢查值，與既有動作相同） |
+
+字串：`snippets.runInApiTab` / `runInApiTabHint` / `apiTabInteractiveClaudeHint`（三語）；遠端原因沿用 `apiCreditTab.disabledRemote`。
+
+### 已知限制
+
+- 片段內容原樣送出（多行內容由 shell 逐行執行，與既有「貼到終端」相同）；BAT 不解析、不改寫命令。
+- 互動式 claude 提示只看第一個字與 `-p` / `--print` 參數，`npx claude`、經別名或腳本啟動的 claude 不提示。
+- 事件只在同一個視窗內傳遞：detached 視窗的片段面板開在該 detached 視窗自己的工作區畫面。
+- 舊版 BAT 打開 `api-tab` 片段的編輯視窗時，動作下拉選單沒有這個選項（畫面顯示第一項），但不改動作就存檔會保留 `api-tab`。
+
+### 驗證
+
+- `src/components/__tests__/snippet-api-tab.test.tsx`：輔助函式（launch 命令、事件 detail、互動式 claude 判斷）；`snippetDoubleClickAction` 與 T1154 前分派邏輯的 fallback；`SnippetSidebar` 雙擊 `api-tab` 只發事件（不寫 PTY、不貼上、不送 agent）、舊動作與徽章不變、未知動作開編輯視窗、遠端視窗淡化與原因、編輯視窗選項 / 說明 / 互動式 claude 提示的顯示條件、存檔帶 `action: 'api-tab'`；`openApiCreditTab` 建新 API 分頁＋launch hold＋只送新分頁、三種拒絕都移除分頁且不送、`checkBeforeAdd` 不過不建立、「+」選單路徑與 W2 相同、`created: false` 釋放 hold；source guard（WorkspaceView 接收事件、`snippet:*` 仍 `ALWAYS_LOCAL`、三語鍵）。
+- `electron/__tests__/snippet-db-api-tab.test.ts`：建立 / 更新 / 重新載入保留 `api-tab`，舊片段補 `terminal` 不變。
+- 實機（隔離實例＋隔離 userData、假 key）：見 T1154 回報區。
+
 ## CLAUDE.md 原文（T1151 移出）
 
 T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
