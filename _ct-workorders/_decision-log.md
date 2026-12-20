@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 17:51 (UTC+8)（第一百七十一 session D1021：A-55 完成、W6 派工）
+> 最後更新：2026-12-20 18:09 (UTC+8)（第一百七十一 session D1022：T1162 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1022 | 2026-12-20 | T1162 收單 DONE（W6 `bat-batch.mjs`＋唯一實作 `_bat-batches.mjs`，helper 9 個、verify:helpers OK）；預整理摘要評估：正確可用、缺 3 點、省約 15～20% 盤點；模式 ① 直接合併 `fede7511` → U-253 ff；U-254 問發 0.8.4-pre.4 | PLAN-078 / T1162 |
 | D1021 | 2026-12-20 | A-55：完成 → `workorder T1162` 預整理摘要（Haiku、key、USD 0.012，六節）補進 T1162〈塔台補充（派工前）〉並要求回報〈預整理摘要的幫助〉；派 W6 | PLAN-078 / T1162 |
 | D1020 | 2026-12-20 | 開 W6 T1162（Batches 批次執行器做成安裝檔 helper `bat-batch.mjs`，流程唯一實作 `scripts/_bat-batches.mjs` 與 `tools/api-prep` 共用）；第一次實際走「API 預整理」：先 A-55 請使用者跑 `workorder T1162`，摘要路徑以執行中補充交 Worker 再派工 | PLAN-078 / T1162 |
 | D1019 | 2026-12-20 | A-52 / A-53 / A-54：完成 → W5 真 key、預整理 `logs` 真跑（Haiku、`apiKeySource` = key、USD 0.0027）、BUG-283 / 284 畫面確認 → 兩張 CLOSED；候選：`.meta.json` 的 `input_tokens` 只記非快取輸入（4） | PLAN-078 / BUG-283 / BUG-284 |
@@ -999,6 +1000,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1022 2026-12-20 18:09 — T1162 收單 DONE（W6），直接合併
+
+- 收單：DONE；`ct/T1162` base `25293973`、validated = head `f4376e92`（17 檔）；typecheck 0 / 0、vite build、`test:unit` 12,068 通過（新 20 項）、`verify:helpers` OK（9 個 helper，兩處清單一致、閉包完整）；`tools/api-prep` 測試未改全過；金鑰樣式 0；CLAUDE.md 未改。dry-run：歸檔 T0280～T0289 共 10 份 ≈ 39k token、估計 USD 0.004（Haiku Batches 半價），最壞 0.0071。
+- 設計決定（接受）：遮罩 / glob / 估算 / 時間戳一起搬進 `_bat-batches.mjs`（helper 不能 import `tools/`，規則仍只一份）；單價不明的模型 helper 停止（exit 3）；送出時檔名標籤照規則遮罩、本機輸出保留檔名；預設輸出夾第一次建立時寫 `.bat-batches/.gitignore`（`*`），不改專案 `.gitignore`。
+- 預整理摘要的幫助（D1003 流程第一筆實際資料）：檔案 / 清單 / 衝突點 / 閱讀順序正確可用；缺漏 ① helper 不能 import `tools/` 的推論、② 另外 3 個寫死 helper 清單的測試、③ CLAUDE.md 字數只給 KiB；粗估省下 15～20% 盤點時間，花費 USD 0.012。
+- 候選（不開單）：`tools/api-prep` `summarize` 的本機輸出也保留檔名（比照 helper）；BAT 畫面入口（面板「批次」按鈕、片段範本）。
+- session 快照已寫；Worker 分頁 `--worktree keep` 回收。直接合併（`bat_worktree_status` 五條成立）：`ct-merge/T1162` 從 `03519ab8` `--no-ff` 合 `ct/T1162` = `fede7511`（parent1 `03519ab8`、parent2 `f4376e92`），產品檔同分支 → 斷點 E U-253；PLAN-078 W0～W6 到齊 → U-254 問發 `0.8.4-pre.4`。
 
 ---
 
