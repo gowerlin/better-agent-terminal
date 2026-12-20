@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-20T14:13:50+08:00",
+ "generated_at": "2026-12-20T14:19:52+08:00",
  "generator": {
   "script": "ct-session-stats.py",
   "version": "0.2.0"
@@ -52,13 +52,13 @@
    "output": 38578
   },
   "2026-12-20": {
-   "api_requests": 80,
-   "cache_read": 19298141,
-   "cache_write": 494313,
-   "cache_write_1h": 281800,
+   "api_requests": 124,
+   "cache_read": 35064369,
+   "cache_write": 579933,
+   "cache_write_1h": 367420,
    "cache_write_5m": 212513,
-   "input": 178,
-   "output": 62203
+   "input": 276,
+   "output": 112081
   }
  },
  "workorders": [
@@ -2702,6 +2702,95 @@
     "2.1.345"
    ],
    "workorder": "T1148"
+  },
+  {
+   "agents_invoked": {},
+   "attribution": {
+    "conflict": false,
+    "source": "frontmatter",
+    "sources": {
+     "frontmatter": 1
+    }
+   },
+   "by_mcp_server": {},
+   "by_tool": {
+    "Bash": 28,
+    "Edit": 7,
+    "Grep": 3,
+    "PowerShell": 1,
+    "Read": 4,
+    "ToolSearch": 1,
+    "Write": 1
+   },
+   "counts": {
+    "api_requests": 39,
+    "failures": 1,
+    "same_file_read_ge3": 0,
+    "subagent_files": 0,
+    "tool_calls": 45
+   },
+   "end": "2026-12-20T06:19:36Z",
+   "est_usd": 3.5296,
+   "failures_by_tool": {
+    "Grep": 1
+   },
+   "renews": 0,
+   "sessions": 1,
+   "skills_invoked": {
+    "ct-exec": 1
+   },
+   "start": "2026-12-20T06:15:05Z",
+   "stuck": {
+    "max_consecutive_failures": 1,
+    "max_failures_in_10_calls": 1,
+    "near_repeat_fail_pairs_j50": 0,
+    "repeat_fail_groups_norm": 0
+   },
+   "stuck_signal": false,
+   "subagent_tokens": {
+    "cache_read": 0,
+    "cache_write": 0,
+    "cache_write_1h": 0,
+    "cache_write_5m": 0,
+    "input": 0,
+    "output": 0
+   },
+   "tokens": {
+    "cache_read": 7616758,
+    "cache_write": 193559,
+    "cache_write_1h": 193559,
+    "cache_write_5m": 0,
+    "input": 82,
+    "output": 22872
+   },
+   "top_tools": [
+    [
+     "Bash",
+     28
+    ],
+    [
+     "Edit",
+     7
+    ],
+    [
+     "Read",
+     4
+    ],
+    [
+     "Grep",
+     3
+    ],
+    [
+     "PowerShell",
+     1
+    ]
+   ],
+   "type": "chore",
+   "unpriced_tokens": 0,
+   "versions": [
+    "2.1.345"
+   ],
+   "workorder": "T1149"
   }
  ]
 }

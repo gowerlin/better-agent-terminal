@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 14:15 (UTC+8)（第一百七十一 session D980：A-50 完成）
+> 最後更新：2026-12-20 14:21 (UTC+8)（第一百七十一 session D981 / D982：T1149 收單、開 T1150 / T1151）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D982 | 2026-12-20 | 使用者「後續候選，可開單」→ 開 T1150（agy 畫面預覽遮罩＋測試假 key）、T1151（CLAUDE.md 瘦身 ≤ 100k），都等 T1149 ff 後派 | PLAN-078 / T1150 / T1151 |
+| D981 | 2026-12-20 | T1149 收單 DONE：`ct-merge/T1147` `ec36bb22`（衝突只在 `api-credit-mode.md` add/add），驗收全綠、無範圍外檔案、SHA 比對通過 → 斷點 E U-238 | PLAN-078 / T1149 |
 | D980 | 2026-12-20 | A-50：完成 → 使用者已在 Console 調整支出上限（附送額度保護設定） | PLAN-078 |
 | D979 | 2026-12-20 | 開合併工單 T1149（模式 ②）：T1147 → T1148 依序合進 `ct-merge/T1147`，`api-credit-mode.md` 與 CLAUDE.md 合成一份；ff 前斷點 E 問使用者 | PLAN-078 / T1149 |
 | D978 | 2026-12-20 | T1147 收單 DONE（`ct/T1147` `d15464e6`，W0 遮罩、縮圖預覽遮罩、繼承 key 提示）；後續：`tower-cards.test.ts` 假 key 改執行期組字串併 W2、agy 畫面預覽遮罩與 CLAUDE.md 瘦身列候選 | PLAN-078 / T1147 |
@@ -958,6 +960,24 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D982 2026-12-20 14:21 — 後續候選開單：T1150、T1151
+
+- 使用者先說「後續候選…記錄，還沒開單」，隨即改為「後續候選，可開單」→ 開單。
+- T1150（S，worktree）：agy 分頁畫面預覽（`terminal-screen-preview.ts`）套用 T1147 的遮罩規則；`tower-cards.test.ts` 兩行寫死假 key 改執行期組字串，整個 repo 金鑰樣式 grep = 0；不改 CLAUDE.md。
+- T1151（M，worktree）：CLAUDE.md 從約 125k 瘦到 ≤ 100k 字元；只搬細節到 `docs/agent-guide/`，`##` 標題不改、所有 🔴 行原文保留、docs 連結保留、讀 CLAUDE.md 的測試不得改且必須全過。
+- 兩張都 `depends_on: [T1149]`，等 U-238 ff 後並行派工（檔案不重疊：T1150 不碰 CLAUDE.md）。W2（API 模式終端分頁）之後開，會改 CLAUDE.md，等 T1151 合併後再派較省衝突。
+
+---
+
+### D981 2026-12-20 14:21 — T1149 收單 DONE → 斷點 E
+
+- 收單 SHA 比對：`ct-merge/T1147` = `ec36bb22`；parent 鏈 `ec36bb22`（`aaa1531c` + `ct/T1148` `b058ef3d`）← `aaa1531c`（`75f0152a` + `ct/T1147` `d15464e6`），與回報一致；整合 worktree 乾淨；合併結果相對 base 22 檔全在 `affects_files`；`main` 自 `75f0152a` 起只多 `_ct-workorders/**`。
+- 衝突只有 `docs/agent-guide/api-credit-mode.md`（兩邊各自新建）→ 合成一份；CLAUDE.md 兩個 PLAN-078 小節合成「API 額度模式（PLAN-078）」11 行；程式檔 git 自動合併。驗收在 `ec36bb22`：typecheck 0 / 0、vite build、`test:unit` 11,826 通過。手動解衝突只在文件 → 不重跑實機（接受）。
+- session id 已在 `session_ids`；session 快照已寫；Worker 分頁回收（exit 0）。
+- 斷點 E（非 yolo，D926）：U-238 問使用者是否 ff。ff 做法：`main` 已前進（塔台記帳），先在整合 worktree `--no-ff` 把 `main` 併進 `ct-merge/T1147`，再在主 checkout `--ff-only`。
 
 ---
 
