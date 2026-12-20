@@ -53,7 +53,7 @@ memory_overrides:
   - "🔴 原則 3（看得出來）：API 分頁在縮圖與分頁標題有固定的「API」標示；標題後綴一律經 `workspaceStore.setAutoTitle`（使用者改過名就不動，CLAUDE.md「塔台分頁標題」規則）。"
   - "🔴 key 不存在、解密失敗、`plaintext-refused` → 不建立分頁、顯示原因，**不得退回成一般分頁**。"
   - "🔴 遠端：遠端 profile 視窗入口停用並說明「只適用本機」；主行程收到 proxied 的 `pty:create` / `pty:restart` 帶 `creditMode` 一律拒絕（錯誤代碼 `API_MODE_LOCAL_ONLY`），不把 key 送到遠端主機；headless `buildHeadlessHelperEnv` 不動。"
-  - "🔴 既有規則：新 PTY 一律經 `createPtyWithReplay` / `restartOrCreatePty`（CLAUDE.md「新 PTY 的初始尺寸」）；PTY env 只在 `PtyManager.buildPtyEnv()` 組裝（T0525）；Linux fd guard、BUG-239 env 清除、`claudeUpdateGuardEnv` 不變。注入時一併拿掉繼承來的 `ANTHROPIC_AUTH_TOKEN`（優先順序高於 key，會讓 key 失效），只限 API 分頁。"
+  - "🔴 既有規則：新 PTY 一律經 `createPtyWithReplay` / `restartOrCreatePty`（CLAUDE.md「新 PTY 的初始尺寸」）；PTY env 只在 `PtyManager.buildPtyEnv()` 組裝（T0525）；Linux fd guard、BUG-239 env 清除、`claudeUpdateGuardEnv` 不變。（Q-1 修訂）BAT 繼承到非空的 `ANTHROPIC_AUTH_TOKEN`（優先順序高於 key）時，一律拒絕建立 / 重啟 API 分頁並說明（direct 與 Terminal Server 模式相同）；不改 Terminal Server（`server.ts` / `protocol.ts`）。"
   - "🔴 不讀、不用真實 API key（不得讀 `%LOCALAPPDATA%/bat-plan078/`）；假 key 執行期組字串，整個 repo 金鑰樣式 grep 維持 0。"
   - "🔴 CLAUDE.md 目前 99,199 字元（T1151），改後總字元數（Python `len`，LF）必須 ≤ 100,000：PLAN-078 小節只補必守規則與唯一實作位置，細節寫進 `docs/agent-guide/api-credit-mode.md`；必要時在同一小節精簡既有文字（🔴 規則句原文不得刪改）。"
   - "🔴 公開 repo（D176）：回報區與 commit 不寫家目錄。不 push、不發版。"
@@ -70,11 +70,11 @@ W1（T1148，已在 `main`）提供 safeStorage 加密保存的 key 與主行程
 
 1. **資料**：`TerminalInstance.creditMode?: 'api'`（`src/types/index.ts`，只存旗標），隨工作區存檔；判斷與標示的唯一實作 `src/lib/credit-mode.ts`。
 2. **入口**：縮圖列「+」選單「終端 ▸」加「終端（API 額度）」。key 未設定時項目停用並提示到 Settings → 進階設定；遠端視窗停用並說明。
-3. **注入**：renderer 在 `pty:create` / `pty:restart` 的選項帶 `creditMode: 'api'`（不帶 key）→ 主行程 `electron/handlers/pty.ts` 驗證（本機、key 可用）→ `PtyManager`（`PtyEnvSpec` / `PtyInstance` 記 `creditMode`）→ `buildPtyEnv` 在 `customEnv` / locale 之後、`helperEnv` 之前加上 key，並刪掉繼承的 `ANTHROPIC_AUTH_TOKEN`。`apiCreditEnv()` 是 async：在 spawn 前 await，取得的 key 不得寫進任何會序列化的結構。⏻ 重啟、Terminal Server recovery 重建都要保留 API 模式（同一個 key 來源）。
+3. **注入**：renderer 在 `pty:create` / `pty:restart` 的選項帶 `creditMode: 'api'`（不帶 key）→ 主行程 `electron/handlers/pty.ts` 驗證（本機、key 可用）→ `PtyManager`（`PtyEnvSpec` / `PtyInstance` 記 `creditMode`）→ `buildPtyEnv` 在 `customEnv` / locale 之後、`helperEnv` 之前加上 key。（Q-1 修訂）主行程偵測到繼承的非空 `ANTHROPIC_AUTH_TOKEN` → 拒絕建立 / 重啟 API 分頁（不 spawn），畫面說明移除該環境變數並重開 BAT。`apiCreditEnv()` 是 async：在 spawn 前 await，取得的 key 不得寫進任何會序列化的結構。⏻ 重啟、Terminal Server recovery 重建都要保留 API 模式（同一個 key 來源）。
 4. **BAT 重開、Terminal Server 存活**：shell 本身 env 還在；主行程的 `creditMode` 由 renderer 在接回 / `pty:restart` 時以分頁存檔的旗標再帶一次，或比照 `WorkerLaunchPersistence` 以「旗標＋pid」存檔、同 pid 才還原（選一種、說明理由）。
 5. **標示**：縮圖與分頁標題的「API」徽章（固定顏色）、標題後綴經 `setAutoTitle`。
 6. **互動式 claude 提示**：API 分頁裡偵測到 claude 的「custom API key」詢問畫面時（比照 `ClaudeTrustPromptWatcher` 的唯讀比對，見 `electron/pty-manager.ts` / `electron/terminal-blocked-state.ts`），顯示一次說明：互動式 claude 不扣附送額度、建議選 No、選 Yes 會把 key 末 20 碼寫進 `.claude.json`。🔴 只讀輸出、不寫 PTY、不攔截。
-7. **source guard**：更新 `electron/__tests__/api-credit-key.test.ts` 的「W1 injects nothing」→ 只允許本單的唯一呼叫點；新增測試：沒有旗標 env 不變、有旗標才有 key、`ANTHROPIC_AUTH_TOKEN` 只在 API 分頁被拿掉、遠端拒絕、key 缺失拒絕建立、存檔 / 日誌 / IPC 回傳不含假 key 任何 8 碼片段、⏻ 重啟保留。
+7. **source guard**：更新 `electron/__tests__/api-credit-key.test.ts` 的「W1 injects nothing」→ 只允許本單的唯一呼叫點；新增測試：沒有旗標 env 不變、有旗標才有 key、有繼承 `ANTHROPIC_AUTH_TOKEN` 時拒絕建立且不 spawn、遠端拒絕、key 缺失拒絕建立、存檔 / 日誌 / IPC 回傳不含假 key 任何 8 碼片段、⏻ 重啟保留。
 8. **docs**：`api-credit-mode.md` 加「API 額度模式終端分頁（W2 / T1153）」一節；CLAUDE.md PLAN-078 小節補唯一實作位置與必守規則（見 memory_overrides 字數限制）。
 9. commit 到 `ct/T1153`。
 
