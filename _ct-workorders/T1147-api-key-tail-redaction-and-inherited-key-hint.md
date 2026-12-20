@@ -11,7 +11,7 @@ sizing: S
 isolation: worktree
 created_at: "2026-12-20T13:59:13+08:00"
 started_at: "2026-12-20T14:01:05+08:00"
-updated_at: "2026-12-20T14:01:05+08:00"
+updated_at: "2026-12-20T14:07:30+08:00"
 depends_on: []
 related:
   - "PLAN-078；T1146 回報區〈二、現況〉遮罩缺口、〈A〉相關修正、〈F〉原則 1 / 2、〈建議的實作工單拆法〉W0；U-237：A（D973）"
@@ -30,6 +30,7 @@ affects_files:
   - _ct-workorders/T1147-api-key-tail-redaction-and-inherited-key-hint.md
 renew_count: 0
 worker_question_timeout: 30
+tower_question: open
 interaction:
   mode_hint: yolo
   interactive: false
@@ -68,4 +69,17 @@ T1146 實測：互動式 claude 遇到 env 裡的 API key 時，詢問畫面顯�
 
 ## 回報區
 
-（Worker 填寫）
+### 待塔台決策
+
+#### Q-1：繼承 key 提示的 App.tsx 接線需要改 `electron/preload.ts` 與 `src/types/electron.d.ts`（不在 affects_files），可以擴大範圍嗎？
+
+- **提問時間**：2026-12-20T14:07:30+08:00
+- **問題**：任務 3 要 App.tsx 在本機主視窗呼叫主行程的 `api-key-hint:claim` 再顯示 toast。renderer 只能透過 preload 暴露的 `window.electronAPI` 呼叫 IPC，現在沒有通用的 invoke 可用，所以一定要在 `electron/preload.ts` 加一個 `apiKeyHint.claim()`、在 `src/types/electron.d.ts` 補型別（各 3～5 行，比照 `fontCheck`）。另外建議順手在 `docs/agent-guide/README.md` 索引加一行 `api-credit-mode.md`、在 `docs/agent-guide/thumbnail-preview.md` 加一句「T1147 起預覽經遮罩」（CLAUDE.md 規定改功能時 docs 一起更新）。
+- **選項**：
+  - A：加入 `electron/preload.ts`、`src/types/electron.d.ts`、`docs/agent-guide/README.md`、`docs/agent-guide/thumbnail-preview.md`（四個都改）
+  - B：只加 `electron/preload.ts`、`src/types/electron.d.ts`（兩個 docs 留給塔台另開單）
+  - C：不改 preload；提示只做到主行程日誌，App.tsx 不接線，回報 PARTIAL
+  - 其他
+- **Worker 建議**：A。preload / 型別是任務 3 的必要部分，沒有它 App.tsx 無法接線；兩個 docs 只各加一行，不加就違反 CLAUDE.md「docs 索引與功能說明一起更新」。
+- **影響範圍**：只新增，不改既有 API；IPC 是本機 `ipcMain.handle`，非 helper channel。
+- **阻塞**：是（任務 3 的 App.tsx 接線；任務 1、2、4 與主行程部分已完成並 commit `c6125b9a`）。
