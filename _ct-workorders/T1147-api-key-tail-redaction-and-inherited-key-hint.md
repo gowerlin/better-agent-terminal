@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1147
 title: "PLAN-078 W0：輸出遮罩補上 claude 詢問畫面的「金鑰前綴...＋末 20 碼」樣式；偵測到繼承來的 ANTHROPIC_API_KEY / ANTHROPIC_AUTH_TOKEN 時提示一次"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: S
 isolation: worktree
 created_at: "2026-12-20T13:59:13+08:00"
+started_at: "2026-12-20T14:01:05+08:00"
+updated_at: "2026-12-20T14:01:05+08:00"
 depends_on: []
 related:
   - "PLAN-078；T1146 回報區〈二、現況〉遮罩缺口、〈A〉相關修正、〈F〉原則 1 / 2、〈建議的實作工單拆法〉W0；U-237：A（D973）"
