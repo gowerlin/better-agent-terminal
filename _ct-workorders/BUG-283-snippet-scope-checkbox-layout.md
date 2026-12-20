@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-283
 title: "片段編輯視窗「限定此工作區」的勾選框與文字分得太遠（勾選框在左、文字被擠到右側換行）"
-status: FIXING
+status: FIXED
 severity: low
 reproducibility: "每次：片段面板「＋」新增片段（有目前工作區時才顯示此列），使用者 2026-12-20 截圖"
 created_at: "2026-12-20T16:34:24+08:00"
-updated_at: "2026-12-20T16:34:24+08:00"
+updated_at: "2026-12-20T16:45:16+08:00"
 impact:
   - ui
   - snippets
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只影響版面，功能正常） |
 | 可重現 | 每次（有目前工作區時的「新增片段」/「編輯片段」視窗） |
-| **狀態** | 🔧 FIXING（T1158） |
+| **狀態** | ✅ FIXED（T1158 `ff633b76`，直接合併 `ct-merge/T1158` `71ac2f53` 待 ff；下一個預覽版請使用者確認後 CLOSED，D1007） |
 | 回報者 | 使用者（2026-12-20，`0.8.4-pre.2`） |
 
 ## 現象
@@ -36,4 +36,4 @@ links:
 
 ## 處理
 
-- T1158 修正（worktree）。
+- T1158 修正（worktree）：原因是 `.snippet-edit-body .form-group input`（文字欄位 `width: 100%`、padding）與 `.form-group-inline input[type="checkbox"]` 同權重、後寫者勝 → 勾選框被撐到 478px；label 另被 `display: block` 覆蓋。修法：在文字欄位規則之後加只針對這一列的高權重規則（0,4,1），不改通用規則、不改元件。隔離實例修前 / 修後截圖確認（勾選框 13px、文字一行、左對齊、點文字可切換）。同類檢查：工作區設定 9 個、Settings 44 個勾選框都正常。
