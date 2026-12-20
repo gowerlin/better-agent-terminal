@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-284
 title: "工作區設定：「預設 Agent」下拉與啟動參數輸入框是瀏覽器原生白底外觀；API 額度預設勾選列間距過窄"
-status: FIXING
+status: FIXED
 severity: low
 reproducibility: "每次：工作區右鍵 → 工作區設定（T1158 隔離實例截圖 `4-workspace-settings-zh-TW.png`）"
 created_at: "2026-12-20T16:45:57+08:00"
-updated_at: "2026-12-20T16:45:57+08:00"
+updated_at: "2026-12-20T16:57:13+08:00"
 impact:
   - ui
   - workspace-settings
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只影響外觀） |
 | 可重現 | 每次 |
-| **狀態** | 🔧 FIXING（T1160） |
+| **狀態** | ✅ FIXED（T1160 `41ff5be0`，直接合併 `ct-merge/T1160` `2564bb7f` 待 ff；下一個預覽版請使用者確認後 CLOSED，D1010） |
 | 回報者 | 塔台（T1158 Worker 同類檢查時發現） |
 
 ## 現象
@@ -31,4 +31,4 @@ links:
 
 ## 處理
 
-- T1160 修正（worktree）。
+- T1160 修正（worktree）：只改 CSS（`env-snippets.css` 新增一段，全部以 `.workspace-settings-dialog` 限定）：下拉與啟動參數輸入框沿用 Settings 欄位的 `--bg-tertiary` / `--border-color` / `--text-primary`、focus 框線 accent、detached 唯讀半透明；API 額度列 `gap: 4px`。隔離實例量測修後與 Settings 欄位同色（`rgb(45,45,45)` / `rgb(64,64,64)` / `rgb(204,204,204)`），間距 0px → 4px。
