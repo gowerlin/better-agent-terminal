@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 14:21 (UTC+8)（第一百七十一 session D981 / D982：T1149 收單、開 T1150 / T1151）
+> 最後更新：2026-12-20 14:22 (UTC+8)（第一百七十一 session D983：U-238：A，W0 / W1 進 main）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D983 | 2026-12-20 | U-238：A → `main` ff 到 `38fdb075`（W0 / W1 進 main）；T1147 / T1148 worktree 移除，分支保留；派 T1150 / T1151 | PLAN-078 / T1149 |
 | D982 | 2026-12-20 | 使用者「後續候選，可開單」→ 開 T1150（agy 畫面預覽遮罩＋測試假 key）、T1151（CLAUDE.md 瘦身 ≤ 100k），都等 T1149 ff 後派 | PLAN-078 / T1150 / T1151 |
 | D981 | 2026-12-20 | T1149 收單 DONE：`ct-merge/T1147` `ec36bb22`（衝突只在 `api-credit-mode.md` add/add），驗收全綠、無範圍外檔案、SHA 比對通過 → 斷點 E U-238 | PLAN-078 / T1149 |
 | D980 | 2026-12-20 | A-50：完成 → 使用者已在 Console 調整支出上限（附送額度保護設定） | PLAN-078 |
@@ -960,6 +961,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D983 2026-12-20 14:22 — U-238：A，W0 / W1 進 main
+
+- 使用者回答 U-238：A（推薦）。收單 SHA 比對第 5 步：`main` 自 `base_main_sha` `75f0152a` 起只多 `_ct-workorders/**` → 在整合 worktree `--no-ff` 把 `main` 併進 `ct-merge/T1147`（`38fdb075`，parent `ec36bb22` + `893ffd92`），主 checkout `--ff-only` → `main` = `38fdb075`（第 4 步確認）；`git diff ec36bb22 main` 產品檔 0 差異（不重跑驗收）。整合 worktree 已 `switch --detach`。
+- 塔台失誤（無影響）：ff 前一行檢查誤用 `ec36bb22^1` 當基準（印出 17），正確基準 `75f0152a` 先前已查為 0，ff 後再以 `git diff ec36bb22 main` 確認 0。
+- 清理：`.bat-worktrees/…/T1147`、`T1148` 乾淨，`git worktree remove`（不加 `--force`）。分支 `ct/T1147`、`ct/T1148`、`ct-merge/T1147` 保留，等使用者同意再 `git branch -d`。未 push。
+- 派 T1150、T1151（`--isolation worktree`，base `38fdb075`，14:22 皆 `started:`）。
 
 ---
 

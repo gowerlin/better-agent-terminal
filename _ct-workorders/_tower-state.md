@@ -4,12 +4,13 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-20T14:21:11+08:00"
+updated_at: "2026-12-20T14:22:43+08:00"
 
-session: "2026-12-20 13:17 第一百七十一 session 開工（CT 6.11.0，BAT 0.8.4-pre.1）；13:36 開 PLAN-078 訂閱 / API 額度分流（D966）；13:40 U-234：B、U-235：A～D、U-236：A（D967～D969）→ 研究單 T1146（D970），A-48 準備 key 檔；13:47 A-48：完成（D971）；13:56 T1146 DONE（D972）；13:59 U-237：A → T1147（W0）/ T1148（W1）worktree 派工（D973），等 A-49 / A-50；14:03 A-49 部分回覆（D974）；14:08 A-49 結案：本月 US$0.01 由附送額度支付、儲值未動、自動儲值已關（D975）；T1147 Q-1 答 A（D976）；14:13 T1148 DONE（`ct/T1148` `b058ef3d`，D977），等 T1147 後一起合併；14:14 T1147 DONE（`ct/T1147` `d15464e6`，D978）→ 合併工單 T1149（模式 ②，D979）已派；14:15 A-50：完成（D980）；14:21 T1149 DONE（`ct-merge/T1147` `ec36bb22`，D981）→ 斷點 E U-238；後續候選開 T1150 / T1151（D982），等 ff 後派；上一段：2026-12-18 15:08 第一百七十 session 只開工；上一段：2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
+
+session: "2026-12-20 13:17 第一百七十一 session 開工（CT 6.11.0，BAT 0.8.4-pre.1）；13:36 開 PLAN-078 訂閱 / API 額度分流（D966）；13:40 U-234：B、U-235：A～D、U-236：A（D967～D969）→ 研究單 T1146（D970），A-48 準備 key 檔；13:47 A-48：完成（D971）；13:56 T1146 DONE（D972）；13:59 U-237：A → T1147（W0）/ T1148（W1）worktree 派工（D973），等 A-49 / A-50；14:03 A-49 部分回覆（D974）；14:08 A-49 結案：本月 US$0.01 由附送額度支付、儲值未動、自動儲值已關（D975）；T1147 Q-1 答 A（D976）；14:13 T1148 DONE（`ct/T1148` `b058ef3d`，D977），等 T1147 後一起合併；14:14 T1147 DONE（`ct/T1147` `d15464e6`，D978）→ 合併工單 T1149（模式 ②，D979）已派；14:15 A-50：完成（D980）；14:21 T1149 DONE（`ct-merge/T1147` `ec36bb22`，D981）→ 斷點 E U-238；後續候選開 T1150 / T1151（D982）；14:22 U-238：A → `main` ff 到 `38fdb075`、T1147 / T1148 worktree 已移除（分支 `ct/T1147`、`ct/T1148`、`ct-merge/T1147` 保留待同意刪除）、T1150 / T1151 已派（D983）；上一段：2026-12-18 15:08 第一百七十 session 只開工；上一段：2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
 next_ids:
   workorder: "T1152"
-  decision: "D983"
+  decision: "D984"
   bug: "BUG-283"
   plan: "PLAN-079"
   user: "U-239"
@@ -36,17 +37,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-238"
-    workorder: "T1149"
-    kind: "decision"
-    source: "breakpoint-E"
-    summary: "T1149 合併結果（ct-merge/T1147 ec36bb22，驗收全綠、無範圍外檔案）要不要 ff 進 main"
-    options:
-      - "A 現在 ff：先在整合 worktree 把 main 的塔台記帳 commit 併進 ct-merge/T1147，再 --ff-only；之後派 T1150 / T1151、開 W2（推薦）"
-      - "B 先不合，保留分支等你另行檢查"
-    recommended: "A"
-    created_at: "2026-12-20T14:21:11+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
