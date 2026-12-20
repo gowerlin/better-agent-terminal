@@ -987,6 +987,13 @@ interface ElectronAPI {
     claimHint: () => Promise<boolean>
     onChanged: (callback: (result: import('../lib/linux-font-hint').LinuxFontCheck) => void) => () => void
   }
+  /**
+   * T1147 (PLAN-078 W0) — the names of the Anthropic API key variables BAT inherited from its environment
+   * (electron/inherited-api-key-hint.ts), for the first local main window that asks; null otherwise. Names only.
+   */
+  apiKeyHint?: {
+    claim: () => Promise<Array<'ANTHROPIC_API_KEY' | 'ANTHROPIC_AUTH_TOKEN'> | null>
+  }
   fs: {
     readdir: (dirPath: string) => Promise<import('./file').FileEntry[]>
     /**

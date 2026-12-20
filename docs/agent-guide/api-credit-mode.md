@@ -79,6 +79,7 @@
 | `electron/inherited-api-key-hint.ts` | `INHERITED_API_KEY_NAMES`、`findInheritedApiKeyNames`、`inheritedApiKeyLogLine`、`createInheritedApiKeyHint`、`registerInheritedApiKeyHintHandler`（不 import electron） |
 | `electron/main.ts` | `app.whenReady` 裡註冊 |
 | `src/App.tsx` | 本機主視窗問一次、顯示 toast |
+| `electron/preload.ts` / `src/types/electron.d.ts` | `window.electronAPI.apiKeyHint.claim()`（獨立一段，只新增） |
 
 ### 驗證
 
