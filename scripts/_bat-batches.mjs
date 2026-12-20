@@ -47,9 +47,21 @@ export function hasApiKey(env = process.env) {
 // ---------------------------------------------------------------------------------------------
 // Estimates
 
+/** ASCII characters counted as one token by `estimateTokens`. */
+export const ASCII_CHARS_PER_TOKEN = 1.8
+/** Tokens counted for every non-ASCII character by `estimateTokens`. */
+export const NON_ASCII_TOKENS_PER_CHAR = 2
+
 /**
- * Rough input token estimate (no tokenizer offline): ASCII ≈ 3.5 characters per token, any other
- * character ≈ 1 token. Errs high for CJK text, which is the safe side for the input cap.
+ * Offline input token estimate (no tokenizer), meant to err high: the input cap and the worst-case
+ * budget are checked against it, so it must not come out below what the API counts.
+ * ASCII ≈ 1.8 characters per token, any other character ≈ 2 tokens.
+ *
+ * T1163 / BUG-285: the earlier rule (ASCII 3.5 per token, other 1) estimated 39,074 tokens for ten
+ * Markdown work orders (mixed Chinese and English) that claude-haiku-5-5 counted as 61,981 — every
+ * request about 1.6 × the estimate, so the "worst case" was below the real cost. Fitted on that run:
+ * ASCII ≈ 2.1 characters per token, CJK ≈ 1.5 tokens per character. The rule above sits 19–29 %
+ * above every one of those requests (scripts/__tests__/bat-batch-estimate.test.mjs).
  */
 export function estimateTokens(text) {
   let ascii = 0
@@ -58,7 +70,7 @@ export function estimateTokens(text) {
     if (ch.codePointAt(0) < 128) ascii++
     else other++
   }
-  return Math.ceil(ascii / 3.5 + other)
+  return Math.ceil(ascii / ASCII_CHARS_PER_TOKEN + other * NON_ASCII_TOKENS_PER_CHAR)
 }
 
 // USD per million tokens. A copy of the models these tools default to, from src/lib/model-pricing.ts

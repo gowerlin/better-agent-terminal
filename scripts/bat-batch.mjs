@@ -100,12 +100,13 @@ export const HELP = `bat-batch：在 API 額度分頁以 Message Batches API（�
   --prompt-file <檔>       共同指示（預設：逐份摘要成繁體中文 Markdown）
   --model <id>             模型（預設 ${DEFAULT_MODEL}）
   --max-tokens <n>         每筆輸出上限（預設 ${DEFAULT_MAX_TOKENS}）
-  --max-budget-usd <n>     最壞情況（每筆都寫滿 --max-tokens）估計超過就不送（預設 ${DEFAULT_MAX_BUDGET_USD}）
+  --max-budget-usd <n>     最壞情況（每筆都寫滿 --max-tokens、輸入用偏高的估計）超過就不送（預設 ${DEFAULT_MAX_BUDGET_USD}）
   --max-input-tokens <n>   任一筆估計輸入超過就不送（預設 ${DEFAULT_MAX_INPUT_TOKENS}）
   --max-items <n>          筆數上限（預設 ${DEFAULT_MAX_ITEMS}）
   --poll-interval <秒>     查詢間隔（預設 ${DEFAULT_POLL_INTERVAL_S}，最少 ${MIN_POLL_INTERVAL_S}）
   --out-dir <目錄>          輸出目錄（預設 <目前目錄>/${DEFAULT_OUT_PARENT}/<YYYYMMDD-HHMMSS>）
   --dry-run                只印筆數、估計 token 與花費；不需要 key、不連網路、不寫檔
+                           （token 是離線估計，刻意偏高：英數約 1.8 字一個、其他字元一字兩個；實際以 meta.json 為準）
   --resume <batch id>      續取中斷的 batch（不加 --out-dir 時在 <目前目錄>/${DEFAULT_OUT_PARENT}/ 下找）
 
 輸出：results.jsonl（每筆 id、狀態、文字、token）、summary.md（彙整）、meta.json（batch id、筆數、花費估計）。
@@ -516,7 +517,7 @@ async function runNew(ctx, o) {
     const shown = built.slice(0, 20)
     for (const b of shown) out(`  - ${b.label}　≈ ${b.tokens.toLocaleString('en-US')} token${b.tokens > o.maxInputTokens ? '　⚠️ 超過上限' : ''}`)
     if (built.length > shown.length) out(`  …另 ${built.length - shown.length} 筆`)
-    out(`估計輸入：≈ ${totalTokens.toLocaleString('en-US')} token（每筆上限 ${o.maxInputTokens.toLocaleString('en-US')}；遮罩 ${redactions} 處、家目錄路徑 ${homePaths} 處）`)
+    out(`估計輸入：≈ ${totalTokens.toLocaleString('en-US')} token（離線估計、刻意偏高；每筆上限 ${o.maxInputTokens.toLocaleString('en-US')}；遮罩 ${redactions} 處、家目錄路徑 ${homePaths} 處）`)
     out(`估計花費：≈ ${formatUsd(estCost)}（每筆假設輸出 ${Math.min(o.maxTokens, ASSUMED_OUTPUT_PER_ITEM)} token，Batches 半價；估計值）`)
     out(`最壞情況：≈ ${formatUsd(worstCost)}（每筆都寫滿 --max-tokens ${o.maxTokens}）；預算上限 --max-budget-usd ${o.maxBudgetUsd}`)
     out(`指示：${instructions === null ? '預設（逐份摘要）' : '--prompt-file'}`)
