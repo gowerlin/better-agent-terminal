@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 14:13 (UTC+8)（第一百七十一 session D977：T1148 收單）
+> 最後更新：2026-12-20 14:14 (UTC+8)（第一百七十一 session D978 / D979：T1147 收單、合併工單 T1149）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D979 | 2026-12-20 | 開合併工單 T1149（模式 ②）：T1147 → T1148 依序合進 `ct-merge/T1147`，`api-credit-mode.md` 與 CLAUDE.md 合成一份；ff 前斷點 E 問使用者 | PLAN-078 / T1149 |
+| D978 | 2026-12-20 | T1147 收單 DONE（`ct/T1147` `d15464e6`，W0 遮罩、縮圖預覽遮罩、繼承 key 提示）；後續：`tower-cards.test.ts` 假 key 改執行期組字串併 W2、agy 畫面預覽遮罩與 CLAUDE.md 瘦身列候選 | PLAN-078 / T1147 |
 | D977 | 2026-12-20 | T1148 收單 DONE（`ct/T1148` `b058ef3d`，W1 key 加密保存）；worktree 保留，等 T1147 完成後依序合併 | PLAN-078 / T1148 |
 | D976 | 2026-12-20 | T1147 Q-1 答 A：範圍加 `preload.ts`、`electron.d.ts`、docs README 索引、`thumbnail-preview.md` 一句 | PLAN-078 / T1147 |
 | D975 | 2026-12-20 | A-49 結案：本月支出 US$0.01、附送額度 US$200.00 → 199.99、儲值 US$19.97 本月未動、自動儲值已關 → T1146 實測由附送額度支付；M6 單獨歸屬受「分」精度限制，留到 W5 前對照實測；A-50 改為調低月上限 | PLAN-078 / T1146 |
@@ -955,6 +957,23 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D979 2026-12-20 14:14 — 開合併工單 T1149（模式 ②）
+
+- 依 `merge-workorder.md`：T1147 單獨看符合直接合併五條（main 只在 `_ct-workorders/**` 前進），但 T1148 合併時一定與 T1147 衝突（兩邊都改 `CLAUDE.md`、各自新建 `docs/agent-guide/api-credit-mode.md`、`electron/main.ts`、`electron/preload.ts`、`src/types/electron.d.ts`、三語系），而且合併後的樹沒人驗過 → 兩張一起派模式 ② 合併工單（比照 T1145）。
+- T1149：整合 worktree `.ct-integration/better-agent-terminal`（乾淨、detached），`ct-merge/T1147` 從 `base_main_sha` `75f0152a` 開，依序 `--no-ff` 合 `ct/T1147`、`ct/T1148`；`api-credit-mode.md` 合成一份、CLAUDE.md 合成一節「API 額度模式（PLAN-078）」≤ 12 行；最後一個 merge commit 上跑完整驗收。
+- ff 前斷點 E 問使用者（auto-session on，非 yolo，D926）；ff 時若 `main` 已因塔台記帳前進，先在整合 worktree 把 `main` 併進合併分支再 `--ff-only`。
+
+---
+
+### D978 2026-12-20 14:14 — T1147 收單 DONE（W0）
+
+- 收單確認：DONE；`ct/T1147` base `d13235f8`、validated = head `d15464e6`（commit `c6125b9a`、`d15464e6`）；typecheck 0 / 0、vite build 成功、完整 `test:unit` 11,794 通過（662 檔），新測試 23 項，既有遮罩 / 縮圖測試期望值未改；本單檔無完整金鑰樣式。Q-1 答 A（D976），範圍加 preload / 型別 / docs 兩行。
+- 結果：`redactTerminalSecrets` 新規則（`sk-` 前綴、`...` / `…`、末碼 ≥ 4 碼）；縮圖預覽 `redactPreview` 只遮已截短結果、未結束的最後一行不遮（避免切半漏出）；`electron/inherited-api-key-hint.ts` 繼承 key 時記名稱、本機主視窗 toast 一次（IPC `api-key-hint:claim` 本機）。未做執行期實機（工單只要求單元層級）。
+- 後續候選：`electron/__tests__/tower-cards.test.ts:111,114` 的假 key 改執行期組字串（併進 W2）；agy 畫面預覽（`terminal-screen-preview.ts`）是否遮罩；CLAUDE.md 約 125k 字元超過 100k 目標，另排瘦身（T0595）。
+- session id 已在 `session_ids`；session 快照已寫；Worker 分頁 `--close-worker --delay-ms 10000 --worktree keep`（exit 0）。
 
 ---
 
