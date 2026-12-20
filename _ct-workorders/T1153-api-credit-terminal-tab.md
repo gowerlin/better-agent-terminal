@@ -6,7 +6,8 @@ title: "PLAN-078 W2：API 額度模式終端分頁（只有該分頁的 shell �
 type: implementation
 status: IN_PROGRESS
 started_at: "2026-12-20T14:49:21+0800"
-updated_at: "2026-12-20T14:49:21+0800"
+updated_at: "2026-12-20T14:56:45+0800"
+tower_question: open
 repo: better-agent-terminal
 priority: P2
 sizing: M
@@ -87,5 +88,19 @@ W1（T1148，已在 `main`）提供 safeStorage 加密保存的 key 與主行程
 ---
 
 ## 回報區
+
+### 待塔台決策
+
+#### Q-1：Terminal Server 模式下，API 分頁拿不掉繼承的 `ANTHROPIC_AUTH_TOKEN`，要怎麼處理？
+- **提問時間**：2026-12-20T14:56:45+0800
+- **狀況**：主行程 `buildPtyEnv` 已對 API 分頁刪掉 `ANTHROPIC_AUTH_TOKEN`（direct 模式有效）。但 Terminal Server 模式（Windows 預設）下，server 端 `buildServerPtyEnv`（`electron/terminal-server/server.ts`）是「server 自己的 `process.env`（fork 時 = 主行程 env）＋主行程送來的 env」，主行程刪掉的鍵會被 server 繼承的那份補回來，key 因此失效。server.ts 不在本單 `affects_files`。
+- **選項**：
+  - A：擴大 `affects_files` 到 `electron/terminal-server/server.ts`、`electron/terminal-server/protocol.ts`：`pty:create` 請求加選用欄位 `unsetEnv: ['ANTHROPIC_AUTH_TOKEN']`（只有 API 分頁帶），`buildServerPtyEnv` 從 server 繼承的 env 拿掉這些鍵（Windows 不分大小寫）。協定只相加；舊 server（升級後接回的 holder）不認得 → 退回 C 的已知限制。
+  - B：不改 server：API 分頁送 `ANTHROPIC_AUTH_TOKEN=''` 覆蓋 server 的繼承值（direct 模式照刪）。風險：Python Anthropic SDK 讀到空字串不是 None，可能送出空的 `Authorization: Bearer`。
+  - C：不處理，寫進已知限制（使用者有設 `ANTHROPIC_AUTH_TOKEN` 時 Terminal Server 模式的 API 分頁 key 不生效；W0 已會提示繼承的 AUTH_TOKEN）。
+  - 其他
+- **Worker 建議**：A。理由：只有 API 分頁帶欄位，其他分頁送給 server 的訊息逐字不變；協定相加、舊 server 安全退化；B 有改變 SDK 行為的風險。
+- **影響範圍**：A 多改 server.ts / protocol.ts 各數行＋測試；B / C 只在本單範圍內。
+- **阻塞**：不阻塞其他步驟（先做 renderer / 測試 / docs），只阻塞 Terminal Server 這一段的定案。
 
 （Worker 填寫）
