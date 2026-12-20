@@ -1,0 +1,72 @@
+---
+schema_version: 1
+schema_kind: plan
+id: PLAN-078
+title: "訂閱額度與 API 額度分流：研究正確區分方式，設計 BAT 的「API 額度模式」（需要時才注入 API key、片段指定模式開新分頁、重複 / 批次工作的快捷）"
+status: IDEA
+priority: medium
+created_at: "2026-12-20T13:36:38+0800"
+plan_type:
+  - research
+  - feature
+links:
+  source: "使用者 2026-12-20「開 PLAN 研究如何正確把 訂閱與API額度區分, 然後再來想 BAT 如何設定…在需要時才注入 ANTHROPIC_API_KEY, 程式碼片段可指定使用 API KEY 模式並直接開到新的終端頁籤…把經常需要重複或批次執行的工作建立快捷」；D966"
+  related: []
+---
+
+# PLAN-078 — 訂閱額度與 API 額度分流（BAT「API 額度模式」）
+
+## 元資料
+
+- **標題**：訂閱額度與 API 額度分流
+- **狀態**：IDEA（等 U-234～U-236 對齊後開研究單）
+- **優先級**：🟡 Medium
+- **類型**：研究 → 功能設計
+- **建立時間**：2026-12-20 13:36 (UTC+8)
+
+## 動機
+
+Max／Ultra 訂閱每月附一筆 Claude Platform API 額度（官方：Max USD 100、Ultra USD 200；當期沒用完就作廢），要連結一個 Console 組織，並用該組織的 API key 才會扣到。BAT 的塔台、Worker、手動分頁都是互動式 Claude Code，扣的是訂閱。使用者想：
+
+1. 弄清楚怎樣「確定」一個執行扣的是訂閱還是 API 額度，不會在不知情時改扣 API（或反過來）。
+2. 讓 BAT 能在**需要時**才對單一分頁 / 單一指令注入 API key，其他分頁完全不受影響。
+3. 片段（snippet）可指定「API key 模式」並直接開到新的終端分頁執行。
+4. 把經常重複或批次執行的工作做成快捷，固定消化每月額度。
+
+## 塔台已知（第一百七十一 session 查證，未做程式分析）
+
+官方說明（2026-12-20 查）：
+
+- 驗證順序：`ANTHROPIC_AUTH_TOKEN` / `ANTHROPIC_API_KEY` / `apiKeyHelper` 優先於 `/login` 的訂閱登入。互動模式第一次遇到 `ANTHROPIC_API_KEY` 會問要不要用、並記住選擇；`-p` 模式有就直接用、不問（code.claude.com authentication）。
+- 額度涵蓋：Claude API（Messages、Message Batches）、Managed Agents、Agent SDK，以及**自己用連結組織的 API key 執行的 `claude -p`**；用訂閱登入的 `-p` / SDK 扣訂閱；GitHub Action、IDE 擴充、桌面 app 啟動的 Claude Code 即使加 `-p` 也不算（support.claude.com 17154008）。
+- 額度用完、組織沒有另外儲值 → API 請求停止，不改扣訂閱（platform.claude.com api-credits-for-subscribers）。
+- 未確定：用連結組織的 key 開**互動式** claude 是否扣這筆額度（官方未明寫，第三方說不算）。
+- `-p` 不能放進 BAT 的 Claude CLI 自訂參數：派工、手動 Claude CLI 分頁、「以塔台開啟 Claude」、⏻、一鍵恢復共用同一列（`electron/terminal-command-handlers.ts:1396`、`src/lib/agent-launch-settings.ts:79`），沒有提示詞的啟動會直接結束。
+
+BAT 相關位置（研究單要讀）：
+
+- PTY env 唯一組裝點 `PtyManager.buildPtyEnv()`（`electron/pty-manager.ts`）、繼承 claude 身分的清除 `electron/claude-session-env.ts`（BUG-239）、Terminal Server 的 `buildServerPtyEnv`
+- 加密保存的範例：`electron/remote/secrets.ts`（safeStorage async，T0785）
+- 片段：`electron/snippet-db.ts` 與 renderer 片段 UI
+- 工作區層級設定：`src/lib/agent-launch-settings.ts`、`WorkspaceEnvDialog.tsx`
+- claude runtime / 更新防護 env：`claudeUpdateGuardEnv`（`electron/claude-resolver.ts`）
+
+## 必守原則（草案，研究單可修正）
+
+1. **預設零變化**：沒有開啟 API 模式的分頁、派工、面板，env 與命令逐字不變，一律扣訂閱。
+2. **key 不外洩**：key 值不寫日誌、不寫存檔明文、不進命令列（只走 env 或 `apiKeyHelper`）、不進其他分頁的 env、不傳給遠端 profile（除非另行設計），與 `BAT_REMOTE_TOKEN` 同級對待。
+3. **看得出來**：API 模式的分頁要有明顯標示（縮圖 / 標題），使用者一眼分得出哪個分頁在扣 API。
+4. **用完就停**：建議連結組織不儲值；BAT 不替使用者儲值或改帳單設定。
+5. **公開 repo**：工單、測試、文件不放任何真實 key 或帳號資訊。
+
+## 研究要回答的事（草案）
+
+1. 怎樣可靠判斷一個 claude 執行扣訂閱還是 API（`/status`、`claude -p` 的輸出 / `--output-format json`、Console Usage、`apiKeyHelper` 行為）；互動式 + key 是否扣額度（實測方式依 U-234）。
+2. 注入方式比較：`ANTHROPIC_API_KEY` env vs `apiKeyHelper`（`--settings` 會讓 BAT hooks 不注入，需避開）vs 其他；互動模式第一次的「要不要用 key」提示怎麼處理。
+3. BAT 的 key 存放（依 U-236）：safeStorage 加密保存 vs 只引用外部指令 / 環境變數名稱；遠端 profile 怎麼辦。
+4. 功能切分（依 U-235）：API 模式分頁、片段指定模式開新分頁、批次快捷、工作區預設；每項的入口、標示、與既有規則（`buildPtyEnv`、BUG-239 env 清除、`DISABLE_UPDATES`、BAT MCP / hooks 注入、claude session 名稱）的互動。
+5. 適合固定消化額度的工作清單（例：PLAN-067 週清查日誌預篩、更版重點初稿、批次摘要），各用 `claude -p` 還是 Message Batches API。
+
+## 後續
+
+- U-234～U-236 對齊 → 開研究單（T1146 起）→ 依結論開實作工單。
