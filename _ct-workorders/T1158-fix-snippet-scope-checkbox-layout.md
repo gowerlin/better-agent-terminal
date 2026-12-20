@@ -9,7 +9,7 @@ repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
-created_at: "2026-12-20T16:35:39+08:00"
+created_at: "2026-12-20T16:34:24+08:00"
 started_at: "2026-12-20T16:34:43+08:00"
 updated_at: "2026-12-20T16:34:43+08:00"
 depends_on: []

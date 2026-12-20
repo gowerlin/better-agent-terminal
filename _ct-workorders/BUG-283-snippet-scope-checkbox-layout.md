@@ -6,8 +6,8 @@ title: "片段編輯視窗「限定此工作區」的勾選框與文字分得太
 status: FIXING
 severity: low
 reproducibility: "每次：片段面板「＋」新增片段（有目前工作區時才顯示此列），使用者 2026-12-20 截圖"
-created_at: "2026-12-20T16:35:39+08:00"
-updated_at: "2026-12-20T16:35:39+08:00"
+created_at: "2026-12-20T16:34:24+08:00"
+updated_at: "2026-12-20T16:34:24+08:00"
 impact:
   - ui
   - snippets
