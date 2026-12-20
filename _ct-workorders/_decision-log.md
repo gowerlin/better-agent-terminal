@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 14:22 (UTC+8)（第一百七十一 session D983：U-238：A，W0 / W1 進 main）
+> 最後更新：2026-12-20 14:28 (UTC+8)（第一百七十一 session D984：T1150 收單、直接合併）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D984 | 2026-12-20 | T1150 收單 DONE（agy 畫面預覽遮罩、測試假 key 執行期組字串，整個 repo 金鑰樣式 grep 0）；五條判準成立 → 模式 ① 直接合併 `ct-merge/T1150` `2e936760` → U-239 ff、U-240 刪分支；T1151 Q-1 答 B | PLAN-078 / T1150 / T1151 |
 | D983 | 2026-12-20 | U-238：A → `main` ff 到 `38fdb075`（W0 / W1 進 main）；T1147 / T1148 worktree 移除，分支保留；派 T1150 / T1151 | PLAN-078 / T1149 |
 | D982 | 2026-12-20 | 使用者「後續候選，可開單」→ 開 T1150（agy 畫面預覽遮罩＋測試假 key）、T1151（CLAUDE.md 瘦身 ≤ 100k），都等 T1149 ff 後派 | PLAN-078 / T1150 / T1151 |
 | D981 | 2026-12-20 | T1149 收單 DONE：`ct-merge/T1147` `ec36bb22`（衝突只在 `api-credit-mode.md` add/add），驗收全綠、無範圍外檔案、SHA 比對通過 → 斷點 E U-238 | PLAN-078 / T1149 |
@@ -961,6 +962,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D984 2026-12-20 14:28 — T1150 收單、模式 ① 直接合併；T1151 Q-1 答 B
+
+- T1150 收單：DONE；`ct/T1150` base `38fdb075`、validated = head `239ed0d9`；typecheck 0 / 0、vite build、`test:unit` 11,834 通過；整個 repo `sk-ant-` 金鑰樣式 grep = 0（PLAN-078 原則 5 達成）。agy 畫面預覽以 `redactScreenRows`（沿用 `redactTerminalSecrets`，截斷前遮、沒東西要遮時逐字不變）；已知限制：被 xterm 換列的 key 後段不遮（需讀 `isWrapped`，列候選、不開單）。session 快照已寫；Worker 分頁 `--worktree keep` 回收。
+- 直接合併判準（`bat_worktree_status` source live）：main 自 base 只多 `_ct-workorders/**`、validated = head、`outOfScopeFiles` []、`touchesCtWorkorders` false、`conflicts` []、`dirty` []、主 checkout 髒檔（T1151 工單、session 快照）與 changedFiles 無交集 → 模式 ①。整合 worktree `ct-merge/T1150` 從 `95b8d2b9` 開、`--no-ff` 合 `ct/T1150` → `2e936760`（parent1 `95b8d2b9`、parent2 `239ed0d9`），產品檔與 `ct/T1150` 相同，不重跑驗收。斷點 E → U-239；一併問 U-240 刪已合併分支。
+- T1151 Q-1（含 🔴 行是否整行保留）：塔台判定是自己工單驗收寫得太嚴，T0595 原意是保留必守規則原文 → 答 B：每段 🔴 規則句在 CLAUDE.md 逐字保留，行內其他細節可搬 docs；防遺失檢查：改前每個 🔴 整行原文在 CLAUDE.md 或 docs 逐字找得到。工單任務 4 已同步修訂（`34830fc2`）。
 
 ---
 
