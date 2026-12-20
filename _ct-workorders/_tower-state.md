@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-20T20:14:41+08:00"
+updated_at: "2026-12-20T21:16:34+08:00"
 
 
 
@@ -42,7 +42,7 @@ session: "2026-12-20 20:14 第一百七十二 session（CT 6.11.0，BAT 0.8.4-pr
 
 next_ids:
   workorder: "T1164"
-  decision: "D1034"
+  decision: "D1035"
   bug: "BUG-286"
   plan: "PLAN-079"
   user: "U-257"
@@ -119,6 +119,7 @@ reminders:
 - 19:03 使用者「收工」→ Session 169 快照封存到 `2026-Q4-d.md`（INDEX 188）、收尾清單
 - 19:47 使用者「發佈下一個預覽版」→ 掃描 0、push `af621939`、`pre-release.yml -f version=0.8.4-pre.5` run `50621086671`（D1032）；編號起始 D1033
 - 20:14 `v0.8.4-pre.5` 發佈完成（D1033）：CI 綠（發佈 20:12）→ 更版重點 → `CHANGELOG.md` / `release-note.md` `ac6498f7`（掃描 0）→ push → Pages run `50623607033` 綠、link-check 1844 / 0 錯、首頁 pre.5；開 A-58 真送確認 BUG-285；編號起始 D1034 / A-59
+- 21:16 A-58「完成」只有 dry-run（D1034）：12 筆、估計輸入 96,919、最壞 USD 0.011；`.bat-batches/` 沒有新資料夾、log 無 submit → A-58 保留，請使用者拿掉 `--dry-run` 真送；編號起始 D1035 / A-59
 
 ### 本輪戰績
 - 工單 1（T1163 DONE，直接合併）；BUG 新開 1（BUG-285 FIXED）；PLAN-078 DONE；決策 D1025～D1031；發版收尾 1（`v0.8.4-pre.4`）；push 2
