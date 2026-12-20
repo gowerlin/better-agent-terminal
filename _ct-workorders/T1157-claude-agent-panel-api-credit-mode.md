@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1157
 title: "PLAN-078 W5：Claude Agent 面板的 API 額度模式（key 只進該面板 SDK spawn 的 options.env，面板標頭顯示 apiKeySource；先以假 key 實測 SDK 帶 key 的行為）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-20T16:29:08+08:00"
+started_at: "2026-12-20T16:30:20+08:00"
+updated_at: "2026-12-20T16:30:20+08:00"
 depends_on: [T1156]
 related:
   - "PLAN-078；T1146 回報區〈二、A2〉（`sdkSpawnEnv` 加 `apiKey`、比照 T0814 `ELECTRON_RUN_AS_NODE` 只進 `options.env`、面板標頭顯示 `accountInfo().apiKeySource`）；W1 T1148 `apiCreditEnv()`；W2 T1153 `creditMode` / 拒絕代碼；U-245（使用者：W5、W6 依序安排，D1002）"
