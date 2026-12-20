@@ -37,17 +37,19 @@ PLAN-078 讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣訂�
 |---|---|
 | `terminal:read-output`（BAT MCP `bat_read_output`、helper） | 原本就經 `redactTerminalSecrets`（T0582），本單只補樣式 |
 | 縮圖預覽（`outputPreview` / `textPreview`，`src/lib/thumbnail-preview.ts`） | T1147 新增，規則見下 |
+| agy 分頁的畫面預覽（`screenPreview`，`src/lib/terminal-screen-preview.ts`） | T1150 新增，規則見下 |
 
 ### 縮圖預覽
 
 - 🔴 T0667 / T0714 的不變式不動：`PREVIEW_INPUT_TAIL_CHARS` / `PREVIEW_LINES` / `PREVIEW_LINE_MAX_CHARS` 與 150 ms flush 都不改。遮罩只套在**已截短的預覽**上（≤ `PREVIEW_MAX_CHARS` = 2,055 字），所以一次 flush 的處理對輸入長度仍是線性。替換字串可能比原值長（例 `A_TOKEN=bc` → `A_TOKEN=[REDACTED:secret-env]`），遮完再以同樣的上限截一次。沒有東西要遮時原樣回傳。
 - 🔴 **最後一行等到完整了才遮**（後面已經有 `\n`）。`TerminalThumbnail` 每次 flush 會把上一次的預覽接上新輸出再算一次，而只有最後一行還會變長：如果把 `GH_TOKEN=ab` 或剛印到一半的 key 先遮成 `[REDACTED:…]`，下一次 flush 接上的剩餘部分就跟在替換字串後面，沒有規則會再對到它（各規則都略過已遮的值）。保留原樣的話，這一行在完整的那次 flush 會整段被遮掉。
 - 唯一實作 `redactPreview`（同檔，不匯出），`outputPreview` / `textPreview` 的最後一步呼叫它。
-- 不套用：agy 分頁的畫面預覽（`src/lib/terminal-screen-preview.ts`，T1013，讀 xterm 可見畫面）本單未改。
+- agy 分頁的畫面預覽（T1150）：讀 xterm 可見畫面的預覽（T1013 / T1017）在選出最後 8 個非空白列後（選法不變），以 `redactTerminalSecrets` 整段遮罩、再逐列截斷，替換字串變長時再截一次。最後一列也遮：畫面每次 flush 都重讀，不會接上一次的預覽，所以沒有上面「遮一半」的問題。沒有東西要遮時輸出逐字不變（既有測試期望值不改）。唯一實作 `redactScreenRows`（同檔，不匯出）；不用 `redactPreview`（它留著最後一行，是給接續式預覽用的）。
 
 ### 已知限制
 
 - 縮圖預覽的最後一行在完整之前不遮：例如 `printf "$KEY"` 後面沒有換行、提示列接在同一行，該行在下一個 `\n` 出現前照原樣顯示。
+- agy 畫面預覽逐列比對（T1150）：被 xterm 換到下一列的 key，第一列有前綴＋足夠字元（`sk-` 之後 20 字，或縮寫寫法）就遮；接續的列沒有前綴，除非本身符合某條規則，否則照原樣顯示 key 的後段。畫面預覽是在截斷前遮，所以沒有下一條的 256 字問題。
 - 縮圖預覽每行只留前 256 字（T0667）：key 剛好跨過第 256 字時，留下的前段如果不足 20 字（`sk-` 之後）就不會被當成 key，原樣顯示這一小段。
 - 只看文字樣式：`.claude.json` 內容裡單獨的 20 碼（沒有前綴與 `...`）、別家格式不同的縮寫寫法，都不在規則內。
 - 遮罩不是終端模擬：xterm 分頁本身照常顯示完整輸出，遮罩只作用於縮圖與 `read-output`。
@@ -57,6 +59,7 @@ PLAN-078 讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣訂�
 - `src/lib/__tests__/terminal-output-redaction-key-tail.test.ts`：詢問畫面的版面（框線、變數名稱、Yes / No）、`…`、末碼 4～40 碼、被結尾截斷、不該遮的字（3 碼末碼在文字中間、`task-...`、`disk-…`）、遮過的文字再遮不變。
 - `src/lib/__tests__/thumbnail-preview-redaction.test.ts`：完整行的 key、帶顏色與框線的詢問畫面、分兩次 flush 的 `NAME=value`、分四次 flush 的縮寫 key、Claude 面板文字、上限、沒有東西要遮時逐字相同。
 - 既有 `terminal-output-redaction.test.ts` / `thumbnail-preview.test.ts` / `terminal-screen-preview.test.ts` 不改、全過。
+- T1150：`src/lib/__tests__/terminal-screen-preview-redaction.test.ts`（agy 畫面預覽的遮罩，見 [thumbnail-preview.md](thumbnail-preview.md)「驗證清單」）；`electron/__tests__/tower-cards.test.ts` 的假 key 改成執行時組字串（斷言不變），整個 repo `grep -E "sk-ant-[A-Za-z0-9_-]{20,}"` = 0。
 
 ## 繼承 key 提示（T1147）
 

@@ -29,7 +29,7 @@
 - 同一列（已知列號）的 `CUP` 不換行。**列號未知時**（每次 flush 的開頭）`CSI row;col H` 且欄 > 1：視為同一列內跳欄、不換行（ConPTY 重畫 PSReadLine 提示列就是這樣：`PS C:\Users\demo>\x1b[1C\x1b[30;19H> for …`），與修正前相同；欄 = 1 則換行。
 - `ESC 8`（DECRC）只把列、欄設成未知，不換行。
 - `textPreview`（Claude 面板）不受影響：只有 PTY 輸出走 `markScreenMoves`。
-- 遮罩（T1147 / PLAN-078 W0）：`outputPreview` / `textPreview` 的最後一步 `redactPreview` 以 `redactTerminalSecrets` 遮掉已截短預覽中的秘密（上限不變、遮完再截一次），未結束的最後一行等到完整才遮；沒有東西要遮時原樣回傳。規則與已知限制見 [api-credit-mode.md](api-credit-mode.md)「縮圖預覽」。
+- 遮罩（T1147 / PLAN-078 W0）：`outputPreview` / `textPreview` 的最後一步 `redactPreview` 以 `redactTerminalSecrets` 遮掉已截短預覽中的秘密（上限不變、遮完再截一次），未結束的最後一行等到完整才遮；沒有東西要遮時原樣回傳。規則與已知限制見 [api-credit-mode.md](api-credit-mode.md)「縮圖預覽」。agy 分頁的畫面預覽也經同一套規則遮罩（T1150），見下節。
 
 ## agy 分頁：讀分頁的 xterm 畫面（T1013 / BUG-247，D607）
 
@@ -60,6 +60,7 @@
 - xterm 在之後的 task（`setTimeout`）才解析寫入的資料，flush 前一刻到的輸出可能還不在畫面上：讀完後掛一個一次性的 `onWriteParsed`，xterm 下一次解析完再讀一次（每個分頁最多一個；🔴 不新增 timer、不輪詢）。
 - 🔴 唯讀：不寫 xterm、不寫 PTY、不改 `onData` / 輸出路徑；取得 xterm 實例只經 TerminalPanel 註冊（`registerTerminalScreen`，在 `terminal.dispose()` 前解除），🔴 不經 React fiber。
 - helper 派工的 agy Worker 分頁（T1017）：塔台以 `bat-terminal.mjs --agent agy` 派出的分頁在 store 沒有 `agentPreset`（T0698 Q-1；設了會讓 ⏻ 重啟 / 還原自己啟動 agy、改存檔與標題），但主行程已把 PTY 記成 `antigravity-cli`（`createWithCommand` 的 `agentPreset`，BUG-155 / T0639）。`terminal:created-externally` 只在這個 preset 是 agy 時多帶 `ptyAgentPreset`（`createdExternallyPreviewPreset`；其他 agent 與 raw command 模式的 payload 不變），`addExternalTerminal` 存成 `previewAgentPreset`。🔴 這個欄位不寫進存檔、不是 `agentPreset`，只有 `screenPreviewPresetOf` 讀它（還原、⏻、啟動命令、標題、滾輪回報 T0698、hooks / OSC 判斷、權杖角色都不讀；`t1017-helper-agy-worker-preview.test.ts` source guard）。遠端視窗：headless bat-server 共用同一個 `createWithCommand`，事件欄位整個轉送（`translateRemoteEventArgs` 只改 `cwd`），所以一併涵蓋；舊 bat-server 不帶 → 照舊 `outputPreview`。
+- 遮罩（T1150 / PLAN-078）：選出的最後 `PREVIEW_LINES` 個非空白列（選法不變）以 `redactTerminalSecrets` 整段遮罩後才逐列截斷（截斷前遮，key 跨過第 256 字也遮得到），替換字串變長時再截一次；最後一列也遮（畫面每次重讀，不像 `redactPreview` 接上次的預覽）。🔴 沒有東西要遮時輸出與 T1013 逐字相同；只用 `redactTerminalSecrets` 這一份規則，不另寫。限制見 [api-credit-mode.md](api-credit-mode.md)「已知限制」。
 - 唯一實作 `src/lib/terminal-screen-preview.ts`（`usesScreenPreview`、`screenPreviewPresetOf`、`createdExternallyPreviewPreset`、`screenPreview`、`registerTerminalScreen`、`refreshScreenPreview`）；`TerminalThumbnail.tsx` 的 flush 只接線（`refreshScreenPreview` 回 false 才 `outputPreview(raw)`），`TerminalPanel.tsx` 只註冊 / 解除。
 
 **修正前 / 後**（同一段實錄）：
@@ -76,6 +77,7 @@
 - 同一個 helper agy 分頁在 agy 結束後 ⏻ 重啟（只開 shell，不啟動 agy）仍讀畫面（主行程 `pty:restart` 也保留 PTY 的 preset），顯示的是 shell 畫面最後 8 個非空白列。
 - 預覽是可見畫面：使用者往上捲時縮圖跟著顯示捲到的那幾列；畫面最下面若是空白就顯示較少行。
 - agy 長對話捲動（另一個候選）沒有實測；預覽讀的是畫面，與捲動方式無關。
+- 遮罩逐列比對（T1150）：被 xterm 換到下一列的 key，第一列有前綴＋足夠字元就遮，接續的列沒有前綴，除非本身符合某條規則，否則照原樣顯示。
 - 只在有 PTY 輸出時更新（沿用 flush），xterm 自己改變畫面（例如 resize 重排）但沒有新輸出時，預覽等到下一次輸出。
 
 ## 唯一實作
@@ -114,5 +116,6 @@ ConPTY 錄製的 chunk 沒有一個停在跳脫序列中間（pwsh 3638 / 373、
 - `src/components/__tests__/terminal-thumbnail-preview.test.tsx`：經 TerminalThumbnail 的 150 ms flush，claude 形態輸出跟著最新行更新、沒有 `>0q`。
 - `src/components/__tests__/thumbnail-preview-dedup.test.tsx`（T1095）：相同文字（含 `''`、中文）不重複通知、清掉快取後重新通知、分頁之間互不影響。
 - `src/lib/__tests__/terminal-screen-preview.test.ts`（T1013，真 xterm 實例，🔴 升級 xterm 必跑）：agy 實錄修正前的重複 / 併行 / 回答被擠掉、修正後與畫面一致；可見畫面、截斷、分隔列；只有 `antigravity-cli`；一次性 `onWriteParsed` 重讀；接線與唯讀的 source guard。`src/components/__tests__/terminal-thumbnail-screen-preview.test.tsx`：經 flush，agy 分頁讀畫面、claude 分頁與沒有 xterm 的 agy 分頁照舊 `outputPreview`；T1017：helper agy Worker（`previewAgentPreset`）讀畫面、helper codex Worker 與 shell 照舊。
+- T1150：`src/lib/__tests__/terminal-screen-preview-redaction.test.ts`（真 xterm：縮寫 key（`...` / `…`）與完整 key 被遮、其他列不變、最後一列也遮、截斷前遮、替換後再截、沒有東西要遮時與 T1013 相同、只讀選出的列、`refreshScreenPreview` 交出遮過的預覽、換列的 key 的已知限制）。
 - T1017：`src/lib/__tests__/t1017-helper-agy-worker-preview.test.ts`（store 存 `previewAgentPreset` 不存 `agentPreset`、實錄重播後 helper agy 分頁 = 畫面、claude / codex / shell = `outputPreview`、不寫進存檔、只有預覽讀它的 source guard）、`electron/__tests__/t1017-created-externally-pty-preset.test.ts`（helper agy 派工帶 `ptyAgentPreset`、claude / codex / gemini 不帶、raw command 模式不論 payload 都不帶）。
 - 實機：macOS / Linux 上開 claude / codex Worker，縮圖跟著對話更新、沒有 `>0q>4m`；Windows 上 pwsh / cmd 分頁的縮圖與修正前相同（除了上表的跳列）；agy 分頁的縮圖與分頁畫面最後 8 個非空白列相同（T1013）。

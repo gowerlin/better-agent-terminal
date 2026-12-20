@@ -27,6 +27,11 @@ import type { HandlerContext } from '../remote/handler-registry'
 import type { TowerCardsChangedEvent, TowerCardsEntry } from '../../src/types/tower-cards'
 
 const SECRET_TOKEN = 'srv-token-0123456789abcdef0123456789abcdef'
+/**
+ * A fake Anthropic-style key, put together at run time so the source holds no key-shaped literal
+ * (PLAN-078 principle 5: `grep -E "sk-ant-[A-Za-z0-9_-]{20,}"` over the repo stays at 0; T1150).
+ */
+const FAKE_SK_KEY = ['sk', 'ant', 'api03', 'abcdefghijklmnopqrstuvwxyz0123456789'].join('-')
 
 function setup(opts: { roles?: Record<string, string>; contracts?: Record<string, number>; sessions?: Record<string, string> } = {}) {
   const roles = { ...(opts.roles ?? { tower: 'tower', old: 'tower', newer: 'tower' }) }
@@ -108,10 +113,10 @@ describe('TowerCardStore: who keeps cards (§6′, R1′)', () => {
 describe('TowerCardStore: content', () => {
   it('masked on receipt (known secret + patterns); the log says how many, never the text', () => {
     const t = setup()
-    t.stop('tower', `token ${SECRET_TOKEN} and key sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789`)
+    t.stop('tower', `token ${SECRET_TOKEN} and key ${FAKE_SK_KEY}`)
     const [card] = t.entry('tower').cards
     expect(card.text).not.toContain(SECRET_TOKEN)
-    expect(card.text).not.toContain('sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123456789')
+    expect(card.text).not.toContain(FAKE_SK_KEY)
     expect(t.logs.join('\n')).toMatch(/card added source=hook bytes=\d+ masked=2 cards=1/)
     expect(t.logs.join('\n')).not.toContain(SECRET_TOKEN)
   })
