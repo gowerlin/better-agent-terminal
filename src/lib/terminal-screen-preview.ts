@@ -13,6 +13,7 @@
  * import; read-only: nothing here writes to an xterm, to a PTY, or touches the output path.
  */
 import { PREVIEW_LINES, capPreviewLine, stripAnsi } from './thumbnail-preview'
+import { redactTerminalSecrets } from './terminal-output-redaction'
 
 /** The preset whose tabs show their screen (agy, PLAN-071). Only this one. */
 export const SCREEN_PREVIEW_PRESET = 'antigravity-cli'
@@ -67,7 +68,27 @@ export function screenPreview(term: ScreenPreviewTerminal): string {
     const text = stripAnsi(buffer.getLine(buffer.viewportY + y)?.translateToString(true) ?? '').trimEnd()
     if (text.trim() !== '') rows.push(text)
   }
-  return rows.slice(-PREVIEW_LINES).map(capPreviewLine).join('\n')
+  return redactScreenRows(rows.slice(-PREVIEW_LINES))
+}
+
+/**
+ * T1150 (PLAN-078): secrets masked out of the screen preview with the read-output masking
+ * (`redactTerminalSecrets`, the one set of rules; T1147 added the shortened `sk-…...<tail>` form), as
+ * `outputPreview` / `textPreview` do since T1147. The rows are the ones picked above (which rows is not
+ * changed); they are masked whole, before each is capped, so a key cut by the cap is still masked. Every
+ * row is masked, the last one too: the screen is read afresh on every flush (nothing is appended to the
+ * previous preview, unlike `redactPreview` in thumbnail-preview.ts, which leaves the last line until it is
+ * complete). Nothing to mask → exactly the preview of T1013.
+ *
+ * Known limitation: rows are joined with `\n`, so a key that xterm wrapped onto the next row is matched
+ * row by row. Its first row is masked when it holds the prefix and enough characters (`sk-` + 20, or the
+ * shortened form); the continued row has no prefix and shows unless it matches a rule on its own.
+ */
+function redactScreenRows(rows: readonly string[]): string {
+  const preview = rows.map(capPreviewLine).join('\n')
+  const redacted = redactTerminalSecrets(rows.join('\n'))
+  if (redacted.count === 0) return preview
+  return redacted.text.split('\n').map(capPreviewLine).join('\n')
 }
 
 const screens = new Map<string, ScreenPreviewTerminal>()
