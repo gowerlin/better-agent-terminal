@@ -2,6 +2,32 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.4-pre.5（2026-12-20）
+
+版號 0.8.4-pre.5，接續 `v0.8.4-pre.4`。
+
+本版重點：`bat-batch` 的花費估計改為刻意偏高，`--dry-run` 印出的「最壞情況」重新成為真正的上限，`--max-budget-usd` 不會被低估的數字放行。
+
+## 修正
+
+- **`bat-batch` 低估輸入 token**（BUG-285）：`--dry-run` 與送出前的預算檢查原本把英數字約 3.5 字、中文一字算 1 個 token，實測中英混合的 Markdown 少估約 37%（10 份檔估 39,074、實際 61,981），實際花費甚至高於畫面上的「最壞情況」。現在改為英數約 1.8 字、其他字元一字 2 個 token：同一組檔估計約 76,000 token、最壞情況約 USD 0.009，都不低於實際。`--help` 與 dry-run 畫面也標明這是離線估計、刻意偏高。原始碼內的 API 預整理工具（`tools/api-prep/`）共用同一份估計，一起更新。
+
+## 更新
+
+- `docs/api-prep-guide.md`〈安裝版也能用：bat-batch〉：補上怎麼分辨分頁是 Git Bash（提示列有 `UCRT64` / `MINGW64`）還是 PowerShell（`PS C:\…>`），以及看到 `Cannot find module '…\:BAT_HELPER_DIR\bat-batch.mjs'` 時該改用哪一行；「大約花費」改用實測數字。
+
+## 已知事項
+
+- dry-run 的「估計花費」仍假設每筆輸出約 800 token，摘要類工作常寫得更長，這個一般估計可能偏低；預算檢查用的是最壞情況（每筆寫滿 `--max-tokens`），不受影響。
+- 新的估計比例是用 Claude Haiku 5.5 處理中英混合 Markdown 的實測擬合出來的；純英文、程式碼或 base64 這類內容若要精準控制花費，建議先小批實測對照。
+- 待驗收：BUG-285（下一次真送 bat-batch 時確認 dry-run 估計 ≥ 實際）；BUG-282（需要 Windows 關機才能重現，發版後由日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.4-pre.4...v0.8.4-pre.5
+
 ## v0.8.4-pre.4（2026-12-20）
 
 版號 0.8.4-pre.4，接續 `v0.8.4-pre.3`。

@@ -4,6 +4,14 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.4-pre.5] — 2026-12-20
+
+### Fixed
+- `bat-batch` 的 token 估計改為刻意偏高（ASCII 每 1.8 字元 1 token、其他字元每字 2 token，常數 `ASCII_CHARS_PER_TOKEN` / `NON_ASCII_TOKENS_PER_CHAR`），`--dry-run` 與 `--max-budget-usd` 的最壞情況重新成為上限；實測 10 份檔估 76,499 ≥ 實際 61,981、最壞 USD 0.0089 ≥ 實際 0.0076；`tools/api-prep` 共用同一份估計；新增 `scripts/__tests__/bat-batch-estimate.test.mjs`（BUG-285，T1163）
+
+### Changed
+- `docs/api-prep-guide.md`：bat-batch 片段步驟補 Git Bash / PowerShell 分辨方式與 `MODULE_NOT_FOUND`（`…\:BAT_HELPER_DIR\…`）排錯提示，「大約花費」改用實測數字；`--help` 與 dry-run 標明估計刻意偏高（T1163）
+
 ## [0.8.4-pre.4] — 2026-12-20
 
 ### Added
