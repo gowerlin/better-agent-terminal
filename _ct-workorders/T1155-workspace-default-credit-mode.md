@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1155
 title: "PLAN-078 W4：工作區設定可預設 API 額度模式（只影響該工作區手動開的一般終端；塔台、agent 分頁、所有派工、還原一律不受影響）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-12-20T15:16:55+0800"
+updated_at: "2026-12-20T15:16:55+0800"
 repo: better-agent-terminal
 priority: P2
 sizing: S
