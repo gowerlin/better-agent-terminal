@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 18:09 (UTC+8)（第一百七十一 session D1022：T1162 收單）
+> 最後更新：2026-12-20 18:10 (UTC+8)（第一百七十一 session D1023 / D1024：W6 進 main、發 0.8.4-pre.4）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1024 | 2026-12-20 | U-254：A → 發 `0.8.4-pre.4`：掃描（兩處命中皆為已在 origin 的舊說明行；新增內容金鑰樣式 0）→ push `cf03cf6b`、`pre-release.yml` run `50611626209`；之後 A-n 真跑 bat-batch，通過即結案 PLAN-078 | PLAN-078 |
+| D1023 | 2026-12-20 | U-253：A → T1162 進 main：`main` = `cf03cf6b`；刪 `ct/T1162`、`ct-merge/T1162`，移除 worktree | PLAN-078 / T1162 |
 | D1022 | 2026-12-20 | T1162 收單 DONE（W6 `bat-batch.mjs`＋唯一實作 `_bat-batches.mjs`，helper 9 個、verify:helpers OK）；預整理摘要評估：正確可用、缺 3 點、省約 15～20% 盤點；模式 ① 直接合併 `fede7511` → U-253 ff；U-254 問發 0.8.4-pre.4 | PLAN-078 / T1162 |
 | D1021 | 2026-12-20 | A-55：完成 → `workorder T1162` 預整理摘要（Haiku、key、USD 0.012，六節）補進 T1162〈塔台補充（派工前）〉並要求回報〈預整理摘要的幫助〉；派 W6 | PLAN-078 / T1162 |
 | D1020 | 2026-12-20 | 開 W6 T1162（Batches 批次執行器做成安裝檔 helper `bat-batch.mjs`，流程唯一實作 `scripts/_bat-batches.mjs` 與 `tools/api-prep` 共用）；第一次實際走「API 預整理」：先 A-55 請使用者跑 `workorder T1162`，摘要路徑以執行中補充交 Worker 再派工 | PLAN-078 / T1162 |
@@ -1000,6 +1002,20 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1024 2026-12-20 18:10 — U-254：A，發 0.8.4-pre.4
+
+- 使用者回答 U-254：A（推薦），含 push 授權。`.private/` 8 條樣式：7 條 0；第 7 條命中 `_decision-log.md` 兩行（D895、D999 的誤判說明，皆已在 `origin/main`）→ 不處理。新 commit 訊息與新增內容的金鑰樣式 0。
+- `git push origin main`：`c817bb98..cf03cf6b`；`v0.8.4-pre.4` 未使用 → `pre-release.yml -f version=0.8.4-pre.4` run `50611626209`（headSha `cf03cf6b`）。內容：W6 `bat-batch`（T1162）。未改安裝程式 / holder / quit 路徑 → NSIS 驗收不需要。
+- CI 綠後：更版重點、CHANGELOG / release-note / README（「API 額度模式」條目補 `bat-batch`）、Pages 確認；開 A-n 真跑 bat-batch（工單 T1162 回報的步驟 1～5），通過即結案 PLAN-078。
+
+---
+
+### D1023 2026-12-20 18:10 — U-253：A，W6 進 main
+
+- 使用者回答 U-253：A（推薦）。`main` 自 `03519ab8` 只多 `_ct-workorders/**` → 整合 worktree `--no-ff` 併 `main` 進 `ct-merge/T1162` → `--ff-only`：`main` = `cf03cf6b`；`git diff fede7511 main` 產品檔 0 差異。整合 worktree detach；T1162 worktree 乾淨 → 移除；`git branch -d` 刪 `ct/T1162`（`f4376e92`）、`ct-merge/T1162`（`cf03cf6b`）。
 
 ---
 
