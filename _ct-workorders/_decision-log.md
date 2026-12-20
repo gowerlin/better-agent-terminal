@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 14:08 (UTC+8)（第一百七十一 session D975 / D976：A-49 結案、T1147 Q-1）
+> 最後更新：2026-12-20 14:14 (UTC+8)（第一百七十一 session D977：T1148 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D977 | 2026-12-20 | T1148 收單 DONE（`ct/T1148` `b058ef3d`，W1 key 加密保存）；worktree 保留，等 T1147 完成後依序合併 | PLAN-078 / T1148 |
 | D976 | 2026-12-20 | T1147 Q-1 答 A：範圍加 `preload.ts`、`electron.d.ts`、docs README 索引、`thumbnail-preview.md` 一句 | PLAN-078 / T1147 |
 | D975 | 2026-12-20 | A-49 結案：本月支出 US$0.01、附送額度 US$200.00 → 199.99、儲值 US$19.97 本月未動、自動儲值已關 → T1146 實測由附送額度支付；M6 單獨歸屬受「分」精度限制，留到 W5 前對照實測；A-50 改為調低月上限 | PLAN-078 / T1146 |
 | D974 | 2026-12-20 | A-49 部分回覆：Console 顯示 key 用量 US$0.01（與 T1146 估計約 0.012 相符）；扣附送或儲值、M6 單獨扣哪裡仍未定 → A-49 改問 Billing 餘額 | PLAN-078 / T1146 |
@@ -954,6 +955,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D977 2026-12-20 14:14 — T1148 收單 DONE（W1 key 加密保存）
+
+- 收單確認：DONE；`ct/T1148` base `d13235f8`、validated = head `b058ef3d`（13 檔 +1246 / −1）；typecheck 0 / 0、vite build 成功、完整 `test:unit` 11803 通過（661 檔）；新測試 32 項；實機隔離實例 PASS（假 key 儲存 / 測試 HTTP 401 / 清除，userData 40 檔與日誌無 key 片段）；本單檔無完整金鑰樣式（既有 `tower-cards.test.ts` 兩行是 T0905 假字串，未動）。
+- 偏差接受：`apiCreditEnv()` 是 async（safeStorage 只有 async 解密）；Linux `basic_text` backend 也視為明文拒存；清除用頁內確認列、無新 Dialog；source guard 放在本單測試檔。
+- session id 已在 `session_ids`；session 快照已寫（`--project` worktree）；Worker 分頁 `--close-worker --delay-ms 10000 --worktree keep`（exit 0）。
+- 後續：等 T1147 完成後，依序 T1147 → T1148 合併（兩張都改 `main.ts`、preload、型別、語系、CLAUDE.md、`api-credit-mode.md`）；`docs/agent-guide/README.md` 索引合併時補；W2 接線時更新「W1 injects nothing」source guard。
 
 ---
 
