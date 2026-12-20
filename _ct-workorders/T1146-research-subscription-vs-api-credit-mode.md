@@ -11,7 +11,8 @@ priority: P2
 sizing: M
 created_at: "2026-12-20T13:40:29+0800"
 started_at: "2026-12-20T13:42:12+0800"
-updated_at: "2026-12-20T13:42:12+0800"
+updated_at: "2026-12-20T13:48:25+0800"
+tower_question: open
 depends_on: []
 related:
   - "PLAN-078；D966～D969（U-234：B、U-235：A、B、C、D、U-236：A）；A-48（API key 檔）"
@@ -125,4 +126,16 @@ memory_overrides:
 
 ## 回報區
 
-（Worker 填寫）
+### 待塔台決策
+
+#### Q-1：key 檔仍是空的（長度 0），帶 key 的實測要等使用者貼 key，還是改成 A-n？
+
+- **提問時間**：2026-12-20T13:48:25+0800
+- **現況**：文件研究、程式閱讀、無 key 實測（0 個計費請求）已完成；帶 key 的實測腳本已備妥（`%TEMP%/bat-t1146/`，腳本不含 key）。剩下的帶 key 實測：`-p`＋env、`-p`＋`apiKeyHelper`、Messages 1 次、Batches 1 次＋查詢、互動模式＋key（暫存 config），共約 10 次請求。
+- **選項**：
+  - A：等使用者把 key 貼進 `%LOCALAPPDATA%/bat-plan078/anthropic-api-key.txt` 後回覆，Worker 再檢查長度並跑實測。
+  - B：不做帶 key 的實測，改寫成 A-n 步驟交使用者，其餘照常收單。
+  - 其他
+- **Worker 建議**：A。互動模式＋key 會不會被擋（「Credit balance too low」）只能實測確認，而它直接決定設計 A 的方向。
+- **影響範圍**：實測紀錄、設計 A 的結論強度。
+- **阻塞**：是，實測段。
