@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1150
 title: "PLAN-078 遮罩收尾：agy 分頁畫面預覽經遮罩；tower-cards 測試的寫死假 key 改執行期組字串"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-20T14:20:14+08:00"
+started_at: "2026-12-20T14:22:29+08:00"
+updated_at: "2026-12-20T14:22:29+08:00"
 depends_on: [T1149]
 related:
   - "PLAN-078；T1147 回報〈後續建議〉1、2；D978；使用者 2026-12-20「後續候選，可開單」（D982）"
