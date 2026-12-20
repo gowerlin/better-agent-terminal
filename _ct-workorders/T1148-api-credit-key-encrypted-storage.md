@@ -4,9 +4,12 @@ schema_kind: workorder
 id: T1148
 title: "PLAN-078 W1：API 額度 key 以 safeStorage 加密保存（主行程模組、本機 IPC、Settings 貼上 / 清除 / 測試），提供只給主行程用的 apiCreditEnv()"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 started_at: "2026-12-20T14:00:53+08:00"
-updated_at: "2026-12-20T14:00:53+08:00"
+updated_at: "2026-12-20T14:12:28+08:00"
+completed_at: "2026-12-20T14:12:28+08:00"
+session_ids:
+  - "8620a5fe-dac1-43a9-92ac-cbb9efc911d3"
 repo: better-agent-terminal
 priority: P2
 sizing: M
@@ -71,4 +74,93 @@ PLAN-078 要讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣�
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：DONE
+- **branch**：`ct/T1148`
+- **base_sha**：`d13235f8b5d9326274670f8e564d236090bbc3a2`
+- **validated_sha**：`b058ef3d3468f742ad2672b626fb6d2dec538071`
+- **head_sha**：`b058ef3d3468f742ad2672b626fb6d2dec538071`（= validated_sha：commit 後在 HEAD 上重跑 typecheck ×2、vite build、完整 `test:unit`）
+- **session_id**：8620a5fe-dac1-43a9-92ac-cbb9efc911d3
+
+### 結果摘要
+
+1. **主行程模組** `electron/api-credit-key.ts`（唯一實作，不 import electron、userData 由 getter lazy 取）：`ApiCreditKeyStore`
+   - `setKey(key)`：trim 後檢查 `empty` / `multiline` / `bad-length`（20～512）/ `bad-chars`（可列印 ASCII、無空白；不檢查前綴）→ 經 `secrets.ts` 的 async safeStorage strategy 加密 → 寫 `<userData>/api-credit-key.json`（`{ v: 1, encrypted: true, data }`，`mode: 0o600`）。
+   - 🔴 拒絕明文：secrets 退回 `PlaintextStrategy`、或 Linux `safeStorage.getSelectedStorageBackend()` = `basic_text`（沒有 keyring 時 Electron 用固定密碼，等同明文）→ `plaintext-refused`、不寫檔；磁碟上 `encrypted: false` 的紀錄一律不用。safeStorage 不可用 → `unavailable`。
+   - `status()` → `{ configured, reason? }`（`plaintext-refused` / `unavailable` / `decrypt-failed`），不含 key 資訊。
+   - `clearKey()`（檔案不存在也算成功；刪除失敗回 `delete-failed`，只記 errno code）。
+   - `apiCreditEnv()` → `{ ANTHROPIC_API_KEY }` 或 null（**async**：解密要 await；解密失敗回 null 並記一行）。
+   - `testKey()` → `GET https://api.anthropic.com/v1/models`（`x-api-key` + `anthropic-version: 2023-06-01`），主行程 `fetch` + AbortController 10 s；回 `ok` / `http <code>` / `network-error` / `not-configured`，body 只 cancel、不讀不回。
+   - 所有方法不丟例外（IPC 的例外會把文字帶到 renderer），回傳只有代碼。
+2. **IPC（本機）**：`main.ts` 四個 `ipcMain.handle`（`api-credit:status|set|clear|test`）；preload `window.electronAPI.apiCredit`（沒有讀取方法）；`src/types/electron.d.ts` 型別。
+3. **Settings → 進階**：`src/components/ApiCreditKeySection.tsx`（`SettingsPanel.tsx` 只掛載，在 Claude Runtime 之後）：說明、A-50 建議（Console 另開 workspace 設月上限）、狀態、密碼型輸入框＋儲存（Enter 也送）、測試（已設定才可按）、清除（頁內確認列，不用 `window.confirm`、沒有新 Dialog，所以不涉及 ModalOverlay 規則）；儲存成功後輸入框清空。遠端 profile 視窗（`targetOS` 有值或 `isLocalBatWindow()` 為 false）顯示「只適用本機」並全部停用、不呼叫主行程。`decrypt-failed` 時可清除或直接貼新 key 覆蓋。三語系 `settings.apiCredit.*` 補齊。
+4. **測試**：`electron/__tests__/api-credit-key.test.ts`（20 項）、`src/components/__tests__/api-credit-key-section.test.tsx`（12 項）。
+5. **docs**：新建 `docs/agent-guide/api-credit-mode.md`（「key 存放（W1 / T1148）」一節；T1147 合併時再整併）；CLAUDE.md 新增「API 額度 key 加密保存（PLAN-078 W1 / T1148）」小節（5 行，放在「Codex 預設模型」之後）。
+6. 🔴 不注入：`buildPtyEnv` / `sdkSpawnEnv` / 啟動命令未動；source guard 釘住 `apiCreditEnv` 在 electron 內沒有其他呼叫者（W2 接線時要更新該 guard）。
+
+### 變更檔案（product commit `b058ef3d`，13 檔，+1246 / −1）
+
+- 新增：`electron/api-credit-key.ts`、`electron/__tests__/api-credit-key.test.ts`、`src/components/ApiCreditKeySection.tsx`、`src/components/__tests__/api-credit-key-section.test.tsx`、`docs/agent-guide/api-credit-mode.md`
+- 修改：`electron/main.ts`（import `safeStorage`、store 實例、四個 handler）、`electron/preload.ts`、`src/types/electron.d.ts`、`src/components/SettingsPanel.tsx`、`src/locales/{en,zh-TW,zh-CN}.json`、`CLAUDE.md`
+
+### 驗證
+
+| 項目 | 結果 |
+|---|---|
+| `npm run typecheck` | 0（PASS） |
+| `npm run typecheck:electron` | 0（PASS） |
+| `npx vite build` | 成功 |
+| 新測試 | `api-credit-key.test.ts` 20/20、`api-credit-key-section.test.tsx` 12/12 |
+| 相關既有測試 | `proxied-channels-binding` / `secrets` / `src/components/__tests__/**` 等 92 檔 1008 項全過 |
+| 完整 `npm run test:unit`（HEAD `b058ef3d`） | 661 檔通過、2 檔 skipped；11803 項通過、44 skipped |
+| `grep -E "sk-ant-[A-Za-z0-9_-]{20,}"` | 本單新增 / 修改的檔 = 0。全 repo 另有 2 行在既有的 `electron/__tests__/tower-cards.test.ts:111,114`（T0905 遮罩測試的假字串，不在本單 `affects_files`，未動） |
+| 實機（隔離實例） | PASS，見下 |
+
+測試涵蓋：往返（fake safeStorage 經 secrets 真 strategy、第二個 store 實例從檔案解密）、明文拒存（`PlaintextStrategy` / `basic_text` / 磁碟明文紀錄）、`unavailable`、解密失敗與壞檔、格式錯誤、寫檔失敗只記 errno、🔴 所有回傳 / 日誌 / 密文 / fetch URL 與錯誤訊息中都沒有假 key 的任何 8 碼片段（也不含 key 長度）、`apiCreditEnv()` 形狀（只有 `ANTHROPIC_API_KEY` 一個鍵）、`testKey` mock ok / 401 / 網路錯誤（錯誤訊息帶 key 也不外洩）/ 逾時 / 未設定不發請求、source guard（四個 channel 只在 `main.ts` 的 `ipcMain.handle`，不在 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`，preload 只 invoke 這四個；模組無 electron import、無同步 safeStorage API、無 `getPath(`；W1 沒有 `apiCreditEnv` 呼叫者）；元件：密碼欄、儲存後欄位清空且 DOM 不含 key、頁內確認（`window.confirm` 未被呼叫）、測試三種結果、原因說明、遠端視窗停用且不呼叫 `status`、三語系鍵一致、掛在進階頁。假 key 一律執行期組字串。
+
+**實機**（`launchIsolated`：`--runtime=e2e-t1148-api-credit-*`、獨立 userData 與 remote port、去掉繼承的 `BAT_*` / `CT_*`；暫時 spec `e2e/t1148-tmp-api-credit.spec.ts` 跑完即刪，未 commit）：
+- Settings → 進階顯示區塊，初始 `not-configured`；輸入框 `type=password`。
+- 執行期產生的假 key 儲存 → `configured`、輸入框清空；`api-credit-key.json` 為 `v=1 encrypted=true`。
+- 「測試」→ 畫面「API 回 HTTP 401（401 = key 無效）。」（對官方端點一次未授權請求，不花額度）。
+- 清除 → 頁內確認列 → 刪除 → `not-configured`、key 檔已刪。
+- userData 全部 40 個檔（含 settings.json、Logs）掃描假 key 的 8 碼片段：0 檔命中。
+- 日誌中 `[api-credit]` 行恰為 `configured`、`test http 401`、`cleared`。
+- 結束：Terminal Server 已結束、runtime userData 已刪；另查本 worktree 相關的 electron / node 程序：無殘留。
+- 截圖（暫存）：`<使用者資料夾>` 底下本 session 的 scratchpad `t1148-shots/`（1～5 張，暫存）。
+
+### 落點檢查
+
+- **結果**：PASS
+- C-0：`repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal` → PASS
+- C-1：工單在 `$CT_HOME/_ct-workorders/` 下 → PASS
+- C-3：`affects_files` 前 5 筆可測項的最近存在祖先都在 → PASS
+- C-2：工單無 `branch` 欄位；worktree 分支 `ct/T1148`
+- `CT_HOME` 已設定；`CT_WORKTREE_BRANCH` = `ct/T1148`；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）
+
+### 環境
+
+- `CT_MODE=yolo`、`CT_INTERACTIVE=0`；`BAT_REMOTE_TOKEN`：已設定
+- 相依：worktree 原本沒有 `node_modules`，依專案慣例 `npm ci` 安裝（exit 0）
+
+### 偏差與說明
+
+- `apiCreditEnv()` 是 async（回 `Promise<{ ANTHROPIC_API_KEY } | null>`）：safeStorage 只能 async 解密（T0785）。第一次解密後 key 留在主行程記憶體，之後不再解密。W2 在 spawn 前 await 即可。
+- 除了 secrets 的 `PlaintextStrategy`，另把 Linux `basic_text` backend 也當成明文拒存（工單寫「會退回明文」；`basic_text` 是 Electron 在沒有 keyring 時用固定密碼加密，實質等同明文）。
+- 清除確認用頁內確認列，沒有新增 Dialog。
+- 工單 Phase 3 的「驗證前」補充檢查是在第一次跑驗證之後才補做（commit 前與填報告前都有做）；三次都沒有新段落。
+- source guard 放在本單自己的測試檔（`electron/__tests__/api-credit-key.test.ts`），沒有改 `electron/remote/__tests__/proxied-channels-binding.test.ts`（不在 `affects_files`），檢查方式比照它的 T1057 那一段。
+
+### 遭遇問題
+
+- 第一次實機跑時 Settings 按鈕選錯（`.settings-btn` 第一個不是設定），改成 `.sidebar-footer-buttons .settings-btn` 第 2 個（比照 `e2e/t0563`）後通過。
+
+### 後續建議
+
+- `docs/agent-guide/README.md` 索引未加 `api-credit-mode.md`（README 不在本單 `affects_files`）；T1147 合併整併時一起補。
+- W2 接線 `apiCreditEnv()` 時，要更新 `api-credit-key.test.ts` 的「W1 injects nothing」source guard（改成只允許 W2 的唯一呼叫點）。
+
+### 互動紀錄
+
+- [14:00] 開工，`CT_MODE=yolo`，無提問。
+- 無塔台補充段落（驗證後、commit 前、填報告前各檢查一次）。
