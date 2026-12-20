@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 18:39 (UTC+8)（第一百七十二 session D1026：A-56 完成，只有 dry-run 證據）
+> 最後更新：2026-12-20 18:40 (UTC+8)（第一百七十二 session D1027：U-255：A，先真送再結案）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1027 | 2026-12-20 | U-255：A → 先在 API 額度分頁真送一小批 bat-batch（A-57），看 `meta.json` 與 Console 對帳後再結案 PLAN-078 | PLAN-078 / T1162 |
 | D1026 | 2026-12-20 | A-56：完成 → 日誌只有 `--dry-run`（10 筆、估 USD 0.004），無真送 batch；開 U-255 問先真跑或直接結案 PLAN-078 | PLAN-078 / T1162 |
 | D1025 | 2026-12-20 | `v0.8.4-pre.4` 發佈完成：CI 綠、更版重點、三文件 `acc85324`、push、Pages / link-check 綠、首頁 pre.4；開 A-56 真跑 bat-batch | PLAN-078 / T1162 |
 | D1024 | 2026-12-20 | U-254：A → 發 `0.8.4-pre.4`：掃描（兩處命中皆為已在 origin 的舊說明行；新增內容金鑰樣式 0）→ push `cf03cf6b`、`pre-release.yml` run `50611626209`；之後 A-n 真跑 bat-batch，通過即結案 PLAN-078 | PLAN-078 |
@@ -1004,6 +1005,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1027 2026-12-20 18:40 — U-255：A，先真送再結案
+
+- 使用者中斷原生選單，以文字回答 U-255：A（推薦）。U-255 從 `awaiting_user` 移除、`menu_open` 清掉。
+- 開 A-57：Git Bash API 額度分頁執行 `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-batch.mjs" --files "_ct-workorders/_archive/workorders/T028?-*.md"`（不帶 `--dry-run`，估 USD 0.004），看 `.bat-batches/<時間>/meta.json`（`apiKeySource`、`batch_id`、`items_succeeded`、`total_cost_usd`）與 Console 對帳；通過即 PLAN-078 DONE。
 
 ---
 
