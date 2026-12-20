@@ -72,3 +72,12 @@ renderer 以 Blob URL 播放（不用 `file://`，dev server 的 origin 讀不�
 
 - 單元測試：`src/lib/__tests__/worker-alerts.test.ts`（設定、三種事件、ask / yolo 由 role-changed 決定、去重、2 s 合併、30 分鐘逾時、只由持有視窗提示、關閉時零動作）、`src/lib/__tests__/alert-sound.test.ts`、`electron/__tests__/worker-alert-sound.test.ts`（白名單、大小前後檢查、source guard）、`src/components/__tests__/worker-alerts-section.test.tsx`（Settings 區塊、三語 key 一致）、`electron/remote/__tests__/proxied-channels-binding.test.ts`（只在本機）；`electron/__tests__/terminal-handlers.test.ts` 的 T0716 守門不改。
 - 待實機驗收：本機、遠端視窗、detached 視窗各一次 —— ask / yolo 塔台、Worker 提問、塔台回合結束、BAT 在前景 / 背景、自訂音檔試聽與播放。
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### Worker／塔台提示（T1057）
+
+- 用途：Settings → 通知「Worker／塔台提示」以音效（WebAudio 內建音或本機音檔）/ 系統通知提示 ① Worker 提問（`?`、hook question / elicitation、codex input；不含 permission）② 工單完成（ask：回報時；yolo：回報後塔台下一個回合結束）③ 塔台回覆（塔台回合結束，與 ② yolo 去重）；同類 2 s 合併、yolo 30 分鐘逾時。🔴 三種都**預設關**，關閉時不呼叫 IPC、不寫日誌。
+- 完整規則、IPC、白名單、已知限制、驗證：[docs/agent-guide/worker-alerts.md](docs/agent-guide/worker-alerts.md)

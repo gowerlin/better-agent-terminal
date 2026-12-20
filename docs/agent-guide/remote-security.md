@@ -24,3 +24,13 @@
   - fork 後自動送出的待送圖片（T0884）：fork 把輸入框的文字與圖片存成新分頁的 `pendingPrompt` / `pendingImages`（data URL），新面板在歷史載入完成時（`onHistory`）自動送出。Claude / Codex 面板在送出前都經同一個純函式 `planForkPendingSend`（同檔）：遠端視窗（同一般送出的 `useIsRemoteWindow` 值，面板以 ref 讀最新值）且圖片超過預算 → `restore`：不送出、歷史照常載入、顯示與一般送出相同的 toast（`remoteImageBudgetMessage`）、文字以 `restoredInputText`、圖片以 `restoredAttachments` 放回輸入框與附圖（key `fork-pending:<n>`），使用者移除圖片後自己送出；debug log 只記 `[remote-image-budget] fork pending images blocked count=<n> bytes=<n>`。預算內、沒有圖片、本機視窗 → `send`，與 T0884 前相同。待送欄位照舊在判斷前清除（`setTerminalPendingPrompt(id, '')`）且 `pendingPromptSentRef` 照舊設定，被擋後再次載入歷史不會重送。
   - 已知限制：視窗是否為遠端的判斷（兩個 IPC）在面板掛載後才完成；歷史若在判斷完成前就載入，fork 的待送圖片照舊送出、由 client 端 `FRAME_TOO_LARGE` 擋下（與 `handleSend` 在判斷完成前送出相同）。fork 由同一視窗的面板發起，判斷通常已快取，實務上不會發生。
   - 驗證：`electron/remote/__tests__/ws-limits.test.ts`（含 server `maxPayload` source guard）、`src/lib/__tests__/remote-image-budget.test.ts`、`src/__tests__/remote-image-budget-panel.test.tsx`、`src/components/__tests__/fork-pending-images-budget.test.tsx`（T0884：兩個面板的 fork 自動送出，遠端超過 / 遠端預算內 / 本機 / 沒有圖片）。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### Remote 資安（PLAN-018 T0182）
+
+- safeStorage 只用 async API（T0785，Electron 46 移除同步 API）：唯一實作 `electron/remote/secrets.ts`（`isAsyncEncryptionAvailable` / `encryptStringAsync` / `decryptStringAsync`，整條介面回 Promise）。🔴 不得再呼叫同步 `isEncryptionAvailable` / `encryptString` / `decryptString`（`secrets.test.ts` source guard）；舊密文直接可解、不重新產生，Linux fallback 不變。
+- SSH target（T0505）：`buildBaseSshArgs`（`electron/remote/ssh-args.ts`）；SSH 與 WSL 的 bundle 安裝共用 `electron/server-bundle-install-script.ts`（乾淨覆蓋、刪除白名單、精靈升級的 rollback，T0552 / T0554）；WSL 升版沿用 port `pickServerPortForUnit`（`electron/wsl-systemd.ts`）。

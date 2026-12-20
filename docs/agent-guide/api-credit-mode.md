@@ -143,3 +143,15 @@ PLAN-078 讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣訂�
 - `electron/__tests__/api-credit-key.test.ts`：往返（fake safeStorage 經 secrets 真 strategy）、明文拒存（`PlaintextStrategy` / `basic_text` / 磁碟明文紀錄）、解密失敗、格式、🔴 所有回傳 / 日誌 / 密文 / fetch URL 不含 key 的任何 8 碼片段、`apiCreditEnv()` 形狀、`testKey` mock 三種結果＋逾時、source guard（channel 只在本機、無同步 API、無 electron import、W1 沒有呼叫者）。
 - `src/components/__tests__/api-credit-key-section.test.tsx`：儲存 / 清除（頁內確認）/ 測試 / 原因說明 / 遠端視窗停用 / 三語系鍵一致 / 掛在進階頁。
 - 測試的假 key 在執行時組字串，原始碼與測試檔不得出現完整的金鑰樣式（`grep -E "sk-ant-[A-Za-z0-9_-]{20,}"` = 0）。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### API 額度模式（PLAN-078）
+
+- 用途：PLAN-078（訂閱與 API 額度分流）。W0（T1147）：輸出遮罩補上互動式 claude 詢問畫面的「`sk-` 金鑰前綴 `...`（或 `…`）＋末碼」寫法（`redactTerminalSecrets` 的 `sk` 規則，末碼 4 碼以上），縮圖預覽（`outputPreview` / `textPreview`）也經遮罩；主行程偵測到繼承來的 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 時記一行 `[api-key-hint] inherited: <名稱>`，並在第一個本機主視窗提示一次。W1（T1148）：Settings → 進階「API 額度 key」貼上 Anthropic API key，主行程以 safeStorage 加密存在 `<userData>/api-credit-key.json`；之後只有 W2 的「API 模式」分頁 / 面板在 spawn 時用它（扣 API 額度），其他分頁照舊扣訂閱，W1 只做存放與取用介面。
+- 🔴 不帶 key 的輸出遮罩結果逐字不變；縮圖預覽只遮已截短的結果（T0667 上限與 150 ms flush 不改），**最後一行完整了才遮**（上一次預覽會接上新輸出再算，先遮半個值會讓剩下的漏出來）。
+- 🔴 繼承 key 只提示、不去掉（`buildPtyEnv` / `sdkSpawnEnv` 不改）；日誌、IPC、畫面只有變數名稱；IPC `api-key-hint:claim` 是本機 `ipcMain.handle`（非 helper channel、不 proxied），只給第一個 `senderIsLocalWindow` 的視窗；whenReady 裡才讀 `process.env`。
+- 🔴 key 只在主行程記憶體與加密檔：IPC 回傳、事件、日誌、settings.json、錯誤訊息不含 key 或任何片段（含長度、前後碼）；renderer 只在儲存時單向送一次、拿不回來；日誌只記狀態代碼。加密一律經 `electron/remote/secrets.ts` 的 async strategy，只能明文（`PlaintextStrategy`、Linux `basic_text`）時拒存，磁碟上的明文紀錄不使用。

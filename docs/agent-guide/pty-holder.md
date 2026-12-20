@@ -125,3 +125,15 @@ gh workflow run windows-upgrade-acceptance.yml -R gowerlin/better-agent-terminal
 | 7 | A → B，分頁裡有內嵌 agent 替身 | BAT 結束替身（日誌 `ended 1 agent process(es)`）、15 s 內結束、紀錄 `endedAgentProcesses`；重開：shell 回到提示列、分頁列為被中斷、略過後清單清空 |
 | 8 | D6：A → B，holder 有 0 個 PTY | 日誌 `has no PTYs and runs vA (this is vB) — replacing it`、舊 holder 結束、新 holder pid |
 | 9 | D5：A → B 後權杖檔不符 | 日誌 `hello unauthenticated — ending it`、`detected … incompatible`、舊 holder / shell / ping 結束、`app.upgradeInterrupted`（1 個終端）、分頁有新 shell |
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### Windows PTY holder（PLAN-065 / T0862，D286）
+
+- 用途：持有 ConPTY 的 Terminal Server 從**安裝目錄外**（per-user `%LOCALAPPDATA%\BAT-PtyHolder\<key>`、per-machine `%ProgramFiles%\BAT-PtyHolder\<key>`）執行，NSIS 升級只結束 BAT 主行程，shell 與長命令留在 holder，新版直接接回。總覽（架構、協定 v1 摘要、安裝 / 升級 / 降級 / 解除安裝的動作順序、已知限制、驗證清單）：[docs/agent-guide/pty-holder.md](docs/agent-guide/pty-holder.md)。
+- 🔴 從 PTY holder 啟動：只有 win32 ＋打包版＋ NSIS 安裝（`resources\installer-quit-request.supported`）＋ `resolvePtyHolder`（`electron/pty-holder.ts`）驗證通過；其他情況 `forkTerminalServer`（`electron/main.ts`，唯一啟動點）逐字照舊 fork（例外見下一點）。holder 用 `spawn`（stdio 帶 `ipc`）、`cwd` = holder 目錄，不得改用 `fork`（Electron 一律加 `ELECTRON_RUN_AS_NODE`）。見 [docs](docs/agent-guide/terminal-server-recovery.md)「從 PTY holder 啟動」。
+- 🔴 V8 新生代上限（T0890 / BUG-214，D313）：Windows 的 holder `spawn` 與沒有 holder 的 `fork` 都帶 `--max-semi-space-size=1`（唯一實作 `terminalServerV8Flags`，`electron/pty-holder.ts`）；只放啟動參數，不得放進 `NODE_OPTIONS` 或任何 env（server 的 env 疊進每個 PTY）；macOS / Linux 的 fork 參數不變。不影響 holder key 與接回（舊 holder 照舊接回）。見 [docs](docs/agent-guide/terminal-server-recovery.md)「Terminal Server 的 V8 新生代上限」。
+- 🔴 stdio 繼承（BUG-213 / T0866，D291）：Windows 上 holder `spawn` 與沒有 holder 的 `fork` 都包在 `terminalServerStdioGuard.run`（唯一實作 `createWinStdioInheritGuard`，`electron/win-stdio-inherit.ts`）：同步地把 BAT 從呼叫端繼承來的標準 / CRT handle 設為不可繼承 → 啟動 → `finally` 只還原原本可繼承的；addon 不在 / 失敗 → 照舊啟動、記一行原因代碼；macOS / Linux 不載入。BAT 其他子程序的繼承不變。見 [docs](docs/agent-guide/pty-holder.md)「stdio 繼承」。

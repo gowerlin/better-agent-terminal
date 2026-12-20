@@ -82,3 +82,11 @@ Settings › 預設模型 之後的「Codex 預設模型」（`AppSettings.codex
 - Source guard：`codexModelLaunchArg(` 在 `src/lib/bat-mcp-launch.ts` 恰 1 次、在 `electron/terminal-command-handlers.ts` 恰 1 次且在 `createAgentPromptCommandBuilder` 內、在 `check_for_update_on_startup` 之前；`WorkspaceView.tsx` 只有 `resumeCodexCliTab` 帶 `{ resume: true }`。`bat-mcp-launch.test.ts` 既有的 5 / 4 / 1 計數不變。
 - 實機（待驗收）：設非預設模型 → 開 codex-cli 分頁（狀態列看模型）、⏻ 重啟、派一張 codex Worker（`--wait-started` 仍 `started`）；清空設定後再開一次，確認回到 config 的模型。
 - 實機（待驗收，T1061）：Codex 面板新開兩次（設定空 → `gpt-5.5`；有值 → 該模型，送一則訊息確認回覆正常）；還原一個已有對話的舊面板分頁（重開 BAT），確認模型不變；設定填只支援較低 effort 的模型時，新面板的 effort 選單變成模型支援的值。
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### Codex 預設模型（T1060，D708）
+
+- 用途：Settings「Codex 預設模型」（`codexDefaultModel`，只有全域一層）填值後，codex-cli 分頁（新開 / 還原 / ⏻）與 codex 派工（helper、面板「▶ 執行」）以 `-m <model>` 啟動；分頁在 BAT MCP 參數之後，派工在 MCP 參數之後、`check_for_update_on_startup` 之前。Codex 面板（T1061）的**新對話**也用它（UI 初值與 `startSession` 同一個 `codexPanelModel`：分頁存的 `model` → 設定 → `BAT_DEFAULT_CODEX_MODEL` = `gpt-5.5`，主行程 `DEFAULT_CODEX_MODEL` 引用同一個常數）；🔴 續接（`resumeSession`）不套設定；新 session 在模型清單到時，模型不支援目前 effort 就以 `codexEffortForModel` 校正一次（不看分頁存的 effort：新分頁一律存了 `high`）。

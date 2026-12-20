@@ -14,3 +14,13 @@
 - **headless**：同一份實作（server 上的 git、server 上的 repo）；`createHeadlessTerminalModule` 建自己的 `CtWorktreeService`。
 - **已知限制**：BAT 不做合併（CT 合併工單負責，CT-T016）、不跑依賴安裝（D152：Worker 依專案規則自己裝，`node_modules` 每個 worktree 約 2 GB）、不提供 `worktree:terminal-status`（T0585）。headless server 重啟後 PTY / 工單 / worktree 紀錄全失（client 存的分頁紀錄不送 server），`--close-worker` 回 `NOT_FOUND`，worktree 留在 server 上需手動清。worktree 若被其他程序佔用（Windows 檔案鎖）`git worktree remove` 失敗 → 保留並 warn（不重試）。主 checkout 本身是 linked worktree 時，位置以該 worktree 的 toplevel 計算。
 - 驗證：`electron/__tests__/ct-worktree.test.ts`（真 git、temp repo 且斷言 toplevel：建立 / 子目錄 / 沿用 / 既有分支 / 路徑被佔 / 別的分支 / 分支在別處 / prunable / 非 git / 無 commit / 非法工單 / git 不存在 / longpaths 旗標；remove 乾淨 / 髒 / 未追蹤、archive 與名稱碰撞、missing / invalid）、`electron/__tests__/ct-worktree-dispatch.test.ts`（handler：env / cwd / record / 報告 / `created-externally`、不經 `invokeHandler`、失敗不建立、非法值、prompt 模式、create-with-command 拒絕、不帶時不變、Recovery hold 順序與 `RECOVERY_PENDING`；scheduler：各 mode、`INVALID_ARGS`、兩次確認後清理、60 s 保留、重啟不清、取消不清、未隔離忽略；已存分頁；權杖；PtyManager restart；真 git 端到端）、`electron/__tests__/bat-terminal-worktree.test.ts`（helper exit 0 / 7、stdout 行、日誌欄位、舊 BAT 警告、`--worktree` 各輸出、usage 錯誤、`--help`）、`src/stores/__tests__/workspace-store.ctWorktree.test.ts`（寫入、存讀往返、壞資料、detached adopt）；e2e `e2e/t0583-worktree-isolated-dispatch.spec.ts`（隔離實例 + temp repo：子目錄派工 → cwd / `CT_*` / 分支 / 主 checkout 未動；非 git → exit 7 無分頁；`--worktree remove` → 分頁關閉後 worktree 消失、分支保留；派 T0584 → 重開 BAT → `--worktree archive` 由已存分頁找到 → `ct-archive/T0584`；自訂 CLI 跑 node 腳本，不耗 token；需先 `npx vite build`）。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### worktree 隔離派工（PLAN-047 W1 / T0583，D150 / D152）
+
+- 派工流程（`createWithCommand`，`electron/terminal-command-handlers.ts`）：參數 / cwd 檢核 → Recovery create hold → 建立 / 沿用 worktree → `ptyManager.create`；隔離派工不經 `invokeHandler`；`terminal:create-with-command` 帶 `isolation` 一律拒絕。`CT_HOME` / `CT_WORKTREE` / `CT_WORKTREE_BRANCH` / `CT_WORKTREE_BASE` 由主行程加，呼叫者 `customEnv` 的同名鍵被丟掉。
+- 回收清理在分頁實際關閉後才做（`WorkerCloseScheduler` 的 `cleanupWorktree` dep）；`remove` 不加 `--force`，有未提交 / 未追蹤變更不刪；`archive` 改名 `ct-archive/<T####>`。BAT 不合併、不跑依賴安裝（D152）。

@@ -228,3 +228,17 @@ T1109 只多了含巨集 Office 檔的確認；其他檔案、資料夾、網址
 - `npx vitest run src/lib/__tests__/file-preview-open.test.ts src/components/__tests__/file-tree-unsupported-card-t1109.test.tsx`：白名單、本機 / 遠端視窗的按鈕、點擊呼叫 `shell.openPath` 的參數、背景刷新卡片不卸載。
 - `npx vitest run src/components/__tests__/reveal-in-file-manager-t1131.test.tsx`（T1131）：預覽面板按鈕與檔案樹右鍵檔案呼叫 `shell.showItemInFolder(該檔)`、不呼叫 `openPath`；右鍵資料夾呼叫 `openPath(資料夾)`；三語文字；遠端視窗不顯示。`open-external-guard.test.ts` 另含 `isAbsoluteLocalPath` / `handleShowItemInFolder`（絕對 / 相對 / 空字串 / 非字串）與 channel 只在本機的守門。
 - `npx vitest run src/components/__tests__/file-tree-open-with-app-t1130.test.tsx`（T1130）：本機視窗的 Markdown / `.ps1` / T1109 卡片檔都有標題列按鈕且在 ↻ 之後、點擊以該檔路徑呼叫 `shell.openPath`；遠端視窗與視窗綁定未知時不顯示。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### 終端連結：`file:///` 範圍與 OSC 8（T0713 / BUG-174）
+
+- 用途：純文字 `file:///` 連結的範圍以格子欄位計算（全形字不再讓底線變短）、被換行的長路徑整段是一個連結；Claude Code 輸出的 OSC 8 超連結可點（GitHub #20）。
+- 🔴 範圍一律走 `line.getCell(x)` 的 `getChars()` / `getWidth()` 建對照（寬度 0 = 寬字後半，跳過），不得再用 `translateToString()` 的字串索引當欄位；跨行串接 `isWrapped` 上下各 ≤ `MAX_WRAPPED_ROWS` = 20 列，只回傳碰到被查詢列的連結。
+- 🔴 OSC 8 `linkHandler` 只開 `http:` / `https:` / `file:`（經 `shell.openExternal`），其他 scheme 不開、log 只記 scheme 與長度；滑過以 tooltip 顯示實際目標（顯示文字可和目標不同），不加確認對話框。
+- 滑鼠追蹤中 Shift＋點擊開連結（T1030 / BUG-255：重畫的程式讓 xterm Linkifier 丟掉連結）：放開時向 xterm 的 link provider 查該格連結、呼叫它自己的 `activate`（同一事件只開一次，`createLinkActivationGate`）；🔴 只觀察、不攔事件、不改送進 PTY 的回報（T0568），沒追蹤時不動作；唯一實作 `src/lib/terminal-tracking-links.ts`（讀 xterm 內部 provider 清單，升 xterm 必跑同名測試），見 docs「滑鼠追蹤中 Shift＋點擊開連結」。
+- 連結列在按下與放開之間被重畫（T1055：xterm Linkifier 因連結物件換了而不開，例 Claude Code 的 hover 底線）：以三種連結的公開 hover / leave 追蹤滑鼠下的連結，放開時 gate 還沒被這個事件用過（`LinkActivationGate.seen`）才呼叫該連結原本的 activate 一次；🔴 條件對齊 T1030：左鍵、`detail ≤ 1`、同一格、沒有拖曳選取、同一目標，任一不符不開；只觀察、不攔事件、不寫 PTY。唯一實作 `createRedrawnLinkClicks`（`src/lib/terminal-link-click.ts`），🔴 升 xterm 必跑 `src/lib/__tests__/terminal-link-click.test.ts`（真 xterm），見 docs「連結列在按下與放開之間被重畫時的點擊（T1055）」。
+- OSC 8 連結底線設定（T1056，D705）：Settings → 外觀「連結底線」樣式（`default` / `dotted` / `dashed` / `solid` / `none`）與深淺 10～100%；🔴 預設 `default` = xterm 原樣、不安裝 patch，只改沒有自己底線的 OSC 8 連結格子（`ESC[4m`、hover 底線、tooltip 不變），改的是 xterm 共用的 `ExtendedAttrs` 原型（同一 renderer 所有終端），找不到內部就跳過並記一行；唯一實作 `applyLinkUnderline`（`src/lib/terminal-link-underline.ts`），🔴 升 xterm 必跑 `src/lib/__tests__/terminal-link-underline.test.ts`（真 xterm），見 docs「OSC 8 連結底線樣式與深淺」。

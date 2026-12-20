@@ -1,6 +1,6 @@
 # docs/agent-guide 索引
 
-> T0595 從 CLAUDE.md 搬出的各功能完整原文（契約、欄位表、exit code、日誌格式、實測數據、已知限制、驗證清單、歷史原因）。CLAUDE.md 對應小節保留用途、必守規則、唯一實作位置與連結；改功能時兩邊一起更新。
+> T0595 從 CLAUDE.md 搬出的各功能完整原文（契約、欄位表、exit code、日誌格式、實測數據、已知限制、驗證清單、歷史原因）。CLAUDE.md 對應小節保留用途、必守規則、唯一實作位置與連結；改功能時兩邊一起更新。T1151（2026-12-20）再把 CLAUDE.md 瘦身到 100k 字元以內：被改寫或移出的原行逐字放在各檔最後的〈CLAUDE.md 原文（T1151 移出）〉。
 
 | 檔案 | 主題 | 對應 CLAUDE.md 小節 |
 |---|---|---|
@@ -10,10 +10,11 @@
 | [blocked-state.md](blocked-state.md) | blocked 狀態偵測（claude hooks、`terminal:report-hook`、`scripts/bat-hook.mjs`） | blocked 狀態偵測（PLAN-047 M1b / T0590） |
 | [build-toolchain.md](build-toolchain.md) | Vite 7 toolchain、electron-builder 26 migration notes | Build Toolchain |
 | [claude-session-name.md](claude-session-name.md) | claude-cli 分頁的 `--name`（命名格式、注入點、降級、版本門檻、編碼實測） | Claude 分頁的 session 名稱（PLAN-050 / T0641，D167） |
-| [claude-agent-sdk-cli.md](claude-agent-sdk-cli.md) | Claude SDK / CLI 版本、模型、計價、effort、Runtime Selection、auto-update 停用 | Claude Agent SDK / CLI |
+| [claude-agent-sdk-cli.md](claude-agent-sdk-cli.md) | Claude SDK / CLI 版本、模型、計價、effort、Runtime Selection、auto-update 停用；面板背景子代理與主回合中送出 | Claude Agent SDK / CLI、Sub-agent / Active Tasks Tracking |
 | [codex-default-model.md](codex-default-model.md) | Settings「Codex 預設模型」：留空逐字不變、`-m` 在分頁 / 派工命令中的位置、自訂參數優先（`-m` / `--model` / `-c model=` / `--profile` / `--oss`）、resume 不帶、模型 id 檢查、日誌、codex daemon `config_exclusion` 查證、已知限制、驗證（T1060） | Codex 預設模型（T1060，D708） |
 | [ct-plugin-install.md](ct-plugin-install.md) | CT zip / plugin 安裝判斷：Codex 派工送 `$ct-exec` / `$ct:ct-exec`、`terminal:control-tower-prompt`、ct-config 預設值層與 skill 面板認得 `ct@*` plugin | CT plugin 安裝（T0710） |
 | [ct-tower-overview.md](ct-tower-overview.md) | 指揮塔「總覽」：`_tower-state.md` 摘要契約 v1、`*config` 三層生效值與來源、`ct:read-config-sources`、無狀態工單計數、自動更新 | 指揮塔總覽（T0701，D184） |
+| [electron-runtime.md](electron-runtime.md) | Electron 45 版本沿革、Electron 42+ binary 下載、main 行程 clipboard（W3C 寫法、`readClipboardPng` / `clipboard:has-image` / macOS 檔案路徑）、native modules 實測與 `npm rebuild` 的陷阱、`ELECTRON_RUN_AS_NODE`、electron-builder 沿革（T1151 從 CLAUDE.md 移出） | Electron Runtime |
 | [deliverables.md](deliverables.md) | 工單 `deliverables`（CT 6.10.0 產出文件）讀取端：契約摘要與讀法（路徑規則、`research/` 例外、20 筆、截斷、`series` 大小寫、時間）、只讀工單不讀狀態檔 / 分類設定 / 連結欄位、收合規則、`fs:stat` 上限與重新檢查、待辦分頁「📦 產出文件」與指揮塔「📦 產出」頁籤、開檔與舊版橫幅、已閱（`localStorage`）、與 CT 條文 / PR #41 的差異、已知限制、驗證與 CT P3 驗收步驟（T1113） | 產出文件讀取端（PLAN-075 / T1113） |
 | [detached-workspace.md](detached-workspace.md) | detached 視窗的 registry 合併、所有權、關窗 flush、quit 互動、Settings 入口 | Detached workspace 視窗的持久化（T0453 / T0491） |
 | [docker-remote.md](docker-remote.md) | Docker 遠端 (c′)：基底映像＋bundle volume（D283）、精靈 9 步、`docker run` / 一次性 job 參數不變式、volume 與 ownership、rollback 順序、`execCommand` 只允許 rm、U3（映像內建 server）、重跑＝升級、權杖取得順序（T0849）、選容器（T0851）、日誌、已知限制、驗證（單元、T0743 e2e＋shim、`scripts/docker-acceptance.mjs` / `docker-acceptance.yml`） | Docker 遠端：基底映像＋bundle volume（PLAN-052 / D283） |
@@ -31,7 +32,7 @@
 | [npm12-install-scripts.md](npm12-install-scripts.md) | npm 12 `allowScripts`、手動補跑、本機打包、CI 與 actions / runner 版本 | 本機開發：npm 12 install scripts（T0471 / T0473） |
 | [packaging-release-checks.md](packaging-release-checks.md) | 打包前置檢查、產物檢查、安裝檔瘦身、Linux whisper 函式庫搜尋路徑（patchelf `$ORIGIN`，T0800）、Windows stdio 繼承 addon 的建置 / 打包 / 檢查（T0866）、CI pipeline、Server bundle baseline | Packaging / Release 前置檢查 |
 | [launch-command-input-hold.md](launch-command-input-hold.md) | renderer 寫 agent 啟動命令（⏻、新開 / 還原 / 恢復 agent 分頁）前打進新 shell 的輸入移到命令之後（BUG-231 / T0951）：查證的 6 條路徑、`holdInputUntilLaunch` / `pty:launch-command`、逾時與上限、版本相容、行為不變、驗證 | BAT MCP shim（PLAN-047 M1 / T0584）（派工那一點的 renderer 版） |
-| [new-pty-initial-size.md](new-pty-initial-size.md) | 隱藏分頁不 fit 的守門（`canFitTerminalContainer`）、9x5 的來源、initial resize 到期再檢查 active、驗證清單 | 新 PTY 的初始尺寸（T0572 / BUG-145）（T0741 / BUG-180 的部分；T0572 本身仍完整留在 CLAUDE.md） |
+| [new-pty-initial-size.md](new-pty-initial-size.md) | 隱藏分頁不 fit 的守門（`canFitTerminalContainer`）、9x5 的來源、initial resize 到期再檢查 active、驗證清單 | 新 PTY 的初始尺寸（T0572 / BUG-145）（T0741 / BUG-180；T0572 的原文 T1151 移入本檔） |
 | [pty-holder.md](pty-holder.md) | Windows PTY holder 總覽（PLAN-065）：架構與元件表、holder 位置、協定 v1 摘要、stdio 繼承 addon（BUG-213 / T0866：規則、日誌、修正前後實測）、安裝 / 升級 / 同版重裝 / 降級 / 解除安裝 / 不相容 / 換新的動作順序、已知限制、驗證清單（含 W6 真實升級驗收 `windows-upgrade-acceptance.yml` 情境 1–9 與 `nsis-reinstall-acceptance.ps1` 的 holder 檢查）；細節連到 terminal-server-recovery / packaging-release-checks / upgrade-interruption | Windows PTY holder（PLAN-065 / T0862） |
 | [pty-process-tree.md](pty-process-tree.md) | 關閉分頁時的程序樹（taskkill / server shutdown / quit） | 關閉分頁時的程序樹（T0540 / PLAN-042） |
 | [recovery-create-hold.md](recovery-create-hold.md) | Recovery 提示期間的 create hold（`pty:create`、helper 派工、`pty:restart`） | Recovery 提示期間的 `pty:create`（T0578 / BUG-146） |
@@ -45,6 +46,7 @@
 | [terminal-stick-to-bottom.md](terminal-stick-to-bottom.md) | 終端分頁在 normal buffer 跟到底：resize / `CSI 3J` 後瀏覽器夾住的 DOM scroll 不採信、守護期間拉回底部、使用者捲動判定（trusted 事件）、「捲動至底部」按鈕（顯示條件、樣式、不加快捷鍵）、常數理由、真 xterm 測試 | 終端分頁跟到底與「捲動至底部」按鈕（T1026 / BUG-253） |
 | [terminal-wheel-reports.md](terminal-wheel-reports.md) | Codex 分頁在 alt screen + 滑鼠追蹤時依累積行數送多個滾輪回報 | Codex 分頁的滾輪回報（T0698 / BUG-165） |
 | [thumbnail-preview.md](thumbnail-preview.md) | 終端縮圖預覽：T0667 上限、游標換列當成換行 / 原地更新 / 清畫面重新開始、stripAnsi 完整 CSI 語法、ConPTY 對照 | 終端縮圖預覽（T0667 / T0714，BUG-175） |
+| [testing-and-typecheck.md](testing-and-typecheck.md) | vitest 測試檔位置、`test:legacy`、Node 25+ storage、Electron binary globalSetup、fake timers；`typecheck` / `typecheck:electron` 指令與旗標原因、CI 關卡（T1151 從 CLAUDE.md 移出） | Frontend unit tests、Type check |
 | [tower-inbox.md](tower-inbox.md) | PLAN-068 塔台待辦與訊息（各節對應的 CLAUDE.md 小節見檔頭）：版本判定（分頁層 `towerContractStatus`、工作區層 §6′ 分頁宣告 × `_tower-state.md` `bat_contract`、P-1 / P-2 / P-3）；右側欄「待辦」分頁（標題數字 / `!`、固定區塊、BAT 既有資料區、塔台選擇器、R6、共用目錄監看、遠端 / detached，W4 / T0906）；通知保護（W1 B0：通知的 Enter 不捲動 / 不清選取 / 不搶焦點；W2：`draft` S1 草稿判斷、`reading` 閱讀信號與 60 s 上限、原子送出、回答項目介面、「立即送出」、5 分鐘提醒、日誌，T0904）；回合訊息卡資料層（`Stop` hook `last_assistant_message`、host 卡片 store、`tower-cards:*`、注入＋plugin 去重、claude 最低版號，W3 / T0905）；回合訊息卡 UI 與面板塔台（「💬 塔台訊息」區、未讀 / 釘選 / 清除、加亮行、codex 說明、G7 提示、縮圖 `💬N`、面板塔台定義與 `tower-cards:set-panel-tower`，W6 / T0909）；契約 v2 清單與回答（`awaiting_user` / `user_actions` / `reminders` 解析、⏸ 待你決定 / 🙋 待你執行 / ⏰ 到期提醒、`user_inbox: off`、回答 IPC `tower-inbox:answer` 與面板塔台回答、遠端「📨 待送」proxied、`⏸N`，W5 / T0908）；hook 註冊（啟動決定與原因代號、`hooksStatus`、`--set-role` 的 `hooks:` 行與 2 s 等待、`terminal:hooks-status`、`🪝✕` 與待辦提示、`bat-hooks` plugin 與 launcher 信任模型、(d1) `--plugin-dir` 評估，W9 / T0910）；已知限制、驗證 | 右側欄「待辦」分頁（PLAN-068 W4 / T0906）、塔台等使用者回答時保留 Worker 通知（T0788 / BUG-196，D227）、塔台回合訊息卡（PLAN-068 W3 / T0905）（含 W6 / T0909 的 UI）、待辦分頁的契約 v2 清單與回答（PLAN-068 W5 / T0908）、BAT hooks 狀態與 `bat-hooks` plugin（PLAN-068 W9 / T0910）、塔台分頁標題（T0562，D147） |
 | [tower-new-conversation.md](tower-new-conversation.md) | 塔台自動換新對話：`bat-terminal.mjs --new-conversation [--now] [--countdown <秒>]` 的契約（exit `0` / `13` / `11` / `12 <原因>` / `3` / `1`、stdout 最後一行、`bat_whoami` 的 `towerAutoNewConversation` 與 D699 語意）、設定與範圍、狀態機、送 `/clear` 前守門、取消來源、swap hold 放行（同 PTY 新的 `--set-role tower`）與停滯出口、權限與 channel、給 B 單的事件形狀、日誌、已知限制、驗證 | 塔台自動換新對話（T1053） |
 | [tower-questions.md](tower-questions.md) | Worker 問塔台（`question:*` channel、記憶體 store、`blocked` / `tower`、`pendingQuestions`） | Worker 問塔台（PLAN-048 / T0607） |
@@ -59,4 +61,4 @@
 | [worktree-isolated-dispatch.md](worktree-isolated-dispatch.md) | `--isolation worktree` 派工與 `--worktree` 回收清理 | worktree 隔離派工（PLAN-047 W1 / T0583，D150 / D152） |
 | [worktree-status.md](worktree-status.md) | `worktree:terminal-status` / `--worktree-status` 唯讀合併信號 | worktree 狀態查詢（PLAN-047 W1 / T0585） |
 
-仍完整保留在 CLAUDE.md、未搬出的小節：No Regressions Policy、Frontend unit tests、Type check、新 PTY 的初始尺寸（T0572 / BUG-145）、Child Process Spawning、Sub-agent / Active Tasks Tracking、React Rendering、Status Line、Electron Runtime、Control Tower 本專案規則。
+仍完整保留在 CLAUDE.md、未搬出的小節：No Regressions Policy、Child Process Spawning、React Rendering、Status Line、Control Tower 本專案規則（T1151 起 Frontend unit tests、Type check 見 testing-and-typecheck.md，Electron Runtime 見 electron-runtime.md，新 PTY 的初始尺寸見 new-pty-initial-size.md，Sub-agent / Active Tasks Tracking 見 claude-agent-sdk-cli.md）。

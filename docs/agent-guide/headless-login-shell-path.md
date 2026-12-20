@@ -108,3 +108,13 @@ bat-server 啟動時用登入 shell 取一次 PATH，合併進 `process.env.PATH
 | Settings UI | `src/components/__tests__/settings-headless-login-path.test.tsx`：四種遠端 `targetOS` 顯示、本機不顯示、取消勾選存 `false`、三語系 |
 | WSL 實機 | 測試專用 headless server（`/tmp/bat-e2e-t0755`、`env -i $(systemctl --user show-environment)` + `setsid`、不經 systemd、隨機 port）：開啟 → `applied (shell=/bin/bash, 124 ms, +2 entries, 11 total, /mnt 0)`，伺服器檢視 claude / codex / uv 為可見；`false` → `off (setting)`，claude / codex / uv 不可見（與現況相同）；分頁 PATH 去重後相同，重複項由 `/snap/bin x2` 變成 `<使用者家目錄>/.local/bin x2`；使用者 bat-server MainPID / unit 狀態前後相同 |
 | Docker | `bat-server:latest` 起 `bat-e2e-t0755-` 容器（新 JS 以唯讀 bind mount 蓋上）：預設 rc → `applied (… +0 entries …)`；`.profile` 加一項 → `+1 entries`；`shell=/bin/bash` 來自 `os.userInfo().shell`；容器與目錄已清 |
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### headless server 的登入 shell PATH（PLAN-057 / T0755，D206 / D207）
+
+- 用途：bat-server 由 systemd / launchd / 容器 ENTRYPOINT 啟動，PATH 沒有 `~/.local/bin`、nvm、Homebrew；啟動時以登入 shell 取一次 PATH 合併進 `process.env.PATH`，讓 server 程序的子程序（Claude 面板 Bash 工具 / MCP、system claude、codex、工具面板伺服器檢視）找得到。
+- 合併：登入 PATH 在前、原 PATH 獨有項接後、去重保留首次、登入項只收絕對路徑、有換行 / NUL 整個不用；`/mnt/<磁碟>/` 不過濾、只記數量。🔴 任何失敗 PATH 不動、記一行、照常啟動；日誌不記完整 PATH；win32 不執行。
+- 開關：`<dataDir>/settings.json` `headlessLoginShellPath`（`!== false` 為開，啟動時讀一次）；🔴 關閉時不 spawn、不碰 `process.env`（測試守住）；不加環境變數覆蓋（D207）。Settings「進階」只在 Linux / macOS 主機的遠端視窗顯示。分頁 PATH 的 `~/.local/bin` 多一份接受，不改 `PtyManager` / `early-path-fix.ts` / git / gh resolver。

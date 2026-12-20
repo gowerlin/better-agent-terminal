@@ -50,3 +50,14 @@
 - **唯一實作**：`electron/terminal-role.ts`（`TowerRolePersistence`、`decideTowerRoleRestore`、`readTowerRoleStore` / `writeTowerRoleStore`、`buildTerminalRoleChange`：`setTerminalRole` 與還原 / 重送共用的事件形狀）；`PtyManager`（`pid`、`towerDeclaredPid`、`towerAgent`、`noteTowerDeclaration` / `getTowerDeclaration` / `restoreTowerDeclaration`、deps `onTowerRoleChange`）只記錄與套用；`main.ts` 只接線（`loadTowerRoles`、`onSurvivingPtys` / 無 server 的 `settle`、`onTowerRoleChange` / `onPtyExit` / `onServerRecovery` 的 `persist`、視窗載入的重送）。
 - **已知限制**：只從修正後的版本開始存檔，從 `v0.8.0` 升上來的第一次接回沒有存檔可還原（CT 仍需再宣告一次）；pid 在同一個 Terminal Server、同一個 id 下被重複使用才會誤判（實務上不會發生）；工作區設定、Worker 分頁的歸屬等其他主行程記錄不在範圍內（Worker 歸屬見 T0537）。
 - 驗證：`electron/__tests__/tower-role-restore.test.ts`（兩個 PtyManager 代表重開前後的主行程：同一 pid 還原＋事件＋ `isYoloTerminal`；pid 不同 / 無存活 server / ⏻ 重啟 / recovery / 結束 / 已宣告 / 從未宣告不還原；之後 `--set-role` 覆寫；renderer 冪等重建；存檔讀寫與不合法項目；日誌只有前 8 碼；`main.ts` 接線 source guard；T1025：holder 接回後 `did-finish-load` 重送早於監聽而遺失、視窗就緒後再要一次才套用的時序重現，與 `terminal:resend-tower-roles` 只在本機的 source guard）。實機：升級接回（PTY holder，沒有 Recovery 提示）後待辦分頁也看得到塔台；安裝版開著契約 2 塔台時關 BAT（保留終端）再開，選「保留」後待辦分頁仍看得到該塔台、回答送得出去。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### 塔台分頁標題（T0562，D147）
+
+- yolo 判定唯一實作 `PtyManager.isYoloTerminal(id)`：塔台宣告優先，否則看 `customEnv.CT_MODE`。宣告記在主行程 `PtyInstance`；BAT 重開、Terminal Server 存活時（T0949 / BUG-230）只有**同一個 PTY 程序**接回才還原（`<userData>/tower-roles.json` 存宣告與宣告時的 pid，清單 pid 相同才放回並送 `terminal:role-changed`；⏻ 重啟、recovery 重建、新 PTY、「重新開始」不還原；視窗 `did-finish-load` 時重送目前的塔台；那次早於 React 的監聽，所以 renderer 在工作區載入後再以本機 IPC `terminal:resend-tower-roles` 要一次，T1025 / BUG-254，🔴 不是 helper channel、不 proxied）。唯一實作 `TowerRolePersistence` / `decideTowerRoleRestore`（`electron/terminal-role.ts`），`main.ts` 只接線；🔴 宣告只來自主行程自己的存檔、`--set-role` 契約不變、hooks 狀態不還原；見 [docs](docs/agent-guide/tower-tab-title.md)「接回後還原宣告」。
+- 標題唯一實作 `src/lib/tower-terminal-title.ts`（`<Agent 顯示名> · Tower`），只在 `isDefaultTerminalTitle` 為真時套用（使用者命名優先）。🔴 BAT 程式碼替分頁命名一律用 `workspaceStore.setAutoTitle`；`renameTerminal` 專指使用者改名（`MainPanel` 雙擊），會清掉 `autoTitle`（`workspace-store.towerRole.test.ts` source guard）。
+- BAT ↔ CT 契約 v2 版本閘門（PLAN-068 W0 / T0903，R11）：`--set-role tower --bat-contract <n>` → stdout 多 `  bat-contract: 2`，值記在 `PtyInstance.towerContract`（不持久化），查詢 / `role-changed` 多 `towerContract`，不符時縮圖 `CT↑` / `BAT↑`＋P-1 / P-2 toast；PLAN-068 所有功能以此判斷。🔴 不帶 `--bat-contract` 的舊呼叫，請求 / stdout / stderr / exit code 逐字不變；T0788 的對話框保護不綁版本。判定唯一實作 `towerContractStatus`（`src/lib/tower-contract.ts`），renderer `src/stores/tower-contract-store.ts`；見 [docs](docs/agent-guide/tower-tab-title.md)「BAT ↔ CT 契約 v2 版本閘門」。

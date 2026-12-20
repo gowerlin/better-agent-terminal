@@ -64,3 +64,15 @@ macOS 簽章依 repo secret `APPLE_CERTIFICATE_P12` 是否存在（build job 的
 **自 D120（T0365）起，desktop 線也會發佈 `server-bundle-v<版號>`**：`release.yml` / `pre-release.yml` 的 `release` job 在 desktop release step 成功後，接一個 `Create server bundle release` step，把同 run 的 `server-bundle-baseline` artifact（3 arch × `.tar.gz` + `.sha256` + `manifest.json`）以 `server-bundle-v${{ needs.prepare.outputs.version }}` 發成 prerelease，target 為 `github.sha`（與 desktop release 同 commit）。build 失敗時 `release` job 不會跑，不會留下孤兒 server-bundle release。D146 起安裝檔不內建 baseline，這個 release 是 wizard 首次下載的唯一官方來源，**不可省略**；`release` job 因此 `needs` `server-bundle-manifest`（T0547）。runtime 下載的預設來源為 `gowerlin/better-agent-terminal`。
 - 該 tag 由 `GITHUB_TOKEN` 建立，依 GitHub 規則**不會**再觸發 `build-server-bundle.yml` 的 `server-bundle-v*` tag 觸發條件，不會重複建置。
 - `build-server-bundle.yml` 手動推 tag 線**保留為備援**（例如 desktop run 的 server bundle step 失敗需補發）。同一版號不要兩條線都發。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### Release
+
+- 🔴 **`gh` 一律帶 `-R gowerlin/better-agent-terminal`**：本 repo 有 3 個 remote（`origin`=gowerlin / `upstream`=tony1223 / `scandnavik`），`gh` 預設解析到 **upstream**。不帶 `-R` 時唯讀操作報 404，寫入操作（`gh release create` / `gh pr create`）則是打到別人的 repo。
+- 只 build、不發布（T0783 / D223）：`desktop-build.yml`（`workflow_dispatch`，`-f ref=<分支或 SHA>`，版號預設 `0.0.0-exp.<run>`）打三平台安裝檔，只上傳 artifact（7 天），試做分支用它；`macos-acceptance.yml -f build_run_id=<run id>` 可測它的 dmg。🔴 不建 tag / GitHub Release / `server-bundle-v*`、不部署 Pages，不得加任何發布動作。見 [docs](docs/agent-guide/packaging-release-checks.md)「只 build、不發布的桌面 workflow」。
+- Linux AppImage 啟動驗收（T0797 / D242）：`gh workflow run linux-acceptance.yml -R gowerlin/better-agent-terminal -f version=<版號>`（或 `-f build_run_id=<desktop-build run id>`），ubuntu-22.04 / 24.04 各跑一次、只手動觸發；🔴 spec 的 L1 必須 `chromiumSandbox: true`（Playwright 在 Linux 預設加 `--no-sandbox`），見 [docs](docs/agent-guide/linux-ci-acceptance.md)。
+- 🔴 **`-f version=` 不可留空**：留空會走自動遞增 —— `git tag -l 'v*' --sort=-v:refname | head -n1` → patch +1 → 找未使用的 `-pre.N`（`pre-release.yml:34-55`）。本 repo 有 **257 個 `v*` tag**，橫跨 `v0.x`（本 fork 主線）/ `v2.2.x` / `v4.0.x` 三條版本線，`-v:refname` 排序第一名是 **`v4.0.3-pre.1`**，留空即產出 `4.0.4-pre.1`，與主線完全脫節。判版方式：取**本 fork 主線（`v0.x`）**最新 tag 遞增，不要信排序第一名。

@@ -158,3 +158,13 @@ CT 6.10.0 正式版已把讀者端的實際行為寫進條文（T1117 核對）�
 2. 舊 CT 工單（沒有 `deliverables` 鍵）：待辦分頁沒有「📦 產出文件」區、區塊順序與以前相同；指揮塔頁籤顯示「還沒有產出文件」；其他畫面不變。
 3. 版本不符（例：狀態檔沒有 `bat_contract: 2`）：待辦分頁只有 P-1 / P-2 / P-3 提示，不出現產出文件，也不檢查那些檔（可在 debug 時以 `fs:stat` 次數確認）；指揮塔頁籤照常可用。
 4. 格式錯誤（`../x.md`、`_ct-workorders/T….md`、21 筆）：待辦區只有一行「格式不符或路徑不允許，已略過」，指揮塔頁籤底部同一行。
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### 產出文件讀取端（PLAN-075 / T1113）
+
+- 用途：讀 CT 6.10.0 工單 frontmatter 的選用 `deliverables`（Worker 產出、給人看的文件），顯示在待辦分頁「📦 產出文件」精簡區（熱區工單）與指揮塔「📦 產出」頁籤（＋含歸檔）；參考 PR #41，契約權威是 CT `work-order-template.md` § `deliverables`。
+- 🔴 只顯示 `fs:stat` 找到的檔；每次最多 `DELIVERABLES_STAT_MAX` = 80 個路徑（最新優先），超過的不當成存在；待辦區在版本判定 gate 之後才 render（不符零次 stat），指揮塔頁籤只在顯示時掛載；每次資料重新載入都重新 stat（覆寫復亮）。未閱不計入待辦分頁標題數字。
+- 已閱存本機 `localStorage`（`bat:deliverables-seen:v1:<工作區>`，每工作區 ≤ 300 筆，綁最新檔 `(path, mtimeMs)`），與「已送出」只在記憶體不同。開檔一律 `openFileInFilesTab`；外部開啟沿用 T1109 白名單＋`shell:open-path`，只在確定本機視窗時顯示；舊版經 `openFileInFilesTab(path, { oldVersion })` → FileTree 橫幅。

@@ -173,3 +173,12 @@ T1007 前的路徑（舊 bat-server 的 fallback）：renderer 不能讀檔，�
   - `electron/remote/__tests__/headless-parity.test.ts` / `path-aware-channels-coverage.test.ts`：新 channel 的分類
 - 隔離試裝（handover § 6-1 / 6-2）：暫存 `CODEX_HOME` 跑 `codex plugin marketplace add` / `plugin add` / `plugin remove`，以 `codex debug prompt-input` 的 skill 清單（不呼叫模型）對照判斷函式結果；前後比對真實 `~/.codex/config.toml`、`~/.claude/plugins/*.json` 的 SHA-256。不做 § 6-3（要複製 auth.json、會呼叫模型）。
 - `CLAUDE_CODE_PLUGIN_CACHE_DIR` 實測（T0772，安裝版 `0.7.3-pre.4` 隔離實例）：e2e `e2e/t0772-pre4-env-acceptance.spec.ts` ② 以內嵌 CLI 2.1.316 從公開 marketplace `gowerlin/Control-Tower` 安裝 `ct@control-tower`（5.15.0）到暫存 `CLAUDE_CONFIG_DIR` + `CLAUDE_CODE_PLUGIN_CACHE_DIR`：`installed_plugins.json` 與 plugin 內容都在 cache 目錄、`<config>/plugins` 沒有；BAT 的 `claude:scan-skills` / `scan-star-commands` / Skills 面板列出 plugin 的 8 個 skill，`ct:read-config-sources` 的 `installs.claude.plugin` = `{ version: 5.15.0, marketplace: control-tower }`；同設定目錄不設 cache 變數 → 全部找不到；對照組（不設 cache 變數安裝）→ 在 `<config>/plugins` 找到。預設值層：實測機器有手動 Codex 安裝，依 3-2 讀手動那份；「只裝 plugin 時預設值層讀 plugin 的 `tower-config.md`」仍由 `ct-config-sources.test.ts` 涵蓋。
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### CT plugin 安裝（T0710）
+
+- 用途：CT 5.14.0 起可用 zip 或 plugin（`ct@<marketplace>`）安裝；Codex 只裝 plugin 時 skill 名稱是 `ct:ct-exec`，`$ct-exec` 不注入 SKILL.md 且不報錯。BAT 依 agent 所在主機的安裝方式送 `$ct-exec` / `$ct:ct-exec`；ct-config 預設值層與 skill 面板 / `*` 補全認得 plugin。Claude 端字串不變（`/ct-exec`），`bat-terminal.mjs --skill` 白名單不變。
+- 🔴 `$ct:ct-exec` 在 pwsh / bash 雙引號內會展開：一律經 `quoteArgForShell`。日誌只記名稱與原因（`[agent-command] codex skill … reason=manual|plugin|fallback-…`），不記 config.toml 內容。

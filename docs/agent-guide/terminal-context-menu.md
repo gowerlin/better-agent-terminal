@@ -58,3 +58,12 @@
 - **Terminal Server recovery 不處理**：recovery 在主行程以同一 id 重建 shell，renderer 收不到「這個分頁的新 PTY 已建立」的訊號，也不寫啟動命令；殘留的回報只會進閒置提示列，由 T0672 的偵測器處理（閒置提示列回顯在時間窗內）。之後從「被中斷的 agent 分頁」恢復時走上面的 `before-new-pty`。
 - **已知限制**：重設後新程式要自己再開追蹤（claude 啟動時會開）。舊程式在被結束前最後送出的輸出若又開了追蹤、而且晚於 `before-new-pty` 才到 renderer，到 `new-pty-spawned` 那次重設之前移動滑鼠的回報仍會進新 shell（時間很短；測試以「舊程式在結束途中又開追蹤」覆蓋第二次重設）。
 - 驗證：`src/lib/__tests__/mouse-tracking-restart.test.ts`（真 xterm 5.5.0：開追蹤 → ⏻ → 新 PTY → 移動滑鼠沒有回報、啟動命令前沒有輸入、新程式再開追蹤後回報逐位元不變；一般 shell 不寫 xterm；`created: false` 不動；Git Bash 回顯時間的實測資料；WorkspaceView 呼叫順序 source guard）、`src/__tests__/terminal-context-menu.test.tsx`「tracking left on when a new PTY starts (BUG-229 / T0947)」；T0950：`src/lib/__tests__/alt-screen-restart.test.ts`（真 xterm 5.5.0：TUI 在 alt screen → ⏻ → 新 PTY → `buffer.active.type === 'normal'`、歷史行回來、新 shell 輸出畫在一般畫面且有 scrollback；一般畫面不寫 xterm；`created: false` / 失敗不動；`before-new-pty` 不離開；`?1049l` 不還原隱藏的游標）、`terminal-context-menu.test.tsx`「alternate screen left when a new PTY starts (T0950)」；T0957：`src/lib/__tests__/cursor-restart.test.ts`（真 xterm 5.5.0：隱藏 → ⏻ → 新 PTY → 看得到、新 bash 輸出後仍看得到；`?1049l` 先於 `?25h`；未隱藏 / 讀不到 / 未登記不寫；`created: false` / 失敗不動；新 shell 的程式再隱藏照常生效）、`terminal-context-menu.test.tsx`「hidden cursor shown when a new PTY starts (T0957)」。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### 終端分頁右鍵選單與滑鼠追蹤（T0568 / BUG-142）
+
+- 🔴 不改 xterm 寫進 PTY 的滑鼠回報；只決定 BAT 選單要不要出現。Claude / Codex 面板、縮圖、檔案樹等其他右鍵選單不受影響。例外（T0672 / BUG-166）：追蹤中 BAT 剛送出的回報被 shell 回顯成文字時，於本機 xterm `terminal.write` DECRST 關閉追蹤（🔴 不寫 PTY、不自動離開 alt screen；例外：⏻ / 恢復時舊程式已結束，見下）；追蹤中的選單另有「重設滑鼠模式」，alt screen 時有「離開替代畫面」。偵測唯一實作 `MouseReportEchoDetector`（`src/lib/mouse-tracking-reset.ts`），接在 TerminalPanel 的 `onData` / `writeOutput`。⏻ / 被中斷分頁的恢復在同一個 xterm 開新 PTY 前後（T0947 / BUG-229），追蹤還開著就同樣只在本機 xterm 關閉，唯一實作 `resetLeftoverMouseTracking`（同檔；呼叫點 `restartOrCreatePty` / `createPtyWithReplay`、WorkspaceView claude-cli 的 `pty:kill` 前）；新 PTY 已 spawn（restart 成功 / `created: true`）時 xterm 還在 alt screen 也在本機 xterm 離開（T0950，唯一實作 `leaveLeftoverAltScreen`，同檔；🔴 不在 `before-new-pty`、不寫 PTY、`created: false` 不動），游標仍隱藏時緊接其後在本機 xterm 顯示游標（T0957 / BUG-233，唯一實作 `showLeftoverHiddenCursor`，游標狀態讀 xterm 內部欄位 `xtermCursorHidden`、讀不到不動；升級 xterm 必跑 `src/lib/__tests__/cursor-restart.test.ts`），見 docs「⏻ 重啟與殘留的滑鼠追蹤」。
