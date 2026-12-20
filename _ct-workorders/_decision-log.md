@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 16:34 (UTC+8)（第一百七十一 session D1004：BUG-283 / T1158）
+> 最後更新：2026-12-20 16:42 (UTC+8)（第一百七十一 session D1005 / D1006：U-246 / U-247，開 T1159）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1006 | 2026-12-20 | 開 T1159：`tools/api-prep/` 五個用例（不進安裝檔）、`.api-prep/` 產出、API 分頁限定、空目錄＋指定模型＋token 上限＋dry-run、Batches（用例 D）、學習指南 `docs/api-prep-guide.md`（每個用例的片段設定逐步教學） | PLAN-078 / T1159 |
+| D1005 | 2026-12-20 | U-246：A（`.api-prep/` gitignore）；U-247：A、B、C、D、E（五個用例全做） | PLAN-078 |
 | D1004 | 2026-12-20 | 使用者回報片段編輯視窗「限定此工作區」勾選框與文字分離 → BUG-283（low，既有：`.form-group-inline` 自 `cafee8f8`，T1154 未動）→ FIXING，修正 T1158（worktree，含同類對話框檢查） | BUG-283 / T1158 |
 | D1003 | 2026-12-20 | 使用者要求把 PLAN-078 工作設計成「API 預整理」模式並加學習用片段與其他用例 → 設計方向：腳本收集材料 → stdin 交 `claude -p` 便宜模型（空目錄）→ 摘要檔給塔台 / Worker；W5 已在跑不改，W6 改為先預整理；對齊 U-246（產出位置）/ U-247（用例，多選） | PLAN-078 |
 | D1002 | 2026-12-20 | U-245（自由回答）：W5、W6 依序安排 → PLAN-078 續行，開 W5 T1157（先假 key 實測 SDK 帶 key，再實作面板 API 模式），W6 等 W5 合併後開 | PLAN-078 / T1157 |
@@ -982,6 +984,22 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1006 2026-12-20 16:42 — 開 T1159 API 預整理工具組＋學習指南
+
+- 位置：`tools/api-prep/`（開發者工具，`build.files` 不含 `tools/`，不進安裝檔；不改 `src/` / `electron/` / `scripts/` / CLAUDE.md）。產出 `.api-prep/<時間>-<用例>.md`＋`.meta.json`（模型、token、花費、`apiKeySource`）。
+- 守則：只在 API 額度分頁執行（沒有 `ANTHROPIC_API_KEY` 就停，`--allow-subscription` 例外）；`stream-json --verbose` 讀 `apiKeySource`，不是 key 就不寫結果；材料經 stdin、暫存空目錄、預設 Haiku（C / E 用 Sonnet）、不給工具、輸入 token 上限 150k、每個用例 `--dry-run`；日誌送出前遮罩並把家目錄換成 `<使用者資料夾>`；Worker 沒有真 key，只做 dry-run 與 mock，真跑轉 A-n。
+- 用例：A 工單開工前程式盤點（W6 第一個用）、B PLAN-067 日誌預篩、C 更版重點初稿、D 決策 / 歸檔批次摘要（多筆用 Message Batches 半價，可續取）、E 收單前 diff 預審（第一輪，塔台複核）。
+- 指南 `docs/api-prep-guide.md`：原理、前置、每個用例「建立片段」逐步教學（雙擊＝在新的 API 額度分頁執行、建議勾限定此工作區、可複製的一行指令）、何時用、產出位置、怎麼交給塔台 / Worker、估計花費、如何確認扣 API 額度；列為 `deliverables`。
+- worktree、yolo；與 T1157（W5）、T1158（BUG-283）檔案不重疊。
+
+---
+
+### D1005 2026-12-20 16:42 — U-246：A、U-247：A～E
+
+- 使用者回答 U-246：A（推薦，`.api-prep/` 不 commit）；U-247：A、B、C、D、E（推薦 A、B、C，另加 D、E）。
 
 ---
 
