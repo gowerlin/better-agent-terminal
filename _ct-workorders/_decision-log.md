@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 15:14 (UTC+8)（第一百七十一 session D991：T1153 收單、直接合併）
+> 最後更新：2026-12-20 15:16 (UTC+8)（第一百七十一 session D992 / D993：W2 進 main、開 W3 / W4）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D993 | 2026-12-20 | 開 W3 T1154（片段 api-tab）、W4 T1155（工作區預設 API 模式），worktree 並行；CLAUDE.md 只剩約 170 字元 → W3 不改 CLAUDE.md、W4 補 W3 / W4 各一行 | PLAN-078 / T1154 / T1155 |
+| D992 | 2026-12-20 | U-242：A → T1153 進 main：`main` = `d7d91d3a`；刪 `ct/T1153`、`ct-merge/T1153`，移除 worktree | PLAN-078 / T1153 |
 | D991 | 2026-12-20 | T1153 收單 DONE（W2 API 額度終端分頁，`ct/T1153` `89863042`）；接受延伸：工作區 / 全域環境變數的 `ANTHROPIC_AUTH_TOKEN` 也拒絕；模式 ① 直接合併 `76d3efee` → U-242；A-51 真 key 實機確認 | PLAN-078 / T1153 |
 | D990 | 2026-12-20 | 開 W2 T1153（API 額度模式終端分頁，worktree）：shell 分頁限定、key 只進該 PTY env、遠端拒絕、key 缺失不建立、CLAUDE.md ≤ 100k | PLAN-078 / T1153 |
 | D989 | 2026-12-20 | U-241：A → T1151 進 main：`main` = `eb43fb14`；刪 `ct/T1151`、`ct-merge/T1151`，移除 T1151 worktree | T1151 / T1152 |
@@ -969,6 +971,19 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D993 2026-12-20 15:16 — 開 W3 T1154、W4 T1155
+
+- 依 U-237：A（W3 / W4 接著開）。T1154（S，worktree）：片段 action `api-tab`，雙擊開新 API 分頁（W2 路徑）並以 `sendLaunchCommand` 送出內容；不寫目前分頁、被拒不退回；舊 action 不變；`claude` 無 `-p` 時編輯視窗提示。T1155（S，worktree）：`Workspace.defaultCreditMode: 'api'`，只影響該工作區「+」手動開的一般終端；塔台 / agent / 所有派工 / 還原 / 片段不讀它（source guard）；不可用時不無聲退回。
+- CLAUDE.md 只剩約 170 字元（99,826）：W3 不改 CLAUDE.md（docs 寫規則、回報附建議一行）；W4 在 PLAN-078 小節補 W3 / W4 各一行，必要時精簡同節非 🔴 文字，總數 ≤ 100k。兩張都改 `credit-mode.ts`、型別、語系 → 新增內容放獨立段落；合併順序 T1154 → T1155，衝突再派合併工單。
+
+---
+
+### D992 2026-12-20 15:16 — U-242：A，T1153 進 main
+
+- 使用者回答 U-242：A（推薦）。`main` 自 `0d1a8fd4` 只多 `_ct-workorders/**` → 整合 worktree `--no-ff` 併 `main` 進 `ct-merge/T1153` → `--ff-only`：`main` = `d7d91d3a`；`git diff 76d3efee main` 產品檔 0 差異。整合 worktree detach；T1153 worktree 乾淨 → 移除；`git branch -d` 刪 `ct/T1153`（`89863042`）、`ct-merge/T1153`（`d7d91d3a`）。未 push。
 
 ---
 
