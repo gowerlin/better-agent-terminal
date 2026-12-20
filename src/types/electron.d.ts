@@ -298,6 +298,21 @@ interface ElectronAPI {
     /** Whether any BAT window has focus. */
     hasFocusedWindow: () => Promise<boolean>
   }
+  /** PLAN-078 W1 / T1148 API credit key: local IPC only; the key is sent once and never returned. */
+  apiCredit: {
+    status: () => Promise<{ configured: boolean; reason?: 'plaintext-refused' | 'unavailable' | 'decrypt-failed' }>
+    set: (key: string) => Promise<
+      | { ok: true }
+      | { ok: false; error: 'empty' | 'multiline' | 'bad-length' | 'bad-chars' | 'plaintext-refused' | 'unavailable' | 'write-failed' }
+    >
+    clear: () => Promise<{ ok: true } | { ok: false; error: 'delete-failed' }>
+    test: () => Promise<
+      | { result: 'ok' }
+      | { result: 'http'; status: number }
+      | { result: 'network-error' }
+      | { result: 'not-configured' }
+    >
+  }
   image: {
     readAsDataUrl: (filePath: string) => Promise<string>
   }

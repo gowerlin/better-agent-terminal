@@ -429,6 +429,14 @@
 - 唯一實作 `codexModelLaunchArg`（`src/lib/codex-model-args.ts`，id 檢查 `/^[A-Za-z0-9][A-Za-z0-9._:-]*$/`、≤ 128、不小寫化），🔴 只在 `withBatMcpLaunchArgs` 與 `createAgentPromptCommandBuilder` 內各呼叫一次（`electron/__tests__/codex-default-model.test.ts` source guard）；不改 `buildBatMcpLaunchArgs` / `agent:bat-mcp-launch-args`。
 - 完整命令位置、判斷表、日誌、daemon 查證、已知限制、驗證：[docs/agent-guide/codex-default-model.md](docs/agent-guide/codex-default-model.md)
 
+## API 額度 key 加密保存（PLAN-078 W1 / T1148）
+
+- 用途：Settings → 進階「API 額度 key」貼上 Anthropic API key，主行程以 safeStorage 加密存在 `<userData>/api-credit-key.json`；之後只有 W2 的「API 模式」分頁 / 面板在 spawn 時用它（扣 API 額度），其他分頁照舊扣訂閱。W1 只做存放與取用介面。
+- 🔴 key 只在主行程記憶體與加密檔：IPC 回傳、事件、日誌、settings.json、錯誤訊息不含 key 或任何片段（含長度、前後碼）；renderer 只在儲存時單向送一次、拿不回來；日誌只記狀態代碼。加密一律經 `electron/remote/secrets.ts` 的 async strategy，只能明文（`PlaintextStrategy`、Linux `basic_text`）時拒存，磁碟上的明文紀錄不使用。
+- 🔴 `api-credit:status|set|clear|test` 只是 `main.ts` 的 `ipcMain.handle`（不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`），遠端 profile 視窗的區塊停用；🔴 W1 不注入（`buildPtyEnv` / `sdkSpawnEnv` / 啟動命令不變），`apiCreditEnv()` 只給主行程、目前沒有呼叫者（source guard）。
+- 唯一實作 `ApiCreditKeyStore`（`electron/api-credit-key.ts`，不 import electron、userData lazy）、`src/components/ApiCreditKeySection.tsx`；測試假 key 執行期組字串，原始碼不得有完整金鑰樣式。
+- 完整介面、檔案格式、日誌、已知限制、驗證：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)
+
 ## blocked 狀態偵測（PLAN-047 M1b / T0590）
 
 - **契約**（T0590「介面契約」，CT 斷點 D 依此撰寫，不得單方更改）：`terminal:get-state` / `terminal:list` / `terminal:wait` 多一個 `blocked`（`blockedReason` = `permission` / `question` / `elicitation`），優先序 `exited` > `blocked` > `working` / `idle`；每個 state 回傳都帶 `blockedDetection`（`hook` / `osc` / `none`），`none` 的分頁永遠不會回 hook / osc 的 reason。T0607 / D156：另有 `blockedReason: tower`（`source: 'question'`，Worker 等塔台答覆，由 BAT 自己的問答 store 判斷，`none` 分頁也會回；優先序在 hook reason 之後），見「Worker 問塔台」節。

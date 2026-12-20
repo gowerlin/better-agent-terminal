@@ -1,7 +1,7 @@
 // BUG-119 / T0480: must stay the first import — it fixes userData (setName + runtime +
 // migration + setPath) before any other module body runs. See app-paths-bootstrap.ts.
 import { migrationReport, resolvedUserData, runtimeId } from './app-paths-bootstrap'
-import { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, powerMonitor, clipboard, ClipboardItem, nativeImage, crashReporter, Notification } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, shell, Menu, Tray, powerMonitor, clipboard, ClipboardItem, nativeImage, crashReporter, Notification, safeStorage } from 'electron'
 import path from 'path'
 import { pathToFileURL } from 'url'
 import * as fs from 'fs/promises'
@@ -90,6 +90,7 @@ import { configureRuntimeRouter, getRuntimeSettingsSnapshot, resolveClaudeRuntim
 import { ClaudeAgentManager, createElectronClaudeEmit, createElectronNotifier, type ClaudeAgentManagerDeps } from './claude-agent-manager'
 import { PickedWorkerAlertSounds, readWorkerAlertSound, workerAlertSoundExtension, WORKER_ALERT_PICKED_FILE } from './worker-alert-sound'
 import { WORKER_ALERT_SOUND_EXTENSIONS } from '../src/lib/worker-alerts'
+import { API_CREDIT_KEY_FILE, ApiCreditKeyStore } from './api-credit-key'
 import { CodexAgentManager } from './codex-agent-manager'
 import { checkForUpdates, parseUpdateSettings, StartupUpdateCheck, type UpdateCheckOutcome, type UpdateCheckResult, type UpdateSettings } from './update-checker'
 import { appMenuHideItems } from './app-menu-hide'
@@ -997,6 +998,17 @@ const towerRolePersistence = new TowerRolePersistence({
 const workerLaunchPersistence = new WorkerLaunchPersistence({
   getPtyManager: () => ptyManager,
   log: logger,
+})
+
+// PLAN-078 W1 / T1148: the API credit key (electron/api-credit-key.ts). userData is read lazily (file path
+// getter); the file is written owner-only. `basic_text` (Linux without a keyring) is refused like plaintext.
+const apiCreditKeyStore = new ApiCreditKeyStore({
+  filePath: () => path.join(app.getPath('userData'), API_CREDIT_KEY_FILE),
+  readFile: p => fsSync.readFileSync(p, 'utf-8'),
+  writeFile: (p, data) => fsSync.writeFileSync(p, data, { encoding: 'utf-8', mode: 0o600 }),
+  unlink: p => fsSync.unlinkSync(p),
+  log: msg => logger.log(msg),
+  storageBackend: () => (process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : null),
 })
 
 // T0766: every change of the list → claude-sessions.json + this BAT's windows (each window keeps the
@@ -3914,6 +3926,15 @@ function registerLocalHandlers() {
     return true
   })
   ipcMain.handle('worker-alert:has-focused-window', () => getAllWindows().some(w => !w.isDestroyed() && w.isFocused()))
+
+  // PLAN-078 W1 / T1148 (electron/api-credit-key.ts): the API credit key, encrypted with safeStorage in
+  // <userData>/api-credit-key.json. 🔴 Local only (ipcMain.handle, not registerHandler / PROXIED_CHANNELS /
+  // HELPER_CHANNEL_ROLES). The renderer sends the key once (set) and never gets it back; answers are codes only.
+  // The env getter of the store is for main only (W2 wires it). Nothing here injects the key anywhere.
+  ipcMain.handle('api-credit:status', () => apiCreditKeyStore.status())
+  ipcMain.handle('api-credit:set', (_event, key: unknown) => apiCreditKeyStore.setKey(key))
+  ipcMain.handle('api-credit:clear', () => apiCreditKeyStore.clearKey())
+  ipcMain.handle('api-credit:test', () => apiCreditKeyStore.testKey())
 
   ipcMain.handle('dialog:confirm', async (event, message: string, title?: string) => {
     const parentWin = BrowserWindow.fromWebContents(event.sender)
