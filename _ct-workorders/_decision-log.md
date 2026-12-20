@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 14:28 (UTC+8)（第一百七十一 session D984：T1150 收單、直接合併）
+> 最後更新：2026-12-20 14:34 (UTC+8)（第一百七十一 session D985 / D986：T1150 進 main、刪已合併分支）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D986 | 2026-12-20 | U-240：A → `git branch -d` 刪 `ct/T1147`、`ct/T1148`、`ct-merge/T1147`、`ct/T1150`、`ct-merge/T1150` | PLAN-078 |
+| D985 | 2026-12-20 | U-239：A → T1150 進 main：`main` 併進 `ct-merge/T1150` 後 `--ff-only`，`main` = `1ea8f35a`；T1150 worktree 移除 | PLAN-078 / T1150 |
 | D984 | 2026-12-20 | T1150 收單 DONE（agy 畫面預覽遮罩、測試假 key 執行期組字串，整個 repo 金鑰樣式 grep 0）；五條判準成立 → 模式 ① 直接合併 `ct-merge/T1150` `2e936760` → U-239 ff、U-240 刪分支；T1151 Q-1 答 B | PLAN-078 / T1150 / T1151 |
 | D983 | 2026-12-20 | U-238：A → `main` ff 到 `38fdb075`（W0 / W1 進 main）；T1147 / T1148 worktree 移除，分支保留；派 T1150 / T1151 | PLAN-078 / T1149 |
 | D982 | 2026-12-20 | 使用者「後續候選，可開單」→ 開 T1150（agy 畫面預覽遮罩＋測試假 key）、T1151（CLAUDE.md 瘦身 ≤ 100k），都等 T1149 ff 後派 | PLAN-078 / T1150 / T1151 |
@@ -962,6 +964,18 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D986 2026-12-20 14:34 — U-240：A，刪已合併分支
+
+- 使用者回答 U-240：A（推薦）。`git branch -d`（不用 `-D`）刪除 `ct/T1147`（`d15464e6`）、`ct/T1148`（`b058ef3d`）、`ct-merge/T1147`（`38fdb075`）、`ct/T1150`（`239ed0d9`）、`ct-merge/T1150`（`1ea8f35a`），全部成功（皆已在 `main` 內）。
+
+---
+
+### D985 2026-12-20 14:34 — U-239：A，T1150 進 main
+
+- 使用者回答 U-239：A（推薦）。`main` 自 `95b8d2b9` 只多 `_ct-workorders/**`（塔台記帳）→ 整合 worktree `--no-ff` 把 `main` 併進 `ct-merge/T1150` → 主 checkout `--ff-only`：`main` = `1ea8f35a`；`git diff 2e936760 main` 產品檔 0 差異。整合 worktree `switch --detach`；`.bat-worktrees/…/T1150` 乾淨 → `git worktree remove`。未 push。
 
 ---
 
