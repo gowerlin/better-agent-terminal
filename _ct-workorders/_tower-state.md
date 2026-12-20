@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-20T17:51:56+08:00"
+updated_at: "2026-12-20T18:09:00+08:00"
 
 
 
@@ -35,13 +35,14 @@ updated_at: "2026-12-20T17:51:56+08:00"
 
 
 
-session: "2026-12-20 13:17 第一百七十一 session 開工（CT 6.11.0，BAT 0.8.4-pre.1）；13:36 開 PLAN-078 訂閱 / API 額度分流（D966）；13:40 U-234：B、U-235：A～D、U-236：A（D967～D969）→ 研究單 T1146（D970），A-48 準備 key 檔；13:47 A-48：完成（D971）；13:56 T1146 DONE（D972）；13:59 U-237：A → T1147（W0）/ T1148（W1）worktree 派工（D973），等 A-49 / A-50；14:03 A-49 部分回覆（D974）；14:08 A-49 結案：本月 US$0.01 由附送額度支付、儲值未動、自動儲值已關（D975）；T1147 Q-1 答 A（D976）；14:13 T1148 DONE（`ct/T1148` `b058ef3d`，D977），等 T1147 後一起合併；14:14 T1147 DONE（`ct/T1147` `d15464e6`，D978）→ 合併工單 T1149（模式 ②，D979）已派；14:15 A-50：完成（D980）；14:21 T1149 DONE（`ct-merge/T1147` `ec36bb22`，D981）→ 斷點 E U-238；後續候選開 T1150 / T1151（D982）；14:22 U-238：A → `main` ff 到 `38fdb075`、T1147 / T1148 worktree 已移除（分支 `ct/T1147`、`ct/T1148`、`ct-merge/T1147` 保留待同意刪除）、T1150 / T1151 已派（D983）；T1151 Q-1 答 B（D983 後補記於工單）；14:28 T1150 DONE、直接合併到 `ct-merge/T1150` `2e936760`（D984）→ U-239 ff、U-240 刪已合併分支；14:34 U-239：A → `main` = `1ea8f35a`（D985）、U-240：A → 刪 5 條已合併分支（D986）；14:44 T1151 DONE（CLAUDE.md 126,231 → 99,199，`ct/T1151` `9f676b70`）→ 判準 1 不成立 → 合併工單 T1152（D987）；14:47 T1152 DONE（`ct-merge/T1151` `9171cf92`，D988）→ 斷點 E U-241；14:49 U-241：A → `main` = `eb43fb14`、T1151 分支與 worktree 清掉（D989）；開 W2 T1153（D990）；15:14 T1153 DONE、直接合併 `ct-merge/T1153` `76d3efee`（D991）→ U-242 ff；A-51 真 key 實機確認（等含 W2 的版本）；15:16 U-242：A → `main` = `d7d91d3a`、T1153 分支與 worktree 清掉（D992）；開 W3 T1154、W4 T1155 並行（D993）；15:29 T1154 DONE（`ct/T1154` `94040b52`，D994），等 T1155 後一起派合併工單；15:32 T1155 DONE（`ct/T1155` `78c698f0`，D995）→ 合併工單 T1156（D996）；15:40 T1156 DONE（`ct-merge/T1154` `746b105d`，D997）→ U-243 ff、U-244 發 0.8.4-pre.2；15:43 U-243：A → `main` = `b0654552`、分支 / worktree 清掉（D998）；U-244：A → 去識別掃描通過、push、`pre-release.yml` run `50597765275`（D999）；16:06 `v0.8.4-pre.2` 發佈完成（更版重點、三文件 `246ffaaf`、Pages 綠，D1000）；16:27 使用者升級 BAT（塔台分頁接回、宣告保留）、A-51：完成（D1001，成本提示寫進 docs `297f09b5`）→ U-245 PLAN-078 收尾；16:30 U-245（自由回答）：W5、W6 依序 → 開 W5 T1157（D1002），W6 等 W5 合併後開；16:32 使用者要求「API 預整理」模式＋學習用片段＋其他用例 → 對齊 U-246 / U-247（D1003）；16:34 使用者回報片段「限定此工作區」版面 → BUG-283（既有，非 W3 回歸）、修正 T1158（D1004）；16:42 U-246：A、U-247：A～E → 開 T1159 API 預整理工具組＋學習指南（D1005 / D1006）；16:45 T1158 DONE、BUG-283 FIXED、直接合併 `ct-merge/T1158` `71ac2f53`（D1007）→ U-248 ff、U-249 工作區設定版面；16:46 U-248：A → `main` = `09bfb8f3`、T1158 分支 / worktree 清掉（D1008）；U-249：A → BUG-284、T1160（D1009）；16:57 T1160 DONE、BUG-284 FIXED、直接合併 `ct-merge/T1160` `2564bb7f`（D1010）→ U-250 ff；16:57 U-250：A → `main` = `b048e7dd`、T1160 分支 / worktree 清掉（D1011）；16:59 T1157 DONE（W5，`ct/T1157` `ab835b0a`，D1012），等 T1159 後一起派合併工單；17:04 T1159 DONE（`ct/T1159` `d4585719`，D1013）→ 合併工單 T1161（D1014）；17:08 T1161 DONE（`ct-merge/T1157` `98bc4643`，D1015）→ U-251 ff、U-252 發 0.8.4-pre.3；17:11 U-251：A → `main` = `bd741920`、分支 / worktree 清掉（D1016）；U-252：A → 掃描通過、push、`pre-release.yml` run `50605872151`（D1017）；17:35 `v0.8.4-pre.3` 發佈完成（更版重點、三文件 `c817bb98`、Pages 綠，D1018）→ A-52 W5 真 key、A-53 預整理片段真跑、A-54 BUG-283 / 284 畫面；17:50 A-52～A-54：完成（`logs` 真跑 Haiku USD 0.0027、`apiKeySource` = key）、BUG-283 / 284 CLOSED（D1019）；開 W6 T1162，先 A-55 預整理再派（D1020）；17:51 A-55：完成（`workorder T1162` 摘要 USD 0.012）→ 摘要路徑補進 T1162、派工（D1021）；上一段：2026-12-18 15:08 第一百七十 session 只開工；上一段：2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
+
+session: "2026-12-20 13:17 第一百七十一 session 開工（CT 6.11.0，BAT 0.8.4-pre.1）；13:36 開 PLAN-078 訂閱 / API 額度分流（D966）；13:40 U-234：B、U-235：A～D、U-236：A（D967～D969）→ 研究單 T1146（D970），A-48 準備 key 檔；13:47 A-48：完成（D971）；13:56 T1146 DONE（D972）；13:59 U-237：A → T1147（W0）/ T1148（W1）worktree 派工（D973），等 A-49 / A-50；14:03 A-49 部分回覆（D974）；14:08 A-49 結案：本月 US$0.01 由附送額度支付、儲值未動、自動儲值已關（D975）；T1147 Q-1 答 A（D976）；14:13 T1148 DONE（`ct/T1148` `b058ef3d`，D977），等 T1147 後一起合併；14:14 T1147 DONE（`ct/T1147` `d15464e6`，D978）→ 合併工單 T1149（模式 ②，D979）已派；14:15 A-50：完成（D980）；14:21 T1149 DONE（`ct-merge/T1147` `ec36bb22`，D981）→ 斷點 E U-238；後續候選開 T1150 / T1151（D982）；14:22 U-238：A → `main` ff 到 `38fdb075`、T1147 / T1148 worktree 已移除（分支 `ct/T1147`、`ct/T1148`、`ct-merge/T1147` 保留待同意刪除）、T1150 / T1151 已派（D983）；T1151 Q-1 答 B（D983 後補記於工單）；14:28 T1150 DONE、直接合併到 `ct-merge/T1150` `2e936760`（D984）→ U-239 ff、U-240 刪已合併分支；14:34 U-239：A → `main` = `1ea8f35a`（D985）、U-240：A → 刪 5 條已合併分支（D986）；14:44 T1151 DONE（CLAUDE.md 126,231 → 99,199，`ct/T1151` `9f676b70`）→ 判準 1 不成立 → 合併工單 T1152（D987）；14:47 T1152 DONE（`ct-merge/T1151` `9171cf92`，D988）→ 斷點 E U-241；14:49 U-241：A → `main` = `eb43fb14`、T1151 分支與 worktree 清掉（D989）；開 W2 T1153（D990）；15:14 T1153 DONE、直接合併 `ct-merge/T1153` `76d3efee`（D991）→ U-242 ff；A-51 真 key 實機確認（等含 W2 的版本）；15:16 U-242：A → `main` = `d7d91d3a`、T1153 分支與 worktree 清掉（D992）；開 W3 T1154、W4 T1155 並行（D993）；15:29 T1154 DONE（`ct/T1154` `94040b52`，D994），等 T1155 後一起派合併工單；15:32 T1155 DONE（`ct/T1155` `78c698f0`，D995）→ 合併工單 T1156（D996）；15:40 T1156 DONE（`ct-merge/T1154` `746b105d`，D997）→ U-243 ff、U-244 發 0.8.4-pre.2；15:43 U-243：A → `main` = `b0654552`、分支 / worktree 清掉（D998）；U-244：A → 去識別掃描通過、push、`pre-release.yml` run `50597765275`（D999）；16:06 `v0.8.4-pre.2` 發佈完成（更版重點、三文件 `246ffaaf`、Pages 綠，D1000）；16:27 使用者升級 BAT（塔台分頁接回、宣告保留）、A-51：完成（D1001，成本提示寫進 docs `297f09b5`）→ U-245 PLAN-078 收尾；16:30 U-245（自由回答）：W5、W6 依序 → 開 W5 T1157（D1002），W6 等 W5 合併後開；16:32 使用者要求「API 預整理」模式＋學習用片段＋其他用例 → 對齊 U-246 / U-247（D1003）；16:34 使用者回報片段「限定此工作區」版面 → BUG-283（既有，非 W3 回歸）、修正 T1158（D1004）；16:42 U-246：A、U-247：A～E → 開 T1159 API 預整理工具組＋學習指南（D1005 / D1006）；16:45 T1158 DONE、BUG-283 FIXED、直接合併 `ct-merge/T1158` `71ac2f53`（D1007）→ U-248 ff、U-249 工作區設定版面；16:46 U-248：A → `main` = `09bfb8f3`、T1158 分支 / worktree 清掉（D1008）；U-249：A → BUG-284、T1160（D1009）；16:57 T1160 DONE、BUG-284 FIXED、直接合併 `ct-merge/T1160` `2564bb7f`（D1010）→ U-250 ff；16:57 U-250：A → `main` = `b048e7dd`、T1160 分支 / worktree 清掉（D1011）；16:59 T1157 DONE（W5，`ct/T1157` `ab835b0a`，D1012），等 T1159 後一起派合併工單；17:04 T1159 DONE（`ct/T1159` `d4585719`，D1013）→ 合併工單 T1161（D1014）；17:08 T1161 DONE（`ct-merge/T1157` `98bc4643`，D1015）→ U-251 ff、U-252 發 0.8.4-pre.3；17:11 U-251：A → `main` = `bd741920`、分支 / worktree 清掉（D1016）；U-252：A → 掃描通過、push、`pre-release.yml` run `50605872151`（D1017）；17:35 `v0.8.4-pre.3` 發佈完成（更版重點、三文件 `c817bb98`、Pages 綠，D1018）→ A-52 W5 真 key、A-53 預整理片段真跑、A-54 BUG-283 / 284 畫面；17:50 A-52～A-54：完成（`logs` 真跑 Haiku USD 0.0027、`apiKeySource` = key）、BUG-283 / 284 CLOSED（D1019）；開 W6 T1162，先 A-55 預整理再派（D1020）；17:51 A-55：完成（`workorder T1162` 摘要 USD 0.012）→ 摘要路徑補進 T1162、派工（D1021）；18:09 T1162 DONE（W6 `bat-batch`，`ct/T1162` `f4376e92`）、直接合併 `ct-merge/T1162` `fede7511`（D1022）→ U-253 ff、U-254 發 0.8.4-pre.4；上一段：2026-12-18 15:08 第一百七十 session 只開工；上一段：2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
 next_ids:
   workorder: "T1163"
-  decision: "D1022"
+  decision: "D1023"
   bug: "BUG-285"
   plan: "PLAN-079"
-  user: "U-253"
+  user: "U-255"
   action: "A-56"
 todo:
   - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單 U-227：A～D 已全部完成並隨 `v0.8.4-pre.1` 發佈（T1141 / T1142 / T1143，D954～D960）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄依 U-228：A 已刪"
@@ -65,6 +66,28 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+awaiting_user:
+  - id: "U-253"
+    workorder: "T1162"
+    kind: "decision"
+    source: "breakpoint-E"
+    summary: "T1162（W6 bat-batch）直接合併結果 ct-merge/T1162 fede7511 要不要 ff 進 main"
+    options:
+      - "A 現在 ff，成功後刪 ct/T1162、ct-merge/T1162 並移除 worktree（推薦）"
+      - "B 現在 ff，分支與 worktree 保留"
+      - "C 先不合"
+    recommended: "A"
+    created_at: "2026-12-20T18:09:00+08:00"
+  - id: "U-254"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "ff 後 PLAN-078 W0～W6 全部到齊：要不要發 0.8.4-pre.4（含 push），讓 W6 bat-batch 能實機確認後結案 PLAN-078"
+    options:
+      - "A 發 0.8.4-pre.4，之後開 A-n 真跑 bat-batch，通過就結案 PLAN-078（推薦）"
+      - "B 先不發，PLAN-078 等下一批一起發版再結案"
+    recommended: "A"
+    created_at: "2026-12-20T18:09:00+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
