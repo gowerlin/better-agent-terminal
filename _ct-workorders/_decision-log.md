@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 13:56 (UTC+8)（第一百七十一 session D972：T1146 收單）
+> 最後更新：2026-12-20 13:59 (UTC+8)（第一百七十一 session D973：U-237：A，開 T1147 / T1148）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D973 | 2026-12-20 | U-237：A → 開 W0 T1147（遮罩＋繼承 key 提示）、W1 T1148（key 加密存放），worktree 並行；W2 等 W1 合併；採用 T1146 的原則 2 / 4 修正 | PLAN-078 / T1147 / T1148 |
 | D972 | 2026-12-20 | T1146 收單 DONE：互動式帶 key 實測沒被擋（扣哪裡待 A-49）；設計 API 模式＝shell 分頁＋safeStorage key；拆 W0～W6 → U-237；A-49 對帳、A-50 workspace 上限 | PLAN-078 / T1146 |
 | D971 | 2026-12-20 | A-48：完成 → T1146 實測用 key 檔已備妥 | T1146 |
 | D970 | 2026-12-20 | PLAN-078 → IN_PROGRESS；開研究單 T1146（不隔離，yolo＋可問使用者）；A-48 準備 API key 檔 | PLAN-078 / T1146 |
@@ -950,6 +951,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D973 2026-12-20 13:59 — U-237：A，開 W0 / W1
+
+- 使用者回答 U-237：A（推薦）。同時採用 T1146 建議的原則修正：原則 2 補「BAT 不啟動帶 key 的互動式 claude；詢問畫面要遮罩；key 在該分頁 process env 內是 env 注入的固有限制」；原則 4 補「用完就停要靠組織不儲值、不開 auto-reload、專用 workspace 設上限（A-50）」。
+- 開 T1147（W0，S）：`redactTerminalSecrets` 補「金鑰前綴...＋末碼」樣式、縮圖預覽評估套遮罩（不破 T0667 不變式才做）、繼承 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 時記名稱並提示一次（不自動去掉）。
+- 開 T1148（W1，M）：`electron/api-credit-key.ts`（safeStorage async、明文退回拒存、lazy userData）、本機 IPC `api-credit:*`（不 proxied、不給 helper，source guard）、Settings 區塊（貼上 / 清除 / 以 `GET /v1/models` 測試）、主行程專用 `apiCreditEnv()`；本單不注入。
+- 兩張都 `isolation: worktree`、yolo、`worker_question_timeout: 30`，並行派工；`affects_files` 重疊（`electron/main.ts`、`src/locales/**`、CLAUDE.md、`docs/agent-guide/api-credit-mode.md`）→ 合併順序 T1147 → T1148，衝突在合併時處理。兩張都禁止讀 A-48 的 key 檔、不用真實 key。
+- W2（API 模式終端分頁）等 T1148 合併後開；W3 片段、W4 工作區預設接著開；W5 / W6 等 A-49 對帳。
 
 ---
 
