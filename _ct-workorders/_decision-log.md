@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 14:34 (UTC+8)（第一百七十一 session D985 / D986：T1150 進 main、刪已合併分支）
+> 最後更新：2026-12-20 14:47 (UTC+8)（第一百七十一 session D988：T1152 收單）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D988 | 2026-12-20 | T1152 收單 DONE：`ct-merge/T1151` `9171cf92`（無衝突），test:unit 11,834 通過、CLAUDE.md 99,199、無範圍外檔案 → 斷點 E U-241 | T1151 / T1152 |
+| D987 | 2026-12-20 | T1151 收單 DONE：CLAUDE.md 126,231 → 99,199 字元（46 節改寫、202 行逐字搬到 docs 檔尾），自我檢查例外 0；判準 1 不成立（main 多了 T1150）→ 合併工單 T1152（模式 ②） | T1151 / T1152 |
 | D986 | 2026-12-20 | U-240：A → `git branch -d` 刪 `ct/T1147`、`ct/T1148`、`ct-merge/T1147`、`ct/T1150`、`ct-merge/T1150` | PLAN-078 |
 | D985 | 2026-12-20 | U-239：A → T1150 進 main：`main` 併進 `ct-merge/T1150` 後 `--ff-only`，`main` = `1ea8f35a`；T1150 worktree 移除 | PLAN-078 / T1150 |
 | D984 | 2026-12-20 | T1150 收單 DONE（agy 畫面預覽遮罩、測試假 key 執行期組字串，整個 repo 金鑰樣式 grep 0）；五條判準成立 → 模式 ① 直接合併 `ct-merge/T1150` `2e936760` → U-239 ff、U-240 刪分支；T1151 Q-1 答 B | PLAN-078 / T1150 / T1151 |
@@ -964,6 +966,23 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D988 2026-12-20 14:47 — T1152 收單 DONE → 斷點 E
+
+- 收單 SHA 比對：`9171cf92` parent1 `2258a7d5`（= `base_main_sha`）、parent2 `9f676b70`（= `ct/T1151` = T1151 validated）；合併結果相對 base 全在 `CLAUDE.md` / `docs/agent-guide/**`；`main` 自 base 只多 `_ct-workorders/**`。驗收在 `9171cf92`：`test:unit` 665 檔 / 11,834 通過；CLAUDE.md 99,199 字元且與 `ct/T1151` 逐字相同；`api-credit-mode.md` 同時有 T1150 更新與 T1151 檔尾；整個 repo 金鑰樣式 grep 0。
+- 塔台工單寫錯：T1152 背景說 `thumbnail-preview.md`「兩邊都有改」，實際 T1151 沒改該檔（Worker 指出，接受）。Worker 開工 commit 漏 `Co-Authored-By`（不影響內容）。
+- session 快照已寫；Worker 分頁回收。斷點 E（非 yolo）→ U-241，一併問 ff 後刪 `ct/T1151`、`ct-merge/T1151` 與移除 T1151 worktree。
+
+---
+
+### D987 2026-12-20 14:44 — T1151 收單 DONE，開合併工單 T1152
+
+- 收單：DONE；`ct/T1151` base `38fdb075`、validated = head `9f676b70`；`test:unit` 11,821 通過；CLAUDE.md 126,231 → 99,199 字元（Python `len`，LF）。自我檢查（腳本）：`##` / `###` 標題相同、267 段 🔴 規則句全在 CLAUDE.md、203 行 🔴 整行原文 80 行在 CLAUDE.md / 123 行在 docs、202 行移出行全在 docs、54 個 docs 連結全在、讀 CLAUDE.md 的測試 11 檔其實都沒讀檔案內容；例外皆 0。新 docs：`electron-runtime.md`、`testing-and-typecheck.md`；38 個既有 docs 檔尾加〈CLAUDE.md 原文（T1151 移出）〉。5 節超過 12 行（≤ 14）。
+- 接受：搬出採「逐字原文附檔尾」，docs 有重複（後續可另開單整併）；餘裕約 800 字元。後續候選：docs 原文併入上文、T0595 規則加「新增小節時檢查總字元數」。
+- session 快照已寫；Worker 分頁 `--worktree keep` 回收。
+- 合併：`bat_worktree_status` conflicts []、outOfScope []、dirty []、validated = head；但 base 之後 `main` 多了 T1150 的程式與 docs（判準 1 不成立）→ 依規則派模式 ② 合併工單 T1152（`git merge-tree` 試合無衝突，預期快速）。W2 等 T1152 進 main 後開。
 
 ---
 
