@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 16:42 (UTC+8)（第一百七十一 session D1005 / D1006：U-246 / U-247，開 T1159）
+> 最後更新：2026-12-20 16:45 (UTC+8)（第一百七十一 session D1007：T1158 收單、BUG-283 FIXED）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1007 | 2026-12-20 | T1158 收單 DONE、BUG-283 FIXED（CSS 同權重後寫者勝，加只針對該列的高權重規則）；模式 ① 直接合併 `71ac2f53` → U-248 ff；同類檢查順帶發現工作區設定原生白底欄位與 API 列間距 → U-249 | BUG-283 / T1158 |
 | D1006 | 2026-12-20 | 開 T1159：`tools/api-prep/` 五個用例（不進安裝檔）、`.api-prep/` 產出、API 分頁限定、空目錄＋指定模型＋token 上限＋dry-run、Batches（用例 D）、學習指南 `docs/api-prep-guide.md`（每個用例的片段設定逐步教學） | PLAN-078 / T1159 |
 | D1005 | 2026-12-20 | U-246：A（`.api-prep/` gitignore）；U-247：A、B、C、D、E（五個用例全做） | PLAN-078 |
 | D1004 | 2026-12-20 | 使用者回報片段編輯視窗「限定此工作區」勾選框與文字分離 → BUG-283（low，既有：`.form-group-inline` 自 `cafee8f8`，T1154 未動）→ FIXING，修正 T1158（worktree，含同類對話框檢查） | BUG-283 / T1158 |
@@ -984,6 +985,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1007 2026-12-20 16:45 — T1158 收單 DONE，BUG-283 FIXED
+
+- 收單：DONE；`ct/T1158` base `c2b22d89`、validated = head `ff633b76`（2 檔：`env-snippets.css` 新增一段、新測試 6 項）；typecheck 0、vite build、`test:unit` 11,933 通過。原因：`.snippet-edit-body .form-group input`（0,2,1，文字欄位 `width: 100%`）在 `.form-group-inline input[type="checkbox"]`（0,2,1）之後 → 勾選框 478px；label 被 `display: block` 覆蓋。修法：只針對這一列的 0,4,1 規則，通用規則與元件未改。隔離實例修前 / 修後（中英）截圖：勾選框 13px、文字一行、左對齊、點文字可切換。
+- 同類檢查：工作區設定 9 個、Settings 44 個勾選框正常（沒有同樣原因）。順帶觀察（原因不同、範圍外）：① 工作區設定「預設 Agent」下拉與 8 個啟動參數輸入框是瀏覽器原生外觀（白底），與其他深色欄位不一致；② API 額度勾選列間距約 3px，比覆寫列（gap 4px）擠 → U-249。
+- BUG-283 → FIXED（下一個預覽版使用者確認後 CLOSED）。session 快照已寫；Worker 分頁 `--worktree keep` 回收。
+- 直接合併（`bat_worktree_status` 五條成立：main 自 base 只多 `_ct-workorders/**`、validated = head、outOfScope []、conflicts []、dirty []）：`ct-merge/T1158` 從 `054788c0` `--no-ff` 合 `ct/T1158` = `71ac2f53`（parent1 `054788c0`、parent2 `ff633b76`），產品檔同分支 → 斷點 E U-248。
 
 ---
 
