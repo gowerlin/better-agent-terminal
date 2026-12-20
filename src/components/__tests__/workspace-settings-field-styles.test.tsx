@@ -16,7 +16,6 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import i18n from '../../i18n'
 import { settingsStore } from '../../stores/settings-store'
-import type { Workspace } from '../../types'
 import { WorkspaceEnvDialog } from '../WorkspaceEnvDialog'
 
 beforeAll(async () => {
