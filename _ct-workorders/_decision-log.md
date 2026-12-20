@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 18:10 (UTC+8)（第一百七十一 session D1023 / D1024：W6 進 main、發 0.8.4-pre.4）
+> 最後更新：2026-12-20 18:34 (UTC+8)（第一百七十二 session D1025：0.8.4-pre.4 發佈完成）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1025 | 2026-12-20 | `v0.8.4-pre.4` 發佈完成：CI 綠、更版重點、三文件 `acc85324`、push、Pages / link-check 綠、首頁 pre.4；開 A-56 真跑 bat-batch | PLAN-078 / T1162 |
 | D1024 | 2026-12-20 | U-254：A → 發 `0.8.4-pre.4`：掃描（兩處命中皆為已在 origin 的舊說明行；新增內容金鑰樣式 0）→ push `cf03cf6b`、`pre-release.yml` run `50611626209`；之後 A-n 真跑 bat-batch，通過即結案 PLAN-078 | PLAN-078 |
 | D1023 | 2026-12-20 | U-253：A → T1162 進 main：`main` = `cf03cf6b`；刪 `ct/T1162`、`ct-merge/T1162`，移除 worktree | PLAN-078 / T1162 |
 | D1022 | 2026-12-20 | T1162 收單 DONE（W6 `bat-batch.mjs`＋唯一實作 `_bat-batches.mjs`，helper 9 個、verify:helpers OK）；預整理摘要評估：正確可用、缺 3 點、省約 15～20% 盤點；模式 ① 直接合併 `fede7511` → U-253 ff；U-254 問發 0.8.4-pre.4 | PLAN-078 / T1162 |
@@ -1002,6 +1003,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1025 2026-12-20 18:34 — `v0.8.4-pre.4` 發佈完成
+
+- CI run `50611626209` 全綠；release `v0.8.4-pre.4` 建立於 2026-12-20 18:32（prerelease，4 個 asset，與 pre.3 相同）。
+- `gh release edit --notes-file .api-prep/release-notes-0.8.4-pre.4.md`（已確認不是自動內容）；`release-note.md` 最上方插入同內容；`CHANGELOG.md` 日期 2026-12-20 與 `publishedAt` 一致；`README.md`「API 額度模式」補 `bat-batch` → commit `acc85324`。
+- push 前 `.private/` 樣式與金鑰樣式掃描未 push 的 commit：全部 0；push `cf03cf6b..acc85324`（授權沿用 U-254：A）。
+- Pages run `50613928661`：build / deploy / link-check 綠（1839 成功、0 錯誤）；首頁下載區 `0.8.4-pre.4`。NSIS 重裝驗收不需要（未改安裝程式路徑）。
+- 開 A-56：安裝 pre.4 後照 T1162 回報〈給使用者的真跑步驟〉1～5 真跑一小批；通過即 PLAN-078 DONE。
 
 ---
 
