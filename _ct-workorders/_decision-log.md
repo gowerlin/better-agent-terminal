@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 16:57 (UTC+8)（第一百七十一 session D1010：T1160 收單、BUG-284 FIXED）
+> 最後更新：2026-12-20 16:57 (UTC+8)（第一百七十一 session D1011：BUG-284 進 main）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1011 | 2026-12-20 | U-250：A → T1160 進 main：`main` = `b048e7dd`；刪 `ct/T1160`、`ct-merge/T1160`，移除 worktree | BUG-284 / T1160 |
 | D1010 | 2026-12-20 | T1160 收單 DONE、BUG-284 FIXED（CSS 限定工作區設定對話框，與 Settings 欄位同色、API 列 gap 4px）；模式 ① 直接合併 `2564bb7f` → U-250 ff | BUG-284 / T1160 |
 | D1009 | 2026-12-20 | U-249：A → 開 BUG-284（工作區設定原生白底欄位、API 列間距）＋修正 T1160（worktree，只改外觀、限定該對話框） | BUG-284 / T1160 |
 | D1008 | 2026-12-20 | U-248：A → T1158 進 main：`main` = `09bfb8f3`；刪 `ct/T1158`、`ct-merge/T1158`，移除 worktree | BUG-283 / T1158 |
@@ -988,6 +989,12 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1011 2026-12-20 16:57 — U-250：A，T1160 進 main
+
+- 使用者回答 U-250：A（推薦）。`main` 自 `0fb7819c` 只多 `_ct-workorders/**` → 整合 worktree `--no-ff` 併 `main` 進 `ct-merge/T1160` → `--ff-only`：`main` = `b048e7dd`；`git diff 2564bb7f main` 產品檔 0 差異。整合 worktree detach；T1160 worktree 乾淨 → 移除；`git branch -d` 刪 `ct/T1160`（`41ff5be0`）、`ct-merge/T1160`（`b048e7dd`）。
 
 ---
 
