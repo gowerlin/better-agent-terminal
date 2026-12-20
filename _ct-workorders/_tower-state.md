@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-20T18:16:31+08:00"
+updated_at: "2026-12-20T18:18:53+08:00"
 
 
 
@@ -38,7 +38,7 @@ updated_at: "2026-12-20T18:16:31+08:00"
 
 
 
-session: "2026-12-20 18:16 第一百七十一 session *clear（CT 6.11.0，BAT 0.8.4-pre.3）：PLAN-078 W0～W6＋API 預整理進 main（D966～D1024），`v0.8.4-pre.2` / `pre.3` 發佈並實機確認，`pre.4` CI 中（交給下一 session 收尾）"
+session: "2026-12-20 18:18 第一百七十二 session 開工（CT 6.11.0，BAT 0.8.4-pre.3）：先收尾 `v0.8.4-pre.4` 發佈（CI 只剩 Windows build）"
 
 next_ids:
   workorder: "T1163"
@@ -96,6 +96,10 @@ reminders:
 ### 主軸：PLAN-078 訂閱 / API 額度分流（W0～W6、API 預整理）、`v0.8.4-pre.2` / `pre.3` 發佈、`pre.4` 發佈中
 
 #### 重點（時間取自系統 / git）
+
+### 第一百七十二 session 開工（2026-12-20 18:18 (UTC+8)）
+- CT v6.11.0、BAT `0.8.4-pre.3`；塔台 session `1743ad65-06e6-4908-9c7e-530d9d499464`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超
+- `v0.8.4-pre.4` CI run `50611626209`：除 Windows build 外全綠，背景等候中
 
 ### 第一百七十一 session 開工（2026-12-20 13:17 (UTC+8)）
 - CT v6.11.0、BAT `0.8.4-pre.1`；塔台 session `671b7bef-9afb-413a-addc-6c131fae61b1`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304，熱檔皆未超
