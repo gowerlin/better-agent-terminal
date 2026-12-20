@@ -117,6 +117,12 @@ memory_overrides:
 - [ ] `%TEMP%/bat-t1146/` 已刪除；`git status` 只有本工單檔變更且已 commit
 - [ ] 沒有改任何產品檔與使用者的 Claude 設定
 
+## 塔台補充（執行中 #1）
+
+- 2026-12-20 塔台已替使用者建好**空的** key 檔 `%LOCALAPPDATA%/bat-plan078/anthropic-api-key.txt`（目錄 ACL 只給目前使用者），使用者稍後自己貼入 key。
+- 判斷「key 已備妥」改為：檔案存在**且**去掉空白後非空。空檔視同不存在 —— 照 memory_overrides 先做文件與程式研究，到實測時檢查；仍是空的就問（研究模式直接問使用者，或 `--ask` 塔台），不要以空 key 發請求。
+- 檢查是否為空時只看長度，不印內容。
+
 ## 回報區
 
 （Worker 填寫）
