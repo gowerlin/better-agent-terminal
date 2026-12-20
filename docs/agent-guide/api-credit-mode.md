@@ -202,6 +202,11 @@ API 分頁裡出現 claude 的「Detected a custom API key … Do you want to us
 - 詢問畫面提示只看文字樣式，claude 改字串就偵測不到（不影響任何行為，只是少一次提示）；每個視窗各提示一次。
 - 遠端 profile 視窗與 headless 沒有 API 分頁（設計如此）。
 
+### 使用提示（A-51 實機，2026-12-20）
+
+- **確認用的是 key**：`--output-format json` 只回最終結果，沒有 `apiKeySource`；要看它用 `claude -p --output-format stream-json --verbose "OK"`（開頭 `system/init` 訊息）。claude 啟動時印出「claude.ai connectors are disabled because ANTHROPIC_API_KEY … takes precedence over your claude.ai login」也代表正在用 key。
+- **成本**：沒指定模型時用預設模型（實測 Opus 5.5），而且在 repo 根目錄執行會一併載入 CLAUDE.md、git 狀態等脈絡：實測一個「OK」快取寫入 111,771 tokens、`total_cost_usd` 約 0.56。批次與重複工作建議加 `--model claude-haiku-5-5`（或 `claude-sonnet-5-5`），並在沒有大型 CLAUDE.md 的目錄執行（T1146 以 Haiku 在空目錄實測約 USD 0.003～0.004 一次）。片段 api-tab 的內容可以直接寫進這些參數。
+
 ### 驗證
 
 - `electron/__tests__/api-credit-pty.test.ts`：沒有旗標時 env 與沒有 key 來源的 manager 完全相同；有旗標才有 key（node-pty、Terminal Server）；Windows 大小寫；沒有 key / 繼承或自訂 AUTH_TOKEN（Windows 大小寫、空白值）拒絕且不 spawn、不發權杖；⏻ 保留與拒絕時不殺 shell；接回後冪等 create 補旗標；recovery 重建帶 key、沒有 key 不重建；handler 的本機檢查（RemoteServer 連線、helper、headless）、取 key 時機、未知旗標值；main.ts proxied 路由的拒絕位置（source guard）；🔴 所有日誌、handler 回傳、`PtyInstance` 不含假 key 任何 8 碼片段。
