@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-20T19:05:03+08:00"
+updated_at: "2026-12-20T19:47:47+08:00"
 
 
 
@@ -42,12 +42,13 @@ session: "2026-12-20 19:05 第一百七十二 session 收工（CT 6.11.0，BAT 0
 
 next_ids:
   workorder: "T1164"
-  decision: "D1032"
+  decision: "D1033"
   bug: "BUG-286"
   plan: "PLAN-079"
   user: "U-257"
   action: "A-58"
 todo:
+  - "🔴 `v0.8.4-pre.5` 發佈中（D1032，run `50621086671`）：CI 綠後 `gh release edit --notes-file .api-prep/release-notes-0.8.4-pre.5.md`、`release-note.md` 插入、與已改的 `CHANGELOG.md` 一起 commit＋push、Pages 確認；之後 A-n 真送確認 BUG-285"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 FIXED，下一個預覽版發佈後真跑確認估計 ≥ 實際再 CLOSED。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（實測平均 1,818）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
   - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單 U-227：A～D 已全部完成並隨 `v0.8.4-pre.1` 發佈（T1141 / T1142 / T1143，D954～D960）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄依 U-228：A 已刪"
@@ -110,6 +111,7 @@ reminders:
 - 18:59 U-256：A（D1031）→ 整合 worktree `ct-merge/T1163` `--no-ff` 合併 `880f5053`（parent1 `bde2c4b2` / parent2 `bd8add0f`，產品樹 = head）→ `main` ff；worktree remove、`ct/T1163` / `ct-merge/T1163` 已刪；編號起始 D1032
 - 19:01 使用者「push」→ 掃描 12 個 commit 全 0 → push `acc85324..3ebfee79`
 - 19:03 使用者「收工」→ Session 169 快照封存到 `2026-Q4-d.md`（INDEX 188）、收尾清單
+- 19:47 使用者「發佈下一個預覽版」→ 掃描 0、push `af621939`、`pre-release.yml -f version=0.8.4-pre.5` run `50621086671`（D1032）；編號起始 D1033
 
 ### 本輪戰績
 - 工單 1（T1163 DONE，直接合併）；BUG 新開 1（BUG-285 FIXED）；PLAN-078 DONE；決策 D1025～D1031；發版收尾 1（`v0.8.4-pre.4`）；push 2
@@ -195,7 +197,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（188 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1164** / **BUG-286** / **PLAN-079** / **D1032** / **U-257** / **A-58** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1164** / **BUG-286** / **PLAN-079** / **D1033** / **U-257** / **A-58** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 

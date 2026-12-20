@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 18:59 (UTC+8)（第一百七十二 session D1031：U-256：A，T1163 進 main）
+> 最後更新：2026-12-20 19:47 (UTC+8)（第一百七十二 session D1032：發 0.8.4-pre.5）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1032 | 2026-12-20 | 使用者「發佈下一個預覽版」→ 發 `0.8.4-pre.5`（內容 T1163 / BUG-285）：掃描 0 → push `af621939`、`pre-release.yml` run `50621086671` | BUG-285 / T1163 |
 | D1031 | 2026-12-20 | U-256：A → T1163 直接合併進 main `880f5053`；worktree 與 `ct/T1163`、`ct-merge/T1163` 已刪 | BUG-285 / T1163 |
 | D1030 | 2026-12-20 | T1163 收單 DONE（`bd8add0f`）：bat-batch 估計改偏高（ASCII ÷1.8、非 ASCII ×2），同組 76,499 / 最壞 USD 0.0089 ≥ 實際；BUG-285 FIXED；U-256 問合併 | BUG-285 / T1163 |
 | D1029 | 2026-12-20 | 使用者要求修 D1028 兩個小問題 → BUG-285（bat-batch 估計低估）＋T1163（worktree）；指南問題更正為補「用錯 shell」排錯提示 | BUG-285 / T1163 |
@@ -1009,6 +1010,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1032 2026-12-20 19:47 — 發 0.8.4-pre.5
+
+- 使用者在收工後指示「發佈下一個預覽版」（含 push）。主線最新 tag `v0.8.4-pre.4` → `0.8.4-pre.5`（≤ pre.9，tag 未使用）。產品內容只有 T1163（BUG-285 估計偏高、指南 shell 排錯提示）。
+- 未 push 的 commit 掃描（`.private/` 樣式 9 條＋金鑰樣式）全 0 → push `3ebfee79..af621939`；`gh workflow run pre-release.yml -f version=0.8.4-pre.5` → run `50621086671`（headSha `af621939`）。
+- 未改安裝程式 / holder / quit 路徑 → NSIS 重裝驗收不需要；沒有 codex 相關變更 → 更版重點不加「歡迎協助測試」。
+- 草稿：`.api-prep/release-notes-0.8.4-pre.5.md`（gitignore）；CHANGELOG 已加 `[0.8.4-pre.5]`；README 無需更新。CI 綠後：`gh release edit`、`release-note.md`、commit＋push、Pages 確認；之後開 A-n 真送一小批確認 BUG-285。
 
 ---
 
