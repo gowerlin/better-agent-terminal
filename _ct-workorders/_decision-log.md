@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 19:47 (UTC+8)（第一百七十二 session D1032：發 0.8.4-pre.5）
+> 最後更新：2026-12-20 20:14 (UTC+8)（第一百七十二 session D1033：0.8.4-pre.5 發佈完成）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1033 | 2026-12-20 | `v0.8.4-pre.5` 發佈完成：CI 綠、更版重點、`CHANGELOG.md` / `release-note.md` `ac6498f7`、push、Pages / link-check 綠、首頁 pre.5；開 A-58 以另一組檔真送確認 BUG-285 | BUG-285 / T1163 |
 | D1032 | 2026-12-20 | 使用者「發佈下一個預覽版」→ 發 `0.8.4-pre.5`（內容 T1163 / BUG-285）：掃描 0 → push `af621939`、`pre-release.yml` run `50621086671` | BUG-285 / T1163 |
 | D1031 | 2026-12-20 | U-256：A → T1163 直接合併進 main `880f5053`；worktree 與 `ct/T1163`、`ct-merge/T1163` 已刪 | BUG-285 / T1163 |
 | D1030 | 2026-12-20 | T1163 收單 DONE（`bd8add0f`）：bat-batch 估計改偏高（ASCII ÷1.8、非 ASCII ×2），同組 76,499 / 最壞 USD 0.0089 ≥ 實際；BUG-285 FIXED；U-256 問合併 | BUG-285 / T1163 |
@@ -1010,6 +1011,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1033 2026-12-20 20:14 — `v0.8.4-pre.5` 發佈完成
+
+- CI run `50621086671` 全綠；release `v0.8.4-pre.5` 建立於 20:12（prerelease，4 個 asset）。`gh release edit --notes-file .api-prep/release-notes-0.8.4-pre.5.md`（已確認不是自動內容）；`release-note.md` 最上方插入同內容、`CHANGELOG.md` `[0.8.4-pre.5] — 2026-12-20` → commit `ac6498f7`；README 無需更新。
+- 掃描全 0 → push `af621939..ac6498f7`；Pages run `50623607033` build / deploy / link-check 綠（1844 成功、0 錯誤）；首頁下載區 `0.8.4-pre.5`。NSIS 重裝驗收不需要。
+- 開 A-58：裝 pre.5 後在 Git Bash API 額度分頁對**另一組**檔（`T029?-*.md`，不是擬合用的 T028?）先 dry-run 再真送，`meta.json` 實際 input ≤ dry-run 估計、實際花費 ≤ 最壞情況 → BUG-285 CLOSED。
 
 ---
 

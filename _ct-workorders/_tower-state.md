@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-20T19:47:47+08:00"
+updated_at: "2026-12-20T20:14:41+08:00"
 
 
 
@@ -38,17 +38,23 @@ updated_at: "2026-12-20T19:47:47+08:00"
 
 
 
-session: "2026-12-20 19:05 第一百七十二 session 收工（CT 6.11.0，BAT 0.8.4-pre.4）：`v0.8.4-pre.4` 發佈完成（D1025）、PLAN-078 DONE（D1028）、BUG-285 修正 T1163 進 main `880f5053`（D1031），已 push"
+session: "2026-12-20 20:14 第一百七十二 session（CT 6.11.0，BAT 0.8.4-pre.4）：`v0.8.4-pre.4` / `pre.5` 發佈完成（D1025 / D1033）、PLAN-078 DONE（D1028）、BUG-285 修正 T1163（D1031），A-58 待使用者"
 
 next_ids:
   workorder: "T1164"
-  decision: "D1033"
+  decision: "D1034"
   bug: "BUG-286"
   plan: "PLAN-079"
   user: "U-257"
-  action: "A-58"
+  action: "A-59"
+user_actions:
+  - id: "A-58"
+    title: "裝 0.8.4-pre.5 後在 API 額度分頁 dry-run 再真送一小批，確認估計 ≥ 實際"
+    ref: "BUG-285"
+    kind: "verify"
+    command: '"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-batch.mjs" --files "_ct-workorders/_archive/workorders/T029?-*.md" --dry-run'
+    created_at: "2026-12-20T20:14:41+08:00"
 todo:
-  - "🔴 `v0.8.4-pre.5` 發佈中（D1032，run `50621086671`）：CI 綠後 `gh release edit --notes-file .api-prep/release-notes-0.8.4-pre.5.md`、`release-note.md` 插入、與已改的 `CHANGELOG.md` 一起 commit＋push、Pages 確認；之後 A-n 真送確認 BUG-285"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 FIXED，下一個預覽版發佈後真跑確認估計 ≥ 實際再 CLOSED。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（實測平均 1,818）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
   - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單 U-227：A～D 已全部完成並隨 `v0.8.4-pre.1` 發佈（T1141 / T1142 / T1143，D954～D960）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄依 U-228：A 已刪"
@@ -71,7 +77,7 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板）；PLAN-043 Phase 3（從零安裝＋重開機接續，W5～W8，需驗收 VM，要做時另開 PLAN，D779）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+  - "版號線：`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -112,6 +118,7 @@ reminders:
 - 19:01 使用者「push」→ 掃描 12 個 commit 全 0 → push `acc85324..3ebfee79`
 - 19:03 使用者「收工」→ Session 169 快照封存到 `2026-Q4-d.md`（INDEX 188）、收尾清單
 - 19:47 使用者「發佈下一個預覽版」→ 掃描 0、push `af621939`、`pre-release.yml -f version=0.8.4-pre.5` run `50621086671`（D1032）；編號起始 D1033
+- 20:14 `v0.8.4-pre.5` 發佈完成（D1033）：CI 綠（發佈 20:12）→ 更版重點 → `CHANGELOG.md` / `release-note.md` `ac6498f7`（掃描 0）→ push → Pages run `50623607033` 綠、link-check 1844 / 0 錯、首頁 pre.5；開 A-58 真送確認 BUG-285；編號起始 D1034 / A-59
 
 ### 本輪戰績
 - 工單 1（T1163 DONE，直接合併）；BUG 新開 1（BUG-285 FIXED）；PLAN-078 DONE；決策 D1025～D1031；發版收尾 1（`v0.8.4-pre.4`）；push 2
@@ -162,7 +169,7 @@ reminders:
 
 ### 第一百七十三 session 起手（第一百七十二 session 收工交接，2026-12-20 19:03 (UTC+8)）
 - 熱區無進行中工單；無待你決定 / 待你執行；`main` = origin `3ebfee79`（已 push）
-- `main` 上有未發佈的產品修正：T1163（BUG-285 bat-batch 估計改偏高、指南 shell 排錯提示，`880f5053`）→ 下一個預覽版 `0.8.4-pre.5` 帶出；發版後開 A-n 真送一小批確認 dry-run 估計 ≥ 實際，再 BUG-285 CLOSED（不急，可併下一批修正一起發，見記憶「Batch fixes before release」）
+- `v0.8.4-pre.5` 已發佈（D1033，含 T1163 / BUG-285）；A-58：使用者裝 pre.5 後 dry-run 再真送一小批，`meta.json` 實際 input ≤ dry-run 估計 → BUG-285 CLOSED
 - 給使用者的 A-n 指令：API 額度分頁預設是 Git Bash，指令寫 `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/…"`，不要只給 PowerShell 的 `$env:` 寫法（D1026）；問 U-n 用文字，不開原生選單
 - 下一件排定的事：PLAN-067 週清查 2026-12-25
 
@@ -176,7 +183,7 @@ reminders:
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
 1. PLAN-067 週清查 2026-12-25（BUG-282 日誌、CT BUG-011 `ask-invalid-input` / `no-message` 以 12-18 14:32 為分界、renderer 記憶體；可先跑 API 預整理 `logs`）
-2. 下一個預覽版帶出 T1163 → 真送確認後 BUG-285 CLOSED
+2. A-58 真送確認後 BUG-285 CLOSED（`v0.8.4-pre.5` 已發佈，D1033）
 3. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
 4. 低優先候選：bat-batch dry-run 一般估計假設每筆輸出 800 token（實測平均 1,818，D1030）；`tools/api-prep` `.meta.json` 的 `input_tokens` 只記非快取輸入、`summarize` 本機輸出保留檔名、BAT 批次畫面入口（D1019 / D1022）；決策日誌 D110～D118 補詳細（可用 API 預整理 `summarize D110-D118`）；其他見 frontmatter `todo`
 
@@ -197,7 +204,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（188 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1164** / **BUG-286** / **PLAN-079** / **D1033** / **U-257** / **A-58** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1164** / **BUG-286** / **PLAN-079** / **D1034** / **U-257** / **A-59** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
@@ -208,9 +215,9 @@ reminders:
 |------|------|
 | **專案** | better-agent-terminal |
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
-| **目前版號** | `main` `package.json` **0.8.3**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.4-pre.N`（最新 pre.4，下一版 pre.5） |
-| **最新 release** | `v0.8.4-pre.4`（2026-12-20，D1025，prerelease）；前一正式版 `v0.8.3`（D933） |
-| **目前主軸** | 無進行中主軸；PLAN-067 週清查 12-25；T1163 待下一個預覽版帶出 |
+| **目前版號** | `main` `package.json` **0.8.3**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.4-pre.N`（最新 pre.5，下一版 pre.6） |
+| **最新 release** | `v0.8.4-pre.5`（2026-12-20，D1033，prerelease，BUG-285）；`v0.8.4-pre.4`（D1025）；前一正式版 `v0.8.3`（D933） |
+| **目前主軸** | 無進行中主軸；A-58 驗 BUG-285；PLAN-067 週清查 12-25 |
 | **工單最大編號** | **T1163** DONE（BUG-285 bat-batch 估計，進 main `880f5053`）；熱區全部終態 |
 | **BUG 最大編號** | **BUG-285** FIXED；熱區 Open 1（273）/ Fixing 0 / Fixed 3（269 / 282 / 285）/ Closed 144 / WONTFIX 1 |
 | **PLAN 最大編號** | **PLAN-078** DONE（訂閱 / API 額度分流，D1028）；IN_PROGRESS 1（PLAN-067 常設）；IDEA 3；DONE 37 |
