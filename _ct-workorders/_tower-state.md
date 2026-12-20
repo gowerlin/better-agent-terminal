@@ -52,7 +52,7 @@ user_actions:
     title: "安裝 0.8.4-pre.4 後在 API 額度分頁真跑一小批 bat-batch"
     ref: "T1162"
     kind: "verify"
-    command: 'node "$env:BAT_HELPER_DIR/bat-batch.mjs" --files "_ct-workorders/_archive/workorders/T028?-*.md" --dry-run'
+    command: '"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-batch.mjs" --files "_ct-workorders/_archive/workorders/T028?-*.md" --dry-run'
     created_at: "2026-12-20T18:34:45+08:00"
 todo:
   - "🔴 A-56 真跑 bat-batch（T1162 回報〈給使用者的真跑步驟〉1～5）→ 通過即 PLAN-078 DONE；`v0.8.4-pre.4` 已發佈完成（D1025：更版重點、三文件 `acc85324`、Pages / link-check 1839 / 0 錯、首頁 pre.4）"
