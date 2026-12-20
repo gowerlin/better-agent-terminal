@@ -68,6 +68,8 @@ export default defineConfig({
       'tests/bat-terminal-response-correlation.test.mjs',
       // T0391 — dev-deploy-headless tool (arg parsing / build-config parse / dry-run)
       'scripts/__tests__/**/*.test.mjs',
+      // T1159 — tools/api-prep (developer tool, not in the installer)
+      'tools/**/__tests__/**/*.test.mjs',
     ],
     exclude: ['e2e/**', 'node_modules/**', 'dist/**', 'dist-electron/**', 'release/**'],
   },
