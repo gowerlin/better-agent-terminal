@@ -19,7 +19,7 @@ links:
 ## 元資料
 
 - **標題**：訂閱額度與 API 額度分流
-- **狀態**：IN_PROGRESS（U-234：B、U-235：A、B、C、D、U-236：A，D967～D969；研究單 T1146，D970）
+- **狀態**：IN_PROGRESS（U-234：B、U-235：A、B、C、D、U-236：A，D967～D969；研究單 T1146 DONE（D972），等 U-237 定第一批實作）
 - **優先級**：🟡 Medium
 - **類型**：研究 → 功能設計
 - **建立時間**：2026-12-20 13:36 (UTC+8)
@@ -66,6 +66,15 @@ BAT 相關位置（研究單要讀）：
 3. BAT 的 key 存放（依 U-236）：safeStorage 加密保存 vs 只引用外部指令 / 環境變數名稱；遠端 profile 怎麼辦。
 4. 功能切分（依 U-235）：API 模式分頁、片段指定模式開新分頁、批次快捷、工作區預設；每項的入口、標示、與既有規則（`buildPtyEnv`、BUG-239 env 清除、`DISABLE_UPDATES`、BAT MCP / hooks 注入、claude session 名稱）的互動。
 5. 適合固定消化額度的工作清單（例：PLAN-067 週清查日誌預篩、更版重點初稿、批次摘要），各用 `claude -p` 還是 Message Batches API。
+
+## 研究結論（T1146，D972）
+
+- 會扣附送額度：`claude -p` 帶 key、Agent SDK 帶 key、Messages / Batches API。互動式 claude 帶 key 官方說不算，但實測（M6）沒被擋、實際扣哪裡待 A-49 對帳。
+- 判斷信號：`claude -p --output-format json|stream-json` init 的 `apiKeySource`（官方未記載，只當盡量顯示）；互動模式看 `/status`；開場「API Usage Billing」不能用來判斷。
+- 互動模式核准 / 拒用 key 都會把 key 最後 20 碼寫進 `.claude.json`，詢問畫面也會顯示；現行 `redactTerminalSecrets` 遮不到這個樣式。
+- 設計：API 模式分頁＝**shell 分頁**（跑 `claude -p` / 腳本），不提供帶 key 的互動式 Claude CLI；key 以 safeStorage 加密保存（明文退回模式拒存），主行程 spawn 時只注入該 PTY / SDK env；遠端第一版不支援；工作區預設只影響手動開的一般終端，塔台 / Worker / 派工一律不受影響。
+- 建議原則修正：原則 2 補「BAT 不啟動帶 key 的互動式 claude；詢問畫面要遮罩；key 在該分頁 process env 內是 env 注入的固有限制」；原則 4 補「用完就停要靠組織不儲值、不開 auto-reload、專用 workspace 設上限（A-50）」。
+- 建議拆單：W0 遮罩補強＋繼承 key 提示、W1 key 加密存放＋Settings、W2 API 模式終端分頁、W3 片段 `api-tab`、W4 工作區預設、W5（A2）面板 API 模式（待 A-49）、W6 Batches runner（第二階段）。
 
 ## 後續
 

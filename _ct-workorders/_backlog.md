@@ -34,7 +34,7 @@ breakdown:
 | PLAN-015 | refactor-dual-render-path-shared-helper | 🟢 low | 💡 IDEA | [PLAN-015](PLAN-015-refactor-dual-render-path-shared-helper.md) |
 | PLAN-051 | BAT 跨塔台傳訊通道：不同專案的塔台（含 codex 塔台）經 BAT 互相送訊息，不依賴 SendMessage | 🟢 low | 💡 IDEA | [PLAN-051](PLAN-051-cross-tower-messaging-channel.md) |
 | PLAN-060 | macOS 安裝檔改用 Apple Developer ID 簽章與公證（Electron 42 起未簽章 app 不顯示系統通知；本 fork 目前全為 ad-hoc；D224） | 🟢 low | 💡 IDEA | [PLAN-060](PLAN-060-macos-developer-id-signing.md) |
-| PLAN-078 | 訂閱額度與 API 額度分流：研究正確區分方式，設計 BAT「API 額度模式」（需要時才注入 API key、片段指定模式開新分頁、重複 / 批次工作快捷；D966；研究 T1146，D970） | 🟡 medium | 🔄 IN_PROGRESS | [PLAN-078](PLAN-078-subscription-vs-api-credit-mode.md) |
+| PLAN-078 | 訂閱額度與 API 額度分流：研究正確區分方式，設計 BAT「API 額度模式」（需要時才注入 API key、片段指定模式開新分頁、重複 / 批次工作快捷；D966；研究 T1146 DONE，D972；等 U-237 定實作批次） | 🟡 medium | 🔄 IN_PROGRESS | [PLAN-078](PLAN-078-subscription-vs-api-credit-mode.md) |
 | PLAN-067 | 每週日誌清查：每週檢查 BAT 日誌、程序記憶體與測試穩定度，提出問題與改善計畫；塔台開工時超過一週沒清查就提示（首次 T0892，D323；第 2 次 T1042） | 🟡 medium | 🔄 IN_PROGRESS | [PLAN-067](PLAN-067-weekly-log-review.md) |
 
 ## Completed
