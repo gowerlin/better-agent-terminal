@@ -54,3 +54,6 @@ AGENTS.md
 Claude outputs/
 # 本機私密資料（去識別化對照表、檢查清單），不得 commit
 /.private/
+
+# T1159 API 預整理（tools/api-prep）的產出：摘要與 .meta.json 只留本機
+.api-prep/

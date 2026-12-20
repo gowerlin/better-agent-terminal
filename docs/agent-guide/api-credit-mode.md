@@ -388,6 +388,42 @@ handler 對其他值（例 `'API'`）一律當成沒有旗標；codex preset 不
 - `src/components/__tests__/api-credit-panel.test.tsx`：純函式（旗標、proxied 拒絕、錯誤文字往返、`apiKeySource` 標籤）、選單位置（Claude Agent 之後；沒列 Claude Agent 時在最後；舊式選單）、停用原因、沒有 prop 時選單不變；`openApiCreditPanel`（檢查不過不建立、旗標＋標題＋聚焦、存檔只有旗標）；`reportPanelCreditRefused`（從未對話的移除、有對話的保留、listener）；hook 只 toast 自己工作區；三語鍵一致；`ClaudeAgentPanel` source guard（start / resume / `/resume` / fork 帶旗標、標頭項目只給 API 面板、「未送出」訊息翻譯）。
 - 實機（隔離實例＋隔離 userData、假 key）：見 T1157 回報區。
 
+## API 預整理（T1159）
+
+### 用途
+
+開發者工具 `tools/api-prep/`（不進安裝檔：`package.json` `build.files` 只收 `dist/`、`dist-electron/`、`node_modules/` 白名單與圖示）：把「讀資料、篩日誌、整理背景」這類前置工作交給便宜模型，在 API 額度分頁以 `claude -p` 做成摘要檔，塔台與 Worker 之後只讀摘要。五個用例：`workorder`（工單開工前盤點）、`logs`（PLAN-067 日誌預篩）、`release-notes`（更版重點初稿）、`summarize`（多份文件 / 決策範圍批次摘要，多份時走 Message Batches API 半價）、`review`（收單前 diff 預審）。給使用者的學習指南（含每個用例的片段設定步驟、花費估計、常見錯誤）：[docs/api-prep-guide.md](../api-prep-guide.md)。
+
+### 必守規則
+
+- 🔴 只花 API 額度：真跑前檢查 `ANTHROPIC_API_KEY`（沒有 → 印「請在 API 額度分頁執行（或加 --allow-subscription）」、exit 4）；以 `claude -p --output-format stream-json --verbose` 讀 `system/init` 的 `apiKeySource`，不是 `ANTHROPIC_API_KEY` 就立即結束 claude、不寫結果（exit 5）。
+- 🔴 key 不印、不寫檔、不放命令列：`claude -p` 從 env 繼承；Batches 只放在請求標頭；錯誤訊息與 `.meta.json` 不含 key。
+- 🔴 控制成本：材料經 stdin 交給 `claude -p`，在暫存空目錄執行，加 `--bare`（只認 API key、不載 CLAUDE.md / hooks / 外掛）、`--tools ""`（沒有工具）、`--system-prompt-file`、`--no-session-persistence`、`--strict-mcp-config`、`--max-budget-usd`；預設 `claude-haiku-5-5`（`release-notes`、`review` 預設 `claude-sonnet-5-5`）；送出前估算輸入 token，超過 `--max-input-tokens`（預設 150,000）就停（exit 3）；每個用例都有 `--dry-run`。`--allow-subscription` 時不加 `--bare`（要能用登入）。
+- 🔴 產出只寫 `<repo>/.api-prep/<YYYYMMDD-HHMMSS>-<用例>.md`＋同名 `.meta.json`（`.gitignore` 擋住），不寫追蹤檔；`summarize` 的決策範圍只產草稿，不改決策日誌。
+- 🔴 送出的材料一律經遮罩（`tools/api-prep/lib/redact.mjs` 的 `redactSecrets` 是 `redactTerminalSecrets` 的 JS 複本，`redact.test.mjs` 以相同樣本比對兩者；改遮罩規則時先改 `src/lib/terminal-output-redaction.ts` 再同步複本），家目錄換成 `<使用者資料夾>`。`logs` 只送本機統計與每類最多 3 行遮罩後的樣本。
+
+### 唯一實作
+
+| 位置 | 內容 |
+|---|---|
+| `tools/api-prep/run.mjs` | 入口、說明、用例分派、結束碼 |
+| `tools/api-prep/lib/common.mjs` | 參數、token / 花費估算、工單 frontmatter、`buildPrompt`、`claudeArgs`、`runClaude`、`.api-prep/` 輸出 |
+| `tools/api-prep/lib/pipeline.mjs` | 單一提示的流程（dry-run、上限、執行、寫檔） |
+| `tools/api-prep/lib/batches.mjs` | Message Batches API（建立、輪詢 ≥ 30 s、取結果、續取紀錄 `.api-prep/.batches/<id>.json`） |
+| `tools/api-prep/lib/redact.mjs` / `glob.mjs` | 遮罩複本與家目錄替換、零依賴 glob |
+| `tools/api-prep/usecases/*.mjs` | 五個用例的材料收集與提示詞 |
+
+### 已知限制
+
+- token 是離線粗估（英數約 3.5 字一個、其他字元一個）；花費估計取自 `src/lib/model-pricing.ts` 的複本（只有預設會用到的模型）。實際以 `.meta.json` 的 `total_cost_usd` 為準；Batches 不回報花費，`.meta.json` 以用量 × 單價 × 0.5 估算並標 `cost_is_estimate: true`。
+- Windows 上只找 PATH 的 `claude.exe`；只有 npm 的 `claude.cmd` 時要以 `--claude` 指定執行檔。
+- `logs` 的樣式清單（`LOG_CATEGORIES`）依 2026-12 的日誌寫成；日誌格式或新增診斷字串時要同步。
+
+### 驗證
+
+- `tools/api-prep/__tests__/`（`vite.config.ts` `test.include` 的 `tools/**/__tests__/**/*.test.mjs`）：遮罩與 TypeScript 版一致、家目錄替換；參數、估算、frontmatter、glob、輸出檔名；沒有 key 停止且不呼叫 claude、`--dry-run` 不呼叫、超過上限停止、`apiKeySource` 不符時結束 claude 且不寫檔、claude 錯誤不寫檔；各用例的材料（假 git repo、假 claude）；`(ct)` 排除；日誌樣式、時間範圍、遮罩；Batches（mock fetch：建立 → 輪詢 → 取結果、中斷續取、API 錯誤、預算上限）。
+- 真跑（有 key 的 API 額度分頁）由使用者執行：見 T1159 回報區。
+
 ## CLAUDE.md 原文（T1151 移出）
 
 T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
