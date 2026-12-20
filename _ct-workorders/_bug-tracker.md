@@ -46,7 +46,7 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 修復時間 | 連結 |
 |----|------|--------|---------|------|
-| BUG-285 | bat-batch `--dry-run` 與預算檢查低估輸入 token（估 39,074、實際 61,981）；T1163 `bd8add0f`（`ct/T1163`）估計改為偏高（76,499、最壞 USD 0.0089 ≥ 實際），待合併與發版後下次真跑確認（D1030） | 🟢 low | 2026-12-20 | [BUG-285](BUG-285-bat-batch-dry-run-underestimates-input.md) |
+| BUG-285 | bat-batch `--dry-run` 與預算檢查低估輸入 token（估 39,074、實際 61,981）；T1163 `bd8add0f` 估計改為偏高（76,499、最壞 USD 0.0089 ≥ 實際），已進 main `880f5053`（D1031），待發版後下次真跑確認 | 🟢 low | 2026-12-20 | [BUG-285](BUG-285-bat-batch-dry-run-underestimates-input.md) |
 | BUG-282 | 一鍵恢復的 claude 分頁沒回報 SessionStart 時，關機結束紀錄沒有 session id；T1143 `c063849d`（`ct/T1143`），待合併與發版後週清查驗收（D950） | 🟢 low | 2026-12-18 | [BUG-282](BUG-282-resumed-tab-no-session-id-on-shutdown.md) |
 | BUG-269 | macOS 預設 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成退回軟體繪圖（外部測試者A，issue #39）；T1098 修正（改預設＋設定頁開關），已進 main `ec7de745`，待發版後回報者 macOS 驗收 | 🟡 medium | 2026-12-10 | [BUG-269](BUG-269-macos-disable-skia-graphite-forces-software-compositing.md) |
 

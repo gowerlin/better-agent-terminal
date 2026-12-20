@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 18:58 (UTC+8)（第一百七十二 session D1030：T1163 收單）
+> 最後更新：2026-12-20 18:59 (UTC+8)（第一百七十二 session D1031：U-256：A，T1163 進 main）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1031 | 2026-12-20 | U-256：A → T1163 直接合併進 main `880f5053`；worktree 與 `ct/T1163`、`ct-merge/T1163` 已刪 | BUG-285 / T1163 |
 | D1030 | 2026-12-20 | T1163 收單 DONE（`bd8add0f`）：bat-batch 估計改偏高（ASCII ÷1.8、非 ASCII ×2），同組 76,499 / 最壞 USD 0.0089 ≥ 實際；BUG-285 FIXED；U-256 問合併 | BUG-285 / T1163 |
 | D1029 | 2026-12-20 | 使用者要求修 D1028 兩個小問題 → BUG-285（bat-batch 估計低估）＋T1163（worktree）；指南問題更正為補「用錯 shell」排錯提示 | BUG-285 / T1163 |
 | D1028 | 2026-12-20 | A-57：完成 → bat-batch 真送 10 / 10（估 USD 0.0076），PLAN-078 DONE；dry-run 低估中文輸入、說明文件 Git Bash 寫法列低優先候選 | PLAN-078 / T1162 |
@@ -1008,6 +1009,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1031 2026-12-20 18:59 — U-256：A，T1163 進 main
+
+- 使用者回答 U-256：A（推薦，含刪分支與 worktree）。直接合併五條判準全成立（`main` 只在 `_ct-workorders/**` 前進、validated = head、範圍外 0 且未碰 `_ct-workorders`、衝突 0、dirty 0 且主 checkout 無重疊髒檔）。
+- 整合 worktree：`ct-merge/T1163` 自 `base_main_sha` `bde2c4b2` 開出 → `merge --no-ff ct/T1163` = `880f5053`；SHA 比對：parent1 `bde2c4b2`、parent2 `bd8add0f`（= validated）、`_ct-workorders` 以外與 head 無差異、合併期間 `main` 未前進 → `main` `--ff-only` = `880f5053`；整合 worktree `switch --detach`。
+- 清理：`git worktree remove`（T1163，無 `--force`）、`git branch -d ct/T1163 ct-merge/T1163`。不重跑驗收（產品樹 = head）。未 push。
 
 ---
 
