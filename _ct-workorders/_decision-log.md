@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 18:34 (UTC+8)（第一百七十二 session D1025：0.8.4-pre.4 發佈完成）
+> 最後更新：2026-12-20 18:39 (UTC+8)（第一百七十二 session D1026：A-56 完成，只有 dry-run 證據）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1026 | 2026-12-20 | A-56：完成 → 日誌只有 `--dry-run`（10 筆、估 USD 0.004），無真送 batch；開 U-255 問先真跑或直接結案 PLAN-078 | PLAN-078 / T1162 |
 | D1025 | 2026-12-20 | `v0.8.4-pre.4` 發佈完成：CI 綠、更版重點、三文件 `acc85324`、push、Pages / link-check 綠、首頁 pre.4；開 A-56 真跑 bat-batch | PLAN-078 / T1162 |
 | D1024 | 2026-12-20 | U-254：A → 發 `0.8.4-pre.4`：掃描（兩處命中皆為已在 origin 的舊說明行；新增內容金鑰樣式 0）→ push `cf03cf6b`、`pre-release.yml` run `50611626209`；之後 A-n 真跑 bat-batch，通過即結案 PLAN-078 | PLAN-078 |
 | D1023 | 2026-12-20 | U-253：A → T1162 進 main：`main` = `cf03cf6b`；刪 `ct/T1162`、`ct-merge/T1162`，移除 worktree | PLAN-078 / T1162 |
@@ -1003,6 +1004,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1026 2026-12-20 18:39 — A-56：完成（只有 dry-run 證據）
+
+- 18:37 使用者第一次在 Git Bash（UCRT64）API 額度分頁照 A-56 的 PowerShell 寫法執行 → `$env:` 不展開、`MODULE_NOT_FOUND`；塔台把 A-56 指令改成 `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-batch.mjs" …`（`f0d736d8`）。截圖另見升級接回提示「v0.8.4-pre.3 → v0.8.4-pre.4，2 個終端持續執行、已重新接回」。
+- 使用者回答 A-56：完成 → 從 `user_actions` 移除。`bat-scripts.log` 的 `bat-batch` 事件：18:39 `invoke` + `dry-run`（items 10、估 USD 0.00395、最壞 0.00707）；之後沒有建立 batch 的事件，repo 根目錄也沒有 `.bat-batches/`。步驟 1～2 有證據，步驟 3～5（真送、`meta.json`、Console 對帳）沒有。
+- 開 U-255：先真跑一小批再結案（推薦），或以 dry-run 結案 PLAN-078。
+- 候選：`docs/api-prep-guide.md:169` 片段範例 `cd "<資料夾>"; node "$env:BAT_HELPER_DIR/…"` 未標 PowerShell，Git Bash 分頁會同樣失敗。
 
 ---
 
