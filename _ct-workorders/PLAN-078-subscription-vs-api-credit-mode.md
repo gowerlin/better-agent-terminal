@@ -19,7 +19,7 @@ links:
 ## 元資料
 
 - **標題**：訂閱額度與 API 額度分流
-- **狀態**：IN_PROGRESS（U-234：B、U-235：A、B、C、D、U-236：A，D967～D969；研究單 T1146 DONE（D972）；U-237：A（D973）→ W0 T1147 DONE（D978）、W1 T1148 DONE（D977）→ 合併工單 T1149 DONE，已 ff 進 main `38fdb075`（D981 / D983）；收尾 T1150 DONE、已進 main `1ea8f35a`（D985），W2 T1153 進行中（D990））
+- **狀態**：IN_PROGRESS（U-234：B、U-235：A、B、C、D、U-236：A，D967～D969；研究單 T1146 DONE（D972）；U-237：A（D973）→ W0 T1147 DONE（D978）、W1 T1148 DONE（D977）→ 合併工單 T1149 DONE，已 ff 進 main `38fdb075`（D981 / D983）；收尾 T1150 DONE、已進 main `1ea8f35a`（D985），W2 T1153 DONE、待 U-242 ff（D991）；W3 / W4 之後開）
 - **優先級**：🟡 Medium
 - **類型**：研究 → 功能設計
 - **建立時間**：2026-12-20 13:36 (UTC+8)

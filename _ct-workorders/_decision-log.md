@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 14:49 (UTC+8)（第一百七十一 session D989 / D990：T1151 進 main、開 W2 T1153）
+> 最後更新：2026-12-20 15:14 (UTC+8)（第一百七十一 session D991：T1153 收單、直接合併）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D991 | 2026-12-20 | T1153 收單 DONE（W2 API 額度終端分頁，`ct/T1153` `89863042`）；接受延伸：工作區 / 全域環境變數的 `ANTHROPIC_AUTH_TOKEN` 也拒絕；模式 ① 直接合併 `76d3efee` → U-242；A-51 真 key 實機確認 | PLAN-078 / T1153 |
 | D990 | 2026-12-20 | 開 W2 T1153（API 額度模式終端分頁，worktree）：shell 分頁限定、key 只進該 PTY env、遠端拒絕、key 缺失不建立、CLAUDE.md ≤ 100k | PLAN-078 / T1153 |
 | D989 | 2026-12-20 | U-241：A → T1151 進 main：`main` = `eb43fb14`；刪 `ct/T1151`、`ct-merge/T1151`，移除 T1151 worktree | T1151 / T1152 |
 | D988 | 2026-12-20 | T1152 收單 DONE：`ct-merge/T1151` `9171cf92`（無衝突），test:unit 11,834 通過、CLAUDE.md 99,199、無範圍外檔案 → 斷點 E U-241 | T1151 / T1152 |
@@ -968,6 +969,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D991 2026-12-20 15:14 — T1153 收單 DONE（W2），直接合併
+
+- 收單：DONE；`ct/T1153` base `f3b46aea`、validated = head `89863042`（26 檔）；typecheck 0 / 0、vite build、`test:unit` 11,884 通過（新測試 70 項）；整個 repo 金鑰樣式 grep 0；CLAUDE.md 99,826 字元（≤ 100k）。實機（隔離實例、Terminal Server 模式、假 key）：入口無 key 時停用、API 分頁 `KEYCHECK:set:54` / 一般終端 `unset`、徽章與 ` · API` 後綴、⏻ 保留、清除 key 後新建與 ⏻ 被拒且原 shell 保留、userData 46 檔無 key 片段。Q-1 照塔台裁示：繼承 `ANTHROPIC_AUTH_TOKEN` → `AUTH_TOKEN_INHERITED` 拒絕。
+- 接受的延伸 / 偏離：工作區 / 全域環境變數裡的非空 `ANTHROPIC_AUTH_TOKEN` 也拒絕（同一原因：會進 shell env 並優先於 key）；任務 4 選「renderer 接回時再帶旗標」（冪等 `pty:create` 補 `PtyInstance.creditMode`，不新增存檔）；CLAUDE.md W1 那條結尾因 source guard 改變而改寫（原文留在 docs）；既有測試 `recovery-dispatch-hold.test.ts` 曾因呼叫形狀改變失敗，已改成無旗標時呼叫形狀逐字照舊、既有測試未改。已知限制：接回後清除 key，舊 shell 仍帶舊 key 到結束。
+- session 快照已寫；Worker 分頁 `--worktree keep` 回收。
+- 直接合併：`bat_worktree_status` 五條成立（main 自 base 只多 `_ct-workorders/**`、validated = head、outOfScope []、conflicts []、dirty []）→ 整合 worktree `ct-merge/T1153` 從 `0d1a8fd4` `--no-ff` 合 `ct/T1153` = `76d3efee`（parent1 `0d1a8fd4`、parent2 `89863042`），產品檔與分支相同 → 斷點 E U-242。
+- A-51：真 key 實機確認（API 分頁 `claude -p --output-format json` 的 `apiKeySource` = `ANTHROPIC_API_KEY`、一般終端不是、Console 有用量；選做：互動式提示、⏻ 後重測）。需含 W2 的版本（下一個預覽版或 dev 執行），目前安裝版 `0.8.4-pre.1` 沒有。
 
 ---
 
