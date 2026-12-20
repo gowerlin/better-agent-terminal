@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 16:06 (UTC+8)（第一百七十一 session D1000：`v0.8.4-pre.2` 發佈）
+> 最後更新：2026-12-20 16:27 (UTC+8)（第一百七十一 session D1001：A-51 完成）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1001 | 2026-12-20 | A-51：完成 → API 分頁真 key 實機確認（claude 印出 key 優先於 claude.ai 登入的警告、回應正常）；更正：`--output-format json` 沒有 `apiKeySource`（要 stream-json `--verbose`）；實測未指定模型在 repo 根目錄一次「OK」USD 0.56 → 使用提示寫進 docs `297f09b5`；U-245 問 PLAN-078 收尾 | PLAN-078 / T1153 |
 | D1000 | 2026-12-20 | `v0.8.4-pre.2` 發佈：CI run `50597765275` 全綠、四個安裝檔＋`server-bundle-v0.8.4-pre.2`；更版重點、README / CHANGELOG / release-note `246ffaaf`；Pages 綠、link-check 0 錯、首頁版號正確；NSIS 驗收不需要 | PLAN-078 |
 | D999 | 2026-12-20 | U-244：A → 發 `0.8.4-pre.2`：push 前去識別掃描（唯一命中為已在 origin 的舊誤判說明行）、金鑰樣式 0 → push `main` `b0654552`、`pre-release.yml` run `50597765275` | PLAN-078 |
 | D998 | 2026-12-20 | U-243：A → T1156 進 main：`main` = `b0654552`；刪 `ct/T1154`、`ct/T1155`、`ct-merge/T1154`，移除兩個 worktree | PLAN-078 / T1156 |
@@ -978,6 +979,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1001 2026-12-20 16:27 — A-51：完成；使用提示；U-245
+
+- 使用者升級到 `0.8.4-pre.2`（helper `v0.8.4-pre.2`、exe 0.8.4.0）；本塔台分頁升級後接回，`bat_whoami` 仍 `role: tower`、`towerContract: 2`、hooks ok（PTY holder 接回與塔台宣告還原實機正常）。
+- 使用者回答 A-51：完成，附截圖：分頁 `New Terminal · API` 縮圖與標題有「API」；`claude -p --output-format json "OK"` 印出「claude.ai connectors are disabled because ANTHROPIC_API_KEY or another auth source is set and takes precedence over your claude.ai login」（= 正在用 key），結果 `is_error: false`、model `claude-opus-5-5`、`total_cost_usd` 0.5627、cache creation 111,771 tokens。一般終端對照與 Console 用量截圖未附，依使用者「完成」記錄。
+- 塔台更正：A-51 寫「`--output-format json` 的 `apiKeySource`」有誤，`json` 只有最終結果；`apiKeySource` 在 `stream-json --verbose` 的 `system/init`（T1146 實測的是這個）。
+- 發現：未指定模型（預設 Opus 5.5）且在 repo 根目錄執行，一次「OK」就寫入約 11 萬 token 快取、約 USD 0.56；建議 `--model claude-haiku-5-5` / `claude-sonnet-5-5`、在沒有大型 CLAUDE.md 的目錄執行（T1146 Haiku 空目錄約 0.003～0.004）。塔台直接把「使用提示」寫進 `docs/agent-guide/api-credit-mode.md`（文件小改，`297f09b5`）。
+- U-245：PLAN-078 第一批完成後 W5 / W6 的處置（依 R-G003 未結清單只放確實要做的事）。
 
 ---
 
