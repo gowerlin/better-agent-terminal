@@ -66,9 +66,10 @@ describe('parseArgs / commonOptions', () => {
 })
 
 describe('estimates', () => {
-  it('estimates ASCII at ~3.5 chars/token and other characters at 1 token', () => {
-    expect(estimateTokens('a'.repeat(35))).toBe(10)
-    expect(estimateTokens('中文字')).toBe(3)
+  it('estimates ASCII at ~1.8 chars/token and other characters at 2 tokens (T1163: errs high)', () => {
+    expect(estimateTokens('a'.repeat(36))).toBe(20)
+    expect(estimateTokens('a'.repeat(35))).toBe(20)
+    expect(estimateTokens('中文字')).toBe(6)
     expect(estimateTokens('')).toBe(0)
   })
 

@@ -415,7 +415,7 @@ handler 對其他值（例 `'API'`）一律當成沒有旗標；codex preset 不
 
 ### 已知限制
 
-- token 是離線粗估（英數約 3.5 字一個、其他字元一個）；花費估計取自 `src/lib/model-pricing.ts` 的複本（只有預設會用到的模型）。實際以 `.meta.json` 的 `total_cost_usd` 為準；Batches 不回報花費，`.meta.json` 以用量 × 單價 × 0.5 估算並標 `cost_is_estimate: true`。
+- token 是離線估計、刻意偏高（英數約 1.8 字一個、其他字元一字兩個；T1163 / BUG-285 依實測調整，規則見「Batches 批次執行器」節）；花費估計取自 `src/lib/model-pricing.ts` 的複本（只有預設會用到的模型）。實際以 `.meta.json` 的 `total_cost_usd` 為準；Batches 不回報花費，`.meta.json` 以用量 × 單價 × 0.5 估算並標 `cost_is_estimate: true`。
 - Windows 上只找 PATH 的 `claude.exe`；只有 npm 的 `claude.cmd` 時要以 `--claude` 指定執行檔。
 - `logs` 的樣式清單（`LOG_CATEGORIES`）依 2026-12 的日誌寫成；日誌格式或新增診斷字串時要同步。
 
@@ -437,6 +437,7 @@ handler 對其他值（例 `'API'`）一律當成沒有旗標；codex preset 不
 - 🔴 唯一實作：Batches 流程（API 版本標頭 `2023-06-01`、建立 → 輪詢 ≥ 30 s → 取結果、續取紀錄、最壞情況預算、HTTP 錯誤碼對應提示）、遮罩規則（`redactTerminalSecrets` 的 JS 複本）、glob、token / 花費估算都在 `scripts/_bat-batches.mjs`（零依賴）；`tools/api-prep/lib/batches.mjs` / `redact.mjs` / `glob.mjs` 與 `common.mjs` 的估算只轉出或包一層（`BatchError` → `PrepError`、續取指令）。🔴 不得在 helper 或 `tools/api-prep` 另寫一份。
 - 🔴 送出前遮罩所有輸入（檔案內容、`--prompt-file`、JSONL 的 prompt / content、檔名標籤）並把家目錄換成 `<使用者資料夾>`；本機輸出與畫面上的標籤只換家目錄（遮罩規則會把 43 字、含大小寫與數字的檔名當成 `server-token`，T1162 dry-run 實測 `T0284-impl-plan007-ssh-tunnel-and-reconnect.md`）。
 - 🔴 預算：任一筆估計輸入超過 `--max-input-tokens`（預設 150,000）、筆數超過 `--max-items`（預設 1,000）、最壞情況（每筆都寫滿 `--max-tokens`，依每筆輸入分別計價 × 0.5）超過 `--max-budget-usd`（預設 1）、或模型單價不明 → exit 3，不建立 batch。
+- 🔴 估計只能偏高（T1163 / BUG-285）：`estimateTokens`（`scripts/_bat-batches.mjs`）是 `--max-input-tokens` 與最壞情況的依據，英數每 1.8 字算 1 token、其他字元每字算 2 token；每筆把共同指示、`<material label>` 標頭、system prompt 與固定 20 token 都算進去。舊規則（英數 3.5 字一個、其他一個）對 10 份歸檔工單估 39,074、Haiku 實際 61,981，最壞情況 USD 0.0071 < 實際 0.0076；改後估約 76.5k、每筆高 19～29%。改規則時必跑 `scripts/__tests__/bat-batch-estimate.test.mjs`（那次實測的字元統計，斷言每筆估計 ≥ 實際、最壞情況 ≥ 實際花費）。
 - 🔴 `bat-scripts.log`（`_bat-logger.mjs`，script `bat-batch`）只記事件名、模式、batch id、筆數、成功 / 失敗數、花費估計、結束碼與 HTTP 狀態；不記內容、檔名、路徑、key。
 - 🔴 打包：`bat-batch.mjs` 與 `_bat-batches.mjs` 列在 `package.json` `build.extraResources`（scripts filter）與 `serverBundleHelperScripts` 兩處；`verify-helper-bundle.js` 的必要清單含 `bat-batch.mjs`。
 

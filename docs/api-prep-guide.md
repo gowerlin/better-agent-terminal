@@ -151,8 +151,8 @@ node tools/api-prep/run.mjs workorder T1160 --dry-run
   - `meta.json`：batch id、筆數、成功／失敗、模型、token、花費估計（`cost_is_estimate: true`，實際以 Console 為準）。
   - `.bat-batches/` 第一次建立時會放一個內容為 `*` 的 `.gitignore`，不會進版控。
 - **等待與續取**：每 60 秒查一次（`--poll-interval`，最少 30）。Ctrl+C 只停止等待，batch 仍在處理；畫面會印出續取指令，之後在同一個資料夾執行 `… bat-batch.mjs --resume <batch id>` 即可。
-- **花費上限**：送出前以「每筆都寫滿 `--max-tokens`（預設 2048）」的最壞情況估算，超過 `--max-budget-usd`（預設 1）就不送；模型預設 `claude-haiku-5-5`（`--model` 可改，只接受有單價的模型）。
-- **大約花費**（估計）：本 repo 10 份歸檔工單（T0280～T0289）dry-run 約 39,000 token，Haiku Batches 約 USD 0.004，最壞情況約 USD 0.007。
+- **花費上限**：送出前以「每筆都寫滿 `--max-tokens`（預設 2048）」的最壞情況估算，超過 `--max-budget-usd`（預設 1）就不送；模型預設 `claude-haiku-5-5`（`--model` 可改，只接受有單價的模型）。token 是離線估計、刻意偏高（英數約 1.8 字一個、其他字元一字兩個），所以 dry-run 的數字通常比實際多兩到三成。
+- **大約花費**（實測）：本 repo 10 份歸檔工單（T0280～T0289）以 Haiku 送 Batches，實際輸入 61,981／輸出 18,183 token、約 USD 0.0076；dry-run 估計輸入約 76,000 token、最壞情況約 USD 0.009。
 
 **片段範例：把某資料夾的 md 逐份摘要**
 
@@ -168,6 +168,9 @@ node tools/api-prep/run.mjs workorder T1160 --dry-run
    ```text
    cd "<資料夾>"; node "$env:BAT_HELPER_DIR/bat-batch.mjs" --files "*.md"
    ```
+
+   > **分不清是哪個 shell？** 看分頁的提示列：Git Bash 會有 `UCRT64` 或 `MINGW64`、最後是 `$`；PowerShell 開頭是 `PS C:\…>`。
+   > 看到 `Error: Cannot find module '…\:BAT_HELPER_DIR\bat-batch.mjs'`（`MODULE_NOT_FOUND`）就是在 Git Bash 用了 PowerShell 的寫法：bash 不認得 `$env:`，換成上面 bash 那行即可。反過來在 PowerShell 用了 bash 那行，`${BAT_HELPER_NODE:-node}` 也會出錯，換成 PowerShell 那行。
 
 3. 想先看花費，先把內容最後加 ` --dry-run` 跑一次，再拿掉。要自訂指示就在資料夾放一個 `prompt.txt`，內容加 ` --prompt-file prompt.txt`。
 4. 跑完看 `.bat-batches/<時間>/summary.md`；對帳看 `meta.json` 的 `batch_id`、token、花費估計，與 Console 的 Usage／Batches 頁。
@@ -187,7 +190,7 @@ node tools/api-prep/run.mjs workorder T1160 --dry-run
 | `--repo <目錄>` | repo 根目錄（預設：目前目錄的 git 根目錄） |
 | `--claude <路徑>` | claude 執行檔（預設 PATH 上的 claude） |
 
-花費的估計值：Haiku 5.5 每百萬 token 輸入 USD 0.10／輸出 USD 0.50，Sonnet 5.5 輸入 USD 2／輸出 USD 10（取自 BAT 的計價表；Batches 再打五折）；token 數是離線粗估（英數約 3.5 字一個 token、中文約一字一個），實際以 `.meta.json` 為準。
+花費的估計值：Haiku 5.5 每百萬 token 輸入 USD 0.10／輸出 USD 0.50，Sonnet 5.5 輸入 USD 2／輸出 USD 10（取自 BAT 的計價表；Batches 再打五折）；token 數是離線估計、刻意偏高（英數約 1.8 字一個 token、中文等其他字元一字兩個；T1163 依實測調整），實際以 `.meta.json` 為準。
 
 ## 常見錯誤
 
