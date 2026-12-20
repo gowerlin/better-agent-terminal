@@ -332,14 +332,16 @@
 - embedded 與 system 的 spawn 都注入 `DISABLE_AUTOUPDATER=1`；`DISABLE_UPDATES=1` 只給 embedded，**system runtime 絕不注入**，決策集中在 `claudeUpdateGuardEnv(source)`（`electron/claude-resolver.ts`）。**不可**比照 `DISABLE_AUTOUPDATER` 寫進全域 `process.env`。
 - 注入點、已知缺口與副作用：[docs/agent-guide/claude-agent-sdk-cli.md](docs/agent-guide/claude-agent-sdk-cli.md)
 
-## API 額度模式：遮罩與繼承 key 提示（PLAN-078 W0 / T1147）
+## API 額度模式（PLAN-078）
 
-- 用途：PLAN-078（訂閱與 API 額度分流）的第一步。輸出遮罩補上互動式 claude 詢問畫面的「`sk-` 金鑰前綴 `...`（或 `…`）＋末碼」寫法（`redactTerminalSecrets` 的 `sk` 規則，末碼 4 碼以上），縮圖預覽（`outputPreview` / `textPreview`）也經遮罩；主行程偵測到繼承來的 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 時記一行 `[api-key-hint] inherited: <名稱>`，並在第一個本機主視窗提示一次。
+- 用途：PLAN-078（訂閱與 API 額度分流）。W0（T1147）：輸出遮罩補上互動式 claude 詢問畫面的「`sk-` 金鑰前綴 `...`（或 `…`）＋末碼」寫法（`redactTerminalSecrets` 的 `sk` 規則，末碼 4 碼以上），縮圖預覽（`outputPreview` / `textPreview`）也經遮罩；主行程偵測到繼承來的 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 時記一行 `[api-key-hint] inherited: <名稱>`，並在第一個本機主視窗提示一次。W1（T1148）：Settings → 進階「API 額度 key」貼上 Anthropic API key，主行程以 safeStorage 加密存在 `<userData>/api-credit-key.json`；之後只有 W2 的「API 模式」分頁 / 面板在 spawn 時用它（扣 API 額度），其他分頁照舊扣訂閱，W1 只做存放與取用介面。
 - 🔴 PLAN-078 必守原則 1～5（預設零變化、key 不外洩、看得出來、用完就停、公開 repo 不放 key；含 T1146 的修正）寫在 docs，後續 API 模式工單一律照它；測試的假 key 在執行時組字串，原始碼與測試檔 `grep -E "sk-ant-[A-Za-z0-9_-]{20,}"` 要是 0。
 - 🔴 不帶 key 的輸出遮罩結果逐字不變；縮圖預覽只遮已截短的結果（T0667 上限與 150 ms flush 不改），**最後一行完整了才遮**（上一次預覽會接上新輸出再算，先遮半個值會讓剩下的漏出來）。
 - 🔴 繼承 key 只提示、不去掉（`buildPtyEnv` / `sdkSpawnEnv` 不改）；日誌、IPC、畫面只有變數名稱；IPC `api-key-hint:claim` 是本機 `ipcMain.handle`（非 helper channel、不 proxied），只給第一個 `senderIsLocalWindow` 的視窗；whenReady 裡才讀 `process.env`。
-- 唯一實作：`src/lib/terminal-output-redaction.ts`、`redactPreview`（`src/lib/thumbnail-preview.ts`）、`electron/inherited-api-key-hint.ts`（不 import electron），`main.ts` / `preload.ts` / `App.tsx` 只接線。
-- 原則全文、遮罩規則與已知限制、提示規則、驗證：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)
+- 🔴 key 只在主行程記憶體與加密檔：IPC 回傳、事件、日誌、settings.json、錯誤訊息不含 key 或任何片段（含長度、前後碼）；renderer 只在儲存時單向送一次、拿不回來；日誌只記狀態代碼。加密一律經 `electron/remote/secrets.ts` 的 async strategy，只能明文（`PlaintextStrategy`、Linux `basic_text`）時拒存，磁碟上的明文紀錄不使用。
+- 🔴 `api-credit:status|set|clear|test` 只是 `main.ts` 的 `ipcMain.handle`（不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`），遠端 profile 視窗的區塊停用；🔴 W1 不注入（`buildPtyEnv` / `sdkSpawnEnv` / 啟動命令不變），`apiCreditEnv()` 只給主行程、目前沒有呼叫者（source guard）。
+- 唯一實作：W0 `src/lib/terminal-output-redaction.ts`、`redactPreview`（`src/lib/thumbnail-preview.ts`）、`electron/inherited-api-key-hint.ts`（不 import electron），`main.ts` / `preload.ts` / `App.tsx` 只接線；W1 `ApiCreditKeyStore`（`electron/api-credit-key.ts`，不 import electron、userData lazy）、`src/components/ApiCreditKeySection.tsx`。
+- 原則全文、遮罩規則與已知限制、提示規則、key 存放的介面 / 檔案格式 / 日誌、驗證：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)
 
 ## Electron Runtime
 

@@ -5,7 +5,7 @@
 | 檔案 | 主題 | 對應 CLAUDE.md 小節 |
 |---|---|---|
 | [antigravity-cli.md](antigravity-cli.md) | Antigravity CLI（`agy`）分頁 preset `antigravity-cli`：顯示名、只對應 agy 真有旗標的 launch options、`--agent agy` / `antigravity`、外部分頁標題、找不到 agy 時的官方安裝指令 toast（啟動命令觀察者、錯誤訊息樣式、時間窗）、agy 讀 `AGENTS.md` / `GEMINI.md` 不讀 `CLAUDE.md`、實機紀錄（滑鼠追蹤、右鍵、滾輪、⏻、BAT 重開）、已知限制、PLAN-071 P2～P4 | Antigravity CLI（agy）分頁（PLAN-071 P1 / T0986） |
-| [api-credit-mode.md](api-credit-mode.md) | PLAN-078 API 額度模式總文件：必守原則 1～5（含 T1146 修正）、輸出遮罩補上「金鑰前綴 `...` 末碼」寫法、縮圖預覽經遮罩（最後一行完整才遮）、繼承 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 的提示（只記名稱、本機主視窗一次）、已知限制、驗證（T1147） | API 額度模式：遮罩與繼承 key 提示（PLAN-078 W0 / T1147） |
+| [api-credit-mode.md](api-credit-mode.md) | PLAN-078 API 額度模式總文件：必守原則 1～5（含 T1146 修正）、輸出遮罩補上「金鑰前綴 `...` 末碼」寫法、縮圖預覽經遮罩（最後一行完整才遮）、繼承 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 的提示（只記名稱、本機主視窗一次）、已知限制、驗證（T1147）；key 存放：safeStorage 加密、只限本機 IPC `api-credit:*`、拒存明文、W1 不注入、介面 / 檔案格式 / 日誌 / Settings 區塊（T1148） | API 額度模式（PLAN-078） |
 | [bat-mcp-shim.md](bat-mcp-shim.md) | BAT MCP shim（`scripts/bat-mcp.mjs`）與 claude / codex 注入 | BAT MCP shim（PLAN-047 M1 / T0584） |
 | [blocked-state.md](blocked-state.md) | blocked 狀態偵測（claude hooks、`terminal:report-hook`、`scripts/bat-hook.mjs`） | blocked 狀態偵測（PLAN-047 M1b / T0590） |
 | [build-toolchain.md](build-toolchain.md) | Vite 7 toolchain、electron-builder 26 migration notes | Build Toolchain |

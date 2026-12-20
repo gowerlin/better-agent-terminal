@@ -198,6 +198,44 @@
         "towerReply": "💬 Tower replied"
       }
     },
+    "apiCredit": {
+      "title": "API credit key (PLAN-078)",
+      "hint": "Only the \"API mode\" tabs you open later use this key (they draw on API credit). Every other tab keeps using your subscription as before. The key is encrypted on this machine and is never shown again.",
+      "workspaceHint": "Tip: create a separate workspace in the Claude Console, set a monthly spend limit on it, and use that workspace's key here.",
+      "localOnly": "This key is stored on this machine only. It cannot be set from a remote-profile window.",
+      "status": "Status:",
+      "statusConfigured": "Configured",
+      "statusNotConfigured": "Not configured",
+      "statusUnknown": "Unknown",
+      "reason": {
+        "plaintext-refused": "Cannot be stored: this system has no secure key storage (for example Linux without a keyring), and BAT does not save the key in plain text.",
+        "unavailable": "Cannot be stored: secure storage (safeStorage) is not available right now.",
+        "decrypt-failed": "The stored key could not be decrypted. Clear it and paste the key again."
+      },
+      "inputLabel": "Paste key",
+      "placeholder": "Paste your API key",
+      "save": "Save",
+      "test": "Test",
+      "clear": "Clear",
+      "clearConfirm": "Delete the stored key?",
+      "clearConfirmYes": "Delete",
+      "saved": "Key saved (encrypted).",
+      "cleared": "Key deleted.",
+      "clearFailed": "The key file could not be deleted.",
+      "setError": {
+        "empty": "Paste a key first.",
+        "multiline": "The key must be a single line.",
+        "bad-length": "This does not look like an API key (length).",
+        "bad-chars": "This does not look like an API key (it contains spaces or unsupported characters).",
+        "plaintext-refused": "Not saved: this system has no secure key storage, and BAT does not save the key in plain text.",
+        "unavailable": "Not saved: secure storage (safeStorage) is not available.",
+        "write-failed": "Not saved: the key file could not be written."
+      },
+      "testOk": "Key works (the API accepted it).",
+      "testHttp": "The API answered HTTP {{status}} (401 = invalid key).",
+      "testNetworkError": "Could not reach the API (network error or timeout).",
+      "testNotConfigured": "No key is stored."
+    },
     "debugLogging": "📋 Debug Logging",
     "loggingEnabled": "Enable debug logging",
     "loggingLevel": "Log level",

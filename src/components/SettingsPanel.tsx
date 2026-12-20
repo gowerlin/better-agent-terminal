@@ -10,6 +10,7 @@ import { EnvVarEditor } from './EnvVarEditor'
 import { VoiceSettingsSection } from './voice/VoiceSettingsSection'
 import { ClaudeRuntimeSection } from './ClaudeRuntimeSection'
 import { WorkerAlertsSection } from './WorkerAlertsSection'
+import { ApiCreditKeySection } from './ApiCreditKeySection'
 import { DEFAULT_CLAUDE_RUNTIME_SETTINGS } from '../types'
 import { AgentPresetId, getVisiblePresets } from '../types/agent-presets'
 import type { CustomCliDefinition } from '../types/agent-runtime'
@@ -1170,6 +1171,8 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
             runtime={settings.claudeRuntime ?? DEFAULT_CLAUDE_RUNTIME_SETTINGS}
             onRuntimeChange={(updates) => settingsStore.setClaudeRuntime(updates)}
           />
+          {/* PLAN-078 W1 / T1148: API credit key (encrypted in main; local machine only) */}
+          <ApiCreditKeySection targetOS={targetOS} />
           <div className="settings-section">
             <h3>{t('settings.githubCli.title')}</h3>
             <div className="settings-group checkbox-group">

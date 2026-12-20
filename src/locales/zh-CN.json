@@ -197,6 +197,44 @@
         "towerReply": "💬 塔台已回复"
       }
     },
+    "apiCredit": {
+      "title": "API 额度 key（PLAN-078）",
+      "hint": "只有之后打开的「API 模式」标签页会使用这把 key（扣 API 额度）；其他标签页照旧扣订阅。key 在本机加密保存，保存后不会再显示。",
+      "workspaceHint": "建议：在 Claude Console 另建一个 workspace、设置每月上限，这里使用该 workspace 的 key。",
+      "localOnly": "这把 key 只存在本机，远程 profile 窗口不能设置（仅适用本机）。",
+      "status": "状态：",
+      "statusConfigured": "已设置",
+      "statusNotConfigured": "未设置",
+      "statusUnknown": "未知",
+      "reason": {
+        "plaintext-refused": "无法保存：这台电脑没有安全的密钥存储（例如 Linux 没有 keyring），BAT 不以明文保存 key。",
+        "unavailable": "无法保存：目前无法使用安全存储（safeStorage）。",
+        "decrypt-failed": "已保存的 key 无法解密，请清除后重新粘贴。"
+      },
+      "inputLabel": "粘贴 key",
+      "placeholder": "粘贴 API key",
+      "save": "保存",
+      "test": "测试",
+      "clear": "清除",
+      "clearConfirm": "确定删除已保存的 key？",
+      "clearConfirmYes": "删除",
+      "saved": "已加密保存。",
+      "cleared": "已删除 key。",
+      "clearFailed": "无法删除 key 文件。",
+      "setError": {
+        "empty": "请先粘贴 key。",
+        "multiline": "key 必须是一行。",
+        "bad-length": "看起来不是 API key（长度不符）。",
+        "bad-chars": "看起来不是 API key（含空格或不支持的字符）。",
+        "plaintext-refused": "未保存：这台电脑没有安全的密钥存储，BAT 不以明文保存 key。",
+        "unavailable": "未保存：无法使用安全存储（safeStorage）。",
+        "write-failed": "未保存：无法写入 key 文件。"
+      },
+      "testOk": "key 可用（API 已接受）。",
+      "testHttp": "API 返回 HTTP {{status}}（401 = key 无效）。",
+      "testNetworkError": "连不上 API（网络错误或超时）。",
+      "testNotConfigured": "尚未保存 key。"
+    },
     "debugLogging": "📋 调试日志",
     "loggingEnabled": "启用调试日志",
     "loggingLevel": "日志级别",
