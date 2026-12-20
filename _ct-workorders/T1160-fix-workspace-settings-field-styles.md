@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1160
 title: "修正 BUG-284：工作區設定的下拉 / 啟動參數輸入框改用與其他對話框一致的深色欄位樣式；API 額度預設勾選列間距對齊其他列"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P3
 sizing: S
 isolation: worktree
 created_at: "2026-12-20T16:45:57+08:00"
+started_at: "2026-12-20T16:46:50+08:00"
+updated_at: "2026-12-20T16:46:50+08:00"
 depends_on: []
 related:
   - "BUG-284；T1158 回報〈同類檢查〉觀察 1、2；U-249：A（D1009）"
