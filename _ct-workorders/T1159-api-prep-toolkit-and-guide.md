@@ -4,14 +4,15 @@ schema_kind: workorder
 id: T1159
 title: "PLAN-078：API 預整理工具組（tools/api-prep，五個用例）＋給使用者的學習指南（每個用例一個「在新的 API 額度分頁執行」片段的設定方法）"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-20T16:41:57+08:00"
 started_at: "2026-12-20T16:43:30+08:00"
-updated_at: "2026-12-20T16:43:30+08:00"
+updated_at: "2026-12-20T17:02:57+08:00"
+completed_at: "2026-12-20T17:02:57+08:00"
 depends_on: []
 related:
   - "PLAN-078；D1003 / D1005（U-246：A、U-247：A、B、C、D、E）；D1001（A-51：未指定模型在 repo 根目錄一次「OK」USD 0.56）；T1146 實測（Haiku 空目錄約 USD 0.003～0.004、Batches 半價）"
@@ -25,6 +26,11 @@ affects_files:
   - docs/agent-guide/README.md
   - _ct-workorders/T1159-api-prep-toolkit-and-guide.md
 renew_count: 0
+session_ids:
+  - "f9fc68f9-60c2-4941-842c-3fe7ff6b037c"
+deliverables:
+  - path: "docs/api-prep-guide.md"
+    summary: "API 預整理學習指南：五個用例的用途、片段設定步驟、輸出與花費估計、常見錯誤"
 worker_question_timeout: 30
 interaction:
   mode_hint: yolo
@@ -77,4 +83,97 @@ memory_overrides:
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：DONE
+- **完成時間**：2026-12-20T17:02:57+08:00
+- **session_id**：f9fc68f9-60c2-4941-842c-3fe7ff6b037c
+
+### 結果摘要
+
+新增開發者工具 `tools/api-prep/`（純 Node、零新依賴）與學習指南 `docs/api-prep-guide.md`。`node tools/api-prep/run.mjs <用例>` 有五個用例：`workorder <T####>`（A 開工前盤點）、`logs`（B PLAN-067 日誌預篩）、`release-notes`（C 更版重點初稿）、`summarize <glob>… | D###-D###`（D 批次摘要；≥ 4 份且有 key 時走 Message Batches API 半價，Ctrl+C 保留 batch、`--resume-batch <id>` 續取）、`review <branch>`（E 收單前 diff 預審）。共用 `--dry-run`、`--model`、`--max-input-tokens`（預設 150,000）、`--max-budget-usd`（預設 1）、`--allow-subscription`、`--out-dir`、`--repo`、`--claude`。
+
+- 只花 API 額度：真跑前沒有 `ANTHROPIC_API_KEY` → 印「請在 API 額度分頁執行（或加 --allow-subscription）」、exit 4；讀 `claude -p --output-format stream-json --verbose` 的 `system/init` `apiKeySource`，不是 `ANTHROPIC_API_KEY` 就立刻結束 claude、不寫結果（exit 5）。key 不印、不寫檔、不放命令列（claude 從 env 繼承；Batches 只放請求標頭）。
+- 控制成本：材料經 stdin、在暫存空目錄執行，加 `--bare`（只認 API key、不載 CLAUDE.md / hooks / 外掛 / 自動記憶）與 `--tools ""`（旗標以 `claude --help`〈2.1.345〉確認）、`--system-prompt-file`（短系統提示）、`--no-session-persistence`、`--strict-mcp-config`、`--disable-slash-commands`、`--max-budget-usd`。預設 `claude-haiku-5-5`，C、E 預設 `claude-sonnet-5-5`。`--allow-subscription` 時不加 `--bare`（要能用登入）。
+- 產出：`<repo>/.api-prep/<YYYYMMDD-HHMMSS>-<用例>.md`＋同名 `.meta.json`（`model`、`input_tokens` / `output_tokens`、`total_cost_usd`、`apiKeySource`、`duration_ms`、`sources`、`redactions` 等）；`.gitignore` 加 `.api-prep/`。
+- 去識別化：送出的材料一律經 `redactSecrets`（`src/lib/terminal-output-redaction.ts` `redactTerminalSecrets` 的 JS 複本，測試以同樣本比對兩者）並把家目錄換成 `<使用者資料夾>`；`logs` 只送本機統計表與每類最多 3 行遮罩後的樣本。
+- docs：`api-credit-mode.md` 新增「API 預整理（T1159）」節（用途、必守規則、唯一實作、已知限制、驗證）；`docs/agent-guide/README.md` 索引加一行指向指南。
+
+### 修改檔案
+
+- 新增：`tools/api-prep/run.mjs`、`tools/api-prep/lib/{common,pipeline,batches,redact,glob}.mjs`、`tools/api-prep/usecases/{workorder,logs,release-notes,summarize,review}.mjs`、`tools/api-prep/__tests__/{common,redact,run,logs,summarize}.test.mjs`＋`_helpers.mjs`、`_fake-claude.mjs`（測試輔助，不是測試檔）、`docs/api-prep-guide.md`
+- 修改：`vite.config.ts`（`test.include` 只加一行 `'tools/**/__tests__/**/*.test.mjs'`，原本沒有涵蓋 `tools/`；其他測試設定未動）、`.gitignore`（`.api-prep/`）、`docs/agent-guide/api-credit-mode.md`、`docs/agent-guide/README.md`
+- 未動：`src/`、`electron/`、`scripts/`、CLAUDE.md、`package.json`
+
+### 驗證
+
+| 項目 | 結果 |
+|---|---|
+| `npm run test:unit` | PASS：678 files passed / 2 skipped，11,987 tests passed / 49 skipped（含新增 5 檔 65 tests） |
+| `npm run typecheck` | 0 |
+| `npm run typecheck:electron` | 0 |
+| `npx vite build` | PASS（exit 0） |
+| `.api-prep/` 被 gitignore | `git check-ignore -v .api-prep/x.md` → `.gitignore:59:.api-prep/` |
+| `tools/` 不在安裝檔 | `package.json` `build.files` 只有 `dist/**`、`dist-electron/**`、`node_modules/**` 白名單與 `assets/icon*`，沒有 `tools/`；`extraResources` 也沒有 |
+| 金鑰樣式掃描 | `grep -E "sk-ant-[A-Za-z0-9_-]{20,}"` 於 `tools/`、指南、api-credit-mode.md = 0（測試的假 key 在執行時組字串） |
+| claude 旗標實測（無 key、零花費） | 以工具的參數清單啟動 `claude -p`（env 去掉 `ANTHROPIC_*`，`--bare` 不讀 OAuth）：旗標全部被接受；`system/init` `tools=[]`、`apiKeySource=none`、result `is_error=true`「Not logged in」、`total_cost_usd=0`。真跑時工具會在 `apiKeySource=none` 這行就停止 |
+
+測試涵蓋：材料收集（假 git repo、假檔案樹）、`(ct)` 排除規則（`fix(ct)` 保留、`merge(ct)` 排除）、日誌樣式統計 / 時間範圍 / 遮罩（家目錄、金鑰樣式）、token 估算與上限停止、沒有 key 停止且不呼叫 claude、`apiKeySource` 不符時結束 claude 且不寫結果、claude 錯誤不寫結果、`--dry-run` 不呼叫 claude、`.meta.json` 形狀、Batches 流程（mock fetch：建立 → 輪詢 → 取結果、中斷續取、API 錯誤、預算上限）、遮罩複本與 TypeScript 版一致。假 claude 是 `tools/api-prep/__tests__/_fake-claude.mjs`（`API_PREP_CLAUDE` 指向 `.mjs` 時以 node 執行）。
+
+### 五個用例的 `--dry-run`（本 repo、Worker 機器）
+
+| 用例 | 指令 | 材料大小 | 估計輸入 token | 估計花費 |
+|---|---|---|---|---|
+| A | `workorder T1159` | 78.2 KiB（工單、affects_files、19 個識別字 git grep、12 份 docs 節標題） | ≈ 24,918 | ≈ USD 0.0037（Haiku，假設輸出 2,500） |
+| B | `logs`（讀到 Worker 機器的 14 個日誌檔、211,182 行，範圍內 38,820 行；起點 PLAN-067 `last_review_at`） | 4.2 KiB（只有統計表＋樣本） | ≈ 1,888 | ≈ USD 0.0012（Haiku，假設輸出 2,000） |
+| C | `release-notes`（`v0.8.4-pre.1..HEAD`，83 個 commit 排除塔台記帳後 61 個、14 張工單〈結果摘要〉） | 26.8 KiB | ≈ 9,156 | ≈ USD 0.048（Sonnet，假設輸出 3,000） |
+| D | `summarize D110-D118`（9 份，無 key 所以顯示 claude -p 逐份；有 key 時走 Batches） | 9 份各 3.8～7.6 KiB | ≈ 19,338（合計） | ≈ USD 0.0055（Haiku 逐份；Batches 約一半） |
+| E | `review main --base main~5` | 11.6 KiB | ≈ 4,027 | ≈ USD 0.038（Sonnet，假設輸出 3,000） |
+
+估計值：token 為離線粗估，花費依 `src/lib/model-pricing.ts` 單價；實際以 `.meta.json` 的 `total_cost_usd` 為準。
+
+### 給使用者的真跑步驟（塔台轉 A-n）
+
+1. 照 `docs/api-prep-guide.md`〈建立片段〉建一個片段，例如標題「預整理：日誌清查」、格式「純文字」、雙擊「在新的 API 額度分頁執行」、勾「限定此工作區」、內容 `cd "<repo 路徑>"; node tools/api-prep/run.mjs logs`（建議先用便宜的 `logs` 或 `workorder T####`）。
+2. 雙擊片段：BAT 開一個帶「API」徽章的新分頁並執行；終端最後印出輸出路徑與「花費：USD …（apiKeySource=ANTHROPIC_API_KEY；…）」。
+3. 打開 `.api-prep/<時間>-logs.meta.json`：確認 `apiKeySource` 是 `ANTHROPIC_API_KEY`、`model` 是 `claude-haiku-5-5`、`total_cost_usd` 在指南估計的量級（`logs` 約 USD 0.001～0.003）。
+4. 到 Anthropic Console 的 Usage 對帳：同時段同模型的用量與 `.meta.json` 一致，且訂閱用量沒有增加。
+5. （選）在一般分頁執行同一指令，確認會停止並印「請在 API 額度分頁執行（或加 --allow-subscription）」、exit 4、沒有寫檔。
+6. （選）`summarize` 有 ≥ 4 份文件時會走 Message Batches API：確認可等候完成，或 Ctrl+C 後以 `--resume-batch <id>` 續取。
+
+### Commit
+
+- 產品：`d4585719` `feat: API prep toolkit tools/api-prep and learning guide (T1159, PLAN-078)`（`ct/T1159`）
+- `branch`：`ct/T1159`
+- `base_sha`：`2eb7f3a50a5d5c4da9009822aedf408e8a1d2bba`
+- `validated_sha`：`d4585719ad601c55463f1f6b4f6c8b4208a51589`（全套驗證在提交前的工作目錄執行，內容與此 commit 相同；提交後在此 SHA 重跑 `vitest run tools/api-prep` 65 passed）
+- `head_sha`：`d4585719ad601c55463f1f6b4f6c8b4208a51589`
+- worktree `git status --porcelain` 為空；未 push
+
+### 著陸檢查
+
+- PASS。C-0：`repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal`。C-1：工單在 `$CT_HOME/_ct-workorders/` 下。C-3：`tools/api-prep/**` 等為新建（祖先 repo 根目錄存在），`vite.config.ts`、`.gitignore`、docs 存在。C-2：工單沒有 `branch` 欄位。
+- `CT_HOME` 已設定（worktree），`CT_WORKTREE_BRANCH` = `ct/T1159`；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）。
+- 依賴：worktree 沒有 `node_modules`，依 CLAUDE.md 跑 `npm ci` 後執行驗證。
+
+### 偏離與決定
+
+- 工具關閉：用 `--tools ""`（`claude --help` 有此旗標，「"" for none」），另加 `--bare`；系統提示也要求只依 stdin 回答。
+- 遮罩：工具用 plain `node` 執行、不載 TypeScript，所以 `redact.mjs` 是 `redactTerminalSecrets` 的複本（工單允許「或同等規則」）；`redact.test.mjs` 以 12 組樣本比對兩者一致，避免漂移。
+- 片段指令用 `cd "<repo 路徑>"; node …`（`;` 在 PowerShell 7 / bash / zsh 都可用；cmd.exe 不行，指南已註明）。repo 根目錄預設取目前目錄的 git 根目錄，取不到時用腳本所在的 repo。
+- `logs` 樣式依 Worker 機器實際日誌調整：`bat-scripts` 的 `result` 多為 `unchanged` / `ok` / `started` / `held` / `pending …`，只把非 null 的 `error`、`failed` / 大寫錯誤碼（`NOT_FOUND` 等）、失敗事件名與非 0 的 exit 算失敗；排除 `crashDumps path` 與「not a crash」。測試過程中發現熱門訊息先把數字換成 `#` 會拆斷金鑰樣式而漏遮，已改成先遮罩再分組（有測試）。
+- 額外加的保護：`--max-budget-usd`（交給 claude -p；Batches 以最壞情況估算比較）、`--timeout-min`、Windows 只有 npm `claude.cmd` 時提示以 `--claude` 指定 `claude.exe`（不經 shell 執行 `.cmd`）。
+- 輸出檔名：同一秒重複執行加 `-2`、`-3`，不覆寫。
+
+### 遭遇問題
+
+- 無阻塞問題。Worker 沒有 key，所有驗證只用 `--dry-run`、假 claude 與 mock fetch；沒有讀 `%LOCALAPPDATA%/bat-plan078/`，沒有以任何 key 呼叫 API。
+
+### 後續建議
+
+- 使用者真跑一個用例後（上方步驟），可依實際 `total_cost_usd` 更新指南的花費估計。
+- `logs` 的 `LOG_CATEGORIES` 在新增診斷字串時要同步（已寫進 api-credit-mode.md〈已知限制〉）。
+
+### 互動紀錄
+
+- [16:43] 開工；無提問（yolo，範圍內決定自行處理，見〈偏離與決定〉）。
