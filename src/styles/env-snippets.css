@@ -741,6 +741,47 @@
   text-decoration: line-through;
 }
 
+/* BUG-284 / T1160: the default-agent select and the launch-args inputs used the
+   browser's native (light) look. Give them the dark field look of Settings
+   (`.settings-group select` / `input[type="text"]` in settings.css: same colour
+   variables, border and radius), with matching focus and a disabled state for the
+   read-only detached window. Scoped to this dialog: global `select` / `input`
+   rules are not touched. Font size (12px) and width come from the rules above. */
+.workspace-settings-dialog .workspace-settings-section select,
+.workspace-settings-dialog .workspace-args-input {
+  padding: 6px 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  color: var(--text-primary);
+}
+
+/* Keep T0529's "inherited from Settings" look (dimmed text) on the dark field. */
+.workspace-settings-dialog .workspace-args-input.inherited {
+  color: var(--text-secondary);
+}
+
+.workspace-settings-dialog .workspace-settings-section select:focus,
+.workspace-settings-dialog .workspace-args-input:focus {
+  outline: none;
+  border-color: var(--accent-color);
+}
+
+.workspace-settings-dialog .workspace-settings-section select:disabled,
+.workspace-settings-dialog .workspace-args-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* BUG-284 / T1160: the API credit default row (T1155) was a block label, so the
+   checkbox and its text were only the checkbox's own margin apart. Lay it out like
+   the override rows (`.workspace-args-override`: flex, centred, gap 4px). */
+.workspace-settings-dialog .workspace-credit-default {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 /* PLAN-078 W3 / T1154: snippet action 'api-tab' (run in a new API credit tab) */
 .snippet-item-action-badge.api-tab {
   padding: 0;
