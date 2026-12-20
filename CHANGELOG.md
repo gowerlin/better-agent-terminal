@@ -4,6 +4,14 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.4-pre.4] — 2026-12-20
+
+### Added
+- 安裝檔內附 helper `bat-batch.mjs`：在 API 額度分頁以 Message Batches API 批次處理 `--files` / `--jsonl`，`--prompt-file`、預設 `claude-haiku-5-5`、`--max-budget-usd`（預設 1）、`--dry-run`、`--resume`，輸出 `.bat-batches/<時間>/results.jsonl` / `summary.md` / `meta.json`；沒有 `ANTHROPIC_API_KEY` 時 exit 4；日誌只記 id / 筆數 / 結果 / 花費（PLAN-078 W6，T1162）
+
+### Changed
+- Batches 流程、遮罩、glob、token / 花費估算的唯一實作移到 `scripts/_bat-batches.mjs`，`tools/api-prep` 改用它；helper 清單 7 → 9（`bat-batch.mjs`、`_bat-batches.mjs`）（T1162）
+
 ## [0.8.4-pre.3] — 2026-12-20
 
 ### Added

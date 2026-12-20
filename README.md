@@ -56,7 +56,7 @@
 - **Codex CLI** — OpenAI 程式代理，支援沙箱/YOLO 模式
 - **自訂 CLI** — 從設定中新增任意 CLI 工具作為 Agent
 - **用量限制自動繼續**（設定 > 進階，預設關閉）— yolo 分頁撞到 5 小時用量限制時，Codex 於解鎖後自動輸入續行文字；Claude CLI 自行續行，BAT 只標示
-- **API 額度模式**（設定 > 進階「API 額度 key」）— API key 以作業系統加密保存；「+」→「終端（API 額度）」開出只帶 key 的 shell 分頁（有「API」標示），用來跑 `claude -p`、腳本、Batches，消化訂閱附送的 API 額度；其他分頁、塔台與 Worker 照舊使用訂閱。片段可設為「在新的 API 額度分頁執行」，工作區可預設 API 模式；Claude Agent 面板也可用「Claude Agent（API 額度）」開啟。只適用本機視窗。從原始碼使用時另有 API 預整理工具（`tools/api-prep/`，見 [docs/api-prep-guide.md](docs/api-prep-guide.md)）
+- **API 額度模式**（設定 > 進階「API 額度 key」）— API key 以作業系統加密保存；「+」→「終端（API 額度）」開出只帶 key 的 shell 分頁（有「API」標示），用來跑 `claude -p`、腳本、Batches，消化訂閱附送的 API 額度；其他分頁、塔台與 Worker 照舊使用訂閱。片段可設為「在新的 API 額度分頁執行」，工作區可預設 API 模式；Claude Agent 面板也可用「Claude Agent（API 額度）」開啟；安裝版內附批次工具 `bat-batch`（Message Batches，費用約一半）。只適用本機視窗。從原始碼使用時另有 API 預整理工具（`tools/api-prep/`，見 [docs/api-prep-guide.md](docs/api-prep-guide.md)）
 
 ### ⭐ 指令自動完成
 - `*` 前綴觸發星號指令（掃描 `ct-*`、`gsd-*` 等 Skill）

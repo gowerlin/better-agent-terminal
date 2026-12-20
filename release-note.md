@@ -2,6 +2,33 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.4-pre.4（2026-12-20）
+
+版號 0.8.4-pre.4，接續 `v0.8.4-pre.3`。
+
+本版重點：安裝版多了一個批次工具 `bat-batch`，可以在「終端（API 額度）」分頁把一批檔案交給 Anthropic Message Batches API 處理（費用約一般請求的一半），結果整理成檔案；搭配片段「在新的 API 額度分頁執行」可以一鍵啟動。
+
+## 新增
+
+- **批次執行器 `bat-batch`**（PLAN-078）：在 API 額度分頁執行 `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-batch.mjs" --files "<檔案樣式>"`（PowerShell：`node "$env:BAT_HELPER_DIR/bat-batch.mjs" …`），每個檔案一筆送給 Message Batches；也可用 `--jsonl` 指定每行一筆。預設 Claude Haiku 5.5、每次花費上限 USD 1，可先 `--dry-run` 看筆數與估計花費；等候期間每分鐘顯示狀態，中途按 Ctrl+C 可以之後用 `--resume <batch id>` 接著取結果。結果寫到目前資料夾的 `.bat-batches/<時間>/`（`results.jsonl`、給人看的 `summary.md`、`meta.json`），這個資料夾預設不進 git。不在 API 額度分頁執行時會直接停止，不會改用訂閱。設定片段的步驟見 `docs/api-prep-guide.md`〈安裝版也能用：bat-batch〉。
+
+## 更新
+
+- 原始碼內的 API 預整理工具（`tools/api-prep/`）改用同一份批次流程與遮罩規則。
+
+## 已知事項
+
+- Message Batches 通常數分鐘內完成，最長可能要 24 小時；`bat-batch` 的花費數字是依牌價估算，實際以 Console 為準。
+- 送出前會遮罩看起來像權杖、金鑰的字串，並把家目錄換成 `<使用者資料夾>`；很長的英數字檔名也可能被當成權杖遮掉（只影響送出的內容，本機結果保留原檔名）。
+- 用 API key 依用量計費：批次建議用 Haiku 或 Sonnet；附送額度用完後若 Console 組織還有儲值會接著扣，要「用完就停」請在 Console 設定每月上限或不儲值。
+- 待驗收：BUG-282（需要 Windows 關機才能重現，發版後由日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.4-pre.3...v0.8.4-pre.4
+
 ## v0.8.4-pre.3（2026-12-20）
 
 版號 0.8.4-pre.3，接續 `v0.8.4-pre.2`。
