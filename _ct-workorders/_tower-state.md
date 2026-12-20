@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-20T13:59:13+08:00"
-session: "2026-12-20 13:17 第一百七十一 session 開工（CT 6.11.0，BAT 0.8.4-pre.1）；13:36 開 PLAN-078 訂閱 / API 額度分流（D966）；13:40 U-234：B、U-235：A～D、U-236：A（D967～D969）→ 研究單 T1146（D970），A-48 準備 key 檔；13:47 A-48：完成（D971）；13:56 T1146 DONE（D972）；13:59 U-237：A → T1147（W0）/ T1148（W1）worktree 派工（D973），等 A-49 / A-50；上一段：2026-12-18 15:08 第一百七十 session 只開工；上一段：2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
+updated_at: "2026-12-20T14:03:56+08:00"
+session: "2026-12-20 13:17 第一百七十一 session 開工（CT 6.11.0，BAT 0.8.4-pre.1）；13:36 開 PLAN-078 訂閱 / API 額度分流（D966）；13:40 U-234：B、U-235：A～D、U-236：A（D967～D969）→ 研究單 T1146（D970），A-48 準備 key 檔；13:47 A-48：完成（D971）；13:56 T1146 DONE（D972）；13:59 U-237：A → T1147（W0）/ T1148（W1）worktree 派工（D973），等 A-49 / A-50；14:03 A-49 部分回覆：key 用量 US$0.01，扣款來源與 M6 未定（D974）；上一段：2026-12-18 15:08 第一百七十 session 只開工；上一段：2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
 next_ids:
   workorder: "T1149"
-  decision: "D974"
+  decision: "D975"
   bug: "BUG-283"
   plan: "PLAN-079"
   user: "U-238"
@@ -37,7 +37,7 @@ todo:
   - "版號線：`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
 user_actions:
   - id: "A-49"
-    title: "Console 對帳：12-20 05:49～05:53 UTC 約 9 次 Haiku 請求扣哪裡，特別是 M6 互動式那次（05:51:33～05:52:02）；有無儲值 / auto-reload"
+    title: "Console 對帳（續）：Billing 頁附送額度餘額是否少約 US$0.01、儲值餘額是否為 0、auto-reload 是否關閉（key 用量 US$0.01 已確認，D974）"
     ref: "T1146"
     kind: "verify"
     created_at: "2026-12-20T13:56:52+08:00"
