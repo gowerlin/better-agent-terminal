@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-20T21:16:34+08:00"
+updated_at: "2026-12-20T21:22:32+08:00"
 
 
 
@@ -38,24 +38,18 @@ updated_at: "2026-12-20T21:16:34+08:00"
 
 
 
-session: "2026-12-20 20:14 第一百七十二 session（CT 6.11.0，BAT 0.8.4-pre.4）：`v0.8.4-pre.4` / `pre.5` 發佈完成（D1025 / D1033）、PLAN-078 DONE（D1028）、BUG-285 修正 T1163（D1031），A-58 待使用者"
+session: "2026-12-20 21:22 第一百七十二 session（CT 6.11.0，BAT 0.8.4-pre.4）：`v0.8.4-pre.4` / `pre.5` 發佈完成（D1025 / D1033）、PLAN-078 DONE（D1028）、BUG-285 CLOSED（A-58 真送驗收，D1035）"
 
 next_ids:
   workorder: "T1164"
-  decision: "D1035"
+  decision: "D1036"
   bug: "BUG-286"
   plan: "PLAN-079"
   user: "U-257"
   action: "A-59"
-user_actions:
-  - id: "A-58"
-    title: "裝 0.8.4-pre.5 後在 API 額度分頁 dry-run 再真送一小批，確認估計 ≥ 實際"
-    ref: "BUG-285"
-    kind: "verify"
-    command: '"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-batch.mjs" --files "_ct-workorders/_archive/workorders/T029?-*.md" --dry-run'
-    created_at: "2026-12-20T20:14:41+08:00"
+user_actions: []
 todo:
-  - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 FIXED，下一個預覽版發佈後真跑確認估計 ≥ 實際再 CLOSED。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（實測平均 1,818）"
+  - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
   - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單 U-227：A～D 已全部完成並隨 `v0.8.4-pre.1` 發佈（T1141 / T1142 / T1143，D954～D960）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄依 U-228：A 已刪"
   - "PLAN-077 DONE（D964：CT 6.11.0 聯合驗收 CT T0669 全部 PASS，J8 已知未驗；CT 6.11.0 正式版 2026-12-18 14:47 發布（CT D1225），README 對照列已更新（D965））；歷程：（D939 / D941 / D943～D945）：U-225：A（CT 檔上限 4 MiB、CT 預算 3 MiB）、U-226：A（`ctReadLimitBytes` 只給已宣告塔台）；T1139（W1＋W2）DONE（D951，`ct/T1139` `0ec8667b`）、T1140（W3＋W4）DONE（D952，`ct/T1140` `8da520cd`）；合併工單 T1145 DONE（D953，`ct-merge/T1139` `17d9d33c`，驗收全綠、SHA 比對通過），U-229：A → 已 ff 進 main `dda1c453`、四個 worktree 與分支已清（D954），合併後清理四個 worktree 與分支（要問）；T1141 DONE（D955）→ U-230：A 合進 main、U-231：A 發 `0.8.4-pre.1`（D956 / D957）——T1141 已合進 main `e279c412`、worktree 與分支已清；push 前掃描命中外部專案真名（D958）→ U-232：A 改寫未 push 歷史（D959，新舊 SHA 對照在 D959；`ct/T1137` 仍是舊歷史、不得 push）→ 已 push、`v0.8.4-pre.1` 已發佈（D960），CT 聯合驗收（CT T0669）進行中：BAT 協助的 J4 實機 PASS（A-47，D963）、J8 以程式與測試證據回覆（U-233：B，D962），已回 CT；範例檔 `%LOCALAPPDATA%/bat-j4-accept/` 可刪；三張都 worktree，合併時注意 `ControlTowerPanel.tsx`／語系檔衝突。CT 已採 B（CT D1213），已通知最終數字、欄位名與預計版號 `0.8.4-pre.N`，CT 收到即開 PLAN 出新版。PoC 分支 `ct/T1137` 與 worktree 保留"
@@ -120,6 +114,7 @@ reminders:
 - 19:47 使用者「發佈下一個預覽版」→ 掃描 0、push `af621939`、`pre-release.yml -f version=0.8.4-pre.5` run `50621086671`（D1032）；編號起始 D1033
 - 20:14 `v0.8.4-pre.5` 發佈完成（D1033）：CI 綠（發佈 20:12）→ 更版重點 → `CHANGELOG.md` / `release-note.md` `ac6498f7`（掃描 0）→ push → Pages run `50623607033` 綠、link-check 1844 / 0 錯、首頁 pre.5；開 A-58 真送確認 BUG-285；編號起始 D1034 / A-59
 - 21:16 A-58「完成」只有 dry-run（D1034）：12 筆、估計輸入 96,919、最壞 USD 0.011；`.bat-batches/` 沒有新資料夾、log 無 submit → A-58 保留，請使用者拿掉 `--dry-run` 真送；編號起始 D1035 / A-59
+- 21:22 A-58：完成（D1035）：真送 `msgbatch_01U4MsXfMkXRABvP2q59Yt47` 12 / 12，`.bat-batches/20261220-211849/`；輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011 → BUG-285 CLOSED；user_actions 清空；編號起始 D1036 / A-59
 
 ### 本輪戰績
 - 工單 1（T1163 DONE，直接合併）；BUG 新開 1（BUG-285 FIXED）；PLAN-078 DONE；決策 D1025～D1031；發版收尾 1（`v0.8.4-pre.4`）；push 2

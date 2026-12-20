@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 21:16 (UTC+8)（第一百七十二 session D1034：A-58 只有 dry-run，保留）
+> 最後更新：2026-12-20 21:22 (UTC+8)（第一百七十二 session D1035：A-58 完成，BUG-285 CLOSED）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1035 | 2026-12-20 | A-58 完成：`v0.8.4-pre.5` 真送 `T029?` 12 筆，實際輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011 → BUG-285 CLOSED | BUG-285 / T1163 |
 | D1034 | 2026-12-20 | A-58 回覆「完成」但只跑了 dry-run（12 筆、估計輸入 96,919、最壞 USD 0.011），沒有真送 → A-58 保留，等真送後比對 `meta.json` | BUG-285 |
 | D1033 | 2026-12-20 | `v0.8.4-pre.5` 發佈完成：CI 綠、更版重點、`CHANGELOG.md` / `release-note.md` `ac6498f7`、push、Pages / link-check 綠、首頁 pre.5；開 A-58 以另一組檔真送確認 BUG-285 | BUG-285 / T1163 |
 | D1032 | 2026-12-20 | 使用者「發佈下一個預覽版」→ 發 `0.8.4-pre.5`（內容 T1163 / BUG-285）：掃描 0 → push `af621939`、`pre-release.yml` run `50621086671` | BUG-285 / T1163 |
@@ -1012,6 +1013,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1035 2026-12-20 21:22 — A-58 完成，BUG-285 CLOSED
+
+- 使用者回覆「A-58：完成」。`bat-scripts.log`：13:18:49Z `mode: run` → `created` `msgbatch_01U4MsXfMkXRABvP2q59Yt47` 12 筆 → 13:20:52Z `ended` succeeded 12 / failed 0。輸出 `.bat-batches/20261220-211849/`（gitignore）。
+- `meta.json`：`input_tokens` 77,249、`estimated_input_tokens` 96,919（偏高 25%，落在擬合的 19～29%）；`output_tokens` 20,088；`total_cost_usd` 0.00888445（估算值）≤ dry-run 最壞 USD 0.01099。用的是 T1163 擬合時沒用過的一組檔，新比例在別的內容上也不低估。
+- BUG-285 → CLOSED（`closed_reason: verified`），`_bug-tracker.md` FIXED 3→2、CLOSED 144→145；A-58 移除，`user_actions` 清空。
+- 仍是候選（未開單）：dry-run「估計花費」假設每筆輸出 800 token，本次實測平均 1,674，所以一般估計 USD 0.0072 低於實際；預算檢查用最壞情況，不受影響。
 
 ---
 
