@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 17:35 (UTC+8)（第一百七十一 session D1018：`v0.8.4-pre.3` 發佈）
+> 最後更新：2026-12-20 17:50 (UTC+8)（第一百七十一 session D1019 / D1020：A-52～A-54 完成、開 W6）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1020 | 2026-12-20 | 開 W6 T1162（Batches 批次執行器做成安裝檔 helper `bat-batch.mjs`，流程唯一實作 `scripts/_bat-batches.mjs` 與 `tools/api-prep` 共用）；第一次實際走「API 預整理」：先 A-55 請使用者跑 `workorder T1162`，摘要路徑以執行中補充交 Worker 再派工 | PLAN-078 / T1162 |
+| D1019 | 2026-12-20 | A-52 / A-53 / A-54：完成 → W5 真 key、預整理 `logs` 真跑（Haiku、`apiKeySource` = key、USD 0.0027）、BUG-283 / 284 畫面確認 → 兩張 CLOSED；候選：`.meta.json` 的 `input_tokens` 只記非快取輸入（4） | PLAN-078 / BUG-283 / BUG-284 |
 | D1018 | 2026-12-20 | `v0.8.4-pre.3` 發佈：CI run `50605872151` 全綠、四個安裝檔＋`server-bundle-v0.8.4-pre.3`；更版重點、三文件 `c817bb98`；Pages 綠、link-check 0 錯、首頁版號正確；NSIS 不需要；開 A-52～A-54 | PLAN-078 / BUG-283 / BUG-284 |
 | D1017 | 2026-12-20 | U-252：A → 發 `0.8.4-pre.3`：去識別掃描（兩處命中皆為已在 origin 的誤判說明；金鑰樣式命中為 T1159 測試的假私鑰樣本）→ push `bd741920`、`pre-release.yml` run `50605872151` | PLAN-078 |
 | D1016 | 2026-12-20 | U-251：A → T1161 進 main：`main` = `bd741920`；刪 `ct/T1157`、`ct/T1159`、`ct-merge/T1157`，移除兩個 worktree | PLAN-078 / T1161 |
@@ -996,6 +998,21 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1020 2026-12-20 17:50 — 開 W6 T1162，先預整理
+
+- 依 U-245（W5、W6 依序）開 W6 T1162（M，worktree，yolo）：把 T1159 `tools/api-prep/lib/batches.mjs` 的 Batches 流程搬成唯一實作 `scripts/_bat-batches.mjs`，新增安裝檔內附 helper `bat-batch.mjs`（`--files` / `--jsonl`、`--prompt-file`、預設 Haiku、預算上限、`--dry-run`、`--resume`、輸出 `.bat-batches/<時間>/results.jsonl` / `summary.md` / `meta.json`）；兩處 helper 清單＋`verify:helpers`；不改 `src/` / `electron/`；CLAUDE.md 非必要不改（≤ 100k）。
+- 第一次實際走 D1003 的「API 預整理」流程：派工前請使用者在 API 額度分頁跑 `node tools/api-prep/run.mjs workorder T1162`（A-55），塔台再以〈塔台補充（執行中 #1）〉把 `.api-prep/` 輸出路徑交給 Worker（工單 memory_overrides 第 1 點已要求先讀）。
+
+---
+
+### D1019 2026-12-20 17:50 — A-52 / A-53 / A-54：完成
+
+- 使用者回答 A-52、A-53、A-54：完成。塔台讀 `.api-prep/20261220-174617-logs.meta.json`（不含 key）：`claude-haiku-5-5`、`apiKeySource: ANTHROPIC_API_KEY`、`total_cost_usd` 0.0027、18.5 s，與指南估計（0.001～0.003）一致。
+- BUG-283、BUG-284：使用者 `0.8.4-pre.3` 實機確認 → CLOSED，`_bug-tracker.md` 移到 CLOSED 區。
+- 候選（不開單）：`.meta.json` 的 `input_tokens` 為 4，只記到非快取輸入；總花費正確，可在下次動到 `tools/api-prep` 時一併把 cache 讀寫 token 計入。
 
 ---
 
