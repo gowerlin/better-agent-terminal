@@ -4,6 +4,16 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.4-pre.3] — 2026-12-20
+
+### Added
+- Claude Agent 面板 API 額度模式：「+」→「Claude Agent（API 額度）」，`sdkSpawnEnv(runtime, { electronRunAsNode, apiKey })` 只把 key 放進該面板 SDK spawn 的 `options.env`（每次 query 前由主行程取 key，不寫全域 `process.env`），拒絕 `API_MODE_LOCAL_ONLY` / `AUTH_TOKEN_INHERITED` / `API_KEY_UNAVAILABLE`、resume / fork 保留、模型列顯示 `apiKeySource` 與成本提示（PLAN-078 W5，T1157）
+- 開發者工具 `tools/api-prep/`：五個 API 預整理用例（`workorder` / `logs` / `release-notes` / `summarize`（Message Batches）/ `review`），只在 API 額度分頁執行、`--bare` 空目錄、預設 Haiku、`--dry-run`、產出 `.api-prep/`（gitignore）；學習指南 `docs/api-prep-guide.md`（T1159）
+
+### Fixed
+- 片段編輯視窗「限定此工作區」勾選框被文字欄位樣式撐寬、文字折行（CSS 權重）（BUG-283，T1158）
+- 工作區設定的預設 Agent 下拉與啟動參數輸入框改用深色欄位樣式、API 額度預設列間距與其他列一致（BUG-284，T1160）
+
 ## [0.8.4-pre.2] — 2026-12-20
 
 ### Added

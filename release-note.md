@@ -2,6 +2,38 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.4-pre.3（2026-12-20）
+
+版號 0.8.4-pre.3，接續 `v0.8.4-pre.2`。
+
+本版重點：Claude Agent 面板也能用 API 額度模式（訂閱附送的 API 額度），對話照常、不影響其他面板；修正片段與工作區設定兩個對話框的版面。從原始碼使用 BAT 的開發者另有「API 預整理」工具與學習指南。
+
+## 新增
+
+- **Claude Agent 面板的 API 額度模式**（PLAN-078）：「+」→「Claude Agent（API 額度）」開出的面板只在這個面板的 claude 程序帶 API key（在 Settings → 進階「API 額度 key」設定），其他面板、終端、塔台與 Worker 照舊使用訂閱。面板與縮圖有「API」標示，模型列顯示 key 來源與成本提示；續接、fork 後仍是 API 模式。沒有 key、環境有 `ANTHROPIC_AUTH_TOKEN`、或在遠端視窗時不會開啟；key 中途被清除時訊息不送出，也不會改扣訂閱。實測 Agent SDK 帶 key 不會詢問、也不會把 key 片段寫進 `.claude.json`。
+
+## 修正
+
+- 片段編輯視窗「限定此工作區」的勾選框與文字分得太遠、文字被擠到右側換行（BUG-283）。
+- 工作區設定的「預設 Agent」下拉與 Agent 啟動參數輸入框改為與其他設定一致的深色外觀；「「+」→「終端」預設開 API 額度分頁」那一列的間距與其他列一致（BUG-284）。
+
+## 開發者工具（原始碼）
+
+- **API 預整理**：`node tools/api-prep/run.mjs <用例>`，在 API 額度分頁以便宜模型先把資料整理成摘要（工單開工前程式盤點、日誌預篩、更版重點初稿、批次摘要、diff 預審），結果寫到 `.api-prep/`，並記錄花費與驗證來源；不在 API 額度分頁執行時會直接停止，不會改扣訂閱。搭配片段「在新的 API 額度分頁執行」一鍵啟動，設定步驟見 `docs/api-prep-guide.md`。這是 repo 內的工具，不在安裝檔中。
+
+## 已知事項
+
+- API 額度模式的 Claude Agent 面板，模型清單是以訂閱登入的 claude 讀取，可能與 key 能用的模型不同。
+- 用 key 時不論在哪裡都依用量計費：批次與重複工作建議選 Haiku 或 Sonnet，並在沒有大型 CLAUDE.md 的工作區執行（實測未指定模型在大型 repo 根目錄，一次簡短回覆約 USD 0.5）。
+- 附送額度用完後，若 Console 組織還有儲值餘額，會接著扣儲值；要「用完就停」，請在 Console 不儲值、關閉自動加值，或另開 workspace 設定每月上限。
+- 待驗收：BUG-283、BUG-284（本版）；BUG-282（需要 Windows 關機才能重現，發版後由日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.4-pre.2...v0.8.4-pre.3
+
 ## v0.8.4-pre.2（2026-12-20）
 
 版號 0.8.4-pre.2，接續 `v0.8.4-pre.1`。
