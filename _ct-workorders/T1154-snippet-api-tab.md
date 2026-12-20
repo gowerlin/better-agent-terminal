@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1154
 title: "PLAN-078 W3：片段可設為「在新的 API 額度分頁執行」（action api-tab），雙擊開新 API 分頁並送出片段內容"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-12-20T15:16:53+08:00"
+updated_at: "2026-12-20T15:16:53+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: S
