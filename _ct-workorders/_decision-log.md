@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 14:47 (UTC+8)（第一百七十一 session D988：T1152 收單）
+> 最後更新：2026-12-20 14:49 (UTC+8)（第一百七十一 session D989 / D990：T1151 進 main、開 W2 T1153）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D990 | 2026-12-20 | 開 W2 T1153（API 額度模式終端分頁，worktree）：shell 分頁限定、key 只進該 PTY env、遠端拒絕、key 缺失不建立、CLAUDE.md ≤ 100k | PLAN-078 / T1153 |
+| D989 | 2026-12-20 | U-241：A → T1151 進 main：`main` = `eb43fb14`；刪 `ct/T1151`、`ct-merge/T1151`，移除 T1151 worktree | T1151 / T1152 |
 | D988 | 2026-12-20 | T1152 收單 DONE：`ct-merge/T1151` `9171cf92`（無衝突），test:unit 11,834 通過、CLAUDE.md 99,199、無範圍外檔案 → 斷點 E U-241 | T1151 / T1152 |
 | D987 | 2026-12-20 | T1151 收單 DONE：CLAUDE.md 126,231 → 99,199 字元（46 節改寫、202 行逐字搬到 docs 檔尾），自我檢查例外 0；判準 1 不成立（main 多了 T1150）→ 合併工單 T1152（模式 ②） | T1151 / T1152 |
 | D986 | 2026-12-20 | U-240：A → `git branch -d` 刪 `ct/T1147`、`ct/T1148`、`ct-merge/T1147`、`ct/T1150`、`ct-merge/T1150` | PLAN-078 |
@@ -966,6 +968,20 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D990 2026-12-20 14:49 — 開 W2 T1153
+
+- 依 U-237：A 的順序，T1151 進 main 後開 W2 T1153（M，`isolation: worktree`，yolo）：「+」→「終端 ▸」→「終端（API 額度）」；`TerminalInstance.creditMode: 'api'`（只存旗標），主行程在 `buildPtyEnv` 注入 W1 `apiCreditEnv()` 的 key、拿掉繼承的 `ANTHROPIC_AUTH_TOKEN`；⏻ / recovery / BAT 重開保留；縮圖與標題「API」標示；key 缺失拒建不退回；遠端 `API_MODE_LOCAL_ONLY`；互動式 claude key 詢問畫面只讀偵測、提示一次。第一版不做帶 key 的互動式 Claude CLI（原則 2 修正）。
+- CLAUDE.md 只剩約 800 字元餘裕：本單改後總字元數仍須 ≤ 100,000。
+- 真 key 的實機確認（API 分頁 `claude -p` 的 `apiKeySource`）收單後轉 A-n。
+
+---
+
+### D989 2026-12-20 14:49 — U-241：A，T1151 進 main
+
+- 使用者回答 U-241：A（推薦）。`main` 自 `2258a7d5` 只多 `_ct-workorders/**` → 整合 worktree `--no-ff` 併 `main` 進 `ct-merge/T1151` → `--ff-only`：`main` = `eb43fb14`；`git diff 9171cf92 main` 產品檔 0 差異。整合 worktree detach；T1151 worktree 乾淨 → 移除；`git branch -d` 刪 `ct/T1151`（`9f676b70`）、`ct-merge/T1151`（`eb43fb14`）。未 push。
 
 ---
 
