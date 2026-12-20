@@ -4,10 +4,12 @@ schema_kind: workorder
 id: T1153
 title: "PLAN-078 W2：API 額度模式終端分頁（只有該分頁的 shell 注入 ANTHROPIC_API_KEY，縮圖 / 標題有「API」標示，遠端拒絕）"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 started_at: "2026-12-20T14:49:21+0800"
-updated_at: "2026-12-20T14:56:45+0800"
-tower_question: open
+updated_at: "2026-12-20T15:14:04+0800"
+completed_at: "2026-12-20T15:14:04+0800"
+session_ids:
+  - "07bd94cf-ffc0-4bdb-bf4c-41532acfaf9a"
 repo: better-agent-terminal
 priority: P2
 sizing: M
@@ -102,5 +104,99 @@ W1（T1148，已在 `main`）提供 safeStorage 加密保存的 key 與主行程
 - **Worker 建議**：A。理由：只有 API 分頁帶欄位，其他分頁送給 server 的訊息逐字不變；協定相加、舊 server 安全退化；B 有改變 SDK 行為的風險。
 - **影響範圍**：A 多改 server.ts / protocol.ts 各數行＋測試；B / C 只在本單範圍內。
 - **阻塞**：不阻塞其他步驟（先做 renderer / 測試 / docs），只阻塞 Terminal Server 這一段的定案。
+- **通道**：BAT（`q-f4110b54-…`，14:57 answered；塔台已同步修訂任務 3 / memory_overrides，commit `e7b9727c`）
 
-（Worker 填寫）
+### 互動紀錄
+
+- [14:57] Q-1: Terminal Server 模式拿不掉繼承的 `ANTHROPIC_AUTH_TOKEN` → A（塔台，自由回答）: 不改 server.ts / protocol.ts、不用空字串；BAT 繼承到非空 `ANTHROPIC_AUTH_TOKEN` 時拒絕建立 / 重啟 API 分頁（代碼如 `AUTH_TOKEN_INHERITED`），畫面說明移除該變數並重開 BAT，日誌只記名稱，direct 模式同樣拒絕、`buildPtyEnv` 不刪它 → Action: 照做，docs 已知限制寫明原因。
+
+### 完成狀態
+
+- **結果**：DONE
+- **session_id**：07bd94cf-ffc0-4bdb-bf4c-41532acfaf9a
+- **branch**：`ct/T1153`
+- **base_sha**：`f3b46aea144b41308e15cf0a97b027e6aff80b23`
+- **validated_sha**：`898630429a036d692f86ef39ca9f956a3b770fa9`
+- **head_sha**：`898630429a036d692f86ef39ca9f956a3b770fa9`（與 validated_sha 相同）
+
+### 落點檢查
+
+PASS。C-0：`repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal`。C-1：工單在 `$CT_HOME/_ct-workorders/` 之下。C-3：抽查的 `affects_files`（`src/types/index.ts`、`electron/preload.ts`、`electron/handlers/pty.ts`、`electron/pty-manager.ts`、`electron/main.ts`）都存在。C-2：工單沒有 `branch` 欄位。`CT_WORKTREE_BRANCH` = `ct/T1153`；`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（僅記錄）。`CT_MODE` = `yolo`、`CT_INTERACTIVE` = `0`。
+
+### 結果摘要
+
+縮圖列「+」→「終端 ▸」子選單最後一項「終端（API 額度）」開 shell 分頁，只有這個 PTY 的 env 有 `ANTHROPIC_API_KEY`。
+
+- **資料**：`TerminalInstance.creditMode?: 'api'` / `CreatePtyOptions.creditMode`（只存旗標），隨工作區存檔與載入（`save()` / 載入 normalize 兩邊都加）。判斷、拒絕代碼、env 套用、標題後綴、徽章常數、claude 詢問畫面比對的唯一實作：`src/lib/credit-mode.ts`（main 與 renderer 共用）。
+- **入口**：「終端 ▸」子選單最後一項；沒有 key → 停用並顯示原因（未設定 → 到 Settings → 進階設定；`decrypt-failed` 等沿用 W1 的原因文字）；遠端 profile 視窗 / 有遠端連線 → 停用「只適用本機視窗」。選單每次打開重讀狀態。
+- **注入**：renderer 帶 `creditMode: 'api'` → `pty:create` / `pty:restart` handler 檢查（本機視窗、`creditModeLocal`）→ spawn 前經 `PtyManagerDeps.creditEnv`（main.ts 接 `apiCreditKeyStore.apiCreditEnv()`，全 electron 唯一呼叫者）取 key → `create(options, credit)` → `buildPtyEnv(..., { credit })` 套 `applyApiCreditEnv`。key 不存進 `PtyInstance`（只記旗標）、不進日誌 / 回傳。
+- **拒絕（不建立、不退回一般分頁）**：`API_KEY_UNAVAILABLE`（沒有可用 key）、`AUTH_TOKEN_INHERITED`（Q-1：新 shell 會繼承到非空 `ANTHROPIC_AUTH_TOKEN`，含工作區 / 全域環境變數）、`API_MODE_LOCAL_ONLY`（main.ts proxied 路由在轉送遠端前就拒絕；RemoteServer 連線 / helper / headless 也拒絕）。renderer 移除剛加的分頁並 toast＋分頁提示。
+- **⏻ / recovery**：`restart` 沿用 `PtyInstance.creditMode` 重新取 key；被拒時**不殺正在跑的 shell**，`pty:restart` 回 `{ ok:false, created:false, code }`（renderer 不改建一般分頁）。recovery 重建時取一次 key；取不到 → 該分頁不重建、送 `pty:exit`。
+- **任務 4（BAT 重開、server 存活）選「renderer 再帶一次」**：旗標本來就隨工作區存檔，接回時 renderer 本來就送冪等 `pty:create`（T0111 / T0525 同樣補 `customEnv` / `agentPreset`），冪等路徑補 `PtyInstance.creditMode`、不需要 key；不需要新的存檔與 pid 比對。理由寫在 docs。
+- **標示**：縮圖與主面板標題列固定橘色「API」徽章（`ApiCreditBadge`），標題後綴 ` · API` 經 `setAutoTitle`。
+- **互動式 claude 提示**：`useApiCreditTerminal` 讀 `pty:output`，API 分頁出現「Detected a custom API key … Do you want to use this API key?」時每分頁每視窗 toast 一次；不寫 PTY、不回答、不攔截。
+- **docs**：`api-credit-mode.md` 新增「API 額度模式終端分頁（W2 / T1153）」（規則、接回、詢問畫面、唯一實作表、日誌、已知限制、驗證）；W1 節補一行說明 W2 接線；「CLAUDE.md 原文」節保留被改寫那行的原文。
+- **CLAUDE.md**：PLAN-078 小節加 W2 一條（必守規則＋唯一實作）；W1 那條結尾「目前沒有呼叫者」改為「唯一呼叫者是 W2 的 PtyManager `creditEnv`」（事實隨本單 source guard 改變；改寫前原文逐字保留在 docs）。總字元數 99,826（Python `len`，LF）。
+
+### 變更檔案
+
+- 新增：`src/lib/credit-mode.ts`、`src/components/ApiCreditBadge.tsx`、`src/components/useApiCreditTerminal.ts`、`electron/__tests__/api-credit-pty.test.ts`、`src/lib/__tests__/credit-mode.test.ts`、`src/lib/__tests__/credit-mode-store.test.ts`、`src/components/__tests__/api-credit-terminal-tab.test.tsx`
+- 修改：`src/types/index.ts`、`src/types/electron.d.ts`、`electron/preload.ts`、`electron/handlers/pty.ts`、`electron/pty-manager.ts`、`electron/main.ts`、`electron/__tests__/api-credit-key.test.ts`、`src/lib/pty-replay.ts`、`src/stores/workspace-store.ts`、`src/components/WorkspaceView.tsx`、`src/components/ThumbnailBar.tsx`、`src/components/TerminalThumbnail.tsx`、`src/components/MainPanel.tsx`、`src/styles/panels.css`、`src/locales/{en,zh-TW,zh-CN}.json`、`docs/agent-guide/api-credit-mode.md`、`CLAUDE.md`
+- 全部在 `affects_files` 內；`electron/terminal-server/*` 依 Q-1 未動。
+
+### 驗證
+
+| 項目 | 結果 |
+|---|---|
+| `npm run typecheck` | 0 |
+| `npm run typecheck:electron` | 0 |
+| `npx vite build` | 成功（exit 0） |
+| `npm run test:unit`（在 `89863042` 上） | 669 檔通過、2 檔略過；11,884 項通過、44 項略過、0 失敗 |
+| 新增 / 更新測試 | `api-credit-pty.test.ts` 25 項、`api-credit-key.test.ts` 20 項、`credit-mode.test.ts`＋`credit-mode-store.test.ts`＋`api-credit-terminal-tab.test.tsx` 共 25 項，全過 |
+| 整個 repo `git grep -nE "sk-ant-[A-Za-z0-9_-]{20,}"` | 0 筆 |
+| CLAUDE.md 字元數 | 99,826 ≤ 100,000 |
+
+新增測試涵蓋工單任務 7：沒有旗標時 env 與沒有 key 來源的 manager 完全相同、有旗標才有 key（node-pty 與 Terminal Server）、繼承 / 自訂 `ANTHROPIC_AUTH_TOKEN` 時拒絕且不 spawn、不發權杖（Windows 大小寫、空白值不算）、沒有旗標時 AUTH_TOKEN 照舊傳下、遠端 / helper / headless 拒絕、key 缺失拒絕建立、⏻ 保留與被拒時不殺 shell、recovery 帶 key 重建 / 沒 key 不重建、接回後冪等 create 補旗標、main.ts 的 proxied 拒絕位置（source guard）、日誌 / handler 回傳 / `PtyInstance` / 存檔不含假 key 任何 8 碼片段；source guard 改為「`apiCreditEnv()` 只有 main.ts 的 `creditEnv` 一個呼叫者」。
+
+一個既有測試（`recovery-dispatch-hold.test.ts` 的「pty:restart with a manager that has no hold API」）第一次跑失敗：一般分頁的 `restart` 多傳了兩個參數。已改成沒有旗標時 `restart(id, cwd, shell)` / `createWithResult(opts)` 逐字照舊的呼叫形狀，既有測試未改、全過。
+
+**實機（隔離實例＋隔離 userData，Playwright `launchIsolated`，Terminal Server 模式，Windows；臨時 spec 跑完即刪、未 commit；instance 的 env 去掉繼承的 `ANTHROPIC_*`）**：
+
+1. 沒有 key：「終端（API 額度）」停用，顯示「未設定 API 額度 key：請到 Settings → 進階設定」。
+2. 存一把執行時組出的假 key（經 Settings 區塊「儲存」用的同一個 `apiCredit.set` IPC）→ `status` = configured。
+3. 「+」→「終端 ▸」→「終端（API 額度）」：分頁存檔 `title="New Terminal · API"`、`creditMode=api`；縮圖與標題列各 1 個「API」徽章（截圖確認）。
+4. 分頁裡 `node -e` 只印存在與長度：API 分頁 `KEYCHECK:set:54`，一般終端 `KEYCHECK:unset:0`。
+5. ⏻ 重啟（UI 按鈕＋確認）：日誌該分頁第二筆 `pty:create … → Terminal Server creditMode=api`，重啟後 `KEYCHECK:set:54`，存檔仍 `creditMode=api`。
+6. 清除 key：入口停用；新建 `{ ok:false, created:false, code:"API_KEY_UNAVAILABLE" }`；⏻ 同碼被拒、原 shell 仍在（仍 `KEYCHECK:set:54`）。
+7. 掃描整個隔離 userData（46 檔，以位元組讀）：假 key 任何 8 碼片段 0 筆命中；5 個 Chromium 自己鎖住的檔（`Extension State\LOCK`、`GPUPersistentCache` 下的 cache / wal 等）無法讀取。日誌的相關行只有 `[api-credit] configured|cleared`、`creditMode=api`、代碼與 `API credit key unavailable`。
+
+### 要使用者用真 key 實機確認的步驟（建議轉 A-n）
+
+1. Settings → 進階「API 額度 key」貼上真 key、儲存、按「測試」應為成功。
+2. 「+」→「終端 ▸」→「終端（API 額度）」開分頁，確認縮圖與標題有「API」徽章。
+3. 在 API 分頁跑 `claude -p --output-format json "OK"`，輸出的 `apiKeySource` 應是 `ANTHROPIC_API_KEY`；在一般終端跑同一行，`apiKeySource` 應不是它（扣訂閱）。
+4. 到 Claude Console 確認該 workspace 的用量有一筆（扣 API 額度）。
+5. （選做）在 API 分頁打 `claude`（互動式）：應出現一次 BAT 提示（建議選 No），選 No 後照常使用訂閱。
+6. （選做）⏻ 重啟 API 分頁後重跑第 3 步，`apiKeySource` 仍為 `ANTHROPIC_API_KEY`。
+
+### 已知限制 / 偏離
+
+- `ANTHROPIC_AUTH_TOKEN`：依 Q-1 改成拒絕建立（不從 env 拿掉、不改 Terminal Server）。除了主行程 `process.env`，工作區 / 全域環境變數裡的非空值也一併拒絕（同一個原因：它會進到 shell env 並優先於 key），屬於在 Q-1 規則下的延伸，請塔台確認。
+- CLAUDE.md W1 那條規則句的結尾因 source guard 改變而改寫（見結果摘要），原文保留在 docs「CLAUDE.md 原文」節。
+- 接回（BAT 重開、server 存活）的 API 分頁在清除 key 後仍帶舊 key 執行，直到它結束；⏻ 會被拒絕並保留它（docs 已知限制）。
+- 詢問畫面提示只看文字樣式；每個視窗各提示一次。
+
+### 遭遇問題
+
+- Terminal Server 模式下 server 會把自己繼承的 `ANTHROPIC_AUTH_TOKEN` 補回 PTY env → Q-1，塔台裁示改為拒絕建立（已實作）。
+- 實機 spec 第一版把工作區預設開的 Claude Agent 面板當成一般 shell、⏻ 選擇器選到隱藏面板的按鈕、userData 掃描遇到 Chromium 鎖住的檔：都是臨時 spec 自己的問題，修正後通過，產品程式未因此改動。
+
+### Commit
+
+- 產品：`898630429a036d692f86ef39ca9f956a3b770fa9`（`ct/T1153`，`feat(T1153): PLAN-078 W2 API credit terminal tab`）
+- 工單：本次收尾 commit 於 `$CT_HOME`（`git commit --only`）。未 push、未發版。
+
+### 後續建議
+
+- 塔台把「要使用者用真 key 實機確認的步驟」轉成 A-n。
+- 合併 `ct/T1153` 回 `main`（BAT 狀態：`behind`/`dirty` 以 `--worktree-status` 為準）。
