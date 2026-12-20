@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 16:46 (UTC+8)（第一百七十一 session D1008 / D1009：BUG-283 進 main、BUG-284 / T1160）
+> 最後更新：2026-12-20 16:57 (UTC+8)（第一百七十一 session D1010：T1160 收單、BUG-284 FIXED）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1010 | 2026-12-20 | T1160 收單 DONE、BUG-284 FIXED（CSS 限定工作區設定對話框，與 Settings 欄位同色、API 列 gap 4px）；模式 ① 直接合併 `2564bb7f` → U-250 ff | BUG-284 / T1160 |
 | D1009 | 2026-12-20 | U-249：A → 開 BUG-284（工作區設定原生白底欄位、API 列間距）＋修正 T1160（worktree，只改外觀、限定該對話框） | BUG-284 / T1160 |
 | D1008 | 2026-12-20 | U-248：A → T1158 進 main：`main` = `09bfb8f3`；刪 `ct/T1158`、`ct-merge/T1158`，移除 worktree | BUG-283 / T1158 |
 | D1007 | 2026-12-20 | T1158 收單 DONE、BUG-283 FIXED（CSS 同權重後寫者勝，加只針對該列的高權重規則）；模式 ① 直接合併 `71ac2f53` → U-248 ff；同類檢查順帶發現工作區設定原生白底欄位與 API 列間距 → U-249 | BUG-283 / T1158 |
@@ -987,6 +988,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1010 2026-12-20 16:57 — T1160 收單 DONE，BUG-284 FIXED
+
+- 收單：DONE；`ct/T1160` base `71d5341d`、validated = head `41ff5be0`（`7d12a70b` 修正＋`41ff5be0` 拿掉測試未用 import）；只改 `env-snippets.css`（新增一段，全以 `.workspace-settings-dialog` 限定）＋新測試 7 項；typecheck 0、vite build、`test:unit` 11,940 通過（第一次全套有 1 項無關的 `headless-helper-capability` 負載逾時，單跑 30 / 30、重跑全套全過，判定偶發）。隔離實例量測：下拉 / 輸入框修前白底 `rgb(255,255,255)` → 修後與 Settings 欄位相同；detached 唯讀深色＋半透明；API 列間距 0 → 4px；中英相同。
+- BUG-284 → FIXED（下一個預覽版確認後 CLOSED）。session 快照已寫；Worker 分頁 `--worktree keep` 回收。
+- 直接合併（`bat_worktree_status` 五條成立）：`ct-merge/T1160` 從 `0fb7819c` `--no-ff` 合 `ct/T1160` = `2564bb7f`（parent1 `0fb7819c`、parent2 `41ff5be0`），產品檔同分支 → 斷點 E U-250。
 
 ---
 
