@@ -164,3 +164,49 @@ export class ClaudeApiKeyPromptWatcher {
     this.tails.delete(id)
   }
 }
+
+// ── snippet action api-tab (PLAN-078 W3 / T1154) ──────────────────────────
+
+/**
+ * The snippet action "run in a new API credit tab" (`Snippet.action`, electron/snippet-db.ts). Double-click opens a
+ * new API tab in the snippet's workspace (the W2 path) and types the snippet there with the launch hold
+ * (`sendLaunchCommand`). 🔴 Never written into the current tab; a refusal creates nothing and sends nothing.
+ * An older BAT does not know it and opens the editor (its fallback for an unknown action), so nothing is sent.
+ */
+export const SNIPPET_API_TAB_ACTION = 'api-tab'
+
+/**
+ * The window event a snippet panel sends for an `api-tab` double-click (`detail`: `SnippetApiTabRequest`); the
+ * workspace view of `workspaceId` in the same window opens the tab. Renderer only (no IPC, nothing proxied).
+ */
+export const SNIPPET_API_TAB_EVENT = 'bat:snippet-api-tab'
+
+export interface SnippetApiTabRequest {
+  workspaceId: string
+  content: string
+}
+
+/** A valid `SNIPPET_API_TAB_EVENT` detail, or null (wrong shape, empty content). */
+export function parseSnippetApiTabRequest(detail: unknown): SnippetApiTabRequest | null {
+  if (!detail || typeof detail !== 'object') return null
+  const { workspaceId, content } = detail as { workspaceId?: unknown; content?: unknown }
+  if (typeof workspaceId !== 'string' || workspaceId === '') return null
+  if (typeof content !== 'string' || content.trim() === '') return null
+  return { workspaceId, content }
+}
+
+/** What the new API tab gets: the snippet without its trailing line breaks + `\r` (always run: `autoExecute` is ignored). */
+export function snippetApiTabLaunchCommand(content: string): string {
+  return `${content.replace(/[\r\n]+$/, '')}\r`
+}
+
+/**
+ * Whether snippet `content` starts interactive claude: its first word is `claude` (`.exe` / `.cmd` too) and no
+ * `-p` / `--print` argument follows. Interactive claude does not spend the included API credit (T1146), so the
+ * editor shows a hint for an `api-tab` snippet like this. 🔴 A hint only: saving is never blocked.
+ */
+export function isInteractiveClaudeSnippet(content: string): boolean {
+  const words = content.trim().split(/\s+/)
+  if (!/^claude(?:\.exe|\.cmd)?$/i.test(words[0] ?? '')) return false
+  return !words.slice(1).some(word => word === '-p' || word === '--print' || word.startsWith('--print='))
+}

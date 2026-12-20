@@ -645,7 +645,10 @@
     "scopeAll": "全部",
     "scopeGlobal": "全域",
     "scopeWorkspace": "工作區",
-    "scopeToWorkspace": "限定此工作區"
+    "scopeToWorkspace": "限定此工作區",
+    "runInApiTab": "在新的 API 額度分頁執行",
+    "runInApiTabHint": "雙擊時在此工作區開一個新的 API 額度分頁並在其中執行片段（一定按 Enter），不會寫進目前的分頁。",
+    "apiTabInteractiveClaudeHint": "互動式 claude 不扣附送的 API 額度：要用 API 額度請加 -p（claude -p \"…\"）。"
   },
   "skills": {
     "title": "Skills",

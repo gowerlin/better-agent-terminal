@@ -5,7 +5,8 @@ import { logger } from './logger'
 
 // Snippet interface
 export type SnippetFormat = 'plaintext' | 'markdown'
-export type SnippetAction = 'clipboard' | 'terminal' | 'agent' | 'edit'
+// PLAN-078 W3 / T1154: 'api-tab' = run in a new API credit tab (src/lib/credit-mode.ts `SNIPPET_API_TAB_ACTION`)
+export type SnippetAction = 'clipboard' | 'terminal' | 'agent' | 'edit' | 'api-tab'
 
 export interface Snippet {
     id: number

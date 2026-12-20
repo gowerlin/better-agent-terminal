@@ -646,7 +646,10 @@
     "scopeAll": "All",
     "scopeGlobal": "Global",
     "scopeWorkspace": "Workspace",
-    "scopeToWorkspace": "Scope to this workspace"
+    "scopeToWorkspace": "Scope to this workspace",
+    "runInApiTab": "Run in a new API credit tab",
+    "runInApiTabHint": "Double-click opens a new API credit tab in this workspace and runs the snippet there (always with Enter). The current tab is never written to.",
+    "apiTabInteractiveClaudeHint": "Interactive claude does not use the included API credit: add -p (claude -p \"…\") to spend API credit."
   },
   "skills": {
     "title": "Skills",

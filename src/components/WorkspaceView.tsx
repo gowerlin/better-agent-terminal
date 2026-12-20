@@ -17,7 +17,8 @@ import { isClaudeCli, isIntegrated, isWorktreeAgent } from '../types/agent-runti
 import type { AgentDefinition } from '../types/agent-runtime'
 import { dispatchControlTowerWorkOrder, resolveControlTowerAgentRuntime } from '../utils/control-tower-launch'
 import { applyPanelDispatchOutcome, panelWorkerCreateFields } from '../lib/panel-worker'
-import { apiCreditTerminalTitle, creditModeCreateFields } from '../lib/credit-mode'
+import { creditModeCreateFields, parseSnippetApiTabRequest, SNIPPET_API_TAB_EVENT } from '../lib/credit-mode'
+import { openApiCreditTab } from './apiCreditTab'
 import { useApiCreditTerminal } from './useApiCreditTerminal'
 import { detectShellFamily, quoteCommandPath } from '../utils/shell-quote'
 import { createPtyThenLaunch, createPtyWithReplay, restartOrCreatePty, showPtyNotice } from '../lib/pty-replay'
@@ -711,27 +712,35 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
   // PLAN-078 W2 / T1153: "+" → 「終端 ▸」 → "Terminal (API credit)": a shell tab (the default shell) whose shell alone
   // gets the API credit key. Checked first (no tab when it may not be opened); a refusal by main removes the tab again
   // (the toast comes from useApiCreditTerminal) — never kept as a plain tab.
-  const handleAddApiCreditTerminal = useCallback(async () => {
-    if (!(await apiCredit.checkBeforeAdd())) return
-    const terminal = workspaceStore.addTerminal(workspace.id, undefined, { creditMode: 'api' })
-    workspaceStore.setAutoTitle(terminal.id, apiCreditTerminalTitle(terminal.title))
-    workspaceStore.setFocusedTerminal(terminal.id)
-    const shell = await getShellFromSettings()
+  // PLAN-078 W3 / T1154: `launch` = a snippet (action 'api-tab') typed into the new tab with the launch hold — only
+  // once the API tab really runs; never anywhere else (the steps: `openApiCreditTab`, ./apiCreditTab.ts).
+  const handleAddApiCreditTerminal = useCallback(async (launch?: string) => {
     const settings = settingsStore.getSettings()
-    const customEnv = mergeEnvVars(settings.globalEnvVars, workspace.envVars)
-    const result = await createPtyWithReplay({
-      id: terminal.id,
+    await openApiCreditTab({
+      workspaceId: workspace.id,
       cwd: workspace.folderPath,
-      type: 'terminal',
-      shell,
-      customEnv,
-      workspaceId: workspace.id,  // T0176: BAT_WORKSPACE_ID env injection
-      creditMode: 'api',
+      customEnv: mergeEnvVars(settings.globalEnvVars, workspace.envVars),
+      checkBeforeAdd: apiCredit.checkBeforeAdd,
+      ...(launch !== undefined ? { launch } : {}),
     })
-    window.electronAPI.debug.log(`[credit-mode] add terminal=${terminal.id.slice(0, 8)} ok=${result.ok}${result.code ? ` code=${result.code}` : ''}`)
-    if (!result.ok) workspaceStore.removeTerminal(terminal.id)
-    workspaceStore.save()
   }, [apiCredit, workspace.id, workspace.folderPath, workspace.envVars])
+
+  // PLAN-078 W3 / T1154: a snippet panel of this window asked for an 'api-tab' run in this workspace
+  // (`requestSnippetApiTab`, SnippetPanel.tsx): the terminal tab comes to the front and a new API tab runs it.
+  const snippetApiTabRef = useRef<(content: string) => void>(() => {})
+  snippetApiTabRef.current = (content: string) => {
+    handleTabChange('terminal')
+    void handleAddApiCreditTerminal(content)
+  }
+  useEffect(() => {
+    const onRequest = (event: Event) => {
+      const request = parseSnippetApiTabRequest((event as CustomEvent).detail)
+      if (!request || request.workspaceId !== workspace.id) return
+      snippetApiTabRef.current(request.content)
+    }
+    window.addEventListener(SNIPPET_API_TAB_EVENT, onRequest)
+    return () => window.removeEventListener(SNIPPET_API_TAB_EVENT, onRequest)
+  }, [workspace.id])
 
   // Execute a Control Tower work order in a new terminal
   const handleExecWorkOrder = useCallback(async (workOrderId: string) => {

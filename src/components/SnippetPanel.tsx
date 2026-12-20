@@ -1,10 +1,33 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ModalOverlay } from './common/ModalOverlay'
+import { ApiCreditBadge } from './ApiCreditBadge'
+import { isLocalBatWindow } from '../lib/agy-plugin-install'
+import { isInteractiveClaudeSnippet, SNIPPET_API_TAB_EVENT, type SnippetApiTabRequest } from '../lib/credit-mode'
 
 // Snippet interface (matches backend)
 type SnippetFormat = 'plaintext' | 'markdown'
-type SnippetAction = 'clipboard' | 'terminal' | 'agent' | 'edit'
+// PLAN-078 W3 / T1154: 'api-tab' = run in a new API credit tab
+type SnippetAction = 'clipboard' | 'terminal' | 'agent' | 'edit' | 'api-tab'
+
+/**
+ * What double-click does for a snippet whose action is `action`: none (an old snippet) → paste to the terminal,
+ * a known action → that action, anything else → the editor (🔴 this fallback is what an older BAT does with
+ * 'api-tab', so it never sends such a snippet anywhere; pinned by src/components/__tests__/snippet-api-tab.test.tsx).
+ */
+export function snippetDoubleClickAction(action: unknown): SnippetAction {
+    const value = action || 'terminal'
+    return value === 'clipboard' || value === 'terminal' || value === 'agent' || value === 'api-tab' ? value : 'edit'
+}
+
+/**
+ * PLAN-078 W3 / T1154: asks the workspace view of `workspaceId` (this window) to open a new API credit tab and run
+ * `content` in it (`SNIPPET_API_TAB_EVENT`). The panel itself never writes to a PTY for an 'api-tab' snippet.
+ */
+export function requestSnippetApiTab(workspaceId: string, content: string): void {
+    const detail: SnippetApiTabRequest = { workspaceId, content }
+    window.dispatchEvent(new CustomEvent(SNIPPET_API_TAB_EVENT, { detail }))
+}
 
 interface Snippet {
     id: number
@@ -35,12 +58,14 @@ interface EditDialogProps {
     snippet: Snippet | null
     isNew: boolean
     workspaceId?: string
+    /** PLAN-078 W3 / T1154: why an 'api-tab' snippet cannot run in this window (a remote window), shown under the action. */
+    apiTabDisabledReason?: string
     onSave: (snippet: Partial<Snippet> & { title: string; content: string; format: SnippetFormat; action: SnippetAction; workspaceId?: string }) => void
     onClose: () => void
 }
 
 // Edit/Create Dialog Component
-function EditDialog({ snippet, isNew, workspaceId, onSave, onClose }: Readonly<EditDialogProps>) {
+function EditDialog({ snippet, isNew, workspaceId, apiTabDisabledReason, onSave, onClose }: Readonly<EditDialogProps>) {
     const { t } = useTranslation()
     const [title, setTitle] = useState(snippet?.title || '')
     const [content, setContent] = useState(snippet?.content || '')
@@ -92,7 +117,17 @@ function EditDialog({ snippet, isNew, workspaceId, onSave, onClose }: Readonly<E
                             <option value="agent">{t('snippets.sendToAgent')}</option>
                             <option value="clipboard">{t('snippets.copyToClipboard')}</option>
                             <option value="edit">{t('snippets.openEditor')}</option>
+                            <option value="api-tab">{t('snippets.runInApiTab')}</option>
                         </select>
+                        {action === 'api-tab' && (
+                            <div className="snippet-edit-note" data-snippet-api-tab-note="help">{t('snippets.runInApiTabHint')}</div>
+                        )}
+                        {action === 'api-tab' && apiTabDisabledReason && (
+                            <div className="snippet-edit-note warning" data-snippet-api-tab-note="disabled">{apiTabDisabledReason}</div>
+                        )}
+                        {action === 'api-tab' && isInteractiveClaudeSnippet(content) && (
+                            <div className="snippet-edit-note warning" data-snippet-api-tab-note="interactive-claude">{t('snippets.apiTabInteractiveClaudeHint')}</div>
+                        )}
                     </div>
                     {workspaceId && (
                         <div className="form-group form-group-inline">
@@ -151,6 +186,14 @@ export function SnippetSidebar({
     const [autoExecute, setAutoExecute] = useState(true)
     // Scope filter
     const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all')
+    // PLAN-078 W3 / T1154: an 'api-tab' snippet runs only in a local window (API credit tabs are local only, W2)
+    const [localWindow, setLocalWindow] = useState<boolean | null>(null)
+    useEffect(() => {
+        let alive = true
+        void isLocalBatWindow().then(local => { if (alive) setLocalWindow(local) })
+        return () => { alive = false }
+    }, [])
+    const apiTabDisabledReason = localWindow === false ? t('apiCreditTab.disabledRemote') : undefined
 
     const loadSnippets = useCallback(async () => {
         try {
@@ -178,7 +221,7 @@ export function SnippetSidebar({
         }
     }, [isVisible, loadSnippets])
 
-    const handleCreate = async (data: { title: string; content: string; format: SnippetFormat; workspaceId?: string }) => {
+    const handleCreate = async (data: { title: string; content: string; format: SnippetFormat; action?: SnippetAction; workspaceId?: string }) => {
         try {
             await window.electronAPI.snippet.create(data)
             loadSnippets()
@@ -187,7 +230,7 @@ export function SnippetSidebar({
         }
     }
 
-    const handleUpdate = async (id: number, data: Partial<{ title: string; content: string; format: SnippetFormat; workspaceId?: string }>) => {
+    const handleUpdate = async (id: number, data: Partial<{ title: string; content: string; format: SnippetFormat; action: SnippetAction; workspaceId?: string }>) => {
         try {
             await window.electronAPI.snippet.update(id, data)
             loadSnippets()
@@ -229,17 +272,28 @@ export function SnippetSidebar({
     }
 
     const handleDoubleClick = (snippet: Snippet) => {
-        const action = snippet.action || 'terminal'
+        const action = snippetDoubleClickAction(snippet.action)
         if (action === 'clipboard') {
             handleCopyToClipboard(snippet.content)
         } else if (action === 'terminal') {
             handlePasteToTerminal(snippet.content)
         } else if (action === 'agent') {
             handleSendToAgent(snippet.content)
+        } else if (action === 'api-tab' && workspaceId) {
+            // PLAN-078 W3 / T1154: a new API credit tab of this workspace (never the current tab; the workspace view
+            // checks, toasts a refusal — a remote window included — and creates / sends nothing then)
+            requestSnippetApiTab(workspaceId, snippet.content)
         } else {
             setEditingSnippet(snippet)
         }
     }
+
+    const actionLabel = (action: SnippetAction): string =>
+        action === 'terminal' ? t('snippets.pasteToTerminal')
+        : action === 'agent' ? t('snippets.sendToAgent')
+        : action === 'clipboard' ? t('snippets.copyToClipboard')
+        : action === 'api-tab' ? t('snippets.runInApiTab')
+        : t('snippets.openEditor')
 
     if (!isVisible) return null
 
@@ -324,10 +378,15 @@ export function SnippetSidebar({
                             {searchQuery ? t('snippets.noMatchingSnippets') : t('snippets.noSnippetsYet')}
                         </div>
                     ) : (
-                        snippets.map(snippet => (
+                        snippets.map(snippet => {
+                            const itemAction = snippetDoubleClickAction(snippet.action)
+                            const apiTabDisabled = itemAction === 'api-tab' && !!apiTabDisabledReason
+                            return (
                             <div
                                 key={snippet.id}
-                                className={`snippet-sidebar-item ${searchQuery ? 'search-match' : ''}`}
+                                className={`snippet-sidebar-item ${searchQuery ? 'search-match' : ''}${apiTabDisabled ? ' snippet-api-tab-disabled' : ''}`}
+                                data-snippet-action={itemAction}
+                                title={apiTabDisabled ? apiTabDisabledReason : undefined}
                                 onDoubleClick={() => handleDoubleClick(snippet)}
                             >
                                 <div className="snippet-item-main">
@@ -339,19 +398,23 @@ export function SnippetSidebar({
                                         <span className={`snippet-item-format ${snippet.format}`}>
                                             {snippet.format === 'markdown' ? t('snippets.md') : t('snippets.text')}
                                         </span>
+                                        {itemAction === 'api-tab' ? (
+                                            <span
+                                                className="snippet-item-action-badge api-tab"
+                                                title={t('snippets.doubleClick') + ': ' + actionLabel(itemAction) + (apiTabDisabledReason ? ` (${apiTabDisabledReason})` : '')}
+                                            >
+                                                <ApiCreditBadge />
+                                            </span>
+                                        ) : (
                                         <span
                                             className="snippet-item-action-badge"
-                                            title={t('snippets.doubleClick') + ': ' + (
-                                                (snippet.action || 'terminal') === 'terminal' ? t('snippets.pasteToTerminal')
-                                                : (snippet.action || 'terminal') === 'agent' ? t('snippets.sendToAgent')
-                                                : (snippet.action || 'terminal') === 'clipboard' ? t('snippets.copyToClipboard')
-                                                : t('snippets.openEditor')
-                                            )}
+                                            title={t('snippets.doubleClick') + ': ' + actionLabel(itemAction)}
                                         >
-                                            {(snippet.action || 'terminal') === 'terminal' ? '▶'
-                                              : (snippet.action || 'terminal') === 'agent' ? '✦'
-                                              : (snippet.action || 'terminal') === 'clipboard' ? '📋' : '✏'}
+                                            {itemAction === 'terminal' ? '▶'
+                                              : itemAction === 'agent' ? '✦'
+                                              : itemAction === 'clipboard' ? '📋' : '✏'}
                                         </span>
+                                        )}
                                     </div>
                                 </div>
                                 <div className="snippet-item-preview">
@@ -389,7 +452,8 @@ export function SnippetSidebar({
                                     </button>
                                 </div>
                             </div>
-                        ))
+                            )
+                        })
                     )}
                 </div>
             </aside>
@@ -400,6 +464,7 @@ export function SnippetSidebar({
                     snippet={editingSnippet}
                     isNew={isCreating}
                     workspaceId={workspaceId}
+                    apiTabDisabledReason={apiTabDisabledReason}
                     onSave={async (data) => {
                         if (isCreating) {
                             await handleCreate(data)
