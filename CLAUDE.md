@@ -332,6 +332,15 @@
 - embedded 與 system 的 spawn 都注入 `DISABLE_AUTOUPDATER=1`；`DISABLE_UPDATES=1` 只給 embedded，**system runtime 絕不注入**，決策集中在 `claudeUpdateGuardEnv(source)`（`electron/claude-resolver.ts`）。**不可**比照 `DISABLE_AUTOUPDATER` 寫進全域 `process.env`。
 - 注入點、已知缺口與副作用：[docs/agent-guide/claude-agent-sdk-cli.md](docs/agent-guide/claude-agent-sdk-cli.md)
 
+## API 額度模式：遮罩與繼承 key 提示（PLAN-078 W0 / T1147）
+
+- 用途：PLAN-078（訂閱與 API 額度分流）的第一步。輸出遮罩補上互動式 claude 詢問畫面的「`sk-` 金鑰前綴 `...`（或 `…`）＋末碼」寫法（`redactTerminalSecrets` 的 `sk` 規則，末碼 4 碼以上），縮圖預覽（`outputPreview` / `textPreview`）也經遮罩；主行程偵測到繼承來的 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 時記一行 `[api-key-hint] inherited: <名稱>`，並在第一個本機主視窗提示一次。
+- 🔴 PLAN-078 必守原則 1～5（預設零變化、key 不外洩、看得出來、用完就停、公開 repo 不放 key；含 T1146 的修正）寫在 docs，後續 API 模式工單一律照它；測試的假 key 在執行時組字串，原始碼與測試檔 `grep -E "sk-ant-[A-Za-z0-9_-]{20,}"` 要是 0。
+- 🔴 不帶 key 的輸出遮罩結果逐字不變；縮圖預覽只遮已截短的結果（T0667 上限與 150 ms flush 不改），**最後一行完整了才遮**（上一次預覽會接上新輸出再算，先遮半個值會讓剩下的漏出來）。
+- 🔴 繼承 key 只提示、不去掉（`buildPtyEnv` / `sdkSpawnEnv` 不改）；日誌、IPC、畫面只有變數名稱；IPC `api-key-hint:claim` 是本機 `ipcMain.handle`（非 helper channel、不 proxied），只給第一個 `senderIsLocalWindow` 的視窗；whenReady 裡才讀 `process.env`。
+- 唯一實作：`src/lib/terminal-output-redaction.ts`、`redactPreview`（`src/lib/thumbnail-preview.ts`）、`electron/inherited-api-key-hint.ts`（不 import electron），`main.ts` / `preload.ts` / `App.tsx` 只接線。
+- 原則全文、遮罩規則與已知限制、提示規則、驗證：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)
+
 ## Electron Runtime
 
 - 本專案使用 Electron 45.x（Node 24、Chromium M156）。版號 **45.2.1**（T0784 / PLAN-053，2026-11-02 從 41.10.7 升；Node 24.22.1、Chromium 156.0.8078.75、V8 15.6、ABI 150）。沿革：PLAN-016 從 28.3.3 升 41（EXP-ELECTRON41-001），T0779 升到 41 線最後一版 41.10.7。45 暫定支援到 2027-04-27，46 會移除 `safeStorage` 同步 API（T0785）。

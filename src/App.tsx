@@ -817,6 +817,22 @@ export default function App() {
     }
   }, [detachedWorkspaceId, detachedIds, addRuntimeToast, t])
 
+  // T1147 (PLAN-078 W0): an Anthropic API key inherited from BAT's environment reaches every tab and the panel
+  // (unchanged, only a hint). The local main window asks once (same window rule as LinuxFontHint); main hands the
+  // names to the first local window per BAT start. Names only — never a value (electron/inherited-api-key-hint.ts).
+  const apiKeyHintAskedRef = useRef(false)
+  const apiKeyHintEnabled = profileReady && !detachedWorkspaceId && !windowBoundToRemote && !isRemoteConnected
+  useEffect(() => {
+    const api = window.electronAPI?.apiKeyHint
+    if (!apiKeyHintEnabled || !api || apiKeyHintAskedRef.current) return
+    apiKeyHintAskedRef.current = true
+    api.claim().then(names => {
+      if (!names || names.length === 0) return
+      window.electronAPI.debug.log(`[api-key-hint] hint shown: ${names.join(', ')}`)
+      addRuntimeToast(t('app.inheritedApiKeyHint', { names: names.join(', ') }), 'warning', 30000)
+    }).catch(() => { /* older main */ })
+  }, [apiKeyHintEnabled, addRuntimeToast, t])
+
   // T1057: Worker / Tower alerts (src/lib/worker-alerts.ts) — a sound / system notification when a
   // Worker asks, a work order is done (ask: the report; yolo: the Tower's turn after it, mode from
   // `terminal:role-changed`) or a Tower ends a turn. Off by default. Every window tracks the events;

@@ -29,6 +29,7 @@
 - 同一列（已知列號）的 `CUP` 不換行。**列號未知時**（每次 flush 的開頭）`CSI row;col H` 且欄 > 1：視為同一列內跳欄、不換行（ConPTY 重畫 PSReadLine 提示列就是這樣：`PS C:\Users\demo>\x1b[1C\x1b[30;19H> for …`），與修正前相同；欄 = 1 則換行。
 - `ESC 8`（DECRC）只把列、欄設成未知，不換行。
 - `textPreview`（Claude 面板）不受影響：只有 PTY 輸出走 `markScreenMoves`。
+- 遮罩（T1147 / PLAN-078 W0）：`outputPreview` / `textPreview` 的最後一步 `redactPreview` 以 `redactTerminalSecrets` 遮掉已截短預覽中的秘密（上限不變、遮完再截一次），未結束的最後一行等到完整才遮；沒有東西要遮時原樣回傳。規則與已知限制見 [api-credit-mode.md](api-credit-mode.md)「縮圖預覽」。
 
 ## agy 分頁：讀分頁的 xterm 畫面（T1013 / BUG-247，D607）
 

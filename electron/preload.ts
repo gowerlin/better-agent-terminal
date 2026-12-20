@@ -18,6 +18,7 @@ import type {
 import { VOICE_IPC_CHANNELS } from '../src/types/voice-ipc'
 import type { VoiceAvailability } from '../src/lib/voice-availability'
 import { LINUX_FONT_CHECK_IPC, type LinuxFontCheck } from '../src/lib/linux-font-hint'
+import { INHERITED_API_KEY_HINT_IPC, type InheritedApiKeyName } from './inherited-api-key-hint'
 import { AGY_PLUGIN_INSTALL_CHANNEL, type AgyPluginInstallResult } from '../src/types/agy-plugin-install'
 import type { RemoteToolInstallKind, RemoteToolInstallRequest, RemoteToolInstallRequestResult, RemoteToolId, RemoteToolsDetectResult } from '../src/types/remote-tools'
 import type { ClientPathPurpose, ResolvedClientPath } from '../src/lib/client-paths'
@@ -1252,6 +1253,10 @@ const electronAPI = {
       ipcRenderer.on(LINUX_FONT_CHECK_IPC.changed, handler)
       return () => ipcRenderer.removeListener(LINUX_FONT_CHECK_IPC.changed, handler)
     },
+  },
+  // T1147 (PLAN-078 W0): the API key inherited from BAT's environment — names only, local main process only
+  apiKeyHint: {
+    claim: () => ipcRenderer.invoke(INHERITED_API_KEY_HINT_IPC.claim) as Promise<InheritedApiKeyName[] | null>,
   },
   terminalServer: {
     onRecoveryAvailable: (callback: (info: { ptyCount: number }) => void) => {
