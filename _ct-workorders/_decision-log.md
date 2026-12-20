@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 18:44 (UTC+8)（第一百七十二 session D1028：A-57 完成，PLAN-078 DONE）
+> 最後更新：2026-12-20 18:48 (UTC+8)（第一百七十二 session D1029：BUG-285＋T1163）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1029 | 2026-12-20 | 使用者要求修 D1028 兩個小問題 → BUG-285（bat-batch 估計低估）＋T1163（worktree）；指南問題更正為補「用錯 shell」排錯提示 | BUG-285 / T1163 |
 | D1028 | 2026-12-20 | A-57：完成 → bat-batch 真送 10 / 10（估 USD 0.0076），PLAN-078 DONE；dry-run 低估中文輸入、說明文件 Git Bash 寫法列低優先候選 | PLAN-078 / T1162 |
 | D1027 | 2026-12-20 | U-255：A → 先在 API 額度分頁真送一小批 bat-batch（A-57），看 `meta.json` 與 Console 對帳後再結案 PLAN-078 | PLAN-078 / T1162 |
 | D1026 | 2026-12-20 | A-56：完成 → 日誌只有 `--dry-run`（10 筆、估 USD 0.004），無真送 batch；開 U-255 問先真跑或直接結案 PLAN-078 | PLAN-078 / T1162 |
@@ -1006,6 +1007,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1029 2026-12-20 18:48 — BUG-285＋T1163（bat-batch 估計、指南排錯提示）
+
+- 使用者：「開一張工單修這兩個小問題」（D1028 候選 ①②）。
+- 更正 ②：重讀 `docs/api-prep-guide.md`，第 163 行就是 bash 寫法、第 169 行標明「PowerShell 7 時改用」，文件沒有錯；使用者的 `MODULE_NOT_FOUND` 來自塔台 A-56 只給 PowerShell 寫法（D1026）。改為在指南補排錯提示（怎麼分辨 shell、看到 `…\:BAT_HELPER_DIR\…` 怎麼辦）。
+- ① 開 BUG-285（low，FIXING）：估計對實測 10 份低估約 37%，「最壞情況」低於實際花費，預算檢查規則不成立。
+- T1163：implementation、P3、S、`isolation: worktree`、yolo（`--mode yolo --no-interactive`）、`worker_question_timeout: 30`；驗收要求估計 ≥ 實際 61,981、最壞 ≥ USD 0.0076448。
 
 ---
 
