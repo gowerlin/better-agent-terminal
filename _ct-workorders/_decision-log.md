@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 16:27 (UTC+8)（第一百七十一 session D1001：A-51 完成）
+> 最後更新：2026-12-20 16:30 (UTC+8)（第一百七十一 session D1002：U-245，開 W5 T1157）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1002 | 2026-12-20 | U-245（自由回答）：W5、W6 依序安排 → PLAN-078 續行，開 W5 T1157（先假 key 實測 SDK 帶 key，再實作面板 API 模式），W6 等 W5 合併後開 | PLAN-078 / T1157 |
 | D1001 | 2026-12-20 | A-51：完成 → API 分頁真 key 實機確認（claude 印出 key 優先於 claude.ai 登入的警告、回應正常）；更正：`--output-format json` 沒有 `apiKeySource`（要 stream-json `--verbose`）；實測未指定模型在 repo 根目錄一次「OK」USD 0.56 → 使用提示寫進 docs `297f09b5`；U-245 問 PLAN-078 收尾 | PLAN-078 / T1153 |
 | D1000 | 2026-12-20 | `v0.8.4-pre.2` 發佈：CI run `50597765275` 全綠、四個安裝檔＋`server-bundle-v0.8.4-pre.2`；更版重點、README / CHANGELOG / release-note `246ffaaf`；Pages 綠、link-check 0 錯、首頁版號正確；NSIS 驗收不需要 | PLAN-078 |
 | D999 | 2026-12-20 | U-244：A → 發 `0.8.4-pre.2`：push 前去識別掃描（唯一命中為已在 origin 的舊誤判說明行）、金鑰樣式 0 → push `main` `b0654552`、`pre-release.yml` run `50597765275` | PLAN-078 |
@@ -979,6 +980,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1002 2026-12-20 16:30 — U-245：W5、W6 依序；開 W5 T1157
+
+- 使用者回答 U-245：「W5 W6 都依序安排」（自由回答，不採推薦的 A 結案）→ PLAN-078 維持 IN_PROGRESS；先 W5，合併後再開 W6。
+- 研究用 key 檔（A-48）使用者已刪 → W5 不用真 key：階段一以假 key 在暫存 `CLAUDE_CONFIG_DIR` 實測 Agent SDK 帶 key（`apiKeySource`、是否詢問、`.claude.json` 是否寫入 key 片段、失敗訊息形狀），這些都發生在 API 請求之前；② 卡住或 ③ 寫入 → 停下問塔台。是否扣附送額度在發佈後以真 key 實機確認（比照 A-51）。
+- T1157（M，worktree，yolo）：入口比照 W2、`creditMode: 'api'` 只存旗標、key 經 `sdkSpawnEnv` 新選項只進 `options.env`（不寫全域 `process.env`，T0814）、拒絕三種、遠端拒絕、面板「API」徽章與 `apiKeySource` 顯示、成本提示一行；CLAUDE.md 99,888 字元，W5 一行且總數 ≤ 100k。
 
 ---
 
