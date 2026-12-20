@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 14:14 (UTC+8)（第一百七十一 session D977：T1148 收單）
+> 最後更新：2026-12-20 14:13 (UTC+8)（第一百七十一 session D977：T1148 收單）
 
 ---
 
@@ -958,7 +958,7 @@
 
 ---
 
-### D977 2026-12-20 14:14 — T1148 收單 DONE（W1 key 加密保存）
+### D977 2026-12-20 14:13 — T1148 收單 DONE（W1 key 加密保存）
 
 - 收單確認：DONE；`ct/T1148` base `d13235f8`、validated = head `b058ef3d`（13 檔 +1246 / −1）；typecheck 0 / 0、vite build 成功、完整 `test:unit` 11803 通過（661 檔）；新測試 32 項；實機隔離實例 PASS（假 key 儲存 / 測試 HTTP 401 / 清除，userData 40 檔與日誌無 key 片段）；本單檔無完整金鑰樣式（既有 `tower-cards.test.ts` 兩行是 T0905 假字串，未動）。
 - 偏差接受：`apiCreditEnv()` 是 async（safeStorage 只有 async 解密）；Linux `basic_text` backend 也視為明文拒存；清除用頁內確認列、無新 Dialog；source guard 放在本單測試檔。
