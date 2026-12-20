@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1148
 title: "PLAN-078 W1：API 額度 key 以 safeStorage 加密保存（主行程模組、本機 IPC、Settings 貼上 / 清除 / 測試），提供只給主行程用的 apiCreditEnv()"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-12-20T14:00:53+08:00"
+updated_at: "2026-12-20T14:00:53+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: M
