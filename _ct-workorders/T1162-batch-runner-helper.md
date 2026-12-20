@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1162
 title: "PLAN-078 W6：Message Batches 批次執行器做成安裝檔內附的 helper（bat-batch.mjs），在 API 額度分頁對一組檔案或 jsonl 批次送 Batches，結果寫到工作目錄"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-20T17:49:01+08:00"
+started_at: "2026-12-20T17:52:07+08:00"
+updated_at: "2026-12-20T17:52:07+08:00"
 depends_on: []
 related:
   - "PLAN-078；T1146 回報區〈二、C. 重複／批次工作的快捷〉Batches 形態；T1159 `tools/api-prep/lib/batches.mjs`（開發者工具版 Batches 流程）；U-245（W5、W6 依序，D1002）；D1020"
