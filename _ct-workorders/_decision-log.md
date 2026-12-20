@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 18:40 (UTC+8)（第一百七十二 session D1027：U-255：A，先真送再結案）
+> 最後更新：2026-12-20 18:44 (UTC+8)（第一百七十二 session D1028：A-57 完成，PLAN-078 DONE）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1028 | 2026-12-20 | A-57：完成 → bat-batch 真送 10 / 10（估 USD 0.0076），PLAN-078 DONE；dry-run 低估中文輸入、說明文件 Git Bash 寫法列低優先候選 | PLAN-078 / T1162 |
 | D1027 | 2026-12-20 | U-255：A → 先在 API 額度分頁真送一小批 bat-batch（A-57），看 `meta.json` 與 Console 對帳後再結案 PLAN-078 | PLAN-078 / T1162 |
 | D1026 | 2026-12-20 | A-56：完成 → 日誌只有 `--dry-run`（10 筆、估 USD 0.004），無真送 batch；開 U-255 問先真跑或直接結案 PLAN-078 | PLAN-078 / T1162 |
 | D1025 | 2026-12-20 | `v0.8.4-pre.4` 發佈完成：CI 綠、更版重點、三文件 `acc85324`、push、Pages / link-check 綠、首頁 pre.4；開 A-56 真跑 bat-batch | PLAN-078 / T1162 |
@@ -1005,6 +1006,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1028 2026-12-20 18:44 — A-57：完成，PLAN-078 DONE
+
+- 使用者回答 A-57：完成 → 從 `user_actions` 移除。塔台核對：`.bat-batches/20261220-184149/`（`meta.json`、`results.jsonl`、`summary.md`；目錄被 `.gitignore` 擋）；`meta.json`：`batch_id` `msgbatch_01WWMv5Wr3Db2vzRRDV3mhFp`、`claude-haiku-5-5`、`apiKeySource` = `ANTHROPIC_API_KEY`、10 / 10 成功、input 61,981 / output 18,183 tokens、`total_cost_usd` 0.0076448（估算）、121.5 s、`redactions` 1。`bat-scripts.log`：`invoke`（run）→ `created`（id、筆數、估計）→ `ended`（成功 / 失敗數、花費），沒有內容與 key。Console 對帳依使用者「完成」記錄。
+- PLAN-078 → DONE（`completed_at` 18:44），`_backlog.md` 移到 Completed（IN_PROGRESS 1 / DONE 37）。
+- 低優先候選（未開單）：① dry-run 估計輸入 39,074 tokens、實際 61,981（中文內容低估約 37%），實際花費 0.0076 超過 dry-run 的「最壞」0.00707，預設上限 USD 1 仍安全；② `docs/api-prep-guide.md:169` 片段範例未標 PowerShell，Git Bash 分頁會 `MODULE_NOT_FOUND`（D1026）；③ 既有：`tools/api-prep` `.meta.json` 的 `input_tokens`、`summarize` 檔名、批次畫面入口。
 
 ---
 

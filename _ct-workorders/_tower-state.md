@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-20T18:40:52+08:00"
+updated_at: "2026-12-20T18:44:40+08:00"
 
 
 
@@ -38,25 +38,17 @@ updated_at: "2026-12-20T18:40:52+08:00"
 
 
 
-session: "2026-12-20 18:34 第一百七十二 session（CT 6.11.0，BAT 0.8.4-pre.3）：`v0.8.4-pre.4` 發佈完成（D1025），A-56 真跑 bat-batch 待使用者"
+session: "2026-12-20 18:44 第一百七十二 session（CT 6.11.0，BAT 0.8.4-pre.4）：`v0.8.4-pre.4` 發佈完成（D1025），bat-batch 真送 10 / 10 → PLAN-078 DONE（D1028）"
 
 next_ids:
   workorder: "T1163"
-  decision: "D1028"
+  decision: "D1029"
   bug: "BUG-285"
   plan: "PLAN-079"
   user: "U-256"
   action: "A-58"
-user_actions:
-  - id: "A-57"
-    title: "API 額度分頁真送一小批 bat-batch，看 meta.json 與 Console 對帳"
-    ref: "T1162"
-    kind: "verify"
-    command: '"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-batch.mjs" --files "_ct-workorders/_archive/workorders/T028?-*.md"'
-    created_at: "2026-12-20T18:40:52+08:00"
 todo:
-  - "🔴 A-57 真送 bat-batch（U-255：A，D1027）→ 通過即 PLAN-078 DONE；`v0.8.4-pre.4` 已發佈完成（D1025）。候選：`docs/api-prep-guide.md:169` 片段範例只有 PowerShell 寫法（Git Bash 分頁會 MODULE_NOT_FOUND）"
-  - "PLAN-078（D966～D1024）：W0～W6、API 預整理（`tools/api-prep/`、`docs/api-prep-guide.md`）都在 main；預整理首例 T1162 省約 15～20% 盤點（D1022）；候選：`.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
+  - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。低優先候選：① `bat-batch --dry-run` 低估中文輸入（估 39,074 實際 61,981 tokens，花費 0.0076 超過所謂最壞 0.00707）；② `docs/api-prep-guide.md:169` 片段範例只有 PowerShell 寫法，Git Bash 分頁 MODULE_NOT_FOUND；③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
   - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單 U-227：A～D 已全部完成並隨 `v0.8.4-pre.1` 發佈（T1141 / T1142 / T1143，D954～D960）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄依 U-228：A 已刪"
   - "PLAN-077 DONE（D964：CT 6.11.0 聯合驗收 CT T0669 全部 PASS，J8 已知未驗；CT 6.11.0 正式版 2026-12-18 14:47 發布（CT D1225），README 對照列已更新（D965））；歷程：（D939 / D941 / D943～D945）：U-225：A（CT 檔上限 4 MiB、CT 預算 3 MiB）、U-226：A（`ctReadLimitBytes` 只給已宣告塔台）；T1139（W1＋W2）DONE（D951，`ct/T1139` `0ec8667b`）、T1140（W3＋W4）DONE（D952，`ct/T1140` `8da520cd`）；合併工單 T1145 DONE（D953，`ct-merge/T1139` `17d9d33c`，驗收全綠、SHA 比對通過），U-229：A → 已 ff 進 main `dda1c453`、四個 worktree 與分支已清（D954），合併後清理四個 worktree 與分支（要問）；T1141 DONE（D955）→ U-230：A 合進 main、U-231：A 發 `0.8.4-pre.1`（D956 / D957）——T1141 已合進 main `e279c412`、worktree 與分支已清；push 前掃描命中外部專案真名（D958）→ U-232：A 改寫未 push 歷史（D959，新舊 SHA 對照在 D959；`ct/T1137` 仍是舊歷史、不得 push）→ 已 push、`v0.8.4-pre.1` 已發佈（D960），CT 聯合驗收（CT T0669）進行中：BAT 協助的 J4 實機 PASS（A-47，D963）、J8 以程式與測試證據回覆（U-233：B，D962），已回 CT；範例檔 `%LOCALAPPDATA%/bat-j4-accept/` 可刪；三張都 worktree，合併時注意 `ControlTowerPanel.tsx`／語系檔衝突。CT 已採 B（CT D1213），已通知最終數字、欄位名與預計版號 `0.8.4-pre.N`，CT 收到即開 PLAN 出新版。PoC 分支 `ct/T1137` 與 worktree 保留"
   - "T1138 後續（U-227：A～D，D945）：T1142 小修、BUG-282（T1143）經 T1145 進 main 並隨 `v0.8.4-pre.1` 發佈（D954 / D960；BUG-282 FIXED，等 12-25 週清查看日誌驗收）；T1144 DONE（D948）：`--ask` 非 JSON 15 次都是 Worker 寫成純文字，根因 CT `ct-exec/SKILL.md:370` 摘要措辭，已轉 CT；BAT 端 `not-json` 提示行為低優先候選。CT 已收（CT D1215 / BUG-011），修法併進 CT 6.11.0-pre.1；**下次週清查（12-25）請比對 `bat-notify` `ask-invalid-input`（`INVALID_INPUT`）／`no-message` 次數：分界點 = 本機三端裝好 CT 6.11.0 的 2026-12-18 14:32，之後應歸 0，結果回報 CT 塔台以結案 CT BUG-011**。日誌降噪、關機 recovery ERROR 降級為低優先候選（未開單）"
@@ -111,6 +103,7 @@ reminders:
 - 18:37 使用者在 Git Bash API 分頁照 A-56 的 PowerShell 寫法跑 → `MODULE_NOT_FOUND`（`$env:` 不展開）；A-56 指令改 Git Bash 寫法（`f0d736d8`）
 - 18:39 A-56：完成（D1026）；`bat-scripts.log` 只有 dry-run（10 筆、估 USD 0.004），無真送 → 開 U-255 問結案方式；編號起始 D1027 / U-255
 - 18:40 U-255：A（D1027；選單被使用者中斷、改以文字回答）→ 開 A-57 真送一小批；編號起始 D1028 / U-256 / A-58
+- 18:44 A-57：完成（D1028）：`msgbatch_01WWMv5Wr3Db2vzRRDV3mhFp` 10 / 10 成功、input 61,981 / output 18,183 tokens、估 USD 0.0076、約 2 分鐘；日誌 `created` / `ended` 只有 id、筆數、花費 → PLAN-078 DONE；編號起始 D1029
 
 ### 第一百七十一 session 開工（2026-12-20 13:17 (UTC+8)）
 - CT v6.11.0、BAT `0.8.4-pre.1`；塔台 session `671b7bef-9afb-413a-addc-6c131fae61b1`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304，熱檔皆未超
@@ -221,8 +214,8 @@ reminders:
 | **目前主軸** | PLAN-078 收尾：`v0.8.4-pre.4` 發佈＋bat-batch 真跑；PLAN-067 週清查 12-25 |
 | **工單最大編號** | **T1162** DONE（W6 bat-batch）；熱區全部終態 |
 | **BUG 最大編號** | **BUG-284** CLOSED；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 144 / WONTFIX 1 |
-| **PLAN 最大編號** | **PLAN-078** IN_PROGRESS（訂閱 / API 額度分流）；IN_PROGRESS 2（含 PLAN-067 常設）；IDEA 3；DONE 36 |
-| **決策最大編號** | **D1025**（`0.8.4-pre.4` 發佈完成） |
+| **PLAN 最大編號** | **PLAN-078** DONE（訂閱 / API 額度分流，D1028）；IN_PROGRESS 1（PLAN-067 常設）；IDEA 3；DONE 37 |
+| **決策最大編號** | **D1028**（PLAN-078 DONE） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.11.0**（第一百七十 session 起） |
 | **unit test 基線** | `main`：**12,068 passed / 683 files**（T1162 `f4376e92`）；typecheck 0 / 0 |
