@@ -19,6 +19,7 @@ import { dispatchControlTowerWorkOrder, resolveControlTowerAgentRuntime } from '
 import { applyPanelDispatchOutcome, panelWorkerCreateFields } from '../lib/panel-worker'
 import { creditModeCreateFields, parseSnippetApiTabRequest, SNIPPET_API_TAB_EVENT, workspaceDefaultCreditMode } from '../lib/credit-mode'
 import { openApiCreditTab } from './apiCreditTab'
+import { openApiCreditPanel } from './apiCreditPanel'
 import { useApiCreditTerminal } from './useApiCreditTerminal'
 import { detectShellFamily, quoteCommandPath } from '../utils/shell-quote'
 import { createPtyThenLaunch, createPtyWithReplay, restartOrCreatePty, showPtyNotice } from '../lib/pty-replay'
@@ -802,6 +803,13 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
     workspaceStore.setFocusedTerminal(agentTerminal.id)
     workspaceStore.save()
   }, [workspace.id])
+
+  // PLAN-078 W5 / T1157: "+" → "Claude Agent (API credit)": a Claude Agent panel whose SDK alone gets the API credit
+  // key. Checked first (no panel when it may not be opened, same check as the API terminal tab); the panel starts its
+  // session on mount with the flag — a refusal by main removes it again (never kept as a plain panel).
+  const handleAddApiCreditPanel = useCallback(async () => {
+    await openApiCreditPanel({ workspaceId: workspace.id, checkBeforeAdd: apiCredit.checkBeforeAdd })
+  }, [apiCredit, workspace.id])
 
   const handleAddClaudeWorktree = useCallback(() => {
     const agentTerminal = workspaceStore.addTerminal(workspace.id, 'claude-code-worktree' as AgentPresetId)
@@ -1618,6 +1626,11 @@ export function WorkspaceView({ workspace, terminals, focusedTerminalId, isActiv
           onMenuOpen: apiCredit.refresh,
           // PLAN-078 W4 / T1155: the workspace default — read here only (the "+" menu), never by Tower / agent / dispatch / restore
           ...(workspaceDefaultCreditMode(workspace) === 'api' ? { isDefault: true } : {}),
+        }}
+        // PLAN-078 W5 / T1157: right after Claude Agent; same availability as the API terminal tab
+        apiCreditAgentPanel={{
+          onAdd: () => { void handleAddApiCreditPanel() },
+          disabledReason: apiCredit.disabledReason,
         }}
         onAddAgent={handleAddAgent}
         agentDefinitions={agentDefinitions.filter(d => d.id !== 'none').filter(d => !d.debug || isDebugMode).filter(d => !isWorktreeAgent(d.id) || (isDebugMode && isGitRepo))}

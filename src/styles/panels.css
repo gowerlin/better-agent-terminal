@@ -615,6 +615,20 @@
   color: #c2410c;
 }
 
+/* PLAN-078 W5 / T1157: an API credit Claude Agent panel — key source and the cost hint next to the model */
+.api-credit-key-source {
+  white-space: nowrap;
+}
+
+.api-credit-cost-hint {
+  font-size: 10px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
 .worker-batch-close-list {
   list-style: none;
   margin: 0 0 20px;

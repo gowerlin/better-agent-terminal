@@ -1,7 +1,7 @@
 # API 額度模式（PLAN-078）：必守原則、輸出遮罩、繼承 key 提示、key 存放
 
 > CLAUDE.md「API 額度模式（PLAN-078）」節的完整說明。改這個功能時兩邊一起更新。
-> PLAN-078 的總文件：W0（T1147）寫「必守原則」「輸出遮罩」「繼承 key 提示」三節，W1（T1148）寫「key 存放」，W2（T1153）寫「API 額度模式終端分頁」；之後的工單（片段、工作區預設、面板、Batches）各自補節。
+> PLAN-078 的總文件：W0（T1147）寫「必守原則」「輸出遮罩」「繼承 key 提示」三節，W1（T1148）寫「key 存放」，W2（T1153）寫「API 額度模式終端分頁」，W3（T1154）「片段 api-tab」，W4（T1155）「工作區預設」，W5（T1157）「Claude Agent 面板」；之後的工單（Batches）各自補節。
 
 PLAN-078 讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣訂閱附送的 API 額度），其他分頁照舊扣訂閱。
 
@@ -104,6 +104,7 @@ PLAN-078 讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣訂�
 - 🔴 IPC 只在本機：`api-credit:status` / `api-credit:set` / `api-credit:clear` / `api-credit:test` 都是 `main.ts` 的 `ipcMain.handle`，不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`（helper / PTY 權杖、遠端視窗都碰不到）。遠端 profile 視窗的 Settings 區塊顯示「只適用本機」並全部停用。
 - 🔴 W1 不注入：不改 `PtyManager.buildPtyEnv`、`sdkSpawnEnv`、任何啟動命令。主行程取用介面 `apiCreditEnv()` 目前沒有任何呼叫者（source guard 釘住），由 W2 接線。
   - W2（T1153）起：唯一呼叫者是 `main.ts` 的 PtyManager `creditEnv`，只用於 API 額度模式終端分頁（見下節「API 額度模式終端分頁」；source guard 改釘這個呼叫點）。
+  - W5（T1157）起：呼叫者只有 `main.ts` 的兩個 `creditEnv`——PtyManager（API 分頁）與 ClaudeAgentManager（API 額度 Claude Agent 面板，見「Claude Agent 面板（W5 / T1157）」）；source guard 釘這兩個呼叫點。
 - userData 一律 lazy（檔案路徑是 getter），模組不 import electron、不在 import 期取 userData。
 
 ### 唯一實作
@@ -313,6 +314,80 @@ API 分頁裡出現 claude 的「Detected a custom API key … Do you want to us
 - `src/lib/__tests__/credit-mode-workspace-default.test.ts`：查找函式只認 `'api'`；store 只改目標工作區、立即存檔、存檔 / 載入保留、另一個工作區不受影響、新分頁（含塔台、agent）不因工作區預設帶旗標；source guard：`defaultCreditMode` 只出現在型別、查找函式、store setter，`workspaceDefaultCreditMode(` 只在 `WorkspaceView` 的 `apiCreditTerminal` prop 與設定對話框，塔台 / 派工 / 還原路徑不要求 API 分頁，面板派工 `creditMode?: never`，`electron/**` 不讀。
 - `src/components/__tests__/workspace-credit-default.test.tsx`：預設 API 時「終端 ▸」本身開 API、子選單順序與「預設」標記、「終端（一般 / 訂閱）」開一般終端；不可用時停用並顯示原因、點本身不改開一般終端；沒設定時與 W2 相同；設定對話框的勾選、預設經 store、detached 唯讀；三語鍵一致。
 
+## Claude Agent 面板（W5 / T1157）
+
+### 用途
+
+縮圖列「+」選單在「Claude Agent」後面多一項「Claude Agent（API 額度）」：開一個 Claude Agent 面板（`claude-code`，Agent SDK），只有這個面板的 SDK 程序帶 W1 存的 key（`ANTHROPIC_API_KEY`），用量扣 API 額度；其他分頁與面板照舊扣訂閱。官方說明附送 API 額度涵蓋 Agent SDK（用連結組織的 key 時），互動式 Claude Code 不在範圍內（T1146〈A2〉），所以「想對話又要扣附送額度」用這個面板。
+
+### 階段一實測（假 key，2026-12-20）
+
+在 repo 外的暫存目錄以 repo 內的 `@anthropic-ai/claude-agent-sdk` `0.3.331`＋內嵌 `@anthropic-ai/claude-code` `2.1.331`（`bin/claude.exe`）跑最小腳本：`query()` 的 `options.env` 放執行期組字串的**假 key**，`CLAUDE_CONFIG_DIR` / `HOME` / `USERPROFILE` 指向暫存目錄（不讀寫使用者資料夾的 `.claude` / `.claude.json`），去掉繼承的 `CLAUDE*` / `ANTHROPIC_*`，模型 `claude-haiku-5-5`、`maxTurns: 1`。
+
+| 項目 | 結果 |
+|---|---|
+| ① `apiKeySource` | `system/init` 訊息與 `accountInfo()` 都是 `ANTHROPIC_API_KEY`；`accountInfo()` = `{ tokenSource: 'none', apiKeySource: 'ANTHROPIC_API_KEY', apiProvider: 'firstParty' }`（沒有 email / organization） |
+| ② 互動式詢問 | 沒有：2.5 秒內以 401 結束，沒有停在「要不要用這把 key」 |
+| ③ key 片段寫入 | 沒有：暫存 config 下所有檔案（`.claude.json`、其備份、session `projects/…/*.jsonl`、模型目錄快取、plugin store）都不含假 key 的任何 8 碼片段、也不含末 20 碼；`.claude.json` 沒有 `customApiKeyResponses` |
+| ④ 失敗形狀 | assistant 訊息 `error: 'authentication_failed'`、文字 `Invalid API key · Fix external API key`；`result` 為 `subtype: 'success'`、`is_error: true`、`api_error_status: 401`、`total_cost_usd: 0`；`query()` 之後丟出 `Claude Code returned an error result: Invalid API key · Fix external API key`。stderr 是空的。面板照既有路徑顯示（assistant 文字＋`claude:error`），不另外處理 |
+
+與互動式 claude（T1146 M5 / M6：會詢問、把末 20 碼寫進 `.claude.json`）不同，SDK 路徑兩者都沒有，所以 W5 直接以 env 注入。
+
+### 必守規則（與 CLAUDE.md「API 額度模式（PLAN-078）」節相同）
+
+- 🔴 原則 1：沒有旗標的 Claude Agent 面板、所有終端分頁、塔台、派工的 spawn env 與命令逐字不變。`sdkSpawnEnv(runtime, { electronRunAsNode, apiKey })` 不帶 `apiKey` 時結果與 T1157 前完全相同（`ELECTRON_RUN_AS_NODE`、`CLAUDE_CODE_ENABLE_TODO_TOOLS`、`DISABLE_UPDATES`、BUG-239 的清除都不變）；`apiKey` 只在 API 額度面板的 `runQuery` / `forkSession` 傳入，`getSupportedModels`（只讀模型清單、不發模型請求）永遠不帶。沒有旗標的面板不會向 key store 要 key。
+- 🔴 key 只放進該次 query 的 SDK spawn `options.env`，**絕不**寫全域 `process.env`（T0814 規則）；繼承來的 `ANTHROPIC_API_KEY`（Windows 任何大小寫）先拿掉再放這把（`applyApiCreditEnv`）。
+- 🔴 原則 2：key 只由主行程經 `ClaudeAgentManagerDeps.creditEnv`（main.ts 接 key store，`creditEnv` 的第二個呼叫者）在**每次 query 前**取得，用完即丟：不存進 session、不進日誌（只記 `creditMode=api` 與代碼）、不進 IPC 參數 / 回傳 / 事件、不進存檔與 session 歷史。API 面板的 stderr、錯誤訊息、錯誤堆疊在記錄或送出前先把 key 換成 `[REDACTED:api-credit-key]`（實測 CLI 不會印出 key，這只是保險）。
+- 🔴 原則 3：分頁標題後綴 ` · API`（`setAutoTitle`）、縮圖與標題列的「API」徽章（沿用 W2 的 `isApiCreditTerminal`）；面板模型列另有「API」徽章、`apiKeySource`（`accountInfo()` 的值，`panelApiKeySourceLabel` 只接受短標籤；取不到或形狀不對就不顯示，不猜）與一行成本提示「API 額度模式依用量計費，批次建議 Haiku / Sonnet」（不改預設模型）。
+- 🔴 拒絕與不退回（代碼沿用 W2）：
+  - 開始 / 續接時（`claude:start-session` / `claude:resume-session` 帶旗標）：遠端連線（RemoteServer client）、helper、沒有 key 來源的主機（headless：`creditModeLocal` 沒設）→ `API_MODE_LOCAL_ONLY`；繼承到非空 `ANTHROPIC_AUTH_TOKEN` → `AUTH_TOKEN_INHERITED`；沒有可用 key → `API_KEY_UNAVAILABLE`。回 `{ ok: false, code }`，**不建立 session**。遠端 profile 視窗的請求在 main.ts proxied 路由轉送前就拒絕（`panelCreditModeProxyRefusal`），key 不送到遠端主機。
+  - renderer：從未對話過的面板（沒有 `sdkSessionId`，例如剛從「+」開的）直接移除；有對話紀錄的面板（BAT 重開後還原）保留、不啟動、面板內顯示原因。兩者都 toast。**不會**改用一般面板。
+  - 每次 query 前再檢查一次（key 中途被清除、`ANTHROPIC_AUTH_TOKEN` 出現）：不送出、清掉該面板排隊的訊息、`claude:error` 送 `panelCreditErrorText(code)`，面板顯示翻譯後的「訊息未送出（不會改扣訂閱）」；fork 同樣不執行（回 null）。
+- 🔴 續接、`/resume`、⏻ / 休眠、BAT 重開後的同一面板維持 API 模式：renderer 只存旗標（`TerminalInstance.creditMode`），每次 start / resume 都帶；主行程另以 session id 記住 API 面板（`apiCreditSessions`，resume / reset 重建 session 物件時不會掉，只有 `disposeSession` 移除）。fork 出來的新面板也是 API 面板（旗標＋標題）。
+
+### IPC 形狀（只多旗標，不多 channel）
+
+| channel | 旗標位置 | 沒有旗標時 |
+|---|---|---|
+| `claude:start-session` | 第 2 個參數 options 的 `creditMode: 'api'` | options 原樣（renderer 不加這個鍵） |
+| `claude:resume-session` | 第 14 個參數（index `PANEL_RESUME_CREDIT_ARG` = 13）`{ creditMode: 'api' }` | preload 不送這個參數，參數個數與 T1157 前相同 |
+
+handler 對其他值（例 `'API'`）一律當成沒有旗標；codex preset 不看旗標。拒絕的回答 `{ ok: false, code }`（`isPanelCreditRefusal`）。
+
+### 唯一實作
+
+| 位置 | 內容 |
+|---|---|
+| `src/lib/credit-mode.ts`「Claude Agent panel」段 | `API_CREDIT_PANEL_PRESET`、`PANEL_RESUME_CREDIT_ARG`、`panelCreditStartFields` / `panelCreditResumeArgs`、`requestsPanelCreditMode` / `panelCreditModeProxyRefusal`、`isPanelCreditRefusal`、`panelCreditErrorText` / `panelCreditRefusalCodeOf`、`panelApiKeySourceLabel`（W2 段落不動） |
+| `electron/claude-agent-manager.ts` | `sdkSpawnEnv` 的 `apiKey`、`ClaudeAgentManagerDeps.creditEnv`、`apiCreditSessions`、`resolvePanelCredit` / `panelCreditRefusal`、`runQuery` / `forkSession` 的取 key 與拒絕 |
+| `electron/handlers/claude.ts` | `claude:start-session` / `claude:resume-session` 的旗標與檢查（`creditModeRefusalOf` 沿用 W2）、`ClaudeHandlerDeps.creditModeLocal` |
+| `electron/main.ts` | Claude deps 的 `creditEnv`、`creditModeLocal: true`、proxied 路由的拒絕 |
+| `electron/preload.ts` / `src/types/electron.d.ts` | `startSession` options 的 `creditMode`、`resumeSession` 第 14 個參數、`getAccountInfo` 的 `apiKeySource` |
+| `src/components/apiCreditPanel.ts` | `openApiCreditPanel`（「+」選單）、`reportPanelCreditRefused` / `onPanelCreditRefused` |
+| `src/components/ClaudeAgentPanel.tsx` | start / resume / `/resume` / fork 帶旗標、拒絕處理、模型列的徽章 / `apiKeySource` / 成本提示、「未送出」訊息 |
+| `src/components/ThumbnailBar.tsx` / `WorkspaceView.tsx` / `useApiCreditTerminal.ts` | 選單項目（`data-add-menu="api-credit-agent-panel"`，可用性同 W2）、接線、拒絕 toast；字串 `apiCreditPanel.*`（三語） |
+
+### 日誌
+
+- 主行程：`[Claude] session=<8> creditMode=api`（標記）、`[Claude] runQuery: … creditMode=api`、`[Claude] session=<8> creditMode=api refused: <代碼> — <原因>`、`[claude] claude:start-session|claude:resume-session session=<8> creditMode=api refused: <代碼>`、`[claude] <channel> creditMode=api refused for a remote profile window: API_MODE_LOCAL_ONLY`、`[forkSession] … creditMode=api` / `refused: <代碼>`。
+- renderer：`[credit-mode] add panel=<8>`、`[credit-mode] panel refused panel=<8> code=<代碼> removed=<true|false>`。
+- 🔴 不記 key、長度、前後碼，也不記 `ANTHROPIC_AUTH_TOKEN` 的值。
+
+### 已知限制
+
+- key 在 API 面板的 CLI 程序 env 裡，CLI 起的子程序（Bash 工具執行的命令等）都看得到（與 W2 相同，env 注入本來的限制）。
+- 模型清單（`getSupportedModels`）以訂閱登入的 CLI 讀取（不發模型請求、不花額度），清單可能與 API key 能用的模型不同；選到 key 不能用的模型時 API 會回錯誤。
+- 階段一以暫存 config 實測；使用者真實 config（已有 OAuth 登入）下 key 優先、`apiKeySource` 顯示 `ANTHROPIC_API_KEY` 由真 key 實機步驟確認（T1157 回報區）。
+- 面板模型列的 `apiKeySource` 在第一次 query 收到 `system/init` 後才有（之前不顯示）。
+- 遠端 profile 視窗與 headless 沒有 API 額度面板（設計如此）。
+
+### 驗證
+
+- `electron/__tests__/api-credit-panel.test.ts`：`sdkSpawnEnv` 不帶 `apiKey` 時與 T1157 前的公式逐字相同（三種 runtime × fallback）、帶 `apiKey` 時只有 spawn env 有 key 且蓋過繼承值、`process.env` 不變；manager：一般面板不要 key、env 不變（含 fork），API 面板每次 query 前取 key、只進該 query；沒有 key / key 來源丟例外 / 繼承 AUTH_TOKEN / headless → 不呼叫 SDK、`claude:error` 帶代碼；resume（不帶旗標）/ reset 後仍帶 key、dispose 移除；fork 帶 key、沒有 key 不 fork；handler：一般請求參數原樣、API 請求檢查後帶旗標、五種拒絕都不建立 session、未知旗標值走一般路徑；source guard（`apiKey` 只在條件式傳入、`getSupportedModels` 不帶、不寫 `process.env.ANTHROPIC_API_KEY`、proxied 路由的拒絕位置、headless 沒有 key 來源、preload 的參數位置）；🔴 日誌、事件、session 狀態不含假 key 任何 8 碼片段。
+- `electron/__tests__/api-credit-key.test.ts`：source guard 改為「`apiCreditEnv()` 只有 main.ts 的兩個 `creditEnv`（PtyManager、ClaudeAgentManager）」。
+- `src/components/__tests__/api-credit-panel.test.tsx`：純函式（旗標、proxied 拒絕、錯誤文字往返、`apiKeySource` 標籤）、選單位置（Claude Agent 之後；沒列 Claude Agent 時在最後；舊式選單）、停用原因、沒有 prop 時選單不變；`openApiCreditPanel`（檢查不過不建立、旗標＋標題＋聚焦、存檔只有旗標）；`reportPanelCreditRefused`（從未對話的移除、有對話的保留、listener）；hook 只 toast 自己工作區；三語鍵一致；`ClaudeAgentPanel` source guard（start / resume / `/resume` / fork 帶旗標、標頭項目只給 API 面板、「未送出」訊息翻譯）。
+- 實機（隔離實例＋隔離 userData、假 key）：見 T1157 回報區。
+
 ## CLAUDE.md 原文（T1151 移出）
 
 T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
@@ -336,3 +411,15 @@ T1155（W4）為了放進 W3、W4 各一行，把 CLAUDE.md 該節下列兩行�
 
 - 用途：PLAN-078（訂閱與 API 額度分流）。W0（T1147）：輸出遮罩與縮圖預覽補上 `sk-` 金鑰「前綴 `...`（或 `…`）＋末碼」寫法；繼承的 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 記一行 `[api-key-hint] inherited: <名稱>` 並在第一個本機主視窗提示一次。W1（T1148）：Settings → 進階「API 額度 key」以 safeStorage 加密存在 `<userData>/api-credit-key.json`，只供 W2 的「API 模式」分頁 / 面板使用。
 - 原則全文、遮罩規則與已知限制、提示規則、key 存放的介面 / 檔案格式 / 日誌、API 分頁、驗證：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)
+
+### T1157 改寫前的原文
+
+T1157（W5）為了放進 W5 一行，精簡 CLAUDE.md 該節下列非 🔴 文字；並因 W5 多了一個 `apiCreditEnv()` 呼叫者，改寫 W1 那行 🔴 規則結尾的事實描述（source guard 同步改）。改寫前原文：
+
+- 用途：PLAN-078（訂閱與 API 額度分流）。W0（T1147）：遮罩補 `sk-` 截短寫法、繼承 key 提示一次；W1（T1148）：Settings → 進階「API 額度 key」加密存 `<userData>/api-credit-key.json`。
+- 🔴 `api-credit:status|set|clear|test` 只是 `main.ts` 的 `ipcMain.handle`（不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`），遠端 profile 視窗的區塊停用；🔴 W1 不注入（`buildPtyEnv` / `sdkSpawnEnv` / 啟動命令不變），`apiCreditEnv()` 只給主行程，唯一呼叫者是 W2 的 PtyManager `creditEnv`（source guard）。
+- W2 那行開頭（🔴 之前）：W2（T1153）：「+」→「終端 ▸」→「終端（API 額度）」開 shell 分頁（`creditMode: 'api'`，只存旗標），只有該 PTY 的 env 有 `ANTHROPIC_API_KEY`；縮圖 / 標題列固定「API」徽章，標題後綴經 `setAutoTitle`。
+- W3（T1154）：片段 api-tab 一律開新 API 分頁、經 sendLaunchCommand 送出，🔴 不寫目前分頁，被拒不建不送；見 docs。
+- W4 那行的「唯一實作 `workspaceDefaultCreditMode`（`src/lib/credit-mode.ts`）；」（改為不寫檔名，W2 那行已列 `src/lib/credit-mode.ts`）。
+- 唯一實作那行的「（不 import electron），`main.ts` / `preload.ts` / `App.tsx` 只接線；W1」（刪去「`main.ts` / `preload.ts` / `App.tsx` 只接線」）。
+- 原則全文、遮罩、提示、key 存放、API 分頁、片段、工作區預設、驗證：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)

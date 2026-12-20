@@ -2424,5 +2424,23 @@
     "defaultTag": "默认",
     "plainItem": "终端（普通 / 订阅）",
     "plainHint": "普通 shell 标签页，不带 API 额度 key（扣订阅）"
+  },
+  "apiCreditPanel": {
+    "menuItem": "Claude Agent（API 额度）",
+    "menuHint": "Claude Agent 面板：只有这个面板的 Agent SDK 带入 Settings 保存的 API 额度 key（用量扣 API 额度）；其他标签页与面板照旧扣订阅",
+    "badgeTooltip": "API 额度模式：这个面板经 Agent SDK 带入 API key，用量扣 API 额度",
+    "keySource": "key 来源：{{source}}",
+    "keySourceTooltip": "Agent SDK 报告的 API key 来源（apiKeySource）",
+    "costHint": "API 额度模式按用量计费，批量建议 Haiku / Sonnet",
+    "refused": {
+      "API_MODE_LOCAL_ONLY": "API 额度面板只适用本机窗口，未启动。",
+      "API_KEY_UNAVAILABLE": "没有可用的 API 额度 key（未设置或无法解密），API 额度面板未启动。请到 Settings → 高级设置检查。",
+      "AUTH_TOKEN_INHERITED": "环境变量 ANTHROPIC_AUTH_TOKEN 的优先级高于 API key，API 额度面板未启动。请移除该环境变量并重开 BAT。"
+    },
+    "notSent": {
+      "API_MODE_LOCAL_ONLY": "API 额度面板只适用本机窗口：消息未发送（不会改扣订阅）。",
+      "API_KEY_UNAVAILABLE": "没有可用的 API 额度 key（未设置或无法解密）：消息未发送（不会改扣订阅）。请到 Settings → 高级设置检查。",
+      "AUTH_TOKEN_INHERITED": "环境变量 ANTHROPIC_AUTH_TOKEN 的优先级高于 API key：消息未发送（不会改扣订阅）。请移除该环境变量并重开 BAT。"
+    }
   }
 }

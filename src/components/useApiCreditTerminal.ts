@@ -16,6 +16,7 @@ import type { TerminalInstance } from '../types'
 import { ClaudeApiKeyPromptWatcher, isApiCreditTerminal, isCreditModeRefusalCode } from '../lib/credit-mode'
 import { onPtyCreateRefused, showPtyNotice } from '../lib/pty-replay'
 import { isLocalBatWindow } from '../lib/agy-plugin-install'
+import { onPanelCreditRefused } from './apiCreditPanel'
 
 type AddToast = (text: string, type?: 'info' | 'success' | 'warning', duration?: number) => void
 
@@ -85,6 +86,13 @@ export function useApiCreditTerminal(
     const message = t(`apiCreditTab.refused.${result.code}`)
     showPtyNotice(options.id, t('apiCreditTab.refusedNotice', { message }))
     addToast(message, 'warning', API_CREDIT_TOAST_MS)
+  }), [workspaceId, addToast, t])
+
+  // PLAN-078 W5 / T1157: a refused API credit Claude Agent panel of this workspace (new, restored, /resume): a toast
+  // (the panel itself shows the reason when it stays; one that never ran is removed — never kept as a plain panel)
+  useEffect(() => onPanelCreditRefused(event => {
+    if (event.workspaceId !== workspaceId) return
+    addToast(t(`apiCreditPanel.refused.${event.code}`), 'warning', API_CREDIT_TOAST_MS)
   }), [workspaceId, addToast, t])
 
   // claude's custom API key prompt in an API tab of this workspace: one hint per tab (read only)

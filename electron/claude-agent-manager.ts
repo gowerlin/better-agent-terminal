@@ -28,6 +28,10 @@ import type { HostDeps, HostEmit, HostNotification, HostNotifier } from './handl
 type AppPermissionMode = PermissionMode | 'bypassPlan'
 import { broadcastHub } from './remote/broadcast-hub'
 import { withoutClaudeSessionIdentityEnv } from './claude-session-env'
+import {
+  API_KEY_UNAVAILABLE, API_MODE_LOCAL_ONLY, AUTH_TOKEN_INHERITED, AUTH_TOKEN_NAME, CREDIT_MODE_LOG_TAG,
+  applyApiCreditEnv, hasAuthToken, panelCreditErrorText, type CreditModeRefusalCode,
+} from '../src/lib/credit-mode'
 
 // BAT built-in curated model list (always available, shown first)
 const BAT_BUILTIN_MODELS: Array<{ value: string; displayName: string; description: string }> = [
@@ -175,9 +179,12 @@ export function claudeTodoToolsEnv(env: NodeJS.ProcessEnv = process.env): Record
 // (electron/claude-session-env.ts): the SDK passes its env to the panel's claude as is (it only sets
 // `CLAUDE_CODE_ENTRYPOINT=sdk-ts` when that is unset, and keeps `CLAUDECODE`). With nothing to add and
 // nothing to leave out the result is `{}` as before (the SDK then uses `process.env`).
+// PLAN-078 W5 / T1157: `apiKey` (an API credit panel only; main reads it from the key store right before the query)
+// is set as `ANTHROPIC_API_KEY` over any inherited copy (Windows: any casing, `applyApiCreditEnv`) — in this spawn
+// env only, 🔴 never in the global `process.env`. Without `apiKey` the result is exactly as before T1157.
 export function sdkSpawnEnv(
   runtime: Pick<ResolvedRuntime, 'source'>,
-  { electronRunAsNode = false }: { electronRunAsNode?: boolean } = {},
+  { electronRunAsNode = false, apiKey }: { electronRunAsNode?: boolean; apiKey?: string } = {},
 ): { env?: Record<string, string | undefined> } {
   const extra: Record<string, string> = {
     ...claudeUpdateGuardEnv(runtime.source),
@@ -185,6 +192,11 @@ export function sdkSpawnEnv(
     ...(electronRunAsNode ? { ELECTRON_RUN_AS_NODE: '1' } : {}),
   }
   const { env: inherited, dropped } = withoutClaudeSessionIdentityEnv(process.env)
+  if (apiKey !== undefined) {
+    const env = { ...inherited, ...extra } as Record<string, string>
+    applyApiCreditEnv(env, { ANTHROPIC_API_KEY: apiKey }, process.platform)
+    return { env }
+  }
   if (Object.keys(extra).length === 0 && dropped.length === 0) return {}
   return { env: { ...inherited, ...extra } }
 }
@@ -561,7 +573,17 @@ export function commandLifecycleSummary(message: unknown): string | null {
  * (main.ts); a `HostDeps` satisfies this shape directly, so the headless
  * bat-server can pass its own (no notifier ⇒ no completion notifications).
  */
-export type ClaudeAgentManagerDeps = Pick<HostDeps, 'emit' | 'getSettings' | 'notifier'>
+export type ClaudeAgentManagerDeps = Pick<HostDeps, 'emit' | 'getSettings' | 'notifier'> & {
+  /**
+   * PLAN-078 W5 / T1157: the API credit key for an API credit panel's query (Electron main: the key store,
+   * electron/api-credit-key.ts). Called right before each such query only; the key goes into that query's spawn env and is
+   * dropped. Absent (headless) → an API panel is refused (`API_MODE_LOCAL_ONLY`).
+   */
+  creditEnv?: () => Promise<{ ANTHROPIC_API_KEY: string } | null>
+}
+
+/** PLAN-078 W5 / T1157: an API credit panel's key for one query, or why there is none. */
+export type PanelCredit = { ok: true; apiKey: string } | { ok: false; code: CreditModeRefusalCode }
 
 /** Minimal window surface the Electron claude deps need (structurally matches BrowserWindow). */
 export interface ClaudeHostWindow {
@@ -640,6 +662,12 @@ export class ClaudeAgentManager {
   private healthCheckTimer: ReturnType<typeof setInterval> | null = null
   /** PLAN-068 W3 / T0905: the Tower turn cards' panel source (`setTurnResultListener`). */
   private turnResultListener: ((sessionId: string, text: string) => void) | null = null
+  /**
+   * PLAN-078 W5 / T1157: panels (session ids) started or resumed as API credit panels. A panel's mode never changes,
+   * so the mark survives resume / `/resume` / reset / rest (the session object is rebuilt then); only
+   * `disposeSession` (the panel closed) drops it. Every query of a marked session runs with the key or not at all.
+   */
+  private apiCreditSessions = new Set<string>()
 
   constructor(deps: ClaudeAgentManagerDeps) {
     this.deps = deps
@@ -672,6 +700,47 @@ export class ClaudeAgentManager {
 
   private send(channel: string, ...args: unknown[]) {
     this.deps.emit(channel, ...args)
+  }
+
+  /** PLAN-078 W5 / T1157: whether panel `sessionId` is an API credit panel (its queries carry the key). */
+  isApiCreditSession(sessionId: string): boolean {
+    return this.apiCreditSessions.has(sessionId)
+  }
+
+  /**
+   * PLAN-078 W5 / T1157: the key for one query of an API credit panel, or why not — no key source on this host
+   * (headless: `API_MODE_LOCAL_ONLY`), an inherited non-empty `ANTHROPIC_AUTH_TOKEN` (it would win over the key:
+   * `AUTH_TOKEN_INHERITED`), no usable key (`API_KEY_UNAVAILABLE`). Logs carry codes and the variable name only.
+   */
+  async resolvePanelCredit(sessionId: string): Promise<PanelCredit> {
+    const id = sessionId.slice(0, 8)
+    if (!this.deps.creditEnv) return this.refusePanelCredit(id, API_MODE_LOCAL_ONLY, 'no API credit key on this host')
+    if (hasAuthToken(process.env, process.platform)) return this.refusePanelCredit(id, AUTH_TOKEN_INHERITED, `${AUTH_TOKEN_NAME} is set (it would win over the key)`)
+    let credit: { ANTHROPIC_API_KEY: string } | null = null
+    try {
+      credit = await this.deps.creditEnv()
+    } catch {
+      credit = null
+    }
+    if (!credit || typeof credit.ANTHROPIC_API_KEY !== 'string' || credit.ANTHROPIC_API_KEY === '') {
+      return this.refusePanelCredit(id, API_KEY_UNAVAILABLE, 'API credit key unavailable')
+    }
+    return { ok: true, apiKey: credit.ANTHROPIC_API_KEY }
+  }
+
+  private refusePanelCredit(id: string, code: CreditModeRefusalCode, why: string): PanelCredit {
+    logger.warn(`[Claude] session=${id} ${CREDIT_MODE_LOG_TAG} refused: ${code} — ${why}`)
+    return { ok: false, code }
+  }
+
+  /**
+   * PLAN-078 W5 / T1157: why an API credit panel may not start / resume here (null = it may). Checked by
+   * `claude:start-session` / `claude:resume-session` before the session is made; the key itself is read again (and
+   * dropped) for each query.
+   */
+  async panelCreditRefusal(sessionId: string): Promise<CreditModeRefusalCode | null> {
+    const credit = await this.resolvePanelCredit(sessionId)
+    return credit.ok ? null : credit.code
   }
 
   /**
@@ -839,7 +908,12 @@ export class ClaudeAgentManager {
     }
   }
 
-  async startSession(sessionId: string, options: { cwd: string; prompt?: string; sdkSessionId?: string; permissionMode?: AppPermissionMode; model?: string; effort?: EffortLevel; useWorktree?: boolean; worktreePath?: string; worktreeBranch?: string }): Promise<boolean> {
+  async startSession(sessionId: string, options: { cwd: string; prompt?: string; sdkSessionId?: string; permissionMode?: AppPermissionMode; model?: string; effort?: EffortLevel; useWorktree?: boolean; worktreePath?: string; worktreeBranch?: string; creditMode?: 'api' }): Promise<boolean> {
+    // PLAN-078 W5 / T1157: an API credit panel (the handler checked it may be one); kept for the panel's life
+    if (options.creditMode === 'api' && !this.apiCreditSessions.has(sessionId)) {
+      this.apiCreditSessions.add(sessionId)
+      logger.log(`[Claude] session=${sessionId.slice(0, 8)} ${CREDIT_MODE_LOG_TAG}`)
+    }
     // Prevent duplicate session creation
     if (this.sessions.has(sessionId)) {
       return true
@@ -1352,6 +1426,10 @@ export class ClaudeAgentManager {
 
     // Collect stderr output for better error diagnostics
     let stderrOutput = ''
+    // PLAN-078 W5 / T1157: an API credit panel's key is taken out of stderr / error text before it is logged or sent
+    // (the CLI was not seen to print it — T1157 stage 1 — this only makes sure). Plain panels: unchanged text.
+    let apiKey: string | undefined
+    const scrubKey = (text: string): string => (apiKey ? text.split(apiKey).join('[REDACTED:api-credit-key]') : text)
 
     // Declare resumeId outside try so it's accessible in catch for retry logic
     const resumeId = session.sdkSessionId
@@ -1364,11 +1442,22 @@ export class ClaudeAgentManager {
       const resolvedRuntime = await this.resolveRuntimeForSession(sessionId)
       const claudeCodePath = resolvedRuntime.path
       const nodeExecutable = getNodeExecutable()
+      // PLAN-078 W5 / T1157: an API credit panel — the key is read now, for this query's spawn env only. No key (or
+      // an ANTHROPIC_AUTH_TOKEN that would win over it) → nothing is sent: 🔴 never on the subscription instead.
+      if (this.apiCreditSessions.has(sessionId)) {
+        const credit = await this.resolvePanelCredit(sessionId)
+        if (!credit.ok) {
+          this.clearMessageQueue(sessionId, session)
+          this.send('claude:error', sessionId, panelCreditErrorText(credit.code))
+          return
+        }
+        apiKey = credit.apiKey
+      }
       if (electronFallback) {
         // T0814: only in the SDK spawn env (`sdkSpawnEnv`), never in the global process.env
         logger.log('[Claude] Using Electron binary as Node.js runtime (ELECTRON_RUN_AS_NODE=1 in the spawn env)')
       }
-      logger.log(`[Claude] runQuery: cwd=${session.cwd}, resumeId=${resumeId || 'none'}, claudeCodePath=${claudeCodePath || 'none'} (source=${resolvedRuntime.source}), nodeExecutable=${nodeExecutable}`)
+      logger.log(`[Claude] runQuery: cwd=${session.cwd}, resumeId=${resumeId || 'none'}, claudeCodePath=${claudeCodePath || 'none'} (source=${resolvedRuntime.source}), nodeExecutable=${nodeExecutable}${apiKey !== undefined ? ` ${CREDIT_MODE_LOG_TAG}` : ''}`)
       const canUseTool: CanUseTool = async (toolName, input, opts) => {
         // Check if this is an AskUserQuestion tool — always show UI
         if (toolName === 'AskUserQuestion') {
@@ -1502,15 +1591,17 @@ export class ClaudeAgentManager {
         ...(installedPlugins.length > 0 ? { plugins: installedPlugins } satisfies Partial<Options> : {}),
         canUseTool,
         ...(claudeCodePath ? { pathToClaudeCodeExecutable: claudeCodePath } satisfies Partial<Options> : {}),
-        ...(sdkSpawnEnv(resolvedRuntime, { electronRunAsNode: electronFallback }) satisfies Partial<Options>),
+        // PLAN-078 W5 / T1157: `apiKey` only for an API credit panel (a plain panel: the call is unchanged)
+        ...(sdkSpawnEnv(resolvedRuntime, apiKey !== undefined ? { electronRunAsNode: electronFallback, apiKey } : { electronRunAsNode: electronFallback }) satisfies Partial<Options>),
         // SDK declares `executable` as a runtime name ('bun' | 'deno' | 'node'); BAT passes
         // the full node / Electron path. At runtime the SDK uses it as the spawn command only
         // when the CLI path is a `.js` file and ignores it for the native binary, so passing
         // a path is the existing behavior; the cast only narrows the type (T0721 R3).
         ...(nodeExecutable !== 'node' || electronFallback ? { executable: nodeExecutable as Options['executable'] } satisfies Partial<Options> : {}),
         stderr: (data: string) => {
-          logger.error('[Claude Code stderr]', data)
-          stderrOutput += data
+          const text = scrubKey(data)
+          logger.error('[Claude Code stderr]', text)
+          stderrOutput += text
         },
       }
 
@@ -1562,7 +1653,7 @@ export class ClaudeAgentManager {
         this.processMessage(sessionId, session, message)
       }
     } catch (error: unknown) {
-      const errMsg = error instanceof Error ? error.message : String(error)
+      const errMsg = scrubKey(error instanceof Error ? error.message : String(error))
       const isAbort = errMsg === 'aborted'
         || errMsg === 'The operation was aborted'
         || errMsg.includes('aborted')
@@ -1587,10 +1678,11 @@ export class ClaudeAgentManager {
           // Retry without resume
           return this.runQuery(sessionId, prompt, images)
         }
-        logger.error('Claude query error:', error)
+        // T1157: an API credit panel logs the scrubbed text only (a plain panel: unchanged)
+        logger.error('Claude query error:', apiKey !== undefined ? errMsg : error)
         if (stderrOutput) logger.error('stderr output:', stderrOutput)
         if (error instanceof Error && error.stack) {
-          logger.error('Stack:', error.stack)
+          logger.error('Stack:', scrubKey(error.stack))
         }
         // Detect node spawn failures and provide helpful guidance
         const combined = `${errMsg}\n${stderrOutput}`
@@ -2236,6 +2328,7 @@ export class ClaudeAgentManager {
    * abort; its `finally` starts nothing (the queue is empty) and leaves `queryInstance` alone.
    */
   disposeSession(sessionId: string): boolean {
+    this.apiCreditSessions.delete(sessionId) // PLAN-078 W5 / T1157: the panel is gone
     const session = this.sessions.get(sessionId)
     if (!session) return false
     this.clearMessageQueue(sessionId, session)
@@ -2820,7 +2913,7 @@ export class ClaudeAgentManager {
     this.send('claude:history', sessionId, items)
   }
 
-  async resumeSession(sessionId: string, sdkSessionIdToResume: string, cwd: string, model?: string, useWorktree?: boolean, worktreePath?: string, worktreeBranch?: string): Promise<boolean> {
+  async resumeSession(sessionId: string, sdkSessionIdToResume: string, cwd: string, model?: string, useWorktree?: boolean, worktreePath?: string, worktreeBranch?: string, creditMode?: 'api'): Promise<boolean> {
     // Stop current session if running
     const session = this.sessions.get(sessionId)
     if (session) {
@@ -2835,6 +2928,7 @@ export class ClaudeAgentManager {
     const result = await this.startSession(sessionId, {
       cwd, sdkSessionId: sdkSessionIdToResume, model, permissionMode: 'bypassPermissions',
       ...(useWorktree ? { useWorktree: true, worktreePath, worktreeBranch } : {}),
+      ...(creditMode === 'api' ? { creditMode } : {}), // PLAN-078 W5 / T1157
     })
     return result
   }
@@ -3011,8 +3105,18 @@ export class ClaudeAgentManager {
     const claudeCodePath = resolvedRuntime.path
     const nodeExecutable = getNodeExecutable()
     const cwd = session?.cwd
+    // PLAN-078 W5 / T1157: the fork runs one turn — an API credit panel's fork runs it with the key or not at all
+    let apiKey: string | undefined
+    if (this.apiCreditSessions.has(sessionId)) {
+      const credit = await this.resolvePanelCredit(sessionId)
+      if (!credit.ok) {
+        logger.warn(`[forkSession] ${CREDIT_MODE_LOG_TAG} refused: ${credit.code}`)
+        return null
+      }
+      apiKey = credit.apiKey
+    }
 
-    logger.log(`[forkSession] starting: sdkSessionId=${currentSdkId.slice(0, 8)} cwd=${cwd} claudeCodePath=${claudeCodePath || 'none'} (source=${resolvedRuntime.source})`)
+    logger.log(`[forkSession] starting: sdkSessionId=${currentSdkId.slice(0, 8)} cwd=${cwd} claudeCodePath=${claudeCodePath || 'none'} (source=${resolvedRuntime.source})${apiKey !== undefined ? ` ${CREDIT_MODE_LOG_TAG}` : ''}`)
 
     const abortController = new AbortController()
     let newSdkSessionId: string | null = null
@@ -3038,7 +3142,8 @@ export class ClaudeAgentManager {
           // T0814: with the Electron-as-node fallback `executable` is the Electron binary, so the
           // spawn env carries ELECTRON_RUN_AS_NODE (it is no longer in the global env while a
           // panel query runs).
-          ...(sdkSpawnEnv(resolvedRuntime, { electronRunAsNode: isElectronFallback() }) satisfies Partial<Options>),
+          // PLAN-078 W5 / T1157: `apiKey` only for an API credit panel (a plain panel: the call is unchanged)
+          ...(sdkSpawnEnv(resolvedRuntime, apiKey !== undefined ? { electronRunAsNode: isElectronFallback(), apiKey } : { electronRunAsNode: isElectronFallback() }) satisfies Partial<Options>),
           // Path, not a runtime name: see the `executable` note in the main query options (T0724).
           ...(nodeExecutable !== 'node' ? { executable: nodeExecutable as Options['executable'] } satisfies Partial<Options> : {}),
         } satisfies Options,
@@ -3060,7 +3165,8 @@ export class ClaudeAgentManager {
       const errMsg = e instanceof Error ? e.message : String(e)
       const isExpectedAbort = errMsg.includes('abort') || errMsg.includes('aborted') || abortController.signal.aborted
       if (!isExpectedAbort) {
-        logger.error(`[forkSession] unexpected error:`, e)
+        // T1157: an API credit panel logs the text with its key taken out (a plain panel: unchanged)
+        logger.error(`[forkSession] unexpected error:`, apiKey !== undefined ? errMsg.split(apiKey).join('[REDACTED:api-credit-key]') : e)
       }
     } finally {
       clearTimeout(timeoutHandle)

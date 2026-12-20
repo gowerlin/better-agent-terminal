@@ -2424,5 +2424,23 @@
     "defaultTag": "預設",
     "plainItem": "終端（一般 / 訂閱）",
     "plainHint": "一般 shell 分頁，不帶 API 額度 key（扣訂閱）"
+  },
+  "apiCreditPanel": {
+    "menuItem": "Claude Agent（API 額度）",
+    "menuHint": "Claude Agent 面板：只有這個面板的 Agent SDK 帶入 Settings 存的 API 額度 key（用量扣 API 額度）；其他分頁與面板照舊扣訂閱",
+    "badgeTooltip": "API 額度模式：這個面板經 Agent SDK 帶入 API key，用量扣 API 額度",
+    "keySource": "key 來源：{{source}}",
+    "keySourceTooltip": "Agent SDK 回報的 API key 來源（apiKeySource）",
+    "costHint": "API 額度模式依用量計費，批次建議 Haiku / Sonnet",
+    "refused": {
+      "API_MODE_LOCAL_ONLY": "API 額度面板只適用本機視窗，未啟動。",
+      "API_KEY_UNAVAILABLE": "沒有可用的 API 額度 key（未設定或無法解密），API 額度面板未啟動。請到 Settings → 進階設定檢查。",
+      "AUTH_TOKEN_INHERITED": "環境變數 ANTHROPIC_AUTH_TOKEN 的優先順序高於 API key，API 額度面板未啟動。請移除該環境變數並重開 BAT。"
+    },
+    "notSent": {
+      "API_MODE_LOCAL_ONLY": "API 額度面板只適用本機視窗：訊息未送出（不會改扣訂閱）。",
+      "API_KEY_UNAVAILABLE": "沒有可用的 API 額度 key（未設定或無法解密）：訊息未送出（不會改扣訂閱）。請到 Settings → 進階設定檢查。",
+      "AUTH_TOKEN_INHERITED": "環境變數 ANTHROPIC_AUTH_TOKEN 的優先順序高於 API key：訊息未送出（不會改扣訂閱）。請移除該環境變數並重開 BAT。"
+    }
   }
 }

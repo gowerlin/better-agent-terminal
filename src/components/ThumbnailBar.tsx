@@ -5,6 +5,7 @@ import type { TerminalInstance, ShellType } from '../types'
 import { SHELL_OPTIONS } from '../types'
 import { TerminalThumbnail } from './TerminalThumbnail'
 import { ApiCreditBadge } from './ApiCreditBadge'
+import { API_CREDIT_PANEL_PRESET } from '../lib/credit-mode'
 import { getAgentPreset } from '../types/agent-presets'
 import type { AgentDefinition } from '../types/agent-runtime'
 import { AddMenu, type AddMenuSection } from './common/AddMenu'
@@ -25,6 +26,11 @@ interface ThumbnailBarProps {
    * re-reads the key status there).
    */
   apiCreditTerminal?: { onAdd: () => void; disabledReason?: string; onMenuOpen?: () => void; isDefault?: boolean }
+  /**
+   * PLAN-078 W5 / T1157: "Claude Agent (API credit)" — listed right after Claude Agent (at the end of the agents when
+   * Claude Agent is not listed). `disabledReason` set → shown disabled with it (no key, a remote window).
+   */
+  apiCreditAgentPanel?: { onAdd: () => void; disabledReason?: string }
   onAddAgent?: (definitionId: string) => void
   /** Agent definitions to show in the add menu (fetched from registry) */
   agentDefinitions?: AgentDefinition[]
@@ -70,6 +76,7 @@ export function ThumbnailBar({
   onAddTerminal,
   onAddTerminalWithShell,
   apiCreditTerminal,
+  apiCreditAgentPanel,
   onAddAgent,
   agentDefinitions = [],
   unavailableAgents,
@@ -376,6 +383,34 @@ export function ThumbnailBar({
                 ))
             }
 
+            // PLAN-078 W5 / T1157: the API credit Claude Agent panel (disabled with the reason: no key, a remote window)
+            const apiCreditPanelItem: ReactNode = apiCreditAgentPanel && (apiCreditAgentPanel.disabledReason
+              ? (
+                <div
+                  className="thumbnail-add-menu-item disabled api-credit-menu-item"
+                  aria-disabled="true"
+                  data-add-menu="api-credit-agent-panel"
+                  title={apiCreditAgentPanel.disabledReason}
+                >
+                  <span className="thumbnail-add-menu-icon api-credit-menu-icon">✦</span>
+                  {t('apiCreditPanel.menuItem')}
+                  <span className="thumbnail-add-menu-unavailable">{apiCreditAgentPanel.disabledReason}</span>
+                </div>
+              )
+              : (
+                <div
+                  className="thumbnail-add-menu-item api-credit-menu-item"
+                  data-add-menu="api-credit-agent-panel"
+                  title={t('apiCreditPanel.menuHint')}
+                  onClick={() => { apiCreditAgentPanel.onAdd(); setShowAddMenu(false) }}
+                >
+                  <span className="thumbnail-add-menu-icon api-credit-menu-icon">✦</span>
+                  {t('apiCreditPanel.menuItem')}
+                  <ApiCreditBadge />
+                </div>
+              ))
+            let apiCreditPanelListed = false
+
             // T0989: no other item shows a tag (the registry's `suggested` was a fixed label, not detection)
             if (useAgentDefinitions && onAddAgent) {
               for (const def of agentDefinitions) {
@@ -392,17 +427,22 @@ export function ThumbnailBar({
                       <span className="thumbnail-add-menu-unavailable">{unavailableReason}</span>
                     </div>
                   )
-                  continue
+                } else {
+                  items.push(
+                    <div
+                      className="thumbnail-add-menu-item"
+                      onClick={() => { onAddAgent(def.id); setShowAddMenu(false) }}
+                    >
+                      <span className="thumbnail-add-menu-icon" style={{ color: def.color }}>{def.icon}</span>
+                      {def.name}
+                    </div>
+                  )
                 }
-                items.push(
-                  <div
-                    className="thumbnail-add-menu-item"
-                    onClick={() => { onAddAgent(def.id); setShowAddMenu(false) }}
-                  >
-                    <span className="thumbnail-add-menu-icon" style={{ color: def.color }}>{def.icon}</span>
-                    {def.name}
-                  </div>
-                )
+                // T1157: the API credit panel right after Claude Agent
+                if (def.id === API_CREDIT_PANEL_PRESET && apiCreditPanelItem) {
+                  items.push(apiCreditPanelItem)
+                  apiCreditPanelListed = true
+                }
               }
             } else {
               if (onAddClaudeAgent) items.push(
@@ -411,6 +451,11 @@ export function ThumbnailBar({
                   Claude Agent
                 </div>
               )
+              // T1157: the API credit panel right after Claude Agent
+              if (onAddClaudeAgent && apiCreditPanelItem) {
+                items.push(apiCreditPanelItem)
+                apiCreditPanelListed = true
+              }
               if (onAddClaudeWorktree) items.push(
                 <div className="thumbnail-add-menu-item" onClick={() => { onAddClaudeWorktree(); setShowAddMenu(false) }}>
                   <span className="thumbnail-add-menu-icon" style={{ color: '#22c55e' }}>🌳</span>
@@ -430,6 +475,8 @@ export function ThumbnailBar({
                 </div>
               )
             }
+            // T1157: Claude Agent not listed → the API credit panel at the end
+            if (apiCreditPanelItem && !apiCreditPanelListed) items.push(apiCreditPanelItem)
 
             const sections: AddMenuSection[] = [{ id: 'all', items }]
 

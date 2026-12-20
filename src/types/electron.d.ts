@@ -470,7 +470,8 @@ interface ElectronAPI {
     getWorkerOutput: (targetId: string, lines: number) => Promise<string[]>
   }
   claude: {
-    startSession: (sessionId: string, options: { cwd: string; prompt?: string; permissionMode?: string; model?: string; effort?: string; useWorktree?: boolean; worktreePath?: string; worktreeBranch?: string; agentPreset?: string; codexSandboxMode?: string; codexApprovalPolicy?: string }) => Promise<void>
+    /** PLAN-078 W5 / T1157: `options.creditMode` — an API credit panel; a refusal answers `{ ok: false, code }` (no session). */
+    startSession: (sessionId: string, options: { cwd: string; prompt?: string; permissionMode?: string; model?: string; effort?: string; useWorktree?: boolean; worktreePath?: string; worktreeBranch?: string; agentPreset?: string; codexSandboxMode?: string; codexApprovalPolicy?: string; creditMode?: 'api' }) => Promise<unknown>
     sendMessage: (sessionId: string, prompt: string, images?: string[]) => Promise<void>
     stopSession: (sessionId: string) => Promise<void>
     /** T0814: closing the tab — end the query, close the CLI process, drop the session. */
@@ -492,7 +493,8 @@ interface ElectronAPI {
     setEffort: (sessionId: string, effort: string) => Promise<void>
     resetSession: (sessionId: string) => Promise<void>
     getSupportedModels: (sessionId: string) => Promise<unknown>
-    getAccountInfo: (sessionId: string) => Promise<{ email?: string; organization?: string; subscriptionType?: string } | null>
+    /** T1157: `apiKeySource` (SDK `accountInfo()`) is shown only in an API credit panel's header. */
+    getAccountInfo: (sessionId: string) => Promise<{ email?: string; organization?: string; subscriptionType?: string; apiKeySource?: string } | null>
     getSupportedCommands: (sessionId: string) => Promise<{ name: string; description: string; argumentHint: string }[]>
     getSupportedAgents: (sessionId: string) => Promise<{ name: string; description: string; model?: string }[]>
     getWorktreeStatus: (sessionId: string) => Promise<{ diff: string; branchName: string; worktreePath: string; sourceBranch: string } | null>
@@ -540,7 +542,7 @@ interface ElectronAPI {
     resolvePermission: (sessionId: string, toolUseId: string, result: { behavior: string; updatedInput?: Record<string, unknown>; updatedPermissions?: unknown[]; message?: string; dontAskAgain?: boolean }) => Promise<void>
     resolveAskUser: (sessionId: string, toolUseId: string, answers: Record<string, string>) => Promise<void>
     listSessions: (cwd: string, agentPreset?: string) => Promise<unknown>
-    resumeSession: (sessionId: string, sdkSessionId: string, cwd: string, model?: string, retiredApiVersion?: undefined, useWorktree?: boolean, worktreePath?: string, worktreeBranch?: string, agentPreset?: string, codexSandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access', codexApprovalPolicy?: 'untrusted' | 'on-request' | 'never', permissionMode?: string, effort?: string) => Promise<void>
+    resumeSession: (sessionId: string, sdkSessionId: string, cwd: string, model?: string, retiredApiVersion?: undefined, useWorktree?: boolean, worktreePath?: string, worktreeBranch?: string, agentPreset?: string, codexSandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access', codexApprovalPolicy?: 'untrusted' | 'on-request' | 'never', permissionMode?: string, effort?: string, credit?: { creditMode: 'api' }) => Promise<unknown>
     forkSession: (sessionId: string) => Promise<{ newSdkSessionId: string } | null>
     rewindToPrompt: (sessionId: string, promptIndex: number) => Promise<{ newSdkSessionId: string; removedPromptCount: number } | { error: string }>
     stopTask: (sessionId: string, taskId: string) => Promise<boolean>

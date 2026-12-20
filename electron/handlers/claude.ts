@@ -29,7 +29,9 @@ import type { CodexAgentManager } from '../codex-agent-manager'
 import { logger } from '../logger'
 import { claudeCtPluginSkillDirs, type EnvLike } from '../ct-install-detect'
 import { resolveClaudeConfigDir } from '../claude-config-dir'
-import type { HandlerRegistrar, HostDeps } from './types'
+import type { HandlerContext, HandlerRegistrar, HostDeps } from './types'
+import { creditModeRefusalOf } from './pty'
+import { CREDIT_MODE_LOG_TAG, PANEL_RESUME_CREDIT_ARG, normalizeCreditMode, type PanelCreditRefusal } from '../../src/lib/credit-mode'
 
 /** Thrown when a codex preset reaches a host without codex (headless bat-server). */
 export const CODEX_UNSUPPORTED_MESSAGE = 'Codex agent is not available on this host (remote bat-server has no codex)'
@@ -117,6 +119,12 @@ export interface ClaudeHandlerDeps extends Pick<HostDeps, 'emit' | 'homeDir'> {
    * handler's return value is unchanged), never awaited; the staging never throws.
    */
   onSessionDisposed?: (sessionId: string) => void
+  /**
+   * PLAN-078 W5 / T1157: this host holds the API credit key (Electron main: true). An API credit panel
+   * (`creditMode: 'api'`) starts / resumes only here and only for a local window (same rule as an API terminal tab,
+   * `creditModeRefusalOf`); absent (headless) = never.
+   */
+  creditModeLocal?: boolean
 }
 
 export function registerClaudeHandlers(register: HandlerRegistrar, deps: ClaudeHandlerDeps): void {
@@ -219,16 +227,40 @@ export function registerClaudeHandlers(register: HandlerRegistrar, deps: ClaudeH
   const getSessionManager = (sessionId: string) =>
     sessionKinds.get(sessionId) === 'codex' ? codex() : deps.getClaudeManager()
 
+  /**
+   * PLAN-078 W5 / T1157: why an API credit panel request from `ctx` is refused (null = it may start / resume): a
+   * local window of the host with the key, no inherited `ANTHROPIC_AUTH_TOKEN`, a usable key. Logs: id + code only.
+   */
+  const panelCreditRefusal = async (ctx: HandlerContext, channel: string, sessionId: unknown, manager: ClaudeAgentManager | null): Promise<PanelCreditRefusal | null> => {
+    const id = typeof sessionId === 'string' ? sessionId : '?'
+    const code = creditModeRefusalOf(ctx, deps) ?? (manager ? await manager.panelCreditRefusal(id) : null)
+    if (!code) return null
+    logger.warn(`[claude] ${channel} session=${id.slice(0, 8)} ${CREDIT_MODE_LOG_TAG} refused: ${code}`)
+    return { ok: false, code }
+  }
+
   // Integrated Agent SDKs. Codex intentionally shares the existing claude:* renderer
   // event surface so the chat panels can reuse the mature Claude UI plumbing.
-  register('claude:start-session', async (_ctx, sessionId: string, options: { cwd: string; prompt?: string; permissionMode?: PermissionMode | 'bypassPlan'; model?: string; effort?: EffortLevel; useWorktree?: boolean; worktreePath?: string; worktreeBranch?: string; agentPreset?: string; codexSandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access'; codexApprovalPolicy?: 'untrusted' | 'on-request' | 'never' }) => {
-    if (options.agentPreset === 'codex-agent' || options.agentPreset === 'codex-agent-worktree') {
+  // PLAN-078 W5 / T1157: `options.creditMode: 'api'` = an API credit panel (Claude only; the flag, never a key) —
+  // refused (`{ ok: false, code }`, no session made) unless it may run here. Options without the key reach the
+  // managers exactly as before; a codex preset never gets the flag.
+  register('claude:start-session', async (ctx, sessionId: string, options: { cwd: string; prompt?: string; permissionMode?: PermissionMode | 'bypassPlan'; model?: string; effort?: EffortLevel; useWorktree?: boolean; worktreePath?: string; worktreeBranch?: string; agentPreset?: string; codexSandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access'; codexApprovalPolicy?: 'untrusted' | 'on-request' | 'never'; creditMode?: unknown }) => {
+    const { creditMode: rawCreditMode, ...opts } = options
+    const creditMode = normalizeCreditMode(rawCreditMode)
+    if (opts.agentPreset === 'codex-agent' || opts.agentPreset === 'codex-agent-worktree') {
       const codexManager = codex() // throws before recording the session on a host without codex
       sessionKinds.set(sessionId, 'codex')
-      return codexManager?.startSession(sessionId, options)
+      return codexManager?.startSession(sessionId, opts)
+    }
+    if (creditMode) {
+      const manager = deps.getClaudeManager()
+      const refusal = await panelCreditRefusal(ctx, 'claude:start-session', sessionId, manager)
+      if (refusal) return refusal
+      sessionKinds.set(sessionId, 'claude')
+      return manager?.startSession(sessionId, { ...opts, creditMode })
     }
     sessionKinds.set(sessionId, 'claude')
-    return deps.getClaudeManager()?.startSession(sessionId, options)
+    return deps.getClaudeManager()?.startSession(sessionId, opts)
   })
   register('claude:send-message', (_ctx, sessionId: string, prompt: string, images?: string[]) => getSessionManager(sessionId)?.sendMessage(sessionId, prompt, images))
   register('claude:stop-session', (_ctx, sessionId: string) => getSessionManager(sessionId)?.stopSession(sessionId))
@@ -502,11 +534,22 @@ export function registerClaudeHandlers(register: HandlerRegistrar, deps: ClaudeH
     (agentPreset === 'codex-agent' || agentPreset === 'codex-agent-worktree') ? codex()?.listSessions(cwd) : deps.getClaudeManager()?.listSessions(cwd))
   // T0718: argument 4 was `apiVersion` ('v1' | 'v2'); the V2 API is gone, the slot stays so the
   // later positions (and older peers over remote) still line up. Ignored.
-  register('claude:resume-session', (_ctx, sessionId: string, sdkSessionId: string, cwd: string, model?: string, _retiredApiVersion?: unknown, useWorktree?: boolean, worktreePath?: string, worktreeBranch?: string, agentPreset?: string, codexSandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access', codexApprovalPolicy?: 'untrusted' | 'on-request' | 'never') => {
+  // PLAN-078 W5 / T1157: argument `PANEL_RESUME_CREDIT_ARG` (the 14th; preload sends it only for an API credit panel)
+  // = `{ creditMode: 'api' }`, checked as for start-session. Arguments 12–13 (permissionMode / effort) stay unread.
+  register('claude:resume-session', async (ctx, sessionId: string, sdkSessionId: string, cwd: string, model?: string, _retiredApiVersion?: unknown, useWorktree?: boolean, worktreePath?: string, worktreeBranch?: string, agentPreset?: string, codexSandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access', codexApprovalPolicy?: 'untrusted' | 'on-request' | 'never', ...later: unknown[]) => {
     if (agentPreset === 'codex-agent' || agentPreset === 'codex-agent-worktree') {
       const codexManager = codex() // throws before recording the session on a host without codex
       sessionKinds.set(sessionId, 'codex')
       return codexManager?.resumeSession(sessionId, sdkSessionId, cwd, model, codexSandboxMode, codexApprovalPolicy, useWorktree, worktreePath, worktreeBranch)
+    }
+    const creditArg = later[PANEL_RESUME_CREDIT_ARG - 11] as { creditMode?: unknown } | null | undefined
+    const creditMode = creditArg && typeof creditArg === 'object' ? normalizeCreditMode(creditArg.creditMode) : undefined
+    if (creditMode) {
+      const manager = deps.getClaudeManager()
+      const refusal = await panelCreditRefusal(ctx, 'claude:resume-session', sessionId, manager)
+      if (refusal) return refusal
+      sessionKinds.set(sessionId, 'claude')
+      return manager?.resumeSession(sessionId, sdkSessionId, cwd, model, useWorktree, worktreePath, worktreeBranch, creditMode)
     }
     sessionKinds.set(sessionId, 'claude')
     return deps.getClaudeManager()?.resumeSession(sessionId, sdkSessionId, cwd, model, useWorktree, worktreePath, worktreeBranch)

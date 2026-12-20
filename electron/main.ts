@@ -91,7 +91,7 @@ import { ClaudeAgentManager, createElectronClaudeEmit, createElectronNotifier, t
 import { PickedWorkerAlertSounds, readWorkerAlertSound, workerAlertSoundExtension, WORKER_ALERT_PICKED_FILE } from './worker-alert-sound'
 import { WORKER_ALERT_SOUND_EXTENSIONS } from '../src/lib/worker-alerts'
 import { API_CREDIT_KEY_FILE, ApiCreditKeyStore } from './api-credit-key'
-import { CREDIT_MODE_LOG_TAG, creditModeProxyRefusal } from '../src/lib/credit-mode'
+import { CREDIT_MODE_LOG_TAG, creditModeProxyRefusal, panelCreditModeProxyRefusal } from '../src/lib/credit-mode'
 import { CodexAgentManager } from './codex-agent-manager'
 import { checkForUpdates, parseUpdateSettings, StartupUpdateCheck, type UpdateCheckOutcome, type UpdateCheckResult, type UpdateSettings } from './update-checker'
 import { appMenuHideItems } from './app-menu-hide'
@@ -1620,6 +1620,8 @@ function createElectronClaudeDeps(): ClaudeAgentManagerDeps {
   return {
     emit: createElectronClaudeEmit(getAllWindows),
     notifier: createElectronNotifier(Notification, getAllWindows),
+    // PLAN-078 W5 / T1157: the API credit key for an API credit panel's query only (read right before each query)
+    creditEnv: () => apiCreditKeyStore.apiCreditEnv(),
     getSettings: () => {
       try {
         const parsed: unknown = JSON.parse(fsSync.readFileSync(path.join(app.getPath('userData'), 'settings.json'), 'utf-8'))
@@ -3578,6 +3580,7 @@ function registerProxiedHandlers() {
     getCodexManager: () => codexManager,
     sessionKinds: sessionManagerMap,
     messageArchiveDir: MESSAGE_ARCHIVE_DIR,
+    creditModeLocal: true, // PLAN-078 W5 / T1157: API credit panels only here, for a local window
     // T0832: a closed panel's staged uploads go with it
     onSessionDisposed: sessionId => {
       void uploadStaging.disposeSession(sessionId)
@@ -3790,6 +3793,12 @@ function bindProxiedHandlersToIpc() {
       if (creditRefusal) {
         logger.warn(`[pty] ${channel} ${CREDIT_MODE_LOG_TAG} refused for a remote profile window: ${creditRefusal.code}`)
         return creditRefusal
+      }
+      // PLAN-078 W5 / T1157: an API credit panel likewise — its SDK would run on the remote host
+      const panelCreditRefusal = panelCreditModeProxyRefusal(channel, args)
+      if (panelCreditRefusal) {
+        logger.warn(`[claude] ${channel} ${CREDIT_MODE_LOG_TAG} refused for a remote profile window: ${panelCreditRefusal.code}`)
+        return panelCreditRefusal
       }
       const senderClient = route.kind === 'remote' ? liveRemoteClient(senderProfileId) : null
       if (senderClient) return senderClient.invoke(channel, args)
