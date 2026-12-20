@@ -19,7 +19,7 @@ links:
 ## 元資料
 
 - **標題**：訂閱額度與 API 額度分流
-- **狀態**：IN_PROGRESS（U-234：B、U-235：A、B、C、D、U-236：A，D967～D969；研究單 T1146 DONE（D972）；U-237：A（D973）→ W0 T1147 DONE（D978）、W1 T1148 DONE（D977）→ 合併工單 T1149 DONE，已 ff 進 main `38fdb075`（D981 / D983）；收尾 T1150 DONE、已進 main `1ea8f35a`（D985），W2 T1153 DONE、已進 main `d7d91d3a`（D992）；W3 T1154 DONE（D994）、W4 T1155 DONE（D995）→ 合併 T1156 DONE、已進 main `b0654552`（D998）；`0.8.4-pre.2` 發佈中（D999）；W5 面板 API 模式與 W6 Batches 未開）
+- **狀態**：IN_PROGRESS（U-234：B、U-235：A、B、C、D、U-236：A，D967～D969；研究單 T1146 DONE（D972）；U-237：A（D973）→ W0 T1147 DONE（D978）、W1 T1148 DONE（D977）→ 合併工單 T1149 DONE，已 ff 進 main `38fdb075`（D981 / D983）；收尾 T1150 DONE、已進 main `1ea8f35a`（D985），W2 T1153 DONE、已進 main `d7d91d3a`（D992）；W3 T1154 DONE（D994）、W4 T1155 DONE（D995）→ 合併 T1156 DONE、已進 main `b0654552`（D998）；`v0.8.4-pre.2` 已發佈（D1000），等 A-51 真 key 實機確認；W5 面板 API 模式與 W6 Batches 未開）
 - **優先級**：🟡 Medium
 - **類型**：研究 → 功能設計
 - **建立時間**：2026-12-20 13:36 (UTC+8)

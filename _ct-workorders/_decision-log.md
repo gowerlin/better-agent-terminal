@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 15:43 (UTC+8)（第一百七十一 session D998 / D999：W3 / W4 進 main、發 0.8.4-pre.2）
+> 最後更新：2026-12-20 16:06 (UTC+8)（第一百七十一 session D1000：`v0.8.4-pre.2` 發佈）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1000 | 2026-12-20 | `v0.8.4-pre.2` 發佈：CI run `50597765275` 全綠、四個安裝檔＋`server-bundle-v0.8.4-pre.2`；更版重點、README / CHANGELOG / release-note `246ffaaf`；Pages 綠、link-check 0 錯、首頁版號正確；NSIS 驗收不需要 | PLAN-078 |
 | D999 | 2026-12-20 | U-244：A → 發 `0.8.4-pre.2`：push 前去識別掃描（唯一命中為已在 origin 的舊誤判說明行）、金鑰樣式 0 → push `main` `b0654552`、`pre-release.yml` run `50597765275` | PLAN-078 |
 | D998 | 2026-12-20 | U-243：A → T1156 進 main：`main` = `b0654552`；刪 `ct/T1154`、`ct/T1155`、`ct-merge/T1154`，移除兩個 worktree | PLAN-078 / T1156 |
 | D997 | 2026-12-20 | T1156 收單 DONE：`ct-merge/T1154` `746b105d`（衝突 3 檔、guard 只改定位）、test:unit 11,927 通過、實機補跑 PASS → U-243 ff；U-244 問發 0.8.4-pre.2 | PLAN-078 / T1156 |
@@ -977,6 +978,17 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1000 2026-12-20 16:06 — `v0.8.4-pre.2` 發佈完成
+
+- CI：`pre-release.yml` run `50597765275` success；Release `v0.8.4-pre.2`（prerelease，publishedAt 2026-12-20T08:03:37Z = 16:03 UTC+8）四個資產（Setup exe、win zip、arm64 dmg、AppImage，與 pre.1 相同）；`server-bundle-v0.8.4-pre.2` 已建立。
+- 更版重點：`gh release edit --notes-file` 寫入（新增：API 額度 key、API 額度終端分頁、片段 api-tab、工作區預設、繼承 key 提示；更新：遮罩；已知事項：互動式 claude 帶 key 建議選 No、附送額度用完會接著扣儲值、只支援本機、W5 / W6 之後）；`gh release view --json body` 確認已非自動內容。
+- 三文件：`CHANGELOG.md` `[0.8.4-pre.2] — 2026-12-20`、`release-note.md` 最上方、README「AI Agent 整合」加「API 額度模式」一條（BMad Control Tower 協作章節不需改：本版無 BAT ↔ CT 契約變更）→ commit `246ffaaf`、push（同批推了塔台記帳 `160f1a68`，內容僅決策 / 狀態文字、無真名與金鑰）。
+- Pages run `50599792023` success（build / link-check / deploy），lychee Errors 0；首頁 `0.8.4-pre.2`。
+- NSIS 重裝驗收：本版不需要（未改安裝程式 / holder / quit 路徑），直接以 .exe 安裝即可。
+- A-51 改為「裝 0.8.4-pre.2 後」可執行。
 
 ---
 
