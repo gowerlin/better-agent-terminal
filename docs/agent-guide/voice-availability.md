@@ -124,3 +124,15 @@ type VoiceAvailability =
 - `scripts/__tests__/asar-runtime-deps.test.mjs`：`VOICE_PROBE_SCRIPT` 的 `require(target)` / `process.dlopen` 登記在 `DYNAMIC_REQUIRE_SITES`（載入的是已打包的 `@kutalia/whisper-node-addon`）。
 - linux-acceptance V1（見 [linux-ci-acceptance.md](linux-ci-acceptance.md)）：22.04 應為 `unavailable(glibc-too-old)`、24.04 應為 `available`。
 - 本機：隔離 runtime 啟動後 `getAvailability()` 與 debug log 的 `[voice] availability:` 行。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### 語音輸入可用性事先檢查（T0802，D247）
+
+- 用途：所有平台在啟動後背景檢查一次 whisper addon 能不能載入；`unavailable` 時麥克風按鈕停用、滑過顯示原因與安裝指令，開始錄音（按鈕、Alt+M）被擋下並顯示同一段文字，Settings › 語音輸入顯示可用性與「重新檢查」。
+- 🔴 三態：`available` / `unavailable`（`missing-library` / `glibc-too-old` / `load-failed`）/ `unknown`（未檢查、逾時、當掉、無法啟動）。🔴 `unknown` 與 `available` 的畫面與行為和 T0802 前相同；正式載入（第一次辨識）的行為、log、錯誤訊息不變，成功時 `noteRealLoadSucceeded()` 以正式結果為準。
+- `voice:*` 只在本機主行程（不在 `PROXIED_CHANNELS`、headless 沒有），remote profile / detached 視窗的辨識也在本機，可用性只有本機一份。
+- 唯一實作：純函式 `src/lib/voice-availability.ts`（原因代碼、提示文字）、主行程 `electron/voice-availability.ts`（`createVoiceAvailability` / IPC `voice:getAvailability` / `voice:recheckAvailability` / `voice:availabilityChanged`）、renderer `src/lib/voice-availability-store.ts`、`MicButton.tsx`、`useVoiceRecording.ts` `start()`、`VoiceAvailabilityStatus.tsx`；字串 `voiceAvailability.*`。linux-acceptance V1：22.04 `unavailable(glibc-too-old)`、24.04 `available`。

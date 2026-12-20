@@ -125,3 +125,12 @@ Linux 版 BAT（Chromium）只用該系統 fontconfig 裡的字型。WSL 與精�
 - 單元測試：`electron/__tests__/linux-font-check.test.ts`（fc-list 參數 / timeout / 每種結束方式 / 排程一次 / claim 一次 / 非 Linux 不 spawn 不記錄 / IPC / main.ts 接線）、`src/lib/__tests__/linux-font-hint.test.ts`（解析、日誌、語言 × 結果 × 不再提示、指令）、`src/components/__tests__/linux-font-hint.test.tsx`（顯示、英文在前、[X] / Esc / 關閉 / 不再提示 / 說明、停用視窗不問主行程、別的視窗已 claim、三語字串、App.tsx 接線）。
 - `dialog-escape.test.tsx` / `dialog-no-outside-close.test.tsx` 的 source guard 涵蓋新 Dialog（有 `onEscape`）。
 - 實機（待驗收）：Linux AppImage（WSL 無中文 / emoji 字型、zh-TW 介面）啟動 5 s 後出現提示、英文可讀、複製指令可用、「說明」開網站、「不再提示」後重開不再出現；裝好字型完全重開後不出現；英文介面＋只缺中文字型不出現；Windows / macOS 啟動日誌沒有 `[font-check]`。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### Linux 缺中文字型的啟動提示（PLAN-064 / T0827）
+
+- 用途：Linux 版只用系統 fontconfig 字型，WSL / 精簡發行版沒有中文與 emoji 字型時介面是方框（D270）。啟動 5 s 後以 `fc-list :lang=zh family` / `fc-list :charset=1f4e8 family` 各查一次（emoji 不用 U+1F600：DejaVu Sans 涵蓋該區會誤判），結果只在記憶體；本機主視窗以 Dialog 提示一次，英文在前、介面語言在後，附 `sudo apt update && sudo apt install -y fonts-noto-cjk fonts-noto-color-emoji`（只列缺的）與網站 `install#linux-fonts`，可「不再提示」（`linuxFontHintDismissed`）。

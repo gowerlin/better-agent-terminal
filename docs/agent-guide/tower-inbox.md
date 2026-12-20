@@ -1128,3 +1128,30 @@ launcher 規則（🔴）：
 - 單元：`electron/__tests__/claude-hooks-status.test.ts`（判定表、`hooks:` 行、紀錄、啟動代號、PtyManager 狀態 / 等待 / 推送、`setTerminalRole` 2 s 等待與舊呼叫不變）、`electron/__tests__/bat-terminal-set-role.test.ts`「hooks line (T0910)」（真 helper：每種狀態的行、舊呼叫沒有這行、3.5 s 回答仍等得到）、`scripts/__tests__/bat-hooks-plugin.test.mjs`（manifest、hooks.json ↔ `BAT_CLAUDE_HOOKS`、launcher 規則、不進安裝檔、`reportOrigin`）、`electron/__tests__/terminal-blocked-state.test.ts`「T0910: the bat-hooks plugin launcher …」（真 launcher → 真 `bat-hook.mjs` → RemoteServer）、`scripts/__tests__/bat-mcp.test.mjs`「T0910: hooksStatus」、`src/components/__tests__/hooks-status-hint.test.tsx`、`src/components/__tests__/inbox-panel.test.tsx`「T0910 …」。
 - headless：`electron/remote/__tests__/headless-set-role-e2e.test.ts`（真 headless：`--bat-contract` 呼叫多 `hooks: none (not-launched-by-bat)`）、`headless-terminal-query-e2e.test.ts`（`scope: towers` 每列帶 `hooksStatus`）。
 - 待實機：T0902 T-9（Windows Git Bash / PowerShell）、T-10（並存去重）、T-11（專案 `disableAllHooks`）、T-12（WSL 手打 claude＋plugin、沒有系統 node）。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### 塔台回合訊息卡（PLAN-068 W3 / T0905）
+
+- 用途：契約 v2 塔台每回合一張卡片（該回合最後一則助理訊息），顯示在待辦分頁「💬 塔台訊息」區與縮圖 `💬N`。來源：claude-cli 塔台的 `Stop` hook `last_assistant_message`（claude ≥ 2.1.47；`BAT_HOOK_SET` = 2 寫在 `BAT_CLAUDE_HOOKS` 旁）、Claude 面板塔台的 query `result`、agy 塔台的 OSC `done` `msg`（T0993 / U-87，`source: 'osc'`，只對契約 2 agy 塔台分頁解碼）；codex 塔台沒有（D158）。W3（T0905）資料層＋W6（T0909）UI 合為本節。
+- 🔴 hook 規則（T0590）不變：只有 `stop` / `session-start` 多帶 `origin` / `set`，其他事件逐字不變；同一 PTY 收過 `injected` 後 `plugin` 回報回 `duplicate`。`tower-cards:*`（含 `set-panel-tower`）與事件 `tower-cards:changed`（只有數字）不進 `HELPER_CHANNEL_ROLES`，handler 另拒 `ctx.helper`。
+- 面板塔台：工作區 `_tower-state.md` `bat_contract` = 2 且沒有已宣告塔台分頁 → 該工作區所有 Claude Agent 面板；唯一實作 `workspaceHasPanelTowers` / `panelTowerTerminalIds`（`src/lib/inbox-model.ts`），同步 `createPanelTowerSync`（`src/stores/panel-tower-store.ts`）。
+
+### BAT hooks 狀態與 `bat-hooks` plugin（PLAN-068 W9 / T0910）
+
+- 用途：每個 claude / codex 分頁記錄 hooks 的啟動決定與原因代號，合成 `hooksStatus`（`ok` / `none` + 代號 / `n/a (codex)`），由 `whoami` / `list` / `get-state`、BAT MCP、契約 v2 塔台縮圖 `🪝✕` 與待辦分頁標頭帶出。BAT 注入不到時（手打 `claude`、自訂 `--settings`、BAT MCP 關閉）使用者可自選安裝 Claude Code plugin `bat-hooks`（BAT repo 的 marketplace）。
+
+### 待辦分頁的契約 v2 清單與回答（PLAN-068 W5 / T0908）
+
+- 🔴 只在 §6′ 相符時運作（`inboxVerdict`）；解析錯誤只略過該筆並計數；`command` 照原文顯示＋「複製」，BAT 永遠不執行；其中存在的參照可點，整個 `command` 是一個存在的檔時改成連結＋「開啟」、不顯示「複製」（T0936，判斷唯一實作 `soleFileRef`，`src/lib/inbox-file-refs.ts`）；日誌只記 id / 長度 / 筆數，不記 `summary` / `options` / 回答。
+- 🔴 回答 IPC `tower-inbox:answer { terminalId, text }`（proxied，`registerTowerInboxAnswerHandler`，`electron/notify-hold.ts`）不得加進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；只收單行 ≤ 1,000 字、`^[UA]-\d+[：:]` 開頭（`checkInboxAnswer`），交 `enqueueAnswer`（受 prompt / `draft` 擋、不受 `reading` 擋）。目標：已宣告契約 2 的塔台分頁；沒有時才送面板塔台（面板輸入框有字時拒絕）。
+- 推薦項與放棄（PLAN-069 / T0922，CT 6.2.0）：`awaiting_user[].recommended`（不分大小寫對選項代號）→「推薦」標記＋預設選取；`inbox_features` 含 `dismiss` 才有單筆「放棄…」/「略過…」與勾選批次（`U-1、U-3：放棄 <文字>`、`A-2、A-3：略過`，每區一行）。🔴 沒有 `dismiss` 時畫面與 T0908 相同；「全部」在送出當下展開成目前列出的編號，不送萬用字元 / 範圍；`checkInboxAnswer` 的多編號只接受冒號後第一個詞是放棄 / 略過，單編號行為不變。唯一實作 `parseInboxFeatures` / `matchRecommended` / `dismissAnswerText`（`src/lib/tower-inbox.ts`）、畫面 `InboxLists.tsx`；見 docs「推薦項與放棄（PLAN-069）」。
+- 「其他（自由回答）」（T0937 / D393）：`options` 可用的題目，radiogroup 最後一項「其他」（`data-inbox-option-other`、🔴 不帶 `data-inbox-option`、永遠不是預設、不標推薦），選了出現一行輸入框，送出 `U-n：<文字>`（同一條 `tower-inbox:answer`，🔴 不新增 IPC、不改 `checkInboxAnswer`）；第一個詞是放棄 / 略過（`isDismissAnswer`）只提示、不擋；`options: []` / `optionsInvalid` 不加；放棄備註只寫原因。見 docs「「其他（自由回答）」（T0937）」。T0938：自由回答欄也顯示同一行放棄提示（`[data-inbox-free-hint]`）。
+- 多選（T0938，CT 6.3.0）：`inbox_features` 含 `multi`、該筆 `multi` 是布林 `true`、`options` ≥ 2 項才畫複選框（`role="group"`、「可複選」行），推薦可多個（`、` 連接、一個對不到就整個不推薦）、預設勾選；「其他」與勾選互斥；送出 `U-n：A、C`（🔴 依 `options` 順序、去重、以 `、` 連接）。🔴 其他情況畫面與行為不變；不判斷 `source`（M2 / M5 是 CT 端）、不新增 IPC、不改 `checkInboxAnswer`。唯一實作 `awaitingIsMulti` / `matchRecommendedCodes` / `multiAnswerText`（`src/lib/tower-inbox.ts`，`parseTowerInboxLists` 設 `multi` / `recommendedCodes`）、畫面 `AwaitingRow`（`InboxLists.tsx`）；見 docs「多選（T0938）」。
+- 已送出（T0942 / D412；T1102 / D826 / D833 改版面）：送出成功（`sent` / `held`）的 ⏸ / 🙋 列自動收合成精簡卡片（膠囊「✓ 已送出 · HH:MM」、「回答：<答案>」、「修改 / 重送 ▾」；勾選框保留、實際送出的整行在 `title`；選項文字只在使用者選了該選項時代換，`rowSentAnswer`），展開＝完整列與「✓ 已送出：<整行>（HH:MM）」/「已排入待送」（批次工具列照舊），新紀錄再收合、失敗不收合、有塔台選擇列不收合；🔴 不重設選擇（推薦預設只在從未送出時套用），送出鈕改「重新送出」、不攔不確認；失敗不標。紀錄唯一實作 `src/stores/inbox-sent-store.ts`（key = 工作區資料夾＋項目 id，🔴 只在記憶體、不持久化、不寫 CT 檔，項目離開清單時 `pruneInboxSent` 清掉）；見 docs「已送出（T0942）」。
+- 參考檔案連結（T0930）：三個清單的 `workorder` / `ref` 標籤與 `summary` / `title` 中的工單 / BUG / PLAN / EXP / `D###` 編號與路徑，存在且在工作區根目錄之下才成連結，點了經 `openFileInFilesTab` 在「檔案」頁籤開啟；🔴 不新增事件 / IPC、不輪詢、只用文字節點與 `<button>`、文字不變。唯一實作 `src/lib/inbox-file-refs.ts`、`useInboxFileRefs` / `InboxRefText`（`src/components/inbox/`），見 docs「參考檔案連結（T0930）」。T0934：「💬 塔台訊息」卡片的加亮行與展開內文同樣可連結，🔴 收合摘要在 toggle `<button>` 內、維持純文字。T0935：只寫檔名（不含 `/` `\`、副檔名 1–8 個英數字且含英文字母，版號不算）也辨識，依序試根目錄、`_ct-workorders/`，存在才連（網域名稱因此不誤連）。T1108（參考 PR #41，U-190：A）：句中路徑第一段之後的段可含中文、最後一段在「副檔名＋中文」處停；Markdown `[說明](file:///…)` / `[說明](相對路徑)` 存在才連、只顯示「說明」（`title` 是相對路徑），文字不變的例外僅此一項，見 docs「Markdown 連結與中文路徑段（T1108）」。
+- 專案前綴（PLAN-074 / T1073，CT 6.8.0）：🔴 只有 `inbox_features` 含 `prefix` 且頂層 `id_prefix` 符合 `^[A-Z]{2,4}$` 時，題號顯示成 `XX-U-48` / `XX-A-3`（列、勾選與選項群組標籤、批次確認、最近已結、總覽 `next_ids` 的 `user` / `action`），其他情況照短形、不報錯不略過；🔴 只改顯示：送出的回答、`menu_open`、已送出紀錄 key、`data-inbox-*` 都維持短形。唯一實作 `inboxIdPrefix` / `displayInboxId` / `displayNextIdValue`（`src/lib/tower-inbox.ts`）；見 docs「專案前綴（PLAN-074 / T1073）」。
+- 送出勾選（T1129，U-217：A / U-218 / U-219）：有 `dismiss` 時 ⏸ / 🙋 各有「送出勾選（N）」，只送勾選的列、每行就是該列送出鈕此刻會送的文字（缺選擇 → 整批不送並列出題號），頁內確認後合成**一則** `\n` 連接的多行訊息（≤ 20 行、≤ 8,000 字）；面板塔台一則，塔台分頁只在塔台程式已開 bracketed paste 時一則，否則主機回 `invalid`、視窗逐行送。🔴 單行回答與 `checkInboxAnswer` 不變（多行另走 `checkInboxAnswerMessage`）；BAT 不替使用者選。唯一實作 `sendInboxAnswerLines`（`src/lib/inbox-answer.ts`）、`useRowLine` / `collectRowLines`（`InboxLists.tsx`），見 docs「送出勾選」。

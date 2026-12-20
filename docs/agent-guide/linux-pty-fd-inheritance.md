@@ -238,3 +238,24 @@ T0812（研究）的結論，Linux 上兩個問題同一個改動修掉：
 - **Windows（不修，D260）**：同類現象由 server 本身造成。libuv 在 Windows 以 `bInheritHandles=TRUE` 呼叫 `CreateProcessW`，主行程所有可繼承的 handle（含 std handle）都會帶給 server，`stdio: 'ignore'` 管不到；T0812 實測 stdout / stderr 是 pipe、保留 server 離開時 `close` 等到 server 結束。要修需原生程式碼（`PROC_THREAD_ATTRIBUTE_HANDLE_LIST` 或清掉 std handle 的繼承旗標）；Windows 是 GUI 子系統，很少以擷取 stdout 的方式啟動。
 - **macOS（推論，未實測）**：crashpad handler 只保留 stderr、libuv 用 `POSIX_SPAWN_CLOEXEC_DEFAULT`；推論只擷取 stdout 時不卡、擷取 stderr 時會等到 server 結束。不處理。
 - Linux 上 `ELECTRON_RUN_AS_NODE` 子程序（server 以外）照 T0807 保留 `CRASHDUMP_SIGNAL_FD` 的 fd；這類子程序若活得比主行程久，也會讓 crashpad 與主行程 stdio 留著（推論，T0812 其他觀察 3）。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### Linux PTY 子程序只保留 fd 0–2（T0806 / BUG-205，D252）
+
+- 用途：Linux 上 Chromium 的 fd 不設 CLOEXEC、libuv 與 `@lydell/node-pty` 1.1.0 起子程序時不關 fd，分頁的 shell 原本會繼承主行程 / Terminal Server 的描述元與比它早開的分頁的 pty master（T0805）。現在 Linux 的 PTY 子程序經 bash 包裝，exec shell 前關掉 fd ≥ 3。
+- 已知限制：更新前就在跑的舊 Terminal Server 不包裝；`child_process` 子程序見下一節。
+- 完整規則、env 處理表、consumer 不回歸表、日誌、驗證（單元測試＋ `e2e/linux/t0806-pty-fd-inheritance.spec.ts` F1–F6）：[docs/agent-guide/linux-pty-fd-inheritance.md](docs/agent-guide/linux-pty-fd-inheritance.md)
+
+### Linux child_process 子程序只保留 stdio（T0807 / BUG-206 / BUG-207，D253）
+
+- 用途：Linux 上主行程與 headless bat-server 以 `child_process` 起的子程序（claude CLI / Agent SDK、codex、git 與其 hook、gh、ssh…）原本繼承 Chromium 的描述元，headless / direct 模式下還拿到所有分頁的 pty master。現在每個子程序經 bash 包裝，exec 前關掉 stdio 以外的 fd。
+- 🔴 只有 Linux 安裝；Windows / macOS 不碰任何 binding、spawn 與日誌不變。攔截點是 libuv 入口 `process.binding('process_wrap').Process.prototype.spawn` 與 `process.binding('spawn_sync').spawn`（涵蓋所有 async / sync API 與 SDK 內部的 spawn）；不改 `node_modules`、不逐點改 spawn。不認得的 binding 形狀 → 原樣 spawn＋記一行（fail open）。🔴 升級 Electron / bundled node 時必跑 `electron/__tests__/child-process-fd-guard-linux.test.ts`。
+- 🔴 不得改變既有行為：保留 fd 0 … stdio 數−1（`fork` 的 IPC、額外 pipe）與 `CRASHDUMP_SIGNAL_FD`；pid、argv（`exec -a`）、執行檔（`resolveChildExecutable` 照 libuv 的 PATH 順序）、env（`BASH_ENV` / `PWD` / `SHLVL` 還原）、cwd、detached、exit code 不變；找不到 / 不可執行的命令不包裝（照舊 ENOENT / EACCES）；已包裝的不重複包。
+- 唯一實作 `electron/child-process-fd-guard.ts`（`guardChildSpawn` 純函式、`installChildProcessFdGuard`、`runWithoutChildProcessFdGuard`（只給測試）、`runWithoutCrashpadClient`；不 import electron）。🔴 安裝點只有 `electron/main.ts` 模組層（任何 spawn 之前）與 `scripts/bat-server.mjs` `main()`（`loadServerEntry` 後、`applyHeadlessLoginShellPath` 前）；Terminal Server 行程不安裝。新的 BAT 行程若持有 pty master 或起長時間子程序也要安裝。
+- Terminal Server 的 fork（T0816 / PLAN-062 A3 / BUG-209，D260）：🔴 唯一 fork 點 `forkTerminalServer`（`electron/main.ts`，首次與 T0704 re-fork 共用），在 `runWithoutCrashpadClient` 裡經 guard（去掉兩個 crashpad env、不保留該 fd → server 不是 crashpad client，保留 server 離開時 `out=$(…)` 不再等）；stdio 唯一實作 `planTerminalServerFork` / `findAppImageKeepaliveFd`（`electron/appimage-keepalive.ts`）：AppImage keepalive 放 server fd 4（mount 留到 server 結束），沒有就 4 格（🔴 不得用 `'ignore'` 佔第 5 格），偵測失敗照舊啟動＋記一行。🔴 只有 Linux，Windows / macOS 不變。
+- 已知限制：`early-path-fix` 在安裝前執行（沒有 master）；`argv0` ≠ `file` 且原 env 沒有 `SHLVL` 時子程序收到 `SHLVL=0`；常駐的舊 bat-server 要重啟才生效；Playwright＋AppImage 的 `app.close()` 在保留 server 時仍會等（FUSE 持有 Playwright 的 fd 3 / 4）。
+- 完整規則、env 表、呼叫點盤點、日誌、驗證（Linux 實測＋ `e2e/linux/t0807-child-process-fds.spec.ts` G1–G3、`t0816-terminal-server-fork.spec.ts` K1–K5）：[docs/agent-guide/linux-pty-fd-inheritance.md](docs/agent-guide/linux-pty-fd-inheritance.md)「child_process 子程序只保留 stdio」「Terminal Server 的 fork」

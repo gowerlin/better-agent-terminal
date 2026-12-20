@@ -206,3 +206,13 @@
 - 實機（CT v5.7.0 × 安裝版 0.7.0-pre.8，2026-10-18）：
   - claude（T0614，ct-exec v5.7.0 yolo Worker）：題目先寫進工單並 commit，再 `bat-notify.mjs --ask --source T0614 --target "$BAT_TOWER_TERMINAL_ID" --submit --expires-min 30 "T0614 提問"`（題目 JSON 從 stdin 檔案重導入）→ exit 0、stdout 有 `question:` id 與 `notified: yes`；等答覆用 MCP `bat_wait_question`（`timeoutMs` 45000），第 1 次呼叫即回 `answered`、`choice: 1`（`waitedMs` ≈ 13 s）；工單內沒有塔台答覆行。
   - codex（T0615，ct-exec v5.7.0 yolo Worker）：題目先寫入工單並提交（`4bdf08125d50c81811f88444cb6fa53bcbe54ff2`，含 `tower_question: open`），再於 2026-10-18 11:06（+08:00）執行 `bat-notify.mjs --ask --source T0615 --target "$BAT_TOWER_TERMINAL_ID" --submit --expires-min 30 "T0615 提問"`（題目 JSON 從系統暫存檔 stdin 重導入）→ exit 0、`question: q-4b13b4f7-2cbec99d3b312d8d`、`notified: yes`；JSON 的 `question` 以 `Q-1：` 開頭、2 個選項、`blocking: true`。`worker_question_timeout: 30` 直接取自工單 frontmatter。MCP `bat_wait_question` 第 1 次呼叫（timeout 45000 ms）即回 `answered`、`choice: 1`、`waitedMs: 3307`；工單內沒有塔台答覆行。依工單要求停留 60 秒（約 11:06:14–11:07:14 +08:00）後進行 Step 3。`codex --version` = `codex-cli 0.163.0`；BAT MCP `bat_whoami` 回報 `role=worker`、`workorder=T0615`、`yolo=true`，回應未提供 `agent` 欄位。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### Worker 問塔台（PLAN-048 / T0607）
+
+- **契約**（T0606 回報區「介面契約草案」C-1–C-11，CT-T019 依此撰寫，不得單方更改）：channel `question:ask` / `question:cancel`（worker）、`question:answer`（tower，`towerId` 綁定自己）、`question:list` / `question:wait`（唯讀，≤ 45 s）；id `q-<boot>-<rand>`，BAT 重開後回 `lost`；Worker 有 blocking 待答問題時 state = `blocked` / `blockedReason: tower` / `source: 'question'`，每個 state 回傳帶 `pendingQuestions`。
+- helper（T0608，契約 C-5，唯一實作 `scripts/bat-notify.mjs` / `scripts/bat-terminal.mjs`）：Worker `bat-notify.mjs --ask --source T#### --target "$BAT_TOWER_TERMINAL_ID" [--submit | --no-pty-write] "T#### 提問" < question.json`（exit `0` / `3` / `10` TOO_MANY_QUESTIONS / `1`；notify 任一步失敗（`--ask` 下 `terminal:notify` 回 `false` 也算）→ 先 `question:cancel` 再 exit 1，stderr `ask: NOTIFY_STEP <notify|pty-write|keypress>` + `ask: NOTIFY_FAILED`，T0716）、`--wait-answer <id>`（stdout 一行 JSON，任何狀態含 `lost` 都 exit 0）、`--cancel-question <id>`（已結束與 `lost` 也 exit 0：🔴 看 `status:` 行，`cancelled worker` 才是取消了，T0611）；塔台 `bat-terminal.mjs --answer <id> --notify-id "$BAT_TERMINAL_ID" [--choice <n>] < answer.txt`（`0` / `3`（含 `answer: LOST`）/ `4` / `9` CLOSED / `1`）。

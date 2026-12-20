@@ -161,3 +161,13 @@ docker run -d --name <name> --init --user 0:0 --restart unless-stopped --label b
   ```
 
   本機（Windows、Docker 在 WSL）：把 shim 放在 PATH 最前面，`T0743_SHIM_DISTRO=<distro>`、`T0743_SHIM_ALLOW='^bat-acc-[a-z0-9-]+$'`、`T0743_SHIM_JOB_PREFIX=bat-acc-job-`，再 `npx tsx scripts/docker-acceptance.mjs --from <版號或 tarball> --to <版號或 tarball>`。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### Docker 遠端：基底映像＋bundle volume（PLAN-052 / D283）
+
+- 用途：Docker 精靈「建立新容器」pull 基底映像（預設 `buildpack-deps:bookworm-scm`，可改填；需 glibc ≥ 2.35、`/bin/sh`、`tar`、`gzip`），server bundle 經 distributor（draft 帶 `dockerServerArch`）裝進 volume `bat-server-<name>-bundle`（`/opt/bat`），再以基底映像建立容器；映像自己會啟動 `/opt/bat-server/bin/bat-server`（`bat-server:latest`，U3）時略過安裝。「沿用既有容器」選到 BAT 建立的 (c′) 容器＝升級（同版不動、不同版先問、restart）；重跑更新同容器的 profile（T0850）。
+- 驗證：單元測試、opt-in e2e `e2e/t0743-docker-wizard.spec.ts`（shim 只放行 BAT 用的子指令與測試前綴的容器 / volume）、真 Docker `scripts/docker-acceptance.mjs`＋`docker-acceptance.yml`（🔴 只 `workflow_dispatch`、唯讀權杖、不傳 secret、不建 tag / release、不放進發版關卡）。

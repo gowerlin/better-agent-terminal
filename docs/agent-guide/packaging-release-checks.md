@@ -210,3 +210,15 @@ gh run download <run id> -R gowerlin/better-agent-terminal -n desktop-mac -D <�
 - **Mac installer size cap**：280 MB（D094，歷史；現行上限見「Packaging / Release 前置檢查」的**大小上限**：D196 每平台 ≤ 384 MiB、可攜 zip ≤ 512 MiB）；超出觸發塔台復議（D146 / T0547：本機 Windows 實測 exe 298.0 MiB、zip（normal）412.4 MiB；AppImage ≈ 280、dmg ≈ 296 MiB 為 T0544 §4 S3 + D1 推估，待 CI 量測。T0544 估的 exe ≈ 267 不成立：NSIS 本來就是 7z `-mx=9`，D1 對它無效）
 - **私有 fork**：設 `BAT_SERVER_BUNDLE_BASE_URL` env override GitHub Release 預設（D095）
 - **詳細**：見 `docs/server-bundle-distribution.md`
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### Packaging / Release 前置檢查
+
+- **Build fail-fast**：`scripts/verify-native-modules.js`（新增關鍵 native module 時同步更新 `REQUIRED_NATIVE_MODULES`）；**打包產物檢查** `scripts/verify-packaged-native.js`（內嵌 claude 候選規則是 `embeddedClaudeCandidates` 的 JS 複本，改 arch、whisper 目錄規則或內嵌路徑規則時同步改此腳本與 workflow 的 `--arch`）；安裝包內出現別的平台／架構的平台套件即失敗（`foreign-platform-package`，T0877，判定清單 `foreignPlatformEntries`，開發機殘留的別平台 optional 依賴要刪掉再打包）。
+- **安裝檔瘦身**（T0546）：`build.files` 以否定 extglob 表示 node_modules 白名單。🔴 **新增執行期依賴**（main 端 `require` 的外部套件，或新的 rollup external）時，把它與其 `dependencies` 閉包加進白名單，並確認它在 production 相依樹內（electron-builder 只沿 `dependencies` / `optionalDependencies` 收集，peer-only 的套件裝了也不打包；不在就加進 `package.json` `dependencies`，T0719 / BUG-176）；`scripts/__tests__/asar-runtime-deps.test.mjs` 以 electron-builder 自己的 matcher 與 lock 的 production 閉包驗證（需先 `npx vite build`，否則跳過 dist-electron 那幾項），CI 打包後 `verify-packaged-native.js` 的 `runtime-require` 再驗一次。非字串字面的 require 須登記在 `asar-runtime-deps.test.mjs` 的 `DYNAMIC_REQUIRE_SITES`。
+- **Helper bundle fail-fast**：`scripts/verify-helper-bundle.js`。安裝檔的 `resources/scripts` 只收執行期 helper（T0689）：`build.extraResources` 的 scripts `filter` 逐一列檔名（不得用萬用字元），與 `scripts/build-server-bundle.mjs` 的 `serverBundleHelperScripts` 同一組。新增 helper（含它 import 的 `_bat-*.mjs`）兩處都加，再跑 `npm run verify:helpers`；打包後 `verify-packaged-native.js` 的 `helper-scripts` 再驗一次。helper 的版號（T0691 / BUG-169）讀 `<resources>/package.json`，由 `build.afterPack`（`scripts/version-manifest.cjs`，取打包版號）寫入、只含 `name` / `version`（與 server bundle 共用 `versionManifestContent`），打包後 `helper-version` 檢查；🔴 不放進 `resources/scripts`、不加其他欄位。
+- **Linux whisper 函式庫搜尋路徑**（T0800 / BUG-204，D245）：上游 whisper addon 的 RUNPATH 指向上游 CI 目錄，Linux 打包時 `afterPack` 以 `patchelf --set-rpath '$ORIGIN'` 改打包內 `dist/linux-*` 的共享物件（唯一實作 `scripts/linux-whisper-runpath.cjs`，打包後 `verify-packaged-native.js` `whisper-runpath` 再驗）。🔴 Linux 打包主機必須有 `patchelf`（缺 → 打包失敗；三個會打 Linux 的 workflow 有 `Install patchelf (Linux, BUG-204)` step）；🔴 不得改用 `LD_LIBRARY_PATH`（會傳給 PTY 與所有子程序）。見 [docs](docs/agent-guide/packaging-release-checks.md)「Linux whisper addon：函式庫搜尋路徑」。

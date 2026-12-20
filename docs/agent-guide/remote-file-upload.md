@@ -301,3 +301,16 @@ renderer 經 `debug.log` 記一行 `[attachments] upload: files=<n> ok=<n> faile
 | 終端（T0835）RTL：拖放 SSH 上傳後貼引號路徑、WSL 可達＋其他 distro 混合（順序）、WSL / 本機不上傳、失敗 / main 回 `undefined` 退回提示、進度＋取消、上傳中再拖放；Ctrl+V 圖片 SSH / Docker 上傳不送鍵、本機 / WSL / 舊遠端 profile 照舊送鍵（Windows 與 Linux client）、失敗提示、文字貼上不變；`imagePasteModeFor` 表與快取 | `src/__tests__/terminal-remote-upload.test.tsx`；T0439 / T0522 / T0524 的 `terminal-drop-file-path.test.tsx`（T0843 起不可達答覆是 `invalid-path`，同上）、`terminal-paste-shortcuts.test.tsx` 照舊通過 |
 | 終端（T0835）：`uploadToRemoteHost` 對非物件回答（prepare / begin / chunk / finish / run / abort / onProgress）不丟例外 | `src/lib/__tests__/remote-upload-non-object.test.ts` |
 | 終端（T0835）host 清理：寬限期、重複 exit、⏻ 重啟保留、stop、真 `UploadStaging`、main / headless 接線 source guard | `electron/__tests__/pty-upload-dispose.test.ts`；真 headless server 的 `pty:kill` 清 / `pty:restart` 留：`headless-upload-e2e.test.ts` |
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### 遠端附件上傳暫存（PLAN-038 / T0832）
+
+- 用途：遠端視窗（SSH、Docker 掛載外、WSL 其他 distro）的本機附件經 WSS invoke 分塊傳到視窗所連的 host，暫存在 `<dataDir>/uploads/<sessionKey>/<uploadId>/<檔名>`，再把 host 路徑放進 prompt（T0828 設計、D272 上限：單檔 50 MiB、單次 100 MiB / 10 檔、每 session 500 MiB）。host 端 T0832、client 驅動 T0833、面板 T0834、終端 T0835，契約在 T0832 回報區〈介面契約〉（不得單方更改）。失敗一律退回 T0437 拒絕，不加 Settings 開關。
+- 唯一實作 `UploadStaging`（`electron/upload-staging.ts`，不 import electron，`getDataDir` 第一次使用才讀）、channel `registerUploadHandlers`（`electron/handlers/uploads.ts`，本機 `main.ts` 與 headless `createHeadlessUploadModule` 共用）；清理：`claude:dispose-session` 經 `onSessionDisposed` 刪該 session、啟動時＋每小時 TTL（完成 24 h、未完成 `.part` 10 分鐘），終端分頁的 PTY id 由 T0835 呼叫 `disposeSession`。
+- client 端（T0833）：唯一實作 `UploadClient`（`electron/upload-client.ts`，main 依視窗 profile 轉送、stop-and-wait、chunk 逾時重送 1 次；路由 `resolveUploadRoute` 與 `bindProxiedHandlersToIpc` 同規則，改一處要同步另一處）與 renderer `uploadToRemoteHost`（`src/lib/remote-upload.ts`）；`path` 來源只認 `dialog:select-attachments` 回給該視窗的檔。
+- 面板（T0834）：送出時上傳，唯一實作 `resolveAttachmentsForSend`（`src/lib/client-paths.ts`），由 Claude / Codex `handleSend` 呼叫；🔴 只有 `resolve-client-paths` 不可達且有 `reason`（`invalid-path` 除外）才上傳，可達的照舊送；上傳完成後才進入既有送出路徑（T0815 / T0842 不變），圖片照舊 data URL ＋ `checkRemoteImageBudget`。拖放的檔保留 `File` 走 `file` 來源、對話框的走 `path`；上傳中送出鍵停用、chip × / Esc 取消（不送出、草稿保留）。
+- 終端（T0835）：拖放不可達的檔上傳後以引號路徑貼上（`buildTerminalUploadInsertion`，`src/lib/terminal-drop.ts`）；🔴 Ctrl+V 圖片只有 SSH / Docker profile（`imagePasteModeFor`，`src/lib/terminal-paste.ts`）改上傳 PNG 後貼路徑、不送貼圖鍵，本機 / WSL / 舊遠端照舊送鍵；剪貼簿原始 PNG 大於 `CLIPBOARD_UPLOAD_EARLY_REFUSE_BYTES`（50 MiB × 1.25，`electron/upload-client.ts`）時不讀資料、直接 `TOO_LARGE`（T0895；經 `readClipboardPng(…, { refuseAboveBytes })`，早退例外 `ClipboardImageTooLargeError`）；終端貼上的錯誤日誌經 `describePasteError`（只記 name / message），讀不到剪貼簿時顯示 `terminal.clipboardReadFailed`（T0893）；host 清理 `createPtyUploadDisposer`（`electron/remote/headless-entry.ts`，main 與 headless 共用）：`onPtyExit` 後 10 s 該 id 仍不在才 `disposeSession(ptyId)`（⏻ 重啟保留），🔴 不改 PTY 生命週期。

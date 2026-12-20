@@ -32,3 +32,16 @@
 - e2e：`e2e/t0741-hidden-new-tab-pty-size.spec.ts`（隔離實例，需先 `npx vite build`）：「+」→ Claude CLI、「+」→ 以塔台開啟 Claude，間隔一個 frame，三輪；以主行程 `[resize] pty:resize id=…` 日誌檢查前一個分頁被選取前沒有過小的尺寸（< 20 欄或 < 8 列），選取後最後一次尺寸與 active 分頁相同。claude 用暫存 home、`ANTHROPIC_BASE_URL` / proxy 指向 `127.0.0.1:9`，不連外。T0741 實測：未修正的 build 三輪都是 `["137x35","9x5"]`（失敗），修正後 `137x35`、沒有 9x5（通過）。
 - 為什麼用 Claude CLI 項目：只有新增時**先** `setFocusedTerminal` 再 await 的項目（Claude CLI、以塔台開啟 Claude、Claude CLI worktree）讓新分頁以 active 掛載、排 initial timer。「+」→ Terminal（shell）在 `await getShellFromSettings()` 之後才 focus，新分頁以 hidden 掛載、不排 initial timer，所以 shell 版的同一測試在未修正的 build 也通過（T0741 實測），不能用來重現。
 - 既有 e2e 照常綠（T0741 實測）：`e2e/t0572-new-pty-initial-size.spec.ts`（還原 / 4 個新分頁 / ⏻ 重啟，PTY 與 xterm 尺寸相同）、`e2e/t0571-shift-right-click-copy.spec.ts`（active 分頁的重繪）、`e2e/v072-pre8-workspace-waiting-real-agents.spec.ts`（記到的「before selecting it」由 9x5 變成 137x35）。
+
+
+## CLAUDE.md 原文（T1151 移出）
+
+T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
+
+### 新 PTY 的初始尺寸（T0572 / BUG-145）
+
+- host 一律以 120x30 spawn（`PtyManager.create`、Terminal Server）；`pty:resize` 對 host 還不認得的 id 直接丟棄。分頁先進 store（TerminalPanel 掛載即送第一次 resize），`pty:create` 要等 shell 查詢等非同步步驟後才到 host，所以那次 resize 可能被丟；TerminalPanel 的 resize 去重（`lastSentCols` / `lastSentRows`）之後不再送同一尺寸。⏻ 重啟（`pty:restart`）的新 PTY 同樣是 120x30，去重也擋住重送（修正前 100% 停在 120x30）。
+- 修正：`createPtyWithReplay` 在 `{ ok, created: true }`、`restartOrCreatePty` 在 restart 成功時呼叫 `requestPtySizeSync(id)`（`src/lib/pty-replay.ts`）；TerminalPanel 的 sink 重設去重，分頁 active 時立即 `doResize()`，hidden 時等下次 activation 送出。`created: false`（PTY 已在跑）不重送；未掛載的分頁不保留請求（掛載後第一次 resize 時 PTY 已存在）。新建 PTY 一律經這兩個函式，不要直接呼叫 `pty.create` / `pty.restart`；兩處另通知 `onPtySpawned`（T1036，只通知）。
+- 隱藏的分頁不 fit（T0741 / BUG-180）：容器沒有版面尺寸（寬或高為 0，例如 `display: none` 的隱藏分頁）時不 fit、不送 `pty:resize`、不動去重；掛載時排的 100 ms initial resize 到期時分頁已不 active 就不做（修正前連開分頁時前一個分頁的 PTY 變 9x5）。判斷唯一實作 `canFitTerminalContainer`（`src/lib/terminal-fit-guard.ts`），由 TerminalPanel 的 `doResize` 與手動重繪呼叫；🔴 新的 fit 路徑一律經 `doResize`，不要直接呼叫 `fitAddon.fit()`。細節見 [docs/agent-guide/new-pty-initial-size.md](docs/agent-guide/new-pty-initial-size.md)。
+- 已知限制：Terminal Server recovery（`handleServerDeath` 重建）以 120x30 重建，renderer 不知道，直到下一次 resize / 重繪；背景（未 active）分頁本來就不 fit，其 PTY 在第一次切到該分頁前維持 spawn 尺寸（例如外部建立、尚未切過去的分頁；本單未改）。
+- 驗證：`src/__tests__/terminal-pty-size-sync.test.tsx`；e2e `e2e/t0572-new-pty-initial-size.spec.ts`（隔離實例：還原分頁、4 個新分頁、⏻ 重啟，分頁內 node 腳本記錄 `process.stdout.columns` / `rows`，與工具列重繪後的 xterm 尺寸比對；需先 `npx vite build`）。
