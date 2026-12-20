@@ -15,6 +15,11 @@ import path from 'node:path'
 import { globFiles } from './glob.mjs'
 import { sanitize } from './redact.mjs'
 
+// T1162: token / cost estimates and the time stamps live in scripts/_bat-batches.mjs (one copy,
+// shared with the installer helper scripts/bat-batch.mjs).
+export { estimateCost, estimateTokens, fileStamp, formatUsd, isoLocal, priceFor } from '../../../scripts/_bat-batches.mjs'
+import { fileStamp, isoLocal } from '../../../scripts/_bat-batches.mjs'
+
 export const EXIT = {
   OK: 0,
   ERROR: 1,
@@ -113,51 +118,8 @@ export function commonOptions(opts, { defaultModel = DEFAULT_MODEL } = {}) {
 // ---------------------------------------------------------------------------------------------
 // Estimates
 
-/**
- * Rough input token estimate (no tokenizer offline): ASCII ≈ 3.5 characters per token, any other
- * character ≈ 1 token. Errs high for CJK text, which is the safe side for the input cap.
- */
-export function estimateTokens(text) {
-  let ascii = 0
-  let other = 0
-  for (const ch of text) {
-    if (ch.codePointAt(0) < 128) ascii++
-    else other++
-  }
-  return Math.ceil(ascii / 3.5 + other)
-}
-
 /** Tokens claude -p adds around the stdin text with --bare, --tools "" and a short system prompt (estimate). */
 export const PROMPT_OVERHEAD_TOKENS = 600
-
-// USD per million tokens. A copy of the models this tool defaults to, from src/lib/model-pricing.ts
-// (estimates only; the real cost is the result line's total_cost_usd).
-const PRICES = [
-  { match: 'haiku-5-5', input: 0.1, output: 0.5, long: { above: 100_000, input: 0.5, output: 2.5 } },
-  { match: 'opus-5-5', input: 4, output: 20 },
-  { match: 'fable-5-2', input: 8, output: 40 },
-  { match: 'sonnet-5-5', input: 2, output: 10 },
-]
-
-/** { input, output } USD / MTok for `model` at `inputTokens`, or null when unknown. */
-export function priceFor(model, inputTokens = 0) {
-  const p = PRICES.find((x) => model.includes(x.match))
-  if (!p) return null
-  if (p.long && inputTokens > p.long.above) return { input: p.long.input, output: p.long.output }
-  return { input: p.input, output: p.output }
-}
-
-/** Estimated USD, or null for an unknown model. `discount` 0.5 for the Message Batches API. */
-export function estimateCost(model, inputTokens, outputTokens, discount = 1) {
-  const p = priceFor(model, inputTokens)
-  if (!p) return null
-  return ((inputTokens * p.input + outputTokens * p.output) / 1_000_000) * discount
-}
-
-export function formatUsd(v) {
-  if (v === null || v === undefined || !Number.isFinite(v)) return '不明'
-  return `USD ${v < 0.01 ? v.toFixed(4) : v.toFixed(3)}`
-}
 
 export function formatBytes(n) {
   if (n < 1024) return `${n} B`
@@ -167,21 +129,6 @@ export function formatBytes(n) {
 
 // ---------------------------------------------------------------------------------------------
 // Time and output
-
-/** `YYYYMMDD-HHMMSS` in local time (system clock). */
-export function fileStamp(d = new Date()) {
-  const z = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`
-}
-
-/** ISO 8601 with the local offset (e.g. 2026-12-20T16:43:30+08:00). */
-export function isoLocal(d = new Date()) {
-  const z = (n) => String(n).padStart(2, '0')
-  const off = -d.getTimezoneOffset()
-  const sign = off >= 0 ? '+' : '-'
-  const abs = Math.abs(off)
-  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}${sign}${z(Math.floor(abs / 60))}:${z(abs % 60)}`
-}
 
 export function safeSlug(s) {
   return String(s).replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80) || 'out'

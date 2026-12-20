@@ -2,7 +2,7 @@
 
 讓便宜的模型先把資料讀完、寫成摘要檔，費用扣在 Claude 訂閱附送的 **API 額度**；塔台與 Worker 之後只讀摘要，省下訂閱額度。工具在 `tools/api-prep/`，搭配 BAT 的片段「在新的 API 額度分頁執行」可以一鍵啟動。
 
-> 這是開發者工具：只在本 repo 使用，不會打包進 BAT 安裝檔。
+> 這是開發者工具：只在本 repo 使用，不會打包進 BAT 安裝檔。安裝版 BAT 的使用者請看〈[安裝版也能用：bat-batch](#安裝版也能用bat-batch)〉（批次摘要，任何資料夾都能用）。
 
 ## 一句話原理
 
@@ -133,6 +133,46 @@ node tools/api-prep/run.mjs workorder T1160 --dry-run
   ```
 
 - **大約花費**（估計）：預設 Sonnet 5.5，依 diff 大小：小 diff（約 4,000 token）約 USD 0.04；5 萬 token 的 diff 約 USD 0.13。diff 超過 `--max-input-tokens`（預設 150,000）會停止，請用 `--path` 縮小。
+
+## 安裝版也能用：bat-batch
+
+上面的 `tools/api-prep/` 只在本 repo 裡。安裝版 BAT 附了一個批次執行器 **`bat-batch.mjs`**（PLAN-078 W6），在任何資料夾都能用：把一組檔案（或一個 JSONL）送成一個 **Message Batches**（費用約一半、非同步），等它跑完，把結果寫在工作目錄。
+
+- **在哪裡**：BAT 的每個終端分頁都有環境變數 `BAT_HELPER_DIR`，指向 helper 所在的資料夾；用 `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-batch.mjs"`（PowerShell：`node "$env:BAT_HELPER_DIR/bat-batch.mjs"`）執行。`--help` 列出所有選項。
+- **一定要在 API 額度分頁**：沒有 `ANTHROPIC_API_KEY` 就停止（「請在 API 額度分頁執行」，結束碼 4），不會扣訂閱。
+- **輸入**（擇一）：
+  - `--files <glob…>`：每個檔案一筆，例如 `--files "notes/*.md"`、`--files "docs/**/*.md" README.md`；
+  - `--jsonl <檔>`：每行一筆 `{"id": "q1", "prompt": "…"}`（整段提示）或 `{"content": "…"}`（材料，套用指示）。
+- **指示**：`--prompt-file <檔>` 放共同的指示（例如「用三點列出重點」）；沒給時預設是「逐份摘要成繁體中文 Markdown」。
+- **先試**：加 `--dry-run` 只印筆數、估計 token、估計花費與最壞情況，不需要 key、不連網路、不寫檔。
+- **輸出**：`.bat-batches/<YYYYMMDD-HHMMSS>/` 下三個檔（可用 `--out-dir` 改）：
+  - `summary.md`：給人看的彙整，每筆一節；
+  - `results.jsonl`：每筆一行（id、狀態、文字、token）；
+  - `meta.json`：batch id、筆數、成功／失敗、模型、token、花費估計（`cost_is_estimate: true`，實際以 Console 為準）。
+  - `.bat-batches/` 第一次建立時會放一個內容為 `*` 的 `.gitignore`，不會進版控。
+- **等待與續取**：每 60 秒查一次（`--poll-interval`，最少 30）。Ctrl+C 只停止等待，batch 仍在處理；畫面會印出續取指令，之後在同一個資料夾執行 `… bat-batch.mjs --resume <batch id>` 即可。
+- **花費上限**：送出前以「每筆都寫滿 `--max-tokens`（預設 2048）」的最壞情況估算，超過 `--max-budget-usd`（預設 1）就不送；模型預設 `claude-haiku-5-5`（`--model` 可改，只接受有單價的模型）。
+- **大約花費**（估計）：本 repo 10 份歸檔工單（T0280～T0289）dry-run 約 39,000 token，Haiku Batches 約 USD 0.004，最壞情況約 USD 0.007。
+
+**片段範例：把某資料夾的 md 逐份摘要**
+
+1. 片段面板按「＋」，**標題**「批次摘要：notes 資料夾」，**格式**「純文字」，**雙擊**「在新的 API 額度分頁執行」，**限定此工作區**依需要勾選。
+2. **內容**（把 `<資料夾>` 換成你的路徑，Windows 也用正斜線）：
+
+   ```text
+   cd "<資料夾>"; "${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-batch.mjs" --files "*.md"
+   ```
+
+   API 額度分頁的 shell 是 PowerShell 7 時改用：
+
+   ```text
+   cd "<資料夾>"; node "$env:BAT_HELPER_DIR/bat-batch.mjs" --files "*.md"
+   ```
+
+3. 想先看花費，先把內容最後加 ` --dry-run` 跑一次，再拿掉。要自訂指示就在資料夾放一個 `prompt.txt`，內容加 ` --prompt-file prompt.txt`。
+4. 跑完看 `.bat-batches/<時間>/summary.md`；對帳看 `meta.json` 的 `batch_id`、token、花費估計，與 Console 的 Usage／Batches 頁。
+
+結束碼：0 全部成功、1 錯誤、2 參數錯誤、3 超過上限、4 不在 API 額度分頁、6 有筆數失敗（結果已寫）、130 中斷（batch 保留）。開發者規則見 [api-credit-mode.md「Batches 批次執行器（W6 / T1162）」](agent-guide/api-credit-mode.md)。
 
 ## 共用選項
 

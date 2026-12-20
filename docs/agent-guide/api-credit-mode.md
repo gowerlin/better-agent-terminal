@@ -400,7 +400,7 @@ handler 對其他值（例 `'API'`）一律當成沒有旗標；codex preset 不
 - 🔴 key 不印、不寫檔、不放命令列：`claude -p` 從 env 繼承；Batches 只放在請求標頭；錯誤訊息與 `.meta.json` 不含 key。
 - 🔴 控制成本：材料經 stdin 交給 `claude -p`，在暫存空目錄執行，加 `--bare`（只認 API key、不載 CLAUDE.md / hooks / 外掛）、`--tools ""`（沒有工具）、`--system-prompt-file`、`--no-session-persistence`、`--strict-mcp-config`、`--max-budget-usd`；預設 `claude-haiku-5-5`（`release-notes`、`review` 預設 `claude-sonnet-5-5`）；送出前估算輸入 token，超過 `--max-input-tokens`（預設 150,000）就停（exit 3）；每個用例都有 `--dry-run`。`--allow-subscription` 時不加 `--bare`（要能用登入）。
 - 🔴 產出只寫 `<repo>/.api-prep/<YYYYMMDD-HHMMSS>-<用例>.md`＋同名 `.meta.json`（`.gitignore` 擋住），不寫追蹤檔；`summarize` 的決策範圍只產草稿，不改決策日誌。
-- 🔴 送出的材料一律經遮罩（`tools/api-prep/lib/redact.mjs` 的 `redactSecrets` 是 `redactTerminalSecrets` 的 JS 複本，`redact.test.mjs` 以相同樣本比對兩者；改遮罩規則時先改 `src/lib/terminal-output-redaction.ts` 再同步複本），家目錄換成 `<使用者資料夾>`。`logs` 只送本機統計與每類最多 3 行遮罩後的樣本。
+- 🔴 送出的材料一律經遮罩（`redactSecrets` 是 `redactTerminalSecrets` 的 JS 複本，T1162 起在 `scripts/_bat-batches.mjs`、`tools/api-prep/lib/redact.mjs` 只轉出；`redact.test.mjs` 以相同樣本比對兩者；改遮罩規則時先改 `src/lib/terminal-output-redaction.ts` 再同步複本），家目錄換成 `<使用者資料夾>`。`logs` 只送本機統計與每類最多 3 行遮罩後的樣本。
 
 ### 唯一實作
 
@@ -409,8 +409,8 @@ handler 對其他值（例 `'API'`）一律當成沒有旗標；codex preset 不
 | `tools/api-prep/run.mjs` | 入口、說明、用例分派、結束碼 |
 | `tools/api-prep/lib/common.mjs` | 參數、token / 花費估算、工單 frontmatter、`buildPrompt`、`claudeArgs`、`runClaude`、`.api-prep/` 輸出 |
 | `tools/api-prep/lib/pipeline.mjs` | 單一提示的流程（dry-run、上限、執行、寫檔） |
-| `tools/api-prep/lib/batches.mjs` | Message Batches API（建立、輪詢 ≥ 30 s、取結果、續取紀錄 `.api-prep/.batches/<id>.json`） |
-| `tools/api-prep/lib/redact.mjs` / `glob.mjs` | 遮罩複本與家目錄替換、零依賴 glob |
+| `tools/api-prep/lib/batches.mjs` | 轉接 `scripts/_bat-batches.mjs`（T1162 起的 Batches 唯一實作：建立、輪詢 ≥ 30 s、取結果、續取紀錄 `.api-prep/.batches/<id>.json`）：`BatchError` → `PrepError`、本工具的續取指令 |
+| `tools/api-prep/lib/redact.mjs` / `glob.mjs` | 轉出 `scripts/_bat-batches.mjs` 的遮罩複本與家目錄替換、零依賴 glob（`common.mjs` 的 token / 花費估算與時間戳也是轉出） |
 | `tools/api-prep/usecases/*.mjs` | 五個用例的材料收集與提示詞 |
 
 ### 已知限制
@@ -423,6 +423,58 @@ handler 對其他值（例 `'API'`）一律當成沒有旗標；codex preset 不
 
 - `tools/api-prep/__tests__/`（`vite.config.ts` `test.include` 的 `tools/**/__tests__/**/*.test.mjs`）：遮罩與 TypeScript 版一致、家目錄替換；參數、估算、frontmatter、glob、輸出檔名；沒有 key 停止且不呼叫 claude、`--dry-run` 不呼叫、超過上限停止、`apiKeySource` 不符時結束 claude 且不寫檔、claude 錯誤不寫檔；各用例的材料（假 git repo、假 claude）；`(ct)` 排除；日誌樣式、時間範圍、遮罩；Batches（mock fetch：建立 → 輪詢 → 取結果、中斷續取、API 錯誤、預算上限）。
 - 真跑（有 key 的 API 額度分頁）由使用者執行：見 T1159 回報區。
+
+## Batches 批次執行器（W6 / T1162）
+
+### 用途
+
+安裝版 BAT 附的 helper `bat-batch.mjs`（`"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-batch.mjs" …`）：在 API 額度分頁把一組檔案（`--files <glob…>`，每檔一筆）或 JSONL（`--jsonl <檔>`，每行 `{ id?, prompt | content }`）送成一個 Message Batches（半價、非同步），輪詢到結束後把結果寫到工作目錄。可做成片段「在新的 API 額度分頁執行」一鍵啟動。給使用者的說明與片段範例：[docs/api-prep-guide.md](../api-prep-guide.md)「安裝版也能用：bat-batch」。BAT 畫面入口（面板按鈕等）不在 W6。
+
+### 必守規則
+
+- 🔴 只花 API 額度：真跑（含 `--resume`）前檢查 `ANTHROPIC_API_KEY`，沒有 → 印「請在 API 額度分頁執行…」、exit 4，不連網路、不寫檔。`--dry-run` 不需要 key、不連網路、不寫檔。
+- 🔴 key 只放在 HTTP 標頭（`x-api-key`）：不印、不寫檔、不放命令列、不寫日誌；錯誤訊息只有 HTTP 狀態、API 錯誤類型 / 訊息（經遮罩）與提示。
+- 🔴 唯一實作：Batches 流程（API 版本標頭 `2023-06-01`、建立 → 輪詢 ≥ 30 s → 取結果、續取紀錄、最壞情況預算、HTTP 錯誤碼對應提示）、遮罩規則（`redactTerminalSecrets` 的 JS 複本）、glob、token / 花費估算都在 `scripts/_bat-batches.mjs`（零依賴）；`tools/api-prep/lib/batches.mjs` / `redact.mjs` / `glob.mjs` 與 `common.mjs` 的估算只轉出或包一層（`BatchError` → `PrepError`、續取指令）。🔴 不得在 helper 或 `tools/api-prep` 另寫一份。
+- 🔴 送出前遮罩所有輸入（檔案內容、`--prompt-file`、JSONL 的 prompt / content、檔名標籤）並把家目錄換成 `<使用者資料夾>`；本機輸出與畫面上的標籤只換家目錄（遮罩規則會把 43 字、含大小寫與數字的檔名當成 `server-token`，T1162 dry-run 實測 `T0284-impl-plan007-ssh-tunnel-and-reconnect.md`）。
+- 🔴 預算：任一筆估計輸入超過 `--max-input-tokens`（預設 150,000）、筆數超過 `--max-items`（預設 1,000）、最壞情況（每筆都寫滿 `--max-tokens`，依每筆輸入分別計價 × 0.5）超過 `--max-budget-usd`（預設 1）、或模型單價不明 → exit 3，不建立 batch。
+- 🔴 `bat-scripts.log`（`_bat-logger.mjs`，script `bat-batch`）只記事件名、模式、batch id、筆數、成功 / 失敗數、花費估計、結束碼與 HTTP 狀態；不記內容、檔名、路徑、key。
+- 🔴 打包：`bat-batch.mjs` 與 `_bat-batches.mjs` 列在 `package.json` `build.extraResources`（scripts filter）與 `serverBundleHelperScripts` 兩處；`verify-helper-bundle.js` 的必要清單含 `bat-batch.mjs`。
+
+### 輸入、輸出、續取
+
+| 項目 | 內容 |
+|---|---|
+| 指示 | `--prompt-file <檔>` 的內容；沒給時檔案 / `content` 用預設指示（逐份摘要成繁體中文 Markdown）。`prompt` 那筆照原文送（有 `--prompt-file` 時接在指示後面）。system prompt 固定（只依材料、不臆測、保留識別字） |
+| custom_id | 檔案 `file-001`…；JSONL 的 `id`（英數 `_` `-`，1～64 字，不可重複），沒給為 `item-001`… |
+| 預設 | `--model claude-haiku-5-5`、`--max-tokens 2048`（上限 128,000）、`--poll-interval 60`（≥ 30） |
+| 輸出目錄 | `--out-dir`，預設 `<cwd>/.bat-batches/<YYYYMMDD-HHMMSS>/`（系統時間）；預設位置第一次建立時寫 `.bat-batches/.gitignore`（`*`），不改專案的 `.gitignore`。目錄已有 `results.jsonl` → exit 2（不覆寫） |
+| `results.jsonl` | 每筆一行：`id`、`label`、`status`（`succeeded` / `errored` / `canceled` / `expired` / `missing`）、`text`、`input_tokens`、`output_tokens`、`error_type`（不存 API 錯誤訊息） |
+| `summary.md` | 給人看的彙整：成功 / 失敗數、token、花費估計，每筆一節 |
+| `meta.json` | `tool: bat-batch`、`batch_id`、`model`、`max_tokens`、`apiKeySource`（`ANTHROPIC_API_KEY（Message Batches API 直接呼叫）`）、`created_at` / `completed_at`、`items_total` / `items_succeeded` / `items_failed`、`status_counts`、token、`total_cost_usd`（估計，`cost_is_estimate: true`）、`redactions`、`home_paths_replaced`、`items`（id 與標籤） |
+| 續取 | 建立後立即寫 `<out-dir>/.batches/<id>.json`（只有 id、標籤、模型、時間、估計，沒有內容）；Ctrl+C 只停止等待、印 `--resume <id> --out-dir "<目錄>"`；`--resume <id>` 不帶 `--out-dir` 時在 `<cwd>/.bat-batches/*/` 找。寫完輸出才刪紀錄 |
+| 結束碼 | 0 全部成功、1 錯誤、2 參數錯誤、3 超過上限、4 沒有 key、6 有筆數失敗（輸出已寫）、130 中斷（batch 保留） |
+
+### 唯一實作
+
+| 位置 | 內容 |
+|---|---|
+| `scripts/_bat-batches.mjs` | Batches API（`createBatch` / `getBatch` / `getResults` / `pollBatch` / 續取紀錄 / `indexResults`）、`httpErrorHint`、`batchCost` / `tallyResults` / `estimateTokens` / `priceFor`（`src/lib/model-pricing.ts` 的複本，只有預設會用到的模型）、`sanitize`（遮罩＋家目錄）、`globFiles` |
+| `scripts/bat-batch.mjs` | 參數、輸入收集、請求組裝（`buildRequests`）、dry-run、輸出三個檔、Ctrl+C 與續取 |
+| `scripts/__tests__/bat-batch.test.mjs` | 驗證（見下） |
+
+### 已知限制
+
+- token 是離線粗估；花費只是估計（Batches 不回報花費），實際以 Console 為準。
+- 單價表只有 `haiku-5-5` / `sonnet-5-5` / `opus-5-5` / `fable-5-2`；其他模型無法檢查預算，所以不送（exit 3）。
+- 遠端 PTY（WSL / SSH / Docker）的 `BAT_HELPER_DIR` 也有這個 helper，但 API 額度分頁只在本機（W2 `API_MODE_LOCAL_ONLY`），遠端分頁通常沒有 key。
+- 輪詢在前景：關掉分頁等於中斷，之後以 `--resume` 續取（batch 最長 24 小時內結束，結果保留 29 天，依 Anthropic 規定）。
+
+### 驗證
+
+- `scripts/__tests__/bat-batch.test.mjs`：參數解析與錯誤、沒有 key 停止且不連網路、dry-run 不連網路不寫檔、mock fetch 的建立 → 輪詢（≥ 30 s）→ 取結果與三個輸出檔的形狀、部分失敗 exit 6、`--jsonl`（prompt / content / id）、中斷後續取、預算 / 單價不明 / 輸入上限 / 筆數上限停止、HTTP 錯誤提示且不含 key、連線失敗、遮罩（內容、`--prompt-file`、家目錄、token 形狀檔名）、日誌欄位白名單、以子程序執行時 `bat-scripts.log` 不含 key 與內容。
+- `scripts/__tests__/server-bundle-helpers.test.mjs`：清單 9 個、從 staging 目錄 `bat-batch.mjs --help` 能解析所有 import；`dev-deploy-headless.test.mjs` / `verify-packaged-native.test.mjs` 同步清單；`npm run verify:helpers`。
+- `tools/api-prep/__tests__/` 照舊全過（遮罩與 TypeScript 版一致的比對現在比對的是 `scripts/_bat-batches.mjs`）。
+- 真跑（有 key 的 API 額度分頁）由使用者執行：見 T1162 回報區。
 
 ## CLAUDE.md 原文（T1151 移出）
 

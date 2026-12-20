@@ -34,6 +34,7 @@ import {
 } from '../lib/common.mjs'
 import { globFiles } from '../lib/glob.mjs'
 import {
+  BATCH_KEY_SOURCE,
   DEFAULT_POLL_INTERVAL_S,
   MIN_POLL_INTERVAL_S,
   createBatch,
@@ -44,6 +45,7 @@ import {
   pollBatch,
   removeState,
   saveState,
+  tallyResults,
 } from '../lib/batches.mjs'
 
 export const DEFAULT_BATCH_THRESHOLD = 4
@@ -51,7 +53,6 @@ export const DEFAULT_MAX_DOCS = 50
 export const DEFAULT_MAX_OUTPUT_TOKENS = 2_048
 const MAX_DOC_CHARS = 60_000
 const ASSUMED_OUTPUT_PER_DOC = 800
-const BATCH_KEY_SOURCE = 'ANTHROPIC_API_KEY（Message Batches API 直接呼叫）'
 
 /** [from, to] numbers for `D110`, `D110-D118`, `D110~118`, `D110..D118`, `D110～D118`; else null. */
 export function parseDecisionRange(s) {
@@ -167,20 +168,9 @@ async function finishBatch(ctx, state) {
     },
   })
   const results = indexResults(await getResults({ batch: ended, env, fetch: ctx.deps.fetch }))
-  let input = 0
-  let output = 0
-  let ok = 0
-  let cost = 0
-  for (const r of Object.values(results)) {
-    const i = r.usage.input_tokens ?? 0
-    const o = r.usage.output_tokens ?? 0
-    input += i
-    output += o
-    // Priced per request: Haiku's long-prompt price depends on each request's own input.
-    const c = estimateCost(state.model, i, o, 0.5)
-    cost = cost === null || c === null ? null : cost + c
-    if (!r.error) ok++
-  }
+  // Priced per request (scripts/_bat-batches.mjs tallyResults): Haiku's long-prompt price depends
+  // on each request's own input.
+  const { input, output, ok, cost } = tallyResults(results, state.model)
   const started = Date.parse(state.created_at)
   const meta = {
     tool: 'tools/api-prep',
