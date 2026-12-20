@@ -140,6 +140,7 @@ import type { CustomCliDefinition } from './agent-runtime/types'
 import { registerVoiceHandlers } from './voice-handler'
 import { startVoiceAvailabilityCheck } from './voice-availability'
 import { registerLinuxFontCheckHandlers, startLinuxFontCheck } from './linux-font-check'
+import { createInheritedApiKeyHint, registerInheritedApiKeyHintHandler } from './inherited-api-key-hint'
 import {
   logDrift as ctDriftLog,
   readRecentDrift as ctDriftReadRecent,
@@ -2369,6 +2370,10 @@ app.whenReady().then(async () => {
   // (off Linux the handlers answer unknown(not-linux) and nothing is scheduled)
   registerLinuxFontCheckHandlers(getAllWindows)
   startLinuxFontCheck()
+  // T1147 (PLAN-078 W0): an Anthropic API key inherited from the environment (it reaches every tab and the panel
+  // as it always did — only a hint): one log line, a toast in the first local main window. Names only, never values.
+  registerInheritedApiKeyHintHandler(ipcMain, createInheritedApiKeyHint(process.env, line => logger.log(line)),
+    sender => senderIsLocalWindow(sender as Electron.WebContents))
   // T1015 (U-112: B): the BAT agy plugin's one-click install — 🔴 local ipcMain.handle only (not a helper channel,
   // not proxied), runs only when the user presses the Inbox hint's button, refused for a remote-profile window
   ipcMain.handle(AGY_PLUGIN_INSTALL_CHANNEL, async (event) =>

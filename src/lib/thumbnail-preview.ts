@@ -22,6 +22,8 @@
  * (markScreenMoves below); stripAnsi removes every CSI (it left `>0q` of `CSI > 0 q`).
  */
 
+import { redactTerminalSecrets } from './terminal-output-redaction'
+
 /** Lines the thumbnail shows (unchanged from before T0667). */
 export const PREVIEW_LINES = 8
 
@@ -258,16 +260,36 @@ function lastLines(text: string): string {
   return text.split('\n').slice(-PREVIEW_LINES).map(capLine).join('\n')
 }
 
+/*
+ * T1147 (PLAN-078 W0): secrets masked out of the preview with the read-output masking
+ * (`redactTerminalSecrets`), applied only to the preview already cut to its limits (≤
+ * PREVIEW_MAX_CHARS), so a flush stays linear in its input; the result is capped again (a
+ * placeholder can be longer than what it replaced).
+ *
+ * The last line is masked only once it is complete (followed by a `\n`). TerminalThumbnail feeds
+ * the previous preview back with the next output (`appendPreviewInput(previewCache…)`), and only the
+ * last line can still grow: masking `GH_TOKEN=ab` or a key cut off by the end of a flush would leave
+ * the rest of it, written by the next flush, after a placeholder no rule matches again. Left as is,
+ * the whole value is masked in the flush where the line ends.
+ */
+function redactPreview(preview: string): string {
+  const end = preview.lastIndexOf('\n') + 1
+  if (end === 0) return preview
+  const head = redactTerminalSecrets(preview.slice(0, end))
+  if (head.count === 0) return preview
+  return lastLines(head.text + preview.slice(end))
+}
+
 /**
  * Preview of PTY output: the previous preview plus the new raw output, escape sequences removed,
  * restarted after the last screen clear / alt screen switch, cursor moves to another row as line
- * breaks (T0714).
+ * breaks (T0714); secrets masked (T1147).
  */
 export function outputPreview(raw: string): string {
-  return lastLines(applyScreenMoves(stripAnsi(markScreenMoves(tailPreviewInput(raw)))))
+  return redactPreview(lastLines(applyScreenMoves(stripAnsi(markScreenMoves(tailPreviewInput(raw))))))
 }
 
-/** Preview of Claude agent text (a message, or the previous preview plus streamed text); no ANSI. */
+/** Preview of Claude agent text (a message, or the previous preview plus streamed text); no ANSI; secrets masked (T1147). */
 export function textPreview(text: string): string {
-  return lastLines(tailPreviewInput(text))
+  return redactPreview(lastLines(tailPreviewInput(text)))
 }

@@ -81,6 +81,7 @@
     "welcomeHint": "Click \"+ Add Workspace\" to get started",
     "remoteConnectionFailed": "Remote connection failed: {{error}}",
     "remoteConnectionFailedFallback": "Remote connection failed: {{error}}\nSwitching back to local profile.",
+    "inheritedApiKeyHint": "An Anthropic API key is set in BAT's environment ({{names}}). claude tabs and the Claude Agent panel opened by BAT bill this key instead of your subscription, and the interactive claude asks whether to use it. If you don't need it, remove the environment variable and restart BAT.",
     "remoteNotConnected": "This remote window is not connected, so the action was not run (nothing runs on this computer instead). It resumes once the remote host reconnects.",
     "remoteMissingInfo": "Remote profile is missing connection info.",
     "wslWindowsDriveWorkspaceHint": "The workspace \"{{path}}\" is on a Windows drive ({{wslPath}} inside WSL).\nFiles under /mnt are slow to access from WSL, and git / npm may run into permission and line-ending issues. Consider keeping projects inside the WSL filesystem (e.g. ~/projects).\nThe workspace has been added; you can keep using it.",

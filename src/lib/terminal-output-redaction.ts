@@ -13,7 +13,9 @@
  *   - `server-token`   a known secret the host passes (its RemoteServer token, exact match), and a
  *                      standalone 43-character base64url run mixing upper case, lower case and
  *                      digits (the form `randomBytes(32).toString('base64url')` server tokens have)
- *   - `sk`             `sk-…` API keys (Anthropic `sk-ant-…`, OpenAI `sk-proj-…`, …)
+ *   - `sk`             `sk-…` API keys (Anthropic `sk-ant-…`, OpenAI `sk-proj-…`, …), and a shortened
+ *                      key: prefix, `...` / `…`, last characters (T1147: the interactive claude prompt
+ *                      about an env API key shows the last 20 after `...`)
  *   - `github`         `ghp_` / `gho_` / `ghu_` / `ghs_` / `ghr_` / `github_pat_` tokens
  *   - `aws`            `AKIA…` / `ASIA…` access key ids
  *   - `secret-env`     the value of `<NAME>=` / `<NAME>:` where NAME ends in TOKEN / SECRET /
@@ -69,6 +71,14 @@ const RULES: readonly Rule[] = [
   { kind: 'authorization', pattern: /(\bAuthorization[ \t]*:[ \t]*)(?![ \t]*\[REDACTED:)[^\r\n]+/gi, keepPrefix: true },
   { kind: 'bearer', pattern: /(\bBearer[ \t]+)(?!\[REDACTED:)[A-Za-z0-9._~+/=-]{8,}/g, keepPrefix: true },
   { kind: 'batcap', pattern: /\bbatcap\.(?:[A-Za-z0-9_-]{16,}|[A-Za-z0-9_-]*$(?![\s\S]))/g },
+  // T1147 (PLAN-078 W0): a shortened key — prefix, `...` / `…`, then its last characters — as the
+  // interactive claude prompt about an env API key shows it (T1146: the last 20). Before the `sk`
+  // rule below, which needs 20 characters in one run and so never matched this form. A tail of 4+
+  // characters (not only 20), or one cut off by the end of the text, or the text ending in the dots.
+  {
+    kind: 'sk',
+    pattern: /\bsk-[A-Za-z0-9_-]*(?:(?:\.\.\.|…)(?:[A-Za-z0-9_-]{4,}|[A-Za-z0-9_-]*$(?![\s\S]))|\.{1,2}$(?![\s\S]))/g,
+  },
   { kind: 'sk', pattern: /\bsk-(?:[A-Za-z0-9_-]{20,}|[A-Za-z0-9_-]*$(?![\s\S]))/g },
   { kind: 'github', pattern: /\b(?:gh[pousr]_(?:[A-Za-z0-9]{20,}|[A-Za-z0-9]*$(?![\s\S]))|github_pat_(?:[A-Za-z0-9_]{20,}|[A-Za-z0-9_]*$(?![\s\S])))/g },
   { kind: 'aws', pattern: /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g },
