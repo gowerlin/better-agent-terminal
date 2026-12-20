@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-20 15:29 (UTC+8)（第一百七十一 session D994：T1154 收單）
+> 最後更新：2026-12-20 15:40 (UTC+8)（第一百七十一 session D997：T1156 收單）
 
 ---
 
@@ -10,6 +10,9 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D997 | 2026-12-20 | T1156 收單 DONE：`ct-merge/T1154` `746b105d`（衝突 3 檔、guard 只改定位）、test:unit 11,927 通過、實機補跑 PASS → U-243 ff；U-244 問發 0.8.4-pre.2 | PLAN-078 / T1156 |
+| D996 | 2026-12-20 | 開合併工單 T1156（模式 ②）：T1154 → T1155 依序合進 `ct-merge/T1154`；`WorkspaceView` 改接 T1154 的 `openApiCreditTab`、T1155 guard 只准改定位 | PLAN-078 / T1156 |
+| D995 | 2026-12-20 | T1155 收單 DONE（W4 工作區預設 API 模式，`ct/T1155` `78c698f0`）；CLAUDE.md 99,888 字元含 W3 / W4 兩行；不無聲退回的選單設計接受 | PLAN-078 / T1155 |
 | D994 | 2026-12-20 | T1154 收單 DONE（W3 片段 api-tab，`ct/T1154` `94040b52`）；建議的 CLAUDE.md 一行以 T1155 執行中補充 #1 交給 W4；等 T1155 後一起派合併工單 | PLAN-078 / T1154 / T1155 |
 | D993 | 2026-12-20 | 開 W3 T1154（片段 api-tab）、W4 T1155（工作區預設 API 模式），worktree 並行；CLAUDE.md 只剩約 170 字元 → W3 不改 CLAUDE.md、W4 補 W3 / W4 各一行 | PLAN-078 / T1154 / T1155 |
 | D992 | 2026-12-20 | U-242：A → T1153 進 main：`main` = `d7d91d3a`；刪 `ct/T1153`、`ct-merge/T1153`，移除 worktree | PLAN-078 / T1153 |
@@ -972,6 +975,32 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D997 2026-12-20 15:40 — T1156 收單 DONE → 斷點 E；問發版
+
+- SHA 比對：`005dacca` = `74038415`（base）+ `94040b52`（`ct/T1154`）；`746b105d` = `005dacca` + `78c698f0`（`ct/T1155`），與回報一致；合併結果相對 base 21 檔全在 `affects_files`；`main` 自 base 只多 `_ct-workorders/**`。
+- 衝突：`credit-mode.ts` 檔尾兩段保留（補回 git 放錯位置的 `}`）、`WorkspaceView.tsx` 只有 import 行、`api-credit-mode.md` 兩節重組（文字未改）；三語系與 CLAUDE.md 自動合併（CLAUDE.md = `ct/T1155`，99,888 字元）。T1155 guard 依塔台規則只改定位到 `apiCreditTab.ts`（`openApiCreditTab` 內 2 處、WorkspaceView 0 處且只經 `handleAddApiCreditTerminal` 呼叫一次），意圖未放寬（接受）。
+- 驗收在 `746b105d`：typecheck 0 / 0、vite build、`test:unit` 11,927 通過；指定測試 113 項全過；金鑰樣式 0。實機補跑（因 `WorkspaceView` 手動解衝突）：預設 API 工作區「+」→「終端」與 `api-tab` 片段雙擊都開出 API 分頁 `KEYCHECK:set`，清除 key 後兩者都不建分頁、toast 原因，userData 無 key 片段。
+- session 快照已寫；Worker 分頁回收。斷點 E → U-243。
+- PLAN-078 第一批（W0～W4，D973）合進 main 後就完整；A-51 真 key 實機確認需要含這些功能的版本 → U-244 問是否發 `0.8.4-pre.2`（版號線 `0.8.4-pre.N`、上一版 `v0.8.4-pre.1`；發版需 push）。W5（面板 API 模式，待互動式 / SDK 帶 key 的對照實測）與 W6（Batches runner，第二階段）未開。
+
+---
+
+### D996 2026-12-20 15:32 — 開合併工單 T1156（模式 ②）
+
+- T1154 / T1155 base 都是 `216a8d0d`，main 之後只多 `_ct-workorders/**`；重疊 `credit-mode.ts`、三語系、`api-credit-mode.md`、`WorkspaceView.tsx` → 比照 T1149 派一張模式 ② 合併工單，整合 worktree 乾淨、`ct-merge/T1154` 從 `74038415` 開。
+- 解衝突規則：檔尾獨立段落兩邊保留（T1154 在前）；CLAUDE.md 以 T1155 為準；`WorkspaceView` 的 API 分頁開法改接 T1154 的 `openApiCreditTab`、`isDefault` 保留；T1155 source guard 只准改定位、不得放寬意圖；需改產品邏輯 → PARTIAL。有手動解 `WorkspaceView` / `ThumbnailBar` 衝突時補跑隔離實例實機。
+- ff 前斷點 E 問使用者。
+
+---
+
+### D995 2026-12-20 15:32 — T1155 收單 DONE（W4）
+
+- 收單：DONE；`ct/T1155` base `216a8d0d`、validated = head `78c698f0`（`24a085a6` 實作、`78c698f0` CLAUDE.md W3 行照補充 #1 原文）；typecheck 0 / 0、vite build、`test:unit` 11,902 通過（新測試 18 項）；金鑰樣式 grep 0；CLAUDE.md 99,888 字元（精簡 PLAN-078 節非 🔴 的用途行與 docs 連結行，原文留在 docs）。實機（隔離實例、假 key）：預設 API 工作區「+」→「終端」開 API 分頁 `KEYCHECK:set:58`；「以塔台開啟 Claude」存檔無 `creditMode`、日誌無 `creditMode=api`；Plain 工作區與 W2 相同 `KEYCHECK:unset:0`；清除 key 後點「終端」toast 原因、分頁數 5 → 5 不退回；userData 46 檔無 key 片段。
+- 接受的設計：預設 API 時「終端 ▸」本身開 API 分頁、子選單第一項「終端（API 額度）預設」、第二項明確「終端（一般 / 訂閱）」；不可用時點「終端 ▸」toast 原因不建分頁。刻意不套用：空工作區的「新增終端」按鈕、新工作區自動建立的預設終端（docs 已知限制）。面板派工以 `creditMode?: never` 型別排除。
+- session 快照已寫；Worker 分頁 `--worktree keep` 回收。
 
 ---
 
