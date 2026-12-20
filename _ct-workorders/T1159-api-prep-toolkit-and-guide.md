@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1159
 title: "PLAN-078：API 預整理工具組（tools/api-prep，五個用例）＋給使用者的學習指南（每個用例一個「在新的 API 額度分頁執行」片段的設定方法）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-20T16:41:57+08:00"
+started_at: "2026-12-20T16:43:30+08:00"
+updated_at: "2026-12-20T16:43:30+08:00"
 depends_on: []
 related:
   - "PLAN-078；D1003 / D1005（U-246：A、U-247：A、B、C、D、E）；D1001（A-51：未指定模型在 repo 根目錄一次「OK」USD 0.56）；T1146 實測（Haiku 空目錄約 USD 0.003～0.004、Batches 半價）"
