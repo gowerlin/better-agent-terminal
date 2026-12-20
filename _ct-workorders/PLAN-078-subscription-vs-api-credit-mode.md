@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-078
 title: "訂閱額度與 API 額度分流：研究正確區分方式，設計 BAT 的「API 額度模式」（需要時才注入 API key、片段指定模式開新分頁、重複 / 批次工作的快捷）"
-status: IDEA
+status: IN_PROGRESS
 priority: medium
 created_at: "2026-12-20T13:36:38+0800"
 plan_type:
@@ -11,7 +11,7 @@ plan_type:
   - feature
 links:
   source: "使用者 2026-12-20「開 PLAN 研究如何正確把 訂閱與API額度區分, 然後再來想 BAT 如何設定…在需要時才注入 ANTHROPIC_API_KEY, 程式碼片段可指定使用 API KEY 模式並直接開到新的終端頁籤…把經常需要重複或批次執行的工作建立快捷」；D966"
-  related: []
+  related: [T1146]
 ---
 
 # PLAN-078 — 訂閱額度與 API 額度分流（BAT「API 額度模式」）
@@ -19,7 +19,7 @@ links:
 ## 元資料
 
 - **標題**：訂閱額度與 API 額度分流
-- **狀態**：IDEA（等 U-234～U-236 對齊後開研究單）
+- **狀態**：IN_PROGRESS（U-234：B、U-235：A、B、C、D、U-236：A，D967～D969；研究單 T1146，D970）
 - **優先級**：🟡 Medium
 - **類型**：研究 → 功能設計
 - **建立時間**：2026-12-20 13:36 (UTC+8)
@@ -69,4 +69,4 @@ BAT 相關位置（研究單要讀）：
 
 ## 後續
 
-- U-234～U-236 對齊 → 開研究單（T1146 起）→ 依結論開實作工單。
+- U-234～U-236 已對齊（D967～D969）→ 研究單 T1146（D970）→ 依結論開實作工單。

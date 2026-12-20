@@ -4,15 +4,15 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-20T13:36:38+08:00"
-session: "2026-12-20 13:17 第一百七十一 session 開工（CT 6.11.0，BAT 0.8.4-pre.1）；13:36 開 PLAN-078 訂閱 / API 額度分流（D966），等 U-234～U-236；上一段：2026-12-18 15:08 第一百七十 session 只開工；上一段：2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
+updated_at: "2026-12-20T13:40:29+08:00"
+session: "2026-12-20 13:17 第一百七十一 session 開工（CT 6.11.0，BAT 0.8.4-pre.1）；13:36 開 PLAN-078 訂閱 / API 額度分流（D966）；13:40 U-234：B、U-235：A～D、U-236：A（D967～D969）→ 研究單 T1146（D970），A-48 準備 key 檔；上一段：2026-12-18 15:08 第一百七十 session 只開工；上一段：2026-12-18 14:56 第一百六十九 session 續收工（CT 6.10.1→本機已裝 6.11.0，塔台 session addbf5a6-d5a6-45f0-a537-477dbfe0c65c）：PLAN-077 讀檔上限 DONE（T1137～T1145，D939～D965）、`v0.8.4-pre.1` 發佈、CT 聯合驗收 PASS；已 push；上一段：2026-12-14 PLAN-076 Bun 評估 DONE（D935～D938）"
 next_ids:
-  workorder: "T1146"
-  decision: "D967"
+  workorder: "T1147"
+  decision: "D971"
   bug: "BUG-283"
   plan: "PLAN-079"
   user: "U-237"
-  action: "A-48"
+  action: "A-49"
 todo:
   - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單 U-227：A～D 已全部完成並隨 `v0.8.4-pre.1` 發佈（T1141 / T1142 / T1143，D954～D960）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄依 U-228：A 已刪"
   - "PLAN-077 DONE（D964：CT 6.11.0 聯合驗收 CT T0669 全部 PASS，J8 已知未驗；CT 6.11.0 正式版 2026-12-18 14:47 發布（CT D1225），README 對照列已更新（D965））；歷程：（D939 / D941 / D943～D945）：U-225：A（CT 檔上限 4 MiB、CT 預算 3 MiB）、U-226：A（`ctReadLimitBytes` 只給已宣告塔台）；T1139（W1＋W2）DONE（D951，`ct/T1139` `0ec8667b`）、T1140（W3＋W4）DONE（D952，`ct/T1140` `8da520cd`）；合併工單 T1145 DONE（D953，`ct-merge/T1139` `17d9d33c`，驗收全綠、SHA 比對通過），U-229：A → 已 ff 進 main `dda1c453`、四個 worktree 與分支已清（D954），合併後清理四個 worktree 與分支（要問）；T1141 DONE（D955）→ U-230：A 合進 main、U-231：A 發 `0.8.4-pre.1`（D956 / D957）——T1141 已合進 main `e279c412`、worktree 與分支已清；push 前掃描命中外部專案真名（D958）→ U-232：A 改寫未 push 歷史（D959，新舊 SHA 對照在 D959；`ct/T1137` 仍是舊歷史、不得 push）→ 已 push、`v0.8.4-pre.1` 已發佈（D960），CT 聯合驗收（CT T0669）進行中：BAT 協助的 J4 實機 PASS（A-47，D963）、J8 以程式與測試證據回覆（U-233：B，D962），已回 CT；範例檔 `%LOCALAPPDATA%/bat-j4-accept/` 可刪；三張都 worktree，合併時注意 `ControlTowerPanel.tsx`／語系檔衝突。CT 已採 B（CT D1213），已通知最終數字、欄位名與預計版號 `0.8.4-pre.N`，CT 收到即開 PLAN 出新版。PoC 分支 `ct/T1137` 與 worktree 保留"
@@ -35,42 +35,13 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-234"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "PLAN-078 研究單的實測方式：API key 要不要經過 Worker 分頁"
-    options:
-      - "A 研究單只查文件＋讀 BAT 程式；要花額度的實測寫成 A-n 由你自己跑，key 不經過 Worker（推薦）"
-      - "B Worker 也實測：你把連結組織的 key 放進 Worker 分頁環境，會花少量 API 額度"
-      - "C 只查文件與程式，不做任何實測"
-    recommended: "A"
-    created_at: "2026-12-20T13:36:38+08:00"
-  - id: "U-235"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "PLAN-078 第一批要設計的功能（可複選）"
-    options:
-      - "A API 額度模式的新分頁：只有這個分頁注入 key，縮圖 / 標題有標示（推薦）"
-      - "B 片段可標記 API 模式，執行時開新分頁跑（推薦）"
-      - "C 重複 / 批次工作的快捷（claude -p 腳本或 Message Batches）（推薦）"
-      - "D 工作區設定可預設 API 模式"
-    recommended: "A、B、C"
-    multi: true
-    created_at: "2026-12-20T13:36:38+08:00"
-  - id: "U-236"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "PLAN-078 的 API key 存放方式"
-    options:
-      - "A 研究比較後再決定（safeStorage 加密保存 vs 只引用外部指令 / 環境變數名稱）（推薦）"
-      - "B 直接定案 BAT 以 safeStorage 加密保存 key"
-      - "C 直接定案 BAT 不保存 key，只引用 apiKeyHelper 指令或外部環境變數"
-    recommended: "A"
-    created_at: "2026-12-20T13:36:38+08:00"
+user_actions:
+  - id: "A-48"
+    title: "T1146 實測用：claude.ai Settings › Billing 連結 Console 組織、建 API key，存成 key 檔（只有一行，路徑見指令欄）"
+    ref: "T1146"
+    kind: "manual"
+    command: "%LOCALAPPDATA%/bat-plan078/anthropic-api-key.txt"
+    created_at: "2026-12-20T13:40:29+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -152,6 +123,7 @@ reminders:
 - CT v6.11.0、BAT `0.8.4-pre.1`；塔台 session `671b7bef-9afb-413a-addc-6c131fae61b1`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304，熱檔皆未超
 - 補正 PLAN-067 frontmatter：`last_review_at` / `last_review_workorder` 改為 T1138（2026-12-18 09:48，T1138 收單時漏改，清查紀錄已有該列）
 - 13:36 開 PLAN-078（訂閱 / API 額度分流、BAT「API 額度模式」，D966），等 U-234～U-236 對齊後開研究單；編號起始改為 PLAN-079 / D967 / U-237
+- 13:40 U-234：B、U-235：A、B、C、D、U-236：A（D967～D969）→ PLAN-078 IN_PROGRESS、研究單 T1146（D970）；A-48 準備 API key 檔；編號起始 T1147 / D971 / A-49
 
 ### 第一百七十 session 開工（2026-12-18 15:08 (UTC+8)）
 - CT v6.11.0、BAT `0.8.4-pre.1`；塔台 session `94995332-9fa9-4ec6-8286-8bfe1e94fb4a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 生效預算 3 MiB，熱檔皆未超
