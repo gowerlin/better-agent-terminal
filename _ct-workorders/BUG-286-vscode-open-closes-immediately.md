@@ -2,7 +2,7 @@
 schema_version: 1
 schema_kind: bug
 id: BUG-286
-title: "從 BAT 工作區以 VS Code 開啟專案C 的資料夾，VS Code 開啟後馬上關閉（閃退）；其他資料夾是否也會尚未確認"
+title: "從 BAT 工作區以 VS Code 開啟資料夾，約 10 秒後 VS Code 被關閉（`execFile` 10 秒逾時；當下沒開著 VS Code 時任何資料夾都會，使用者在專案C 遇到）"
 status: OPEN
 severity: medium
 reproducibility: "每次：Windows 上點擊當下沒有同一版 VS Code 開著時，任何資料夾都會（T1170 實驗 A／B）"
@@ -19,7 +19,7 @@ links:
 | 欄位 | 內容 |
 |------|------|
 | 嚴重度 | 🟡 medium（無法從 BAT 開 VS Code；手動開 VS Code 可繞過） |
-| 可重現 | 使用者回報專案C 資料夾每次；其他資料夾未試 |
+| 可重現 | 每次：Windows、點擊當下沒有同一版 VS Code 開著（任何資料夾；T1170 實驗 A／B） |
 | **狀態** | 🔴 OPEN（T1170 調查 DONE：原因確定，等修正工單，U-265） |
 | 回報者 | 使用者 |
 
