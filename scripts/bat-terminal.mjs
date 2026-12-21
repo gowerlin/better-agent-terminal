@@ -152,7 +152,8 @@ Options:
   --credit api           PLAN-079 W1: a Tower's --skill ct-exec --workorder <ID> only. The Worker tab
                          is an API credit tab (the key stored in BAT goes into its env only, badge
                          "API", title + " · API"; CT_RUN_MODE=print) and its claude runs with -p
-                         --output-format stream-json --verbose --max-budget-usd <n> [--model <id>]
+                         --permission-prompts none --output-format stream-json --verbose
+                         --max-budget-usd <n> [--model <id>] under BAT's wrapper bat-p-worker.mjs
                          (back to the shell prompt when done; the tab stays). Works with
                          --isolation, --wait-started, --mode, --no-interactive. stdout gets
                          "  credit: api (max-budget-usd <n>[, model <id>])" after the agent line.

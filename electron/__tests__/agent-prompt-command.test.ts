@@ -111,6 +111,8 @@ function electronLikeDeps(settings: AgentCommandSettings | null, workspaceAgents
     claudeNameSupport: async () => ({ inject: false, reason: 'version-unknown' }),
     // T0710: a manual CT install (`$<skill>`, the pre-T0710 prompt)
     codexSkillName: async (skill) => ({ name: skill, reason: 'manual' }),
+    // T1166: the API credit Worker wrapper (only an API credit Worker's command uses it; none is built here)
+    creditWorkerWrapper: () => ({ node: 'node', script: '/opt/bat/scripts/bat-p-worker.mjs' }),
     logger: { warn: vi.fn() },
   }
 }

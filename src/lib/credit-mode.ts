@@ -209,13 +209,14 @@ export function formatCreditWorkerBudget(usd: number): string {
 
 /**
  * K-5: what the claude dispatch command gets before its prompt (after BAT's args and the custom args): `-p` + stream
- * JSON + the budget [+ the model]. 🔴 Only the API credit Worker branch of `createAgentPromptCommandBuilder` uses it;
+ * JSON + the budget [+ the model]. T1166 (Tower addendum #1, CT's second line of defence): + `--permission-prompts none`
+ * (a request nobody can answer is refused; AskUserQuestion is not offered — under `-p` it is not offered anyway, Q-3). 🔴 Only the API credit Worker branch of `createAgentPromptCommandBuilder` uses it;
  * never in `agentCustomArgs` or any shared setting. The budget is a number and the model matches
  * `CREDIT_WORKER_MODEL_PATTERN`, so neither needs quoting in any shell.
  */
 export function creditWorkerPrintArgs(spec: CreditWorkerSpec): string {
   const model = spec.model && isCreditWorkerModel(spec.model) ? ` --model ${spec.model}` : ''
-  return `-p --output-format stream-json --verbose --max-budget-usd ${formatCreditWorkerBudget(spec.maxBudgetUsd)}${model}`
+  return `-p --permission-prompts none --output-format stream-json --verbose --max-budget-usd ${formatCreditWorkerBudget(spec.maxBudgetUsd)}${model}`
 }
 
 /** K-6: the stdout line after `agent:` (scripts/bat-terminal.mjs prints the same text). */
@@ -228,6 +229,80 @@ export function creditWorkerCustomEnv(customEnv: Record<string, string> | undefi
   const kept = Object.fromEntries(Object.entries(customEnv ?? {}).filter(([key]) => key.toUpperCase() !== CT_RUN_MODE_ENV))
   return { ...kept, [CT_RUN_MODE_ENV]: CT_RUN_MODE_PRINT }
 }
+
+// ── API credit Worker wrapper (PLAN-079 W2 / T1166, main + helper contract) ──
+
+/**
+ * PLAN-079 W2 / T1166: the API credit Worker's claude runs under BAT's wrapper `scripts/bat-p-worker.mjs`
+ * (`<node> <BAT_HELPER_DIR>/bat-p-worker.mjs --workorder <ID> --claude <claude> <claude args…>`): it checks the key
+ * source, prints one readable line per tool call, reads the work order when claude ends (C-5), reports the cost
+ * (C-6, `terminal:report-api-cost`) and sends `<ID> 需要協助` when the work order did not reach a final status.
+ * Contract C-5 / C-6 (D1041, CT reply): docs/agent-guide/api-credit-mode.md「API 額度 Worker 包裝程式」.
+ */
+export const CREDIT_WORKER_WRAPPER_SCRIPT = 'bat-p-worker.mjs'
+/** The wrapper's flag after which every argument is claude's (its first = the claude to run). */
+export const CREDIT_WORKER_WRAPPER_CLAUDE_FLAG = '--claude'
+
+/** C-6 ①: the helper channel the wrapper reports with (worker capability, the target is the caller itself). */
+export const API_COST_REPORT_CHANNEL = 'terminal:report-api-cost'
+
+/** The wrapper's reason codes (contract table「原因代號」; `scripts/bat-p-worker.mjs` keeps a copy). */
+export type ApiWorkerReason =
+  | 'credit-exhausted'
+  | 'budget-reached'
+  | 'max-turns'
+  | 'permission-denied'
+  | 'question-pending'
+  | 'key-source-mismatch'
+  | 'claude-error'
+  | 'incomplete'
+  | 'ok'
+export const API_WORKER_REASONS: readonly ApiWorkerReason[] = [
+  'credit-exhausted', 'budget-reached', 'max-turns', 'permission-denied', 'question-pending',
+  'key-source-mismatch', 'claude-error', 'incomplete', 'ok',
+]
+
+/**
+ * C-6 ①: what `terminal:get-state` carries for an API credit Worker tab (`apiCost`; no other tab has the key).
+ * `usd` = claude's `total_cost_usd` (a local estimate: `estimate` is always true); `final: false` while the wrapper
+ * runs, `true` once it ended (the amount no longer changes). Main memory only, dropped when the PTY ends.
+ */
+export interface ApiCost {
+  usd: number | null
+  estimate: true
+  reason: ApiWorkerReason | null
+  final: boolean
+  turns: number | null
+}
+
+/** Upper bounds of a report (anything above is a malformed report, never stored). */
+export const API_COST_MAX_USD = 100_000
+export const API_COST_MAX_TURNS = 1_000_000
+
+function isApiWorkerReason(value: unknown): value is ApiWorkerReason {
+  return typeof value === 'string' && (API_WORKER_REASONS as readonly string[]).includes(value)
+}
+
+/**
+ * The `terminal:report-api-cost` payload `{ final, usd?, turns?, reason? }` checked at run time (the IPC / remote frame
+ * is not). `final` must be a boolean; `usd` a finite number 0…`API_COST_MAX_USD` or null; `turns` a safe integer
+ * 0…`API_COST_MAX_TURNS` or null; `reason` one of `API_WORKER_REASONS` or null. Other keys are ignored.
+ */
+export function parseApiCostReport(raw: unknown): { ok: true; cost: ApiCost } | { ok: false; error: string } {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ok: false, error: 'payload' }
+  const p = raw as Record<string, unknown>
+  if (typeof p.final !== 'boolean') return { ok: false, error: 'final' }
+  const usd = p.usd === undefined || p.usd === null ? null : p.usd
+  if (usd !== null && !(typeof usd === 'number' && Number.isFinite(usd) && usd >= 0 && usd <= API_COST_MAX_USD)) return { ok: false, error: 'usd' }
+  const turns = p.turns === undefined || p.turns === null ? null : p.turns
+  if (turns !== null && !(typeof turns === 'number' && Number.isSafeInteger(turns) && turns >= 0 && turns <= API_COST_MAX_TURNS)) return { ok: false, error: 'turns' }
+  const reason = p.reason === undefined || p.reason === null ? null : p.reason
+  if (reason !== null && !isApiWorkerReason(reason)) return { ok: false, error: 'reason' }
+  return { ok: true, cost: { usd: usd as number | null, estimate: true, reason, final: p.final, turns: turns as number | null } }
+}
+
+/** C-6 ②: how long `--close-worker` waits past its due time for the wrapper's `final: true` (then the usual rules). */
+export const API_WORKER_CLOSE_MAX_WAIT_MS = 30 * 60_000
 
 // ── claude's custom API key prompt (renderer, read only) ──────────────────
 

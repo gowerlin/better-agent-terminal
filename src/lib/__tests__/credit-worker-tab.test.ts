@@ -35,7 +35,7 @@ afterEach(() => {
 const worker = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
   cwd: '/tmp/ws',
-  command: "claude -p --output-format stream-json --verbose --max-budget-usd 5 '/ct-exec T1165'",
+  command: "claude -p --permission-prompts none --output-format stream-json --verbose --max-budget-usd 5 '/ct-exec T1165'",
   agent: 'claude-cli',
   agentName: 'Claude CLI',
   towerTerminalId: 'tower-1',

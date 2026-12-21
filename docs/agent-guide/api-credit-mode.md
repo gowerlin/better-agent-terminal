@@ -1,7 +1,7 @@
 # API 額度模式（PLAN-078）：必守原則、輸出遮罩、繼承 key 提示、key 存放
 
 > CLAUDE.md「API 額度模式（PLAN-078）」節的完整說明。改這個功能時兩邊一起更新。
-> PLAN-078 的總文件：W0（T1147）寫「必守原則」「輸出遮罩」「繼承 key 提示」三節，W1（T1148）寫「key 存放」，W2（T1153）寫「API 額度模式終端分頁」，W3（T1154）「片段 api-tab」，W4（T1155）「工作區預設」，W5（T1157）「Claude Agent 面板」；之後的工單（Batches、PLAN-079 W1 / T1165「API 額度 Worker 派工」）各自補節。
+> PLAN-078 的總文件：W0（T1147）寫「必守原則」「輸出遮罩」「繼承 key 提示」三節，W1（T1148）寫「key 存放」，W2（T1153）寫「API 額度模式終端分頁」，W3（T1154）「片段 api-tab」，W4（T1155）「工作區預設」，W5（T1157）「Claude Agent 面板」；之後的工單（Batches、PLAN-079 W1 / T1165「API 額度 Worker 派工」、W2 / T1166「API 額度 Worker 包裝程式」）各自補節。
 
 PLAN-078 讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣訂閱附送的 API 額度），其他分頁照舊扣訂閱。
 
@@ -481,7 +481,7 @@ handler 對其他值（例 `'API'`）一律當成沒有旗標；codex preset 不
 
 ### 用途
 
-CT 塔台可以明示派一個「API 額度 Worker」：helper 派工帶 `--credit api`，BAT 開 `creditMode: 'api'` 的 Worker 分頁（沿用 W2 的 env 注入），分頁裡的 claude 以 `-p` 跑 `/ct-exec <ID>`，用量扣 API 額度。研究 T1164（D1037）實測：`--mcp-config=` / `--settings=` / `--name=` 在 `-p` 都有效、SessionStart hook 照常觸發（`--wait-started` 照常）、跑完回到 shell 提示字元。PLAN-079 的 W2（包裝程式：結束後檢查工單、代為通知）、W3（記帳、Settings、`bat_whoami.apiCreditWorker`）是後續工單。
+CT 塔台可以明示派一個「API 額度 Worker」：helper 派工帶 `--credit api`，BAT 開 `creditMode: 'api'` 的 Worker 分頁（沿用 W2 的 env 注入），分頁裡的 claude 以 `-p` 跑 `/ct-exec <ID>`，用量扣 API 額度。研究 T1164（D1037）實測：`--mcp-config=` / `--settings=` / `--name=` 在 `-p` 都有效、SessionStart hook 照常觸發（`--wait-started` 照常）、跑完回到 shell 提示字元。W2（T1166）起 claude 由包裝程式執行（見「API 額度 Worker 包裝程式」）；W3（記帳、Settings、`bat_whoami.apiCreditWorker`）是後續工單。
 
 ### 原則 1 的例外範圍
 
@@ -495,7 +495,7 @@ CT 塔台可以明示派一個「API 額度 Worker」：helper 派工帶 `--cred
 | K-2 | 拒絕 | exit **14**，stderr 一行 `credit: CREDIT_UNAVAILABLE <reason>`；不建分頁、不建 worktree、不退回訂閱。reason 見下表 |
 | K-3 | 權限 | 只有 tower 權杖可帶；`authorizeHelperInvoke` 只在 tower 的 `terminal:create-agent-command` 放行這三個欄位（值不合 → `invalid-credit`；raw command 或非 tower → `credit-not-allowed`）；handler 另拒非 tower 的呼叫者（`FORBIDDEN`）；`terminal:create-with-command` 帶任一欄位或 `creditMode` 一律回 `not-ct-exec` |
 | K-4 | 分頁 | `creditMode: 'api'` 的 Worker 分頁：W2 的 env 注入與 `creditSpawnRefusal`、「API」徽章、Worker 標題＋` · API`（renderer `addExternalTerminal`，auto title）；`customEnv` 多 `CT_RUN_MODE=print`（主行程加，呼叫者送來的丟掉）；`CT_MODE` / `CT_INTERACTIVE` / `BAT_TOWER_TERMINAL_ID` 照舊；旗標隨分頁存檔，⏻ 與 BAT 重開保留 API 模式（W2 規則） |
-| K-5 | 命令 | 既有 claude 派工命令（`--mcp-config=` / `--settings=` / `--name=` / 工作區 claude-cli 自訂參數）＋ `-p --output-format stream-json --verbose --max-budget-usd <n> [--model <id>]`，prompt `/ct-exec <ID>` 照舊放最後。命令不接 `; exit`：`-p` 結束後回到 shell，PTY 不結束（`--close-worker` 照常） |
+| K-5 | 命令 | 既有 claude 派工命令（`--mcp-config=` / `--settings=` / `--name=` / 工作區 claude-cli 自訂參數）＋ `-p --permission-prompts none --output-format stream-json --verbose --max-budget-usd <n> [--model <id>]`（`--permission-prompts none` 由 T1166 加上，塔台補充（執行中 #1）採納 CT 建議），prompt `/ct-exec <ID>` 照舊放最後；W2 起整條 claude 命令由包裝程式 `bat-p-worker.mjs` 執行。命令不接 `; exit`：`-p` 結束後回到 shell，PTY 不結束（`--close-worker` 照常） |
 | K-6 | stdout | 成功時既有輸出不變，`agent:` 行之後多一行 `  credit: api (max-budget-usd <n>[, model <id>])`（值取自 BAT 的回報 `credit`）；沒帶旗標時沒有這行 |
 | K-7 | 不宣告 | 不在 `bat_whoami` / MCP / `--set-role` 輸出任何支援訊號（W3 才加 `apiCreditWorker`）。CT 在 W3 之前不得自行判斷支援：舊 helper 對 `--credit` 回 exit 1 `Unknown option '--credit'` |
 
@@ -537,8 +537,8 @@ CT 塔台可以明示派一個「API 額度 Worker」：helper 派工帶 `--cred
 
 ### 已知限制
 
-- W2（包裝程式）之前：`-p` 的結束碼不代表工單完成（T1164 r2～r5：權限被拒、要問人、預算或 turn 用完都可能 exit 0 或停在 IN_PROGRESS）；BAT 不代為通知，塔台只能靠 Worker 自己 `bat-notify` 或逾時發現。
-- 分頁輸出是 stream-json 原文，執行中不好讀（W2 換成易讀行）；縮圖預覽也是 JSON。
+- （W2 / T1166 已由包裝程式處理，下一條保留為 W1 當時的狀況）W2（包裝程式）之前：`-p` 的結束碼不代表工單完成（T1164 r2～r5：權限被拒、要問人、預算或 turn 用完都可能 exit 0 或停在 IN_PROGRESS）；BAT 不代為通知，塔台只能靠 Worker 自己 `bat-notify` 或逾時發現。
+- 分頁輸出是 stream-json 原文，執行中不好讀；縮圖預覽也是 JSON（W2 / T1166 起換成包裝程式的易讀行）。
 - `--max-budget-usd` 由 claude 每個 turn 後檢查，會超出約一個 turn（T1164 r3）；`total_cost_usd` 是本機估算。
 - `-p` 不會停下等人：⚠️ blocked 偵測幾乎不出現；同一分頁不能 Renew（要重派）。
 - 沒有宣告支援（K-7）：CT 在 W3 出版前不會派 API 額度 Worker。
@@ -549,6 +549,124 @@ CT 塔台可以明示派一個「API 額度 Worker」：helper 派工帶 `--cred
 - `scripts/__tests__/bat-terminal-credit.test.mjs`：沒帶旗標時 payload 與 stdout 逐字不變；帶旗標的 payload、K-6 行（與 `--isolation`、`--wait-started` 並用）；exit 14 五種原因；用法錯誤；log 內容；helper 常數與 `credit-mode.ts` 一致。
 - `src/lib/__tests__/credit-worker-tab.test.ts`：外部建立的 API Worker 分頁旗標、標題、存檔；沒旗標時不變；遠端事件不採用。
 - 不需要實機；實機看 `-p` 分頁畫面只能用隔離 BAT 實例且不帶真 key（預期 `no-key`）。
+
+## API 額度 Worker 包裝程式（PLAN-079 W2 / T1166）
+
+### 用途
+
+W1 的 API 額度 Worker 直接在分頁跑 `claude -p`；T1164 實測權限被拒、要問人、預算或 turn 用完時，`-p` 可能 exit 0 或 1 但工單沒收尾、塔台沒收到通知。W2 讓分頁的 claude 改由 BAT 的包裝程式 `scripts/bat-p-worker.mjs` 執行：檢查用的是 key、把 stream-json 轉成易讀行、claude 結束後讀工單狀態，工單沒收尾才代送 `<工單 ID> 需要協助`，並把花費回報給 BAT（`terminal:get-state` 的 `apiCost`）。契約 C-5 / C-6 是 CT 正式答覆後定案的（D1041，BMad-Guide `_reply-2026-12-21-api-credit-worker.md`），🔴 不得單方更改。
+
+### 命令
+
+```
+<node> <BAT_HELPER_DIR>/bat-p-worker.mjs --workorder <ID> --claude <claude> <W1 的 claude 參數…>
+```
+
+- `--claude` 之後全部原樣交給 claude（W1 的 `--mcp-config=` / `--settings=` / `--name=` / 工作區自訂參數 / `-p --permission-prompts none --output-format stream-json --verbose --max-budget-usd <n> [--model <id>]` / `/ct-exec <ID>`），順序不變。不用 `--` 分隔：pwsh 呼叫原生程式時對 `--` 的處理在各版不一致。
+- 組裝唯一實作 `creditWorkerWrapperCommand`（`electron/terminal-command-handlers.ts`），只在 builder 的 credit 分支、主行程給了 `creditWorkerWrapper` 時套用：`node` 是 `batMcpHost.nodeCommand()`（與 hooks / BAT MCP 相同，本機 = PATH 上的 `node`）、腳本在本機 helper 目錄。claude 的路徑從 `resolveClaudeBaseCommand` 的結果轉成單一參數（`claudeLaunchAsArgument`：pwsh 去掉 `& `，引號照留）；引號一律經 `quoteCommandPath` / `quoteArgForShell`（與 `resolveDispatchShell` 決定的 shell family 相同）。
+- 包裝程式以 `spawn(file, args)`（陣列參數、不經 shell）啟動 claude：stdin 關閉、stdout 由包裝程式讀、stderr 直接接到分頁。`--claude` 是裸名稱 `claude`（解析器退回時）→ 在 PATH 找；Windows 只找 `.exe` / `.com`，npm 的 `claude.cmd` 改找同層 `node_modules/@anthropic-ai/claude-code/bin/claude.exe`（`.cmd` 不經 shell 無法執行）。
+- 分頁裡按 Ctrl+C：claude 也會收到；包裝程式忽略 SIGINT，等 claude 結束後照常收尾（回報、通知）。
+- 🔴 不 `exit` shell：包裝程式結束後回到 shell 提示字元（`--close-worker` 照常）。
+
+### 執行流程
+
+1. 回報 `final: false`（從這刻起分頁的 `--close-worker` 視為忙碌，C-6 ②）。
+2. 啟動 claude、逐行讀 stream-json：
+   - init：`apiKeySource` 必須是 `ANTHROPIC_API_KEY`，否則立即結束 claude（`child.kill()`），原因 `key-source-mismatch`，印一行（只有來源名稱）。做法同 `tools/api-prep/lib/common.mjs`。
+   - assistant：每個 `tool_use` 印一行 `  - <工具> <目標>`（檔名 / 指令第一個字 / pattern / host / skill，截 60 字）；文字訊息印一行 `  · <第一段>`（截 160 字）；🔴 控制字元一律換成空白，不重印工具輸出。
+   - result：印 `api-worker: claude ended — turns <n>, usd <n> (<subtype>)`。
+3. claude 結束後依 C-5 讀工單、分類原因、回報 `final: true`、需要時代送通知。
+4. 最後一行 `api-worker: <原因代號> (usd <n>, turns <n>, exit <n>)`；包裝程式的 exit code = claude 的（`key-source-mismatch` 時為 1；用法錯誤 2）。
+
+### 契約 C-5：結束後讀工單、代送通知
+
+| # | 內容 |
+|---|---|
+| ① | 有 `CT_HOME`（隔離派工）→ `$CT_HOME/_ct-workorders/`；沒有 → cwd 往上找到有 `.git` 的目錄（cwd 所在 repo）的 `_ct-workorders/`。🔴 不讀 worktree 裡那份（開工當下的複本，之後不會更新）。依完整 ID 找 `<ID>-*.md`（熱區，找不到再找 `_archive/workorders/`），只讀 frontmatter 的頂層 `status` |
+| ② | 只在 `status` 是 `PENDING` / `IN_PROGRESS`，或找不到、同號多張、讀不到、解析不了時，才代送 `<工單 ID> 需要協助`；其他狀態（DONE / FIXED / PARTIAL / BLOCKED / FAILED…）一律不送。所以 Worker 先送「完成」、最後一個 turn 超預算 exit 1 的情況不會多一則 |
+| ③ | 經 `bat-notify.mjs`（與包裝程式同目錄、以同一個 node 執行），`--source` = 完整工單 ID（含前綴），`--target` = `BAT_TOWER_TERMINAL_ID`；`CT_MODE=yolo` 帶 `--submit`，`on` / `ask` / 沒設 / 不認得的值 → 不帶（預填，同 ct-exec）；`off` 或沒有 `BAT_TOWER_TERMINAL_ID` / `BAT_REMOTE_PORT` / `BAT_REMOTE_TOKEN` → 不呼叫，印出手動訊息；bat-notify 失敗也印手動訊息。通知字串固定 `<工單 ID> 需要協助`，原因代號只在最後一行與 `apiCost.reason` |
+
+### 原因代號
+
+| 代號 | 條件（依序判斷，先符合者為準） |
+|---|---|
+| `key-source-mismatch` | init 的 `apiKeySource` 不是 `ANTHROPIC_API_KEY`（claude 已被結束、工單沒跑） |
+| `ok` | 工單已是終態（C-5 ② 不送的那些） |
+| `credit-exhausted` | assistant 訊息的 `error` 是 `billing_error`，或有錯誤時文字含「Credit balance is too low」/「reached your specified (workspace) API usage limits」/ spend limit 等 |
+| `budget-reached` | result `subtype: error_max_budget_usd` 或 `terminal_reason: budget_exhausted` |
+| `max-turns` | result `subtype: error_max_turns` |
+| `question-pending` | 呼叫過 AskUserQuestion（`-p` 下不提供，見 Q-3）或它出現在 `permission_denials` |
+| `permission-denied` | result `permission_denials` 非空 |
+| `question-pending` | 最後一則訊息在問人（最後 400 字有 `?`／`？`、「請選擇／請確認…」、`which option` 等） |
+| `claude-error` | 找不到 / 無法啟動 claude、沒有 result、`is_error`、exit ≠ 0 |
+| `incomplete` | 以上皆非但工單未收尾 |
+
+- `-p` 可能有多個 `result`（背景工作完成後會再跑一個回合，Q-3 實測 3）：`total_cost_usd` 取最後一個（實測 `modelUsage` 是整個 session 的累計），`num_turns` 加總、`permission_denials` 合併，前面出現過的錯誤 subtype 保留。
+
+### 契約 C-6：`apiCost` 與 `--close-worker`
+
+- ① `terminal:get-state`（`bat_get_state`）對 API 額度 Worker 分頁多 `apiCost: { usd: number|null, estimate: true, reason: <代號>|null, final: boolean, turns: number|null }`：包裝程式開始時 `final: false`，結束（不論成敗）時寫最後值 `final: true`。`usd` 取 result 的 `total_cost_usd`（本機估算，所以 `estimate` 恆為 true）。🔴 其他分頁沒有這個鍵；資料只在主行程記憶體（`PtyInstance.apiCost`），PTY 結束、⏻ 重開、Terminal Server recovery 重建都清掉，不存檔。`terminal:list` 的列不是 state 物件，不帶 `apiCost`。
+- ② 回報 `final: true` 之前（= 回報過 `final: false`、還沒回報 `final: true`），這個分頁的 `--close-worker` 排程到期時不關：每秒檢查一次，收到 `final: true` 後再走既有的安靜等待（5 s，最多 60 s，從收到的那一刻起算）；上限是排程到期後 30 分鐘（`API_WORKER_CLOSE_MAX_WAIT_MS`），到了就照既有規則關並記一行；等待中 PTY 結束 → 照既有規則略過（日誌多註明）。使用者輸入照舊取消。`--close-worker` 的回應、exit code、輸出不變（排程照樣回 0）；其他分頁不受影響。唯一實作 `WorkerCloseScheduler` 的 `apiCostPending` dep（`electron/close-worker.ts`），判斷 `PtyManager.isApiCostPending`。
+
+### 回報通道 `terminal:report-api-cost`
+
+- 參數 `{ final: boolean, usd?: number|null, turns?: number|null, reason?: <代號>|null }`，執行期驗證（`parseApiCostReport`，`src/lib/credit-mode.ts`）：`usd` 0～100,000、`turns` 0～1,000,000 的整數、`reason` 只收代號表的值；其他鍵忽略。回應 `{ ok: true, terminalId, apiCost }` 或 `{ ok: false, code: INVALID_ARGS | NOT_FOUND, message }`。
+- 🔴 只有 worker 權杖能呼叫（`HELPER_CHANNEL_ROLES`，`authorizeHelperInvoke` 另檢查參數是物件），目標一律是呼叫者自己（`ctx.helper.terminalId`，比照 `terminal:report-hook`）；不是執行中的 API 額度 Worker（`creditMode: 'api'` 且有工單）→ `NOT_FOUND`、不存。不進 `PROXIED_CHANNELS`。
+- 註冊在 `registerTerminalCommandHandlers`（本機與 headless 共用；headless 沒有 API 額度 Worker，一律 `NOT_FOUND`）。
+
+### Q-3 實測（T1166，CT 回覆 Q-3 與塔台補充（執行中 #1））
+
+訂閱登入、`claude-haiku-5-5`、CLI 2.1.345、暫存 repo（`%TEMP%/bat-t1166/`，收單前刪除）；子程序 env 去掉 `BAT_*` / `CT_*` / `CLAUDE_CODE_*` / `CLAUDECODE` / `ANTHROPIC_*` 後再加實驗需要的變數；合計 8 次 `claude -p`，每次 `--max-turns` / `--max-budget-usd` 有上限。
+
+| # | 項目 | 結果 |
+|---|---|---|
+| 1 | `CT_RUN_MODE` 是否傳到 `-p` 的 Bash 子程序 | ✅ 傳得到：`printenv CT_RUN_MODE` → `print`（另一次以 `${CT_RUN_MODE+x}` 只印有無 → present） |
+| 2 | `-p` 下呼叫 AskUserQuestion | 有無 `--permission-prompts none` 都一樣：init 的 `tools` 沒有 AskUserQuestion，呼叫時 tool_result 錯誤「No such tool available: AskUserQuestion. AskUserQuestion is disabled for this session」（或模型以 ToolSearch 找不到），`permission_denials` 是空的，`success`、exit 0。⇒ 包裝程式以「呼叫過 AskUserQuestion」判斷 `question-pending`。塔台採納 CT 建議，W1 的 `creditWorkerPrintArgs` 仍加上 `--permission-prompts none` 當第二道防線；5(a)(b) 兩次 ct-exec 實跑在它之下 Bash / Edit / Write / git commit 都正常（`permission_denials` 空），沒有擋到 ct-exec 需要的東西 |
+| 3 | 背景工作超過 `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` | 設 15000 ms、背景 `sleep 40`：**沒有被收掉**。主回合 6 s 結束（第一個 `result`），`-p` 繼續等到背景工作完成（整體約 50 s）、檔案有寫出，之後因 `task_notification` 再跑一個回合、出現第二個 `result`（`total_cost_usd` 為累計值）。這個變數在 2.1.345 沒有照名稱生效，原因未查；包裝程式已處理多個 `result` |
+| 4 | CT print ⑤（工單已終態時 ct-exec 自己送「需要協助」）與包裝程式代送不重複 | 單元測試證明：工單為 DONE / PARTIAL / BLOCKED / FAILED → 包裝程式不送（`scripts/__tests__/bat-p-worker.test.mjs`）。⚠️ 工單找不到或同號多張時，C-5 ② 規定包裝程式要送，CT ⑤ 也會送 ⇒ 這兩種情況會收到兩則（見已知限制） |
+| 5(a) | pre.1 ct-exec，`CT_MODE=yolo` 要問塔台 | 工單 BLOCKED＋`tower_question: open`＋commit，不用 `--ask`、不等待；之後送一次 `--source T9004 --target <塔台> --submit "T9004 需要協助"`（以只記錄參數的假 `bat-notify.mjs` 取得）。包裝程式此時讀到 BLOCKED → 不再送 |
+| 5(b) | pre.1 ct-exec，`CT_MODE=ask` 的互動研究單 | 不呼叫 AskUserQuestion，問題寫成 Q-1、BLOCKED、commit，送 `--source T9003 --target <塔台> "T9003 需要協助"`（不帶 `--submit`） |
+| (c) | 隔離派工讀 `$CT_HOME` 那份 | 單元測試：假的 CT_HOME（DONE）與 worktree（IN_PROGRESS）兩份不同 status → 讀到 DONE |
+| 實機 | 包裝程式在訂閱登入下 | init `apiKeySource: none` → 3.4 s 內結束 claude，工單維持 PENDING，最後一行 `api-worker: key-source-mismatch (usd n/a, turns n/a, exit 1)` |
+
+- 5(a)(b) 的做法：pre.1 的 `skills/ct-exec/` 複製到暫存 repo 的 `.claude/skills/`。**同名的專案層 skill 蓋不過使用者層**（第一次以 `/ct-exec` 呼叫，session 紀錄顯示載入 6.11.0），所以複本只把 frontmatter `name` 改成 `ct-exec-pre1`（內容不動），以 `/ct-exec-pre1` 呼叫，session 紀錄確認載入 `6.12.0-pre.1`。使用者層設定沒有改。
+
+### 必守規則
+
+- 🔴 key（原則 2）：包裝程式不讀、不印、不記 key，只看 init 的 `apiKeySource` 名稱。bat-scripts.log（`script: bat-p-worker`）只記工單 ID、原因代號、數字（usd、turns、exit、工具呼叫數）、工單 status / 讀取問題代碼、通知結果；不記模型輸出、工具參數、檔案內容。
+- 🔴 預設零變化：沒帶 `--credit api` 的派工命令逐字不變（builder 只在 `creditWorker` 存在時包裝）；其他分頁沒有 `apiCost`、`--close-worker` 不變。
+- 🔴 BAT 不自動改用訂閱重跑（原則 4）；中途用完由 CT 塔台決定。
+- 包裝程式常數（`API_COST_REPORT_CHANNEL`、`API_WORKER_REASONS`、`--claude`）是 `src/lib/credit-mode.ts` 的複本，測試比對兩邊一致。
+
+### 唯一實作
+
+| 位置 | 內容 |
+|---|---|
+| `scripts/bat-p-worker.mjs` | 包裝程式（`runWorker`、`classifyReason`、`readWorkorderStatus`、`notifyPlan`、`applyStreamEvent`、`resolveClaudeExecutable`）；零依賴，用 `bat-mcp.mjs` 的 `BatConnection` 與 `_bat-logger.mjs` |
+| `src/lib/credit-mode.ts` | `CREDIT_WORKER_WRAPPER_SCRIPT`、`API_COST_REPORT_CHANNEL`、`ApiWorkerReason` / `API_WORKER_REASONS`、`ApiCost`、`parseApiCostReport`、`API_WORKER_CLOSE_MAX_WAIT_MS`；`creditWorkerPrintArgs` 多 `--permission-prompts none` |
+| `electron/terminal-command-handlers.ts` | `creditWorkerWrapperCommand`、`claudeLaunchAsArgument`、builder 的 `creditWorkerWrapper` dep、`terminal:report-api-cost` handler |
+| `electron/pty-manager.ts` | `PtyInstance.apiCost`、`setApiCost` / `getApiCost` / `isApiCostPending` |
+| `electron/terminal-query-handlers.ts` | `terminal:get-state` 的 `apiCost`（`getApiCost`） |
+| `electron/close-worker.ts` | `apiCostPending` dep、`CLOSE_WORKER_API_COST_POLL_MS` |
+| `electron/remote/helper-capability.ts` | `terminal:report-api-cost` = `['worker']` |
+| `electron/main.ts` / `electron/remote/headless-entry.ts` | `creditWorkerWrapper`（main）、`apiCostPending`（兩邊） |
+| `package.json` `build.extraResources` / `scripts/build-server-bundle.mjs` | helper 清單兩處都有 `bat-p-worker.mjs` |
+
+### 已知限制
+
+- 工單找不到或同號多張：C-5 ② 規定包裝程式代送，CT print ⑤ 也會自己送 ⇒ 塔台收到兩則「需要協助」（工單未變更，不影響狀態）。要避免須改契約（例如這兩種情況改由其中一方送），不在本單範圍。
+- `credit-exhausted` 的判斷依文字與 `billing_error`；真正額度用完時的 exit code、`is_error` 與訊息尚未實測（W5 以真 key 驗收）。
+- `question-pending` 的「最後一則訊息在問人」是文字啟發式，可能誤判成 `incomplete` 或反之；不影響是否通知（是否通知只看工單 status）。
+- key-source 檢查結束的是 claude 本身（`child.kill()`）；claude 已啟動的子程序（MCP server 等）由 claude 自己收。
+- 執行中 `apiCost.usd` 是 `null`，只在結束時有值（`-p` 的 stream-json 沒有逐回合的花費）。
+- `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` 在 CLI 2.1.345 沒有照名稱生效（Q-3 實測 3），背景工作會讓 `-p` 一直等。
+- 包裝程式依賴分頁 PATH 上的 `node`（與 hooks / BAT MCP 相同）；沒有 node 時命令直接失敗，claude 不會啟動、也不會代送通知。
+
+### 驗證
+
+- `scripts/__tests__/bat-p-worker.test.mjs`：參數、frontmatter status、C-5 ①（CT_HOME vs worktree 兩份不同 status、熱區 / 歸檔、找不到 / 同號 / 解析不了）、C-5 ②、原因代號（T1164 r1～r6 與 Q-3 的形狀）、多個 `result`、進度行、通知方式（yolo / on / ask / off / 沒 env、完整 ID）、claude 路徑解析、`runWorker`（假 claude：回報順序、exit code、key-source-mismatch 結束 claude、已終態不送）、🔴 假 key 任何 8 碼片段不出現在輸出 / 日誌 / 回報、與 `credit-mode.ts` 常數一致、真的子程序（node 當假 claude）。
+- `electron/__tests__/api-credit-worker-wrapper.test.ts`：builder（pwsh / posix / cmd、前綴 ID、沒有 `creditWorker` 時命令不變、沒有 dep 時是 W1 命令）、`terminal:report-api-cost`（只寫自己、參數驗證、非 API Worker `NOT_FOUND`、日誌）、`authorizeHelperInvoke`、真 PtyManager 的 `apiCost` 生命週期與 `get-state`、`WorkerCloseScheduler`（延後、30 分上限、PTY 結束、其他分頁不變）、source guard。
+- 既有 W1 測試改成新的 print 參數（`--permission-prompts none`），其他斷言不變。
 
 ## CLAUDE.md 原文（T1151 移出）
 
@@ -597,3 +715,15 @@ T1165（PLAN-079 W1）為了放進「PLAN-079 W1」一行並維持字元數，�
 - W4 那行開頭：W4（T1155）：工作區設定只讓「+」→「終端」預設開 API 分頁，
 - W5 那行開頭（🔴 之前）：W5（T1157）：「Claude Agent（API 額度）」面板的 key 每次 query 前由主行程取得、只經 `sdkSpawnEnv(…, { apiKey })` 進其 `options.env`。
 - 唯一實作那行的 W1：`ApiCreditKeyStore`（`electron/api-credit-key.ts`，不 import electron、userData lazy）（「userData lazy」是 CLAUDE.md「Logging」節 BUG-119 規則 ② 對所有模組的要求）。
+
+### T1166 改寫前的原文
+
+T1166（PLAN-079 W2）為了放進「W2（T1166）」一行並維持字元數，精簡 CLAUDE.md 該節下列非 🔴 文字（🔴 句不變），改寫前原文：
+
+- 用途：PLAN-078（訂閱與 API 額度分流）。W0（T1147）遮罩、key 提示；W1（T1148）存 key。
+- W2 那行開頭（🔴 之前）：W2（T1153）：「+」→「終端（API 額度）」shell 分頁（旗標 `creditMode: 'api'`，「API」徽章）。
+- W3 那行開頭：W3（T1154）：片段 api-tab 開新 API 分頁送出，
+- W4 那行開頭：W4（T1155）：工作區預設只用於「+」→「終端」，唯一實作 `workspaceDefaultCreditMode`；
+- W5 那行開頭（🔴 之前）：W5（T1157）：API 額度面板的 key 每次 query 前取得、只經 `sdkSpawnEnv(…, { apiKey })` 進 `options.env`。
+- PLAN-079 W1 那行開頭（🔴 之前）：PLAN-079 W1（T1165）：塔台 `--credit api` 派 API 額度 Worker（`claude -p`），拒絕 exit 14。
+- 唯一實作那行：唯一實作：W0 `src/lib/terminal-output-redaction.ts`、`redactPreview`（`src/lib/thumbnail-preview.ts`）、`electron/inherited-api-key-hint.ts`（不 import electron）；W1 `ApiCreditKeyStore`（`electron/api-credit-key.ts`，不 import electron）、`src/components/ApiCreditKeySection.tsx`。

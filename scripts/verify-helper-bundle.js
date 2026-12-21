@@ -114,13 +114,13 @@ checkNoServerBundleBaseline();
 // Checked here (source parse; the build script runs main() at load and cannot
 // be imported):
 //   - the list exists and holds bat-terminal.mjs + bat-notify.mjs + bat-mcp.mjs (T0584) + bat-hook.mjs (T0590)
-//     + bat-batch.mjs (T1162)
+//     + bat-batch.mjs (T1162) + bat-p-worker.mjs (T1166)
 //   - every listed file exists in scripts/
 //   - the list is closed under static relative .mjs imports
 //   - the build actually copies it (copyHelperScripts() is called)
 
 const SERVER_BUNDLE_SCRIPT = path.join(projectRoot, 'scripts', 'build-server-bundle.mjs');
-const REQUIRED_SERVER_BUNDLE_HELPERS = ['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', 'bat-batch.mjs'];
+const REQUIRED_SERVER_BUNDLE_HELPERS = ['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', 'bat-batch.mjs', 'bat-p-worker.mjs'];
 
 function parseServerBundleHelperScripts(source) {
   const listMatch = source.match(/const\s+serverBundleHelperScripts\s*=\s*\[([\s\S]*?)\]/);

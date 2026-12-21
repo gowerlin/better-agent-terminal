@@ -625,6 +625,8 @@ export function createHeadlessTerminalModule(opts: {
     })
     const workerCloser = new WorkerCloseScheduler({
       getPtyManager: opts.getPtyManager,
+      // PLAN-079 W2 / T1166 (C-6 ②): same rule as Electron main (headless has no API credit Worker: always false)
+      apiCostPending: id => opts.getPtyManager()?.isApiCostPending(id) ?? false,
       ...(opts.isWorkerOf ? { isOwnedBy: opts.isWorkerOf } : {}),
       cleanupWorktree: (record, mode) => ctWorktree.cleanup(record, mode),
       emit: (channel, payload) => {

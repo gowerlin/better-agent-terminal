@@ -91,7 +91,7 @@ import { ClaudeAgentManager, createElectronClaudeEmit, createElectronNotifier, t
 import { PickedWorkerAlertSounds, readWorkerAlertSound, workerAlertSoundExtension, WORKER_ALERT_PICKED_FILE } from './worker-alert-sound'
 import { WORKER_ALERT_SOUND_EXTENSIONS } from '../src/lib/worker-alerts'
 import { API_CREDIT_KEY_FILE, ApiCreditKeyStore } from './api-credit-key'
-import { CREDIT_MODE_LOG_TAG, creditModeProxyRefusal, panelCreditModeProxyRefusal } from '../src/lib/credit-mode'
+import { CREDIT_MODE_LOG_TAG, CREDIT_WORKER_WRAPPER_SCRIPT, creditModeProxyRefusal, panelCreditModeProxyRefusal } from '../src/lib/credit-mode'
 import { CodexAgentManager } from './codex-agent-manager'
 import { checkForUpdates, parseUpdateSettings, StartupUpdateCheck, type UpdateCheckOutcome, type UpdateCheckResult, type UpdateSettings } from './update-checker'
 import { appMenuHideItems } from './app-menu-hide'
@@ -1287,6 +1287,8 @@ const buildAgentPromptCommand = createAgentPromptCommandBuilder({
   agyWritesOsc: agyOscVersionCheck, // T0988 (H-5): the same for a dispatched agy >= 1.4.0
   recordBlockedDetection: (terminalId, detection) => ptyManager?.setBlockedDetection(terminalId, detection),
   codexSkillName, // T0710
+  // PLAN-079 W2 / T1166: an API credit Worker's claude runs under the wrapper (local node, local helper dir)
+  creditWorkerWrapper: () => ({ node: batMcpHost.nodeCommand(), script: path.join(localHelperDir(), CREDIT_WORKER_WRAPPER_SCRIPT) }),
   logger,
 })
 
@@ -3387,6 +3389,8 @@ function registerProxiedHandlers() {
     ),
     // T0583: `--worktree remove|archive` once the isolated Worker's tab is gone
     cleanupWorktree: (record, mode) => ctWorktreeService.cleanup(record, mode),
+    // PLAN-079 W2 / T1166 (C-6 ②): an API credit Worker's close waits for its wrapper's final cost report
+    apiCostPending: id => ptyManager?.isApiCostPending(id) ?? false,
   })
   registerTerminalHandlers(registerHandler, {
     getPtyManager: () => ptyManager,

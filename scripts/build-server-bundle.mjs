@@ -48,6 +48,8 @@ const serverBundleHelperScripts = [
   // PLAN-078 W6 / T1162: Message Batches runner for API credit tabs and its shared flow
   'bat-batch.mjs',
   '_bat-batches.mjs',
+  // PLAN-079 W2 / T1166: the API credit Worker wrapper (headless refuses `--credit`; shipped so both lists stay one set)
+  'bat-p-worker.mjs',
 ]
 const VALID_TARGETS = ['linux-x64', 'linux-arm64', 'darwin-arm64']
 // T0546 (C2b): nativePackages carries the SDK js (`@anthropic-ai/claude-agent-sdk`, an esbuild

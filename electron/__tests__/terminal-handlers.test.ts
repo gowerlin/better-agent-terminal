@@ -58,7 +58,7 @@ const REMOTE: HandlerContext = { windowId: null, connectionId: 'conn-1' }
 const LOCAL_WINDOW: HandlerContext = { windowId: 'win-1' }
 
 describe('registerTerminalHandlers (T0431)', () => {
-  it('registers exactly the seven terminal channels (T0562: + terminal:set-role; T0710: + terminal:control-tower-prompt; T1007: + terminal:panel-dispatch)', () => {
+  it('registers exactly the eight terminal channels (T0562: + terminal:set-role; T0710: + terminal:control-tower-prompt; T1007: + terminal:panel-dispatch; T1166: + terminal:report-api-cost)', () => {
     expect([...setup().handlers.keys()].sort()).toEqual([
       'terminal:control-tower-prompt',
       'terminal:create-agent-command',
@@ -66,6 +66,7 @@ describe('registerTerminalHandlers (T0431)', () => {
       'terminal:keypress',
       'terminal:notify',
       'terminal:panel-dispatch',
+      'terminal:report-api-cost',
       'terminal:set-role',
     ])
   })

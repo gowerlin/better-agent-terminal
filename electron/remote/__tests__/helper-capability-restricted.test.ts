@@ -45,6 +45,7 @@ const CALLS: Array<[string, unknown[]]> = [
   ['terminal:wait', [{}]],
   ['worktree:terminal-status', [{}]],
   ['terminal:report-hook', [{ event: 'session-start' }]],
+  ['terminal:report-api-cost', [{ final: false }]], // T1166: a worker only
   ['question:ask', [{ question: 'q' }]],
   ['question:cancel', [{ questionId: 'q-1' }]],
   ['question:answer', [{ towerId: 'panel-1', questionId: 'q-1' }]],

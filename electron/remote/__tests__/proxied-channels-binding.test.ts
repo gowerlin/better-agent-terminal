@@ -30,6 +30,7 @@ const REGISTRY_ONLY_CHANNELS: ReadonlyMap<string, string> = new Map([
   ['terminal:wait', 'T0582: a helper long poll over RemoteServer; a renderer is pushed pty:output / pty:exit'],
   ['worktree:terminal-status', 'T0585: a helper (MCP shim / CT) reads the worktree status of an isolated Worker over RemoteServer, scoped by its capability'],
   ['terminal:report-hook', 'T0590: only scripts/bat-hook.mjs (a claude hook) calls it, over RemoteServer, for its own tab; a renderer has no blocked state to report'],
+  ['terminal:report-api-cost', 'T1166: only scripts/bat-p-worker.mjs (the API credit Worker wrapper) calls it, over RemoteServer, for its own tab (worker capability); a renderer has no cost to report'],
   // PLAN-048 / T0607: Worker asks its Tower (electron/tower-questions.ts), answered by the caller's capability
   ['question:ask', 'T0607: only a Worker helper (bat-notify.mjs --ask) over RemoteServer, to its own tower; a renderer never asks'],
   ['question:cancel', 'T0607: only a Worker helper over RemoteServer, its own questions'],
