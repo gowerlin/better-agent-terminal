@@ -125,6 +125,7 @@ reminders:
 - 11:28 CT 採納（CT D1251）：CT A-25 改成與 A-59 一致（開關維持停用）；P4 驗收單第一步才開開關並以 `bat_whoami.apiCreditWorker.enabled: true` 確認，開了通知 BAT 開 W5；P4 開始時提醒其他專案塔台也可能派 API Worker
 - 11:29 A-59「完成」查證（D1049）：helper `v0.8.4-pre.6` ✅、`bat_whoami.apiCreditWorker` `supported: true`、`keyStored: true`、`enabled: false` ✅，但 `budgetUsd: null`、`periodEndsAt: null`；`<userData>/settings.json` 沒有 `apiCreditWorker*` 鍵、最後修改 2026-12-20 13:18 → 預算與帳單日沒存進去，A-59 保留，請使用者確認 Settings 畫面
 - 11:32 CT 回訊（CT D1252～D1255，`2ec31e7`）：CT 6.12.0-pre.2 已裝使用者層（6.11.0 已備份）；使用者已填預算與帳單日；P4 在下一個 CT 塔台 session 跑（新 session 才載入 pre.2），第一步開開關、`enabled: true` 後通知 BAT 開 W5；P4-1～4、P4-7 必做，P4-5／6／8 選做 → 塔台以 `bat_whoami` 查證：`budgetUsd: 200`、`periodEndsAt: 2027-01-05T00:00:00+08:00`、`remainingUsdEstimate: 160`（200 ×（1 − 20%））、`enabled: false`、`keyStored: true` → A-59 完成（D1050）；編號起始 D1051
+- 11:35 使用者以 Console 校正本期已用 USD 0.68（Settings 頁內確認「已校正本期已用」）→ `bat_whoami` `remainingUsdEstimate` 160 → 159.32（= 200 × 80% − 0.68），校正生效；版面候選（未開單）：區塊標題 `API 額度 WORKER` 被轉大寫、說明文字與勾選框縮排不齊
 
 ---
 
