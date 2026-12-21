@@ -59,6 +59,9 @@
  * PLAN-077 W2 / T1139 (U-226: A): `terminal:whoami` of a declared Tower carries `ctReadLimitBytes` — the
  * answering host's `fs:readFile` limit for CT files (`CT_FILE_READ_LIMIT_BYTES`, src/lib/file-read-limit.ts);
  * other tabs never get the key. CT reads it to pick its size budget (no key ⇒ an older host, 512 KiB).
+ * PLAN-079 W3 / T1167 (C-1, D1045): `terminal:whoami` of a declared Tower carries `apiCreditWorker` (`{ supported,
+ * version: 1, enabled, keyStored, remainingUsdEstimate, budgetUsd, periodEndsAt, estimate: true }`,
+ * `deps.getApiCreditWorker`); other tabs never get the key. The answer is a Promise only then (reading the key store).
  * PLAN-079 W2 / T1166 (C-6 ①, D1041): `terminal:get-state` of a running API credit Worker whose wrapper
  * (scripts/bat-p-worker.mjs) reported carries `apiCost` (`{ usd, estimate: true, reason, final, turns }`,
  * `PtyManager.getApiCost`); every other tab, list rows and waits never get the key.
@@ -99,6 +102,7 @@ import {
 } from './remote/helper-capability'
 import { CT_FILE_READ_LIMIT_BYTES } from '../src/lib/file-read-limit'
 import type { ApiCost } from '../src/lib/credit-mode'
+import type { ApiCreditWorkerWhoami } from '../src/lib/api-credit-worker'
 
 /** No output for this long ⇒ `idle` (the `--close-worker` quiet time; not a setting). */
 export const TERMINAL_QUERY_IDLE_MS = CLOSE_WORKER_IDLE_MS
@@ -239,6 +243,12 @@ export interface TerminalQueryDeps {
    * numbers). Absent ⇒ the key is never returned (an older host).
    */
   getTowerAutoNewConversationConfig?(): TowerAutoNewConversationConfig
+  /**
+   * PLAN-079 W3 / T1167 (C-1): `terminal:whoami`'s `apiCreditWorker` of a declared Tower (src/lib/api-credit-worker.ts
+   * `apiCreditWorkerWhoami`; Electron main: the key store, settings and ledger; headless: `supported: false`). Numbers
+   * and booleans only. Absent ⇒ the key is never returned (an older host).
+   */
+  getApiCreditWorker?(): Promise<ApiCreditWorkerWhoami> | ApiCreditWorkerWhoami
   /** Tests. Default `Date.now` / `setTimeout` / `clearTimeout`. */
   now?(): number
   setTimer?(fn: () => void, ms: number): unknown
@@ -665,7 +675,7 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
     const workorder = workorderOf(pm, target) // T1067: + a reattached Worker's saved work order
     const agentPreset = agentPresetOf(pm, target) // T1067: + a reattached tab's saved / restored preset
     audit(channel, ctx, target, 'ok')
-    return {
+    const answer = {
       ok: true,
       terminalId: target,
       ...(workspaceId ? { workspaceId } : {}),
@@ -690,6 +700,20 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
       // files; CT uses a larger budget only when the key is there (an older host: no key)
       ...(info.role === 'tower' ? { ctReadLimitBytes: CT_FILE_READ_LIMIT_BYTES } : {}),
     }
+    // PLAN-079 W3 / T1167 (C-1): only a declared Tower — whether CT may dispatch an API credit Worker (numbers only)
+    if (info.role === 'tower' && deps.getApiCreditWorker) {
+      // a failure leaves the key out (CT: not available → a subscription Worker), never fails whoami
+      const failed = (err: unknown) => {
+        deps.logger.log(`[helper-query] ${channel} apiCreditWorker unavailable: ${err instanceof Error ? err.name : 'error'}`)
+        return answer
+      }
+      try {
+        return Promise.resolve(deps.getApiCreditWorker()).then(value => ({ ...answer, apiCreditWorker: value }), failed)
+      } catch (err) {
+        return failed(err)
+      }
+    }
+    return answer
   })
 
   registerHandler('terminal:list', (ctx: HandlerContext, raw?: unknown) => {

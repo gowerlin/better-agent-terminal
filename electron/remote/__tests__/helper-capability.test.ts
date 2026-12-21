@@ -145,7 +145,7 @@ describe('safeTokenEqual (T0432)', () => {
 })
 
 describe('authorizeHelperInvoke — whitelist (T0432)', () => {
-  it('the whitelist is exactly the 21 helper channels (T0536: + terminal:close-worker, T0562: + terminal:set-role, T0579: + terminal:create-with-command for towers, T0582: + 5 read-only queries for both roles, T0585: + worktree:terminal-status, T0590: + terminal:report-hook, T0607: + 5 question channels; BUG-245 / T1007: + `restricted` on the 6 self-only reads and report-hook; T1053: + terminal:new-conversation for towers; T1166: + terminal:report-api-cost for workers)', () => {
+  it('the whitelist is exactly the 22 helper channels (T0536: + terminal:close-worker, T0562: + terminal:set-role, T0579: + terminal:create-with-command for towers, T0582: + 5 read-only queries for both roles, T0585: + worktree:terminal-status, T0590: + terminal:report-hook, T0607: + 5 question channels; BUG-245 / T1007: + `restricted` on the 6 self-only reads and report-hook; T1053: + terminal:new-conversation for towers; T1166: + terminal:report-api-cost for workers; T1167: + terminal:report-api-credit-spend for towers / workers)', () => {
     expect(HELPER_CHANNEL_ROLES).toEqual({
       'terminal:create-agent-command': ['tower'],
       'terminal:create-with-command': ['tower'],
@@ -163,6 +163,7 @@ describe('authorizeHelperInvoke — whitelist (T0432)', () => {
       'worktree:terminal-status': ['tower', 'worker', 'restricted'],
       'terminal:report-hook': ['tower', 'worker', 'restricted'],
       'terminal:report-api-cost': ['worker'], // T1166
+      'terminal:report-api-credit-spend': ['tower', 'worker'], // T1167
       'question:ask': ['worker'],
       'question:cancel': ['worker'],
       'question:answer': ['tower'],

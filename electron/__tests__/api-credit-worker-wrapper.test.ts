@@ -147,7 +147,7 @@ describe('createAgentPromptCommandBuilder: the wrapper around the API credit Wor
 
 // ── terminal:report-api-cost with a fake PTY manager ─────────────────────
 
-function setupReport(pm: Record<string, unknown> | null) {
+function setupReport(pm: Record<string, unknown> | null, ledger?: TerminalCommandHandlerDeps['recordApiCreditSpend']) {
   const handlers = new Map<string, (ctx: unknown, ...args: unknown[]) => unknown>()
   const events: Array<{ event: string; payload: Record<string, unknown> }> = []
   const deps: TerminalCommandHandlerDeps = {
@@ -159,12 +159,85 @@ function setupReport(pm: Record<string, unknown> | null) {
     pickWhitelistedEnv: env => ({ ...(env ?? {}) }),
     mirrorToBatScripts: (event, payload) => { events.push({ event, payload }) },
     logger,
+    ...(ledger ? { recordApiCreditSpend: ledger } : {}), // T1167
   }
   registerTerminalCommandHandlers(deps)
   const call = (ctx: unknown, ...args: unknown[]) => handlers.get(API_COST_REPORT_CHANNEL)!(ctx, ...args) as Record<string, unknown>
-  return { call, events }
+  const callSpend = (ctx: unknown, ...args: unknown[]) => handlers.get('terminal:report-api-credit-spend')!(ctx, ...args) as Record<string, unknown>
+  return { call, callSpend, events }
 }
 const WORKER_CTX = (id = 'worker-1'): HandlerContext => ({ windowId: null, connectionId: 'helper', helper: { terminalId: id, role: 'worker', towerId: 'tower-1' } })
+
+describe('PLAN-079 W3 / T1167: the API credit ledger from terminal:report-api-cost and terminal:report-api-credit-spend', () => {
+  function ledgerPm() {
+    let last: { final: boolean } | undefined
+    return {
+      isAlive: (id: string) => ['worker-1', 'plain-1', 'api-shell'].includes(id),
+      creditModeOf: (id: string) => (id === 'worker-1' || id === 'api-shell' ? 'api' : undefined),
+      setApiCost: vi.fn((id: string, cost: { final: boolean }) => { if (id !== 'worker-1') return false; last = cost; return true }),
+      getApiCost: (id: string) => (id === 'worker-1' ? last : undefined),
+      getWorkorder: (id: string) => (id === 'worker-1' ? 'BG-T1167' : undefined),
+      create: vi.fn(),
+    }
+  }
+
+  it('a run\'s first final: true with usd > 0 is recorded once (source worker + its work order); repeats and final false are not', () => {
+    const record = vi.fn()
+    const h = setupReport(ledgerPm(), record)
+    h.call(WORKER_CTX(), { final: false })
+    expect(record).not.toHaveBeenCalled()
+    h.call(WORKER_CTX(), { final: true, usd: 0.42, turns: 3, reason: 'ok' })
+    h.call(WORKER_CTX(), { final: true, usd: 0.42, turns: 3, reason: 'ok' }) // a duplicate report
+    expect(record.mock.calls).toEqual([[{ usd: 0.42, source: 'worker', workorder: 'BG-T1167' }]])
+    // a new run in the same tab (final false, then final true) is a new spend
+    h.call(WORKER_CTX(), { final: false })
+    h.call(WORKER_CTX(), { final: true, usd: 0.1, reason: 'incomplete' })
+    expect(record).toHaveBeenCalledTimes(2)
+    // usd null / 0 → nothing
+    const r2 = vi.fn()
+    const h2 = setupReport(ledgerPm(), r2)
+    h2.call(WORKER_CTX(), { final: true, usd: null, reason: 'key-source-mismatch' })
+    const h3 = setupReport(ledgerPm(), r2)
+    h3.call(WORKER_CTX(), { final: true, usd: 0, reason: 'ok' })
+    expect(r2).not.toHaveBeenCalled()
+  })
+
+  it('a refused report (not an API credit Worker) is not recorded; no ledger dep (headless) → report as before', () => {
+    const record = vi.fn()
+    const h = setupReport(ledgerPm(), record)
+    expect(h.call(WORKER_CTX('plain-1'), { final: true, usd: 1 })).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    expect(record).not.toHaveBeenCalled()
+    expect(setupReport(ledgerPm()).call(WORKER_CTX(), { final: true, usd: 1, reason: 'ok' })).toMatchObject({ ok: true })
+  })
+
+  it('terminal:report-api-credit-spend: the caller\'s own API credit tab only; numbers only; 0 not recorded', () => {
+    const record = vi.fn()
+    const h = setupReport(ledgerPm(), record)
+    const shell: HandlerContext = { windowId: null, connectionId: 'helper', helper: { terminalId: 'api-shell', role: 'tower' } }
+    expect(h.callSpend(shell, { usd: 0.25, source: 'batch', terminalId: 'plain-1', note: FAKE_KEY })).toEqual({ ok: true, terminalId: 'api-shell', usd: 0.25 })
+    expect(record.mock.calls).toEqual([[{ usd: 0.25, source: 'batch' }]])
+    expect(h.callSpend(shell, { usd: 0, source: 'batch' })).toMatchObject({ ok: true })
+    expect(record).toHaveBeenCalledTimes(1)
+    const plain: HandlerContext = { windowId: null, connectionId: 'helper', helper: { terminalId: 'plain-1', role: 'tower' } }
+    expect(h.callSpend(plain, { usd: 1, source: 'batch' })).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    expect(h.callSpend({ windowId: 'w1' }, { usd: 1, source: 'batch' })).toMatchObject({ ok: false, code: 'INVALID_ARGS' })
+    for (const bad of [null, { usd: 1 }, { usd: -1, source: 'batch' }, { usd: '1', source: 'batch' }, { usd: 1, source: 'worker' }]) {
+      expect(h.callSpend(shell, bad), JSON.stringify(bad)).toMatchObject({ ok: false, code: 'INVALID_ARGS' })
+    }
+    expect(record).toHaveBeenCalledTimes(1)
+    // headless: no ledger → NOT_FOUND
+    expect(setupReport(ledgerPm()).callSpend(shell, { usd: 1, source: 'batch' })).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    expectNoKey(h.events, 'bat-scripts')
+    expectNoKey(record.mock.calls, 'ledger')
+  })
+
+  it('authorizeHelperInvoke: tower / worker with an object; restricted denied', () => {
+    expect(authorizeHelperInvoke({ terminalId: 'a', role: 'tower' }, 'terminal:report-api-credit-spend', [{ usd: 1, source: 'batch' }])).toEqual({ ok: true })
+    expect(authorizeHelperInvoke({ terminalId: 'b', role: 'worker', towerId: 'a' }, 'terminal:report-api-credit-spend', [{ usd: 1, source: 'batch' }])).toEqual({ ok: true })
+    expect(authorizeHelperInvoke({ terminalId: 'b', role: 'worker', towerId: 'a' }, 'terminal:report-api-credit-spend', ['x'])).toMatchObject({ ok: false })
+    expect(authorizeHelperInvoke({ terminalId: 'c', role: 'restricted' }, 'terminal:report-api-credit-spend', [{ usd: 1, source: 'batch' }])).toMatchObject({ ok: false })
+  })
+})
 
 describe('terminal:report-api-cost (C-6 ①)', () => {
   function fakePm() {
@@ -293,7 +366,8 @@ describe('the real PtyManager: apiCost on an API credit Worker only; terminal:ge
       registerHandler: register,
       getPtyManager: () => m as unknown as ReturnType<TerminalCommandHandlerDeps['getPtyManager']>,
       emit: () => {},
-      readPersistedSettingsSync: () => null,
+      // T1167 (C-3): the switch on (W2 tests dispatch an API credit Worker)
+      readPersistedSettingsSync: () => ({ apiCreditWorkerEnabled: true }) as unknown as ReturnType<TerminalCommandHandlerDeps['readPersistedSettingsSync']>,
       buildAgentPromptCommand: async o => ({ command: `claude${o.creditWorker ? ` ${creditWorkerPrintArgs(o.creditWorker)}` : ''} '/ct-exec ${o.workorder}'`, agentId: 'claude-cli', prompt: '', prefixNormalized: false }),
       pickWhitelistedEnv: env => ({ ...(env ?? {}) }),
       mirrorToBatScripts: (event, payload) => { events.push({ event, payload }) },

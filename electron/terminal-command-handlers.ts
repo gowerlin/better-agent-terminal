@@ -19,6 +19,12 @@ import { buildAgyPromptCommand, type AgyPromptCommand, type AgyTrustDecision } f
 import { buildCodexPromptCommand, type CodexPromptCommand, type CodexTrustDecision } from '../src/lib/codex-dispatch-trust'
 import { createdExternallyPreviewPreset } from '../src/lib/terminal-screen-preview'
 import {
+  API_CREDIT_SPEND_REPORT_CHANNEL,
+  normalizeApiCreditWorkerSettings,
+  parseApiCreditSpendReport,
+  type ApiCreditLedgerSource,
+} from '../src/lib/api-credit-worker'
+import {
   API_COST_REPORT_CHANNEL,
   CREDIT_MODE_LOG_TAG,
   CREDIT_WORKER_WRAPPER_CLAUDE_FLAG,
@@ -115,6 +121,10 @@ interface TerminalPtyManager {
    * false = not stored (not running / not an API credit Worker). Absent ⇒ `terminal:report-api-cost` answers NOT_FOUND.
    */
   setApiCost?(id: string, cost: ApiCost): boolean
+  /** PLAN-079 W3 / T1167: the last `apiCost` of running PTY `id` (a run's first `final: true` goes to the ledger once). */
+  getApiCost?(id: string): ApiCost | undefined
+  /** PLAN-079 W3 / T1167: the work order of PTY `id` (a worker ledger entry's id). */
+  getWorkorder?(id: string): string | undefined
   /**
    * BUG-263 / T1068: PTY `id` was just created for a helper / panel dispatch — Electron keeps its launch
    * (preset + CT dispatch flags) for after BAT reopens (electron/worker-launch-persistence.ts).
@@ -396,6 +406,11 @@ export interface TerminalCommandHandlerDeps {
   /** T0431 (headless): why a client-supplied `shell` is unacceptable, or null when fine. */
   rejectShell?(shell: unknown): string | null
   readPersistedSettingsSync(): PersistedShellSettings | null
+  /**
+   * PLAN-079 W3 / T1167: adds an entry to the API credit ledger (Electron main: electron/api-credit-ledger.ts; numbers,
+   * the source and a worker's work order id only). Absent (headless) ⇒ nothing is recorded.
+   */
+  recordApiCreditSpend?(entry: { usd: number; source: ApiCreditLedgerSource; workorder?: string }): void
   buildAgentPromptCommand(opts: AgentPromptCommandOptions): Promise<BuiltAgentCommand | null>
   /**
    * T0433 (headless): why the resolved agent cannot run on this host, or null when it can
@@ -1057,7 +1072,7 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
         return { ok: false, code: 'FORBIDDEN', error: '--credit api is for a Tower (tower capability) only' }
       }
       if (!hasSkillPayload || opts.skill !== 'ct-exec') return creditWorkerRefused(opts.id, 'not-ct-exec')
-      if (deps.getPtyManager()?.holdsApiCreditKey?.() !== true) return creditWorkerRefused(opts.id, 'remote')
+      // T1167 (C-3): not-claude (the builder, below) → remote → disabled → no-key / auth-token (createWithCommand)
       creditWorker = creditRequest.spec
     }
 
@@ -1090,6 +1105,9 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     })
     if (!resolved) return false
     if (creditWorker && resolved.creditRefusal) return creditWorkerRefused(opts.id, resolved.creditRefusal)
+    if (creditWorker && deps.getPtyManager()?.holdsApiCreditKey?.() !== true) return creditWorkerRefused(opts.id, 'remote')
+    // PLAN-079 W3 / T1167 (C-3): Settings "let Control Tower decide to use API credit" (off by default) — read per request
+    if (creditWorker && !normalizeApiCreditWorkerSettings(deps.readPersistedSettingsSync()).enabled) return creditWorkerRefused(opts.id, 'disabled')
 
     const unavailable = await deps.checkAgentAvailable?.(resolved.agentId) ?? null
     if (unavailable) {
@@ -1201,13 +1219,44 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     if (!parsed.ok) return fail(caller, 'INVALID_ARGS', parsed.error)
     const pm = deps.getPtyManager()
     if (!pm || !pm.isAlive(caller)) return fail(caller, 'NOT_FOUND', 'the terminal is not running')
+    // T1167: a run's first `final: true` (the last report was not final) goes to the API credit ledger once
+    const previous = pm.creditModeOf?.(caller) === 'api' ? pm.getApiCost?.(caller) : undefined
     if (pm.creditModeOf?.(caller) !== 'api' || !pm.setApiCost?.(caller, parsed.cost)) {
       return fail(caller, 'NOT_FOUND', 'not an API credit Worker')
     }
     const cost = parsed.cost
+    if (cost.final && previous?.final !== true && typeof cost.usd === 'number' && cost.usd > 0) {
+      const workorder = pm.getWorkorder?.(caller)
+      deps.recordApiCreditSpend?.({ usd: cost.usd, source: 'worker', ...(workorder ? { workorder } : {}) })
+    }
     deps.logger.log(`[api-cost] id=${caller} final=${cost.final} reason=${cost.reason ?? 'n/a'} usd=${cost.usd ?? 'n/a'} turns=${cost.turns ?? 'n/a'}`)
     deps.mirrorToBatScripts('api-cost', { channel: API_COST_REPORT_CHANNEL, terminalId: caller, result: 'ok', final: cost.final, reason: cost.reason, usd: cost.usd, turns: cost.turns })
     return { ok: true as const, terminalId: caller, apiCost: cost }
+  })
+
+  /**
+   * PLAN-079 W3 / T1167: `terminal:report-api-credit-spend` `{ usd, source: 'batch' }` — bat-batch (scripts/bat-batch.mjs)
+   * reports its `meta.json` `total_cost_usd` with the tab's own capability. The target is always the caller itself
+   * (`ctx.helper`); only a running API credit tab (`creditMode: 'api'`) is recorded, anything else → NOT_FOUND. Numbers
+   * only; logged: id, result, amount. Headless (no ledger, no API credit tab) answers NOT_FOUND.
+   */
+  deps.registerHandler(API_CREDIT_SPEND_REPORT_CHANNEL, (ctx, raw) => {
+    const caller = ctx.helper?.terminalId
+    const fail = (who: string, code: 'INVALID_ARGS' | 'NOT_FOUND', message: string) => {
+      deps.logger.warn(`[api-credit-spend] caller=${who} → ${code} (${message})`)
+      deps.mirrorToBatScripts('api-credit-spend', { channel: API_CREDIT_SPEND_REPORT_CHANNEL, terminalId: who, result: code, message })
+      return { ok: false as const, code, message }
+    }
+    if (!caller) return fail(ctx.connectionId ? `client:${ctx.connectionId}` : 'local', 'INVALID_ARGS', 'a helper capability is required (the target is the caller itself)')
+    const parsed = parseApiCreditSpendReport(raw)
+    if (!parsed.ok) return fail(caller, 'INVALID_ARGS', parsed.error)
+    const pm = deps.getPtyManager()
+    if (!pm || !pm.isAlive(caller)) return fail(caller, 'NOT_FOUND', 'the terminal is not running')
+    if (pm.creditModeOf?.(caller) !== 'api' || !deps.recordApiCreditSpend) return fail(caller, 'NOT_FOUND', 'not an API credit tab of this BAT')
+    if (parsed.usd > 0) deps.recordApiCreditSpend({ usd: parsed.usd, source: 'batch' })
+    deps.logger.log(`[api-credit-spend] id=${caller} source=batch usd=${parsed.usd}`)
+    deps.mirrorToBatScripts('api-credit-spend', { channel: API_CREDIT_SPEND_REPORT_CHANNEL, terminalId: caller, result: 'ok', usd: parsed.usd })
+    return { ok: true as const, terminalId: caller, usd: parsed.usd }
   })
 
   // BUG-245 / T1007: the panel's one-click dispatch, built by the host like a helper dispatch (see PANEL_DISPATCH_CHANNEL)

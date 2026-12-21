@@ -55,8 +55,38 @@ import {
   tallyResults,
 } from './_bat-batches.mjs'
 import { logEvent } from './_bat-logger.mjs'
+import { BatConnection } from './bat-mcp.mjs'
 
 const SCRIPT = 'bat-batch'
+
+// PLAN-079 W3 / T1167: the API credit ledger. ⚠️ Copy of src/lib/api-credit-worker.ts `API_CREDIT_SPEND_REPORT_CHANNEL`
+// (a test compares them). The target is always this tab; BAT records it only for an API credit tab.
+export const API_CREDIT_SPEND_REPORT_CHANNEL = 'terminal:report-api-credit-spend'
+const SPEND_REPORT_TIMEOUT_MS = 5_000
+
+/**
+ * T1167: tells BAT (this tab's own capability) what the batch cost (`meta.json` `total_cost_usd`, an estimate) for its
+ * API credit ledger. Outside BAT (no `BAT_REMOTE_PORT` / `BAT_REMOTE_TOKEN`) → `not-in-bat`. 🔴 Numbers only (never a
+ * key, a file name or content); never throws; the run's result and exit code do not depend on it.
+ */
+export async function reportBatchSpend(usd, { env = process.env, connection } = {}) {
+  if (typeof usd !== 'number' || !Number.isFinite(usd) || usd < 0) return { ok: false, code: 'no-cost' }
+  if (!connection && (!env.BAT_REMOTE_PORT || !env.BAT_REMOTE_TOKEN)) return { ok: false, code: 'not-in-bat' }
+  const conn = connection ?? new BatConnection({ port: env.BAT_REMOTE_PORT, token: env.BAT_REMOTE_TOKEN, clientName: 'bat-batch' })
+  try {
+    const outcome = await conn.invoke(API_CREDIT_SPEND_REPORT_CHANNEL, [{ usd, source: 'batch' }], SPEND_REPORT_TIMEOUT_MS)
+    if (!outcome.ok) return { ok: false, code: outcome.code ?? 'ERROR' }
+    const value = outcome.result
+    if (value && typeof value === 'object' && value.ok === false) return { ok: false, code: typeof value.code === 'string' ? value.code : 'ERROR' }
+    return { ok: true }
+  } catch {
+    return { ok: false, code: 'ERROR' }
+  } finally {
+    if (!connection) {
+      try { conn.close() } catch { /* ignore */ }
+    }
+  }
+}
 export const DEFAULT_MODEL = 'claude-haiku-5-5'
 export const DEFAULT_MAX_TOKENS = 2_048
 export const MAX_MAX_TOKENS = 128_000
@@ -490,6 +520,14 @@ async function finish(ctx, outDir, state) {
   }
   const failed = state.items.length - tally.ok
   log('ended', { batchId: state.batch_id, items: state.items.length, succeeded: tally.ok, failed, costUsd: tally.cost })
+  // T1167: BAT's API credit ledger (an API credit tab only; the outcome never changes the exit code)
+  let spend
+  try {
+    spend = await ctx.reportSpend(tally.cost)
+  } catch {
+    spend = { ok: false, code: 'ERROR' }
+  }
+  log('spend-report', { batchId: state.batch_id, result: spend?.ok ? 'ok' : (spend?.code ?? 'ERROR') })
   out(`結果：${resultsPath}`)
   out(`彙整：${summaryPath}`)
   out(`紀錄：${metaPath}`)
@@ -610,6 +648,7 @@ export async function main(argv, io = {}) {
     signal: io.signal,
     now: io.now ?? (() => new Date()),
     sanitizeOpts: io.sanitizeOpts ?? {},
+    reportSpend: io.reportSpend ?? ((usd) => reportBatchSpend(usd, { env: io.env ?? process.env })),
   }
   const logFn = io.log ?? ((event, data) => logEvent(SCRIPT, event, data))
   ctx.log = (event, data = {}) => {

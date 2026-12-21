@@ -46,6 +46,7 @@ const CALLS: Array<[string, unknown[]]> = [
   ['worktree:terminal-status', [{}]],
   ['terminal:report-hook', [{ event: 'session-start' }]],
   ['terminal:report-api-cost', [{ final: false }]], // T1166: a worker only
+  ['terminal:report-api-credit-spend', [{ usd: 0.1, source: 'batch' }]], // T1167: tower / worker (an API credit tab)
   ['question:ask', [{ question: 'q' }]],
   ['question:cancel', [{ questionId: 'q-1' }]],
   ['question:answer', [{ towerId: 'panel-1', questionId: 'q-1' }]],

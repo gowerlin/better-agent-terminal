@@ -329,7 +329,7 @@
 
 ## API 額度模式（PLAN-078）
 
-- 用途：PLAN-078 訂閱與 API 額度分流（W0 遮罩、key 提示；W1 存 key）。
+- 用途：PLAN-078 / PLAN-079 訂閱與 API 額度分流。
 - 🔴 PLAN-078 必守原則 1～5（預設零變化、key 不外洩、看得出來、用完就停、公開 repo 不放 key；含 T1146 的修正）寫在 docs，後續 API 模式工單一律照它；測試的假 key 在執行時組字串，原始碼與測試檔 `grep -E "sk-ant-[A-Za-z0-9_-]{20,}"` 要是 0。
 - 🔴 不帶 key 的輸出遮罩結果逐字不變；縮圖預覽只遮已截短的結果（T0667 上限與 150 ms flush 不改），**最後一行完整了才遮**。
 - 🔴 繼承 key 只提示、不去掉（`buildPtyEnv` / `sdkSpawnEnv` 不改）；日誌、IPC、畫面只有變數名稱；`api-key-hint:claim` 是本機 `ipcMain.handle`（非 helper channel），只給第一個 `senderIsLocalWindow` 的視窗；whenReady 裡才讀 `process.env`。
@@ -339,8 +339,9 @@
 - W3（T1154）：片段 api-tab 開新 API 分頁，🔴 不寫目前分頁，被拒不建不送。
 - W4（T1155）：工作區預設只給「+」→「終端」（`workspaceDefaultCreditMode`）；🔴 塔台、agent 分頁、所有派工、還原、片段不讀它（source guard），開不了不退回一般分頁。
 - W5（T1157）：面板的 key 每 query 前取得、只進 `sdkSpawnEnv(…, { apiKey })`。🔴 沒有旗標的面板 env 逐字不變、不寫全域 `process.env`；沒有 key / 有 AUTH_TOKEN / 遠端一律不送、不退回訂閱。唯一實作 `ClaudeAgentManager.resolvePanelCredit`、`src/components/apiCreditPanel.ts`。
-- PLAN-079 W1（T1165）：`--credit api` 派 API Worker（`-p`），拒絕 exit 14。🔴 沒帶 `--credit` 的派工逐字不變；`-p` 只由 builder 的 credit 分支加，不進 `agentCustomArgs`。
-- W2（T1166）：包裝程式 `scripts/bat-p-worker.mjs`；工單未收尾才代送「需要協助」，`apiCost`（`terminal:report-api-cost`）`final` 前 close 延後 ≤ 30 分。🔴 其他分頁不變、不讀 key。
+- PLAN-079 W1（T1165）：`--credit api` 派 API Worker，拒絕 exit 14。🔴 沒帶 `--credit` 的派工逐字不變；`-p` 只由 builder 的 credit 分支加，不進 `agentCustomArgs`。
+- W2（T1166）：包裝程式 `scripts/bat-p-worker.mjs`（代送、`apiCost`、close 延後）。🔴 其他分頁不變、不讀 key。
+- W3（T1167）：Settings「自動判斷使用 API 額度」（預設停用）與預算、帳本 `electron/api-credit-ledger.ts`、塔台 `bat_whoami.apiCreditWorker`；停用時拒絕 `disabled`。🔴 只有數字；設定只經 `normalizeApiCreditWorkerSettings`。
 - 唯一實作：W0 `src/lib/terminal-output-redaction.ts`、`electron/inherited-api-key-hint.ts`；W1 `ApiCreditKeyStore`（`electron/api-credit-key.ts`；兩檔不 import electron）、`src/components/ApiCreditKeySection.tsx`。
 - 完整說明：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)
 
@@ -423,7 +424,7 @@
 - read-output 必經遮罩 `redactTerminalSecrets`（`src/lib/terminal-output-redaction.ts`）；wait 上限 45 s、每呼叫者同時 8 個；稽核 `[helper-query]` 不記輸出內容與權杖。
 - 接回的 PTY（BUG-259 / T1067，`PtyManager.isReattached`）沒記錄 `agentPreset` / workorder 時取已存分頁的值（`reattachedAgentPreset` / `reattachedWorkorder`）；🔴 PTY 自己記錄的值優先、不接受請求參數，見 docs「接回的 PTY 的 agent 與工單」。BAT 派出的 Worker（BUG-263 / T1068）的 preset 與 `CT_MODE` / `CT_INTERACTIVE` 存在 `worker-launches.json`（`WorkerLaunchPersistence`，`electron/worker-launch-persistence.ts`），同 pid 接回才以 `restoreWorkerLaunch` 補空值；🔴 不經 renderer、不寫 `customEnv` / `workorder`（`--close-worker` 歸屬不變），見 docs「接回的 Worker 的 preset 與 yolo」。
 - `ctReadLimitBytes`（PLAN-077 W2 / T1139，🔴 欄位名定案）：只在 `terminal:whoami`（`bat_whoami`）對已宣告的塔台回傳（`CT_FILE_READ_LIMIT_BYTES`），見 docs。
-- 完整契約表、state / cursor 規則、遮罩樣式、shim 須知、已知限制、驗證清單：[docs/agent-guide/helper-query-channels.md](docs/agent-guide/helper-query-channels.md)
+- 完整說明：[docs/agent-guide/helper-query-channels.md](docs/agent-guide/helper-query-channels.md)
 
 ## BAT MCP shim（PLAN-047 M1 / T0584）
 
@@ -546,7 +547,7 @@
 - 查詢 R3（T0642，契約 C-4 / C-5 / C-8）：`whoami` / `list` / `get-state` 多 `claudeSessionName` / `claudeSessionId`（`SessionStart` hook 回報，🔴 `null` 不代表沒有 session）；sessionId 由 `bat-hook.mjs session-start` 送（🔴 其餘 hook 規則不變，日誌只記前 8 碼），Electron 以 `ClaudeSessionPersistence`（`<userData>/claude-sessions.json`）在接回時還原。
 - 「以塔台開啟 Claude」（T0644，「+」選單唯一帶「推薦」的項目）：開 claude-cli 分頁並記錄 `launchRole: 'tower'`，取名 `<ws> · Tower`。🔴 不做 `--set-role`（CT 自己宣告）；標題用 `setAutoTitle`。新 claude session 把 `/control-tower` 當啟動參數放在最後（T0944 / D421，唯一實作 `towerLaunchPrompt`，`src/lib/tower-launch-prompt.ts`）；🔴 不在啟動後打字；resume / PTY 仍在跑 / 非塔台分頁不帶。Windows Git Bash 加只對該次命令生效的 `MSYS2_ARG_CONV_EXCL`（T0946 / BUG-228，`msysArgConvExclusionPrefix`，`src/utils/shell-quote.ts`；🔴 不改 PTY env，其他 shell 命令不變）。
 - 列出所有塔台（T0643，契約 C-6）：`terminal:list { scope: 'towers' }` 只給已宣告的塔台，回同一 host 所有工作區的執行中塔台（只有 `id` / `workspaceId` / `workspaceName` / `title?` / `claudeSessionName` / `state` / `alive` / `self`）。🔴 不回 `claudeSessionId` / cwd / 輸出 / `towerMode` / `workorder`，那些分頁的 get-state / read-output / wait 仍 `NOT_OWNER`；舊 BAT 回 `INVALID_ARGS`。範圍唯一實作 `authorizeHelperListScope` / `isTowersScopeMember`。
-- 完整格式、降級表、headless 行為、日誌、pwsh / cmd(950) / Git Bash 編碼實測、已知限制、T0644 入口、`scope: 'towers'` 契約、驗證清單：[docs/agent-guide/claude-session-name.md](docs/agent-guide/claude-session-name.md)
+- 完整說明：[docs/agent-guide/claude-session-name.md](docs/agent-guide/claude-session-name.md)
 
 ## 多 remote profile 同時連線（PLAN-039）
 

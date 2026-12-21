@@ -457,6 +457,11 @@ export interface AppSettings {
   towerAutoNewConversationContextThresholdPct?: number;  // 預設 25，整數 5–95：以生效 auto-compact 視窗為 100%（同 status line used_percentage），BAT 只存、由塔台讀取判斷（D699）
   towerAutoNewConversationIdleMinutes?: number;          // 預設 30，整數 1–240
   towerAutoNewConversationCountdownSeconds?: number;     // 預設 60，整數 5–600
+  // PLAN-079 W3 / T1167: API 額度 Worker（讀取唯一入口 normalizeApiCreditWorkerSettings，src/lib/api-credit-worker.ts）
+  apiCreditWorkerEnabled?: boolean;                      // 預設 false：讓 CT 自動判斷使用 API 額度
+  apiCreditWorkerBudgetUsd?: number;                     // 每期附送額度預算（USD 0.01–100000），沒有 = 未設
+  apiCreditWorkerBillingDay?: number;                    // 帳單日 1–31（該月沒有那天取月底），沒有 = 未設
+  apiCreditWorkerSafetyMarginPct?: number;               // 安全邊際 %，整數 0–90，預設 20
   // PLAN-047 M1 / T0584：BAT 啟動 claude / codex 分頁時掛上 `bat` MCP server（electron/bat-mcp-launch.ts 讀取）
   batMcpEnabled?: boolean;                   // 預設 true（只有 false 才關閉）
   // PLAN-057 / T0755（D206）：headless bat-server 啟動時以登入 shell 取得 PATH（electron/remote/headless-login-path.ts 讀 <dataDir>/settings.json，啟動時讀一次）

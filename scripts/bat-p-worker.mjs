@@ -18,7 +18,8 @@
 //   3. when claude ends: reads the work order's frontmatter `status` (C-5 ①: `$CT_HOME/_ct-workorders/` when CT_HOME is
 //      set, else the `_ct-workorders/` of the repo the cwd is in — never the worktree's copy; `<ID>-*.md`, then
 //      `_archive/workorders/`), classifies the reason, reports `final: true` (C-6 ①);
-//   4. only when the status is PENDING / IN_PROGRESS, or the work order cannot be found / read / parsed (C-5 ②), sends
+//   4. only when the status is PENDING / IN_PROGRESS, or the work order cannot be read / parsed, or (T1167, C-5 ②
+//      corrected) it cannot be found / has duplicates AND claude failed midway (`CLAUDE_FAILURE_REASONS`), sends
 //      `<ID> 需要協助` through bat-notify.mjs (`--source <ID>`; `--submit` when CT_MODE=yolo; CT_MODE=off or no BAT
 //      notify env → the manual message is printed instead; C-5 ③);
 //   5. prints `api-worker: <reason> (usd <n>, turns <n>, exit <n>)` as its last line and exits with claude's exit code
@@ -192,9 +193,31 @@ export function readWorkorderStatus(id, { env = process.env, cwd = process.cwd()
   return status ? { status } : { status: null, problem: 'unparsable' }
 }
 
-/** C-5 ②: whether the wrapper sends `<ID> 需要協助` for this read of the work order. */
+/** C-5 ②: whether the work order read is not final (PENDING / IN_PROGRESS, or not found / read / parsed). */
 export function needsHelp(read) {
   return !read || !read.status || UNFINISHED_STATUSES.includes(read.status)
+}
+
+/**
+ * PLAN-079 W3 / T1167 (C-5 ② corrected, HANDOVER addendum #3, CT D1246): reasons where claude did not end on its own —
+ * with a work order that cannot be found or has duplicates, the wrapper still sends `需要協助` (CT print ⑤'s Worker
+ * cannot have sent one). Copy of the contract list; the other reasons (ok, incomplete, permission-denied,
+ * question-pending) mean claude ran to its end, and CT print ⑤'s Worker sends it.
+ */
+export const CLAUDE_FAILURE_REASONS = ['key-source-mismatch', 'claude-error', 'credit-exhausted', 'budget-reached', 'max-turns']
+
+/** The work order problems where only a claude failure makes the wrapper notify (T1167). */
+export const NOT_LOCATED_PROBLEMS = ['not-found', 'ambiguous']
+
+/**
+ * C-5 ② (T1167 corrected): whether the wrapper sends `<ID> 需要協助` — the work order is PENDING / IN_PROGRESS, or
+ * cannot be read / parsed (as before); not found / duplicates → only when claude failed midway (`reason` in
+ * `CLAUDE_FAILURE_REASONS`). A final status: never.
+ */
+export function shouldSendHelp(read, reason) {
+  if (!needsHelp(read)) return false
+  if (read && !read.status && NOT_LOCATED_PROBLEMS.includes(read.problem)) return CLAUDE_FAILURE_REASONS.includes(reason)
+  return true
 }
 
 // ── reason (contract table「原因代號」) ──────────────────────────────────
@@ -509,7 +532,7 @@ export async function runWorker(argv, deps = {}) {
   log('report', { workorder, final: true, reason, usd, turns, result: finalReport.ok ? 'ok' : finalReport.code })
 
   let notified = 'not-needed'
-  if (needsHelp(read)) {
+  if (shouldSendHelp(read, reason)) {
     const plan = notifyPlan(workorder, env)
     if (plan.mode === 'notify') {
       const code = await notify(plan.args)

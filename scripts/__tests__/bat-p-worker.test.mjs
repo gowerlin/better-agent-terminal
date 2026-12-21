@@ -20,6 +20,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   API_COST_REPORT_CHANNEL,
   API_WORKER_REASONS,
+  CLAUDE_FAILURE_REASONS,
   CLAUDE_FLAG,
   classifyReason,
   finalLine,
@@ -30,6 +31,7 @@ import {
   readWorkorderStatus,
   resolveClaudeExecutable,
   runWorker,
+  shouldSendHelp,
   toolLine,
   workorderRoot,
 } from '../bat-p-worker.mjs'
@@ -335,7 +337,8 @@ describe('runWorker', () => {
       { status: 'IN_PROGRESS', exitCode: 1, events: [init(), result({ subtype: 'error_max_turns', is_error: true })], reason: 'max-turns' },
       { status: 'IN_PROGRESS', exitCode: 0, events: [init(), text('請選擇 A 或 B？'), result({ result: '請選擇 A 或 B？' })], reason: 'question-pending' },
       { status: 'IN_PROGRESS', exitCode: 0, events: [init(), toolUse('AskUserQuestion', { questions: [] }), toolResult('<tool_use_error>Error: No such tool available: AskUserQuestion.</tool_use_error>', true), text('The tool is disabled.'), result({ num_turns: 2 })], reason: 'question-pending' },
-      { status: null, exitCode: 0, events: [init(), result()], reason: 'incomplete' },
+      // T1167 (C-5 ② corrected): a work order that cannot be found + claude ended on its own → not sent (see bat-p-worker-w3.test.mjs)
+      { status: 'IN_PROGRESS', exitCode: 0, events: [init(), result()], reason: 'incomplete' },
     ]
     for (const c of cases) {
       const h = harness({ status: c.status, exitCode: c.exitCode, events: c.events, env: { CT_MODE: 'on' } })
@@ -420,5 +423,76 @@ describe('a real run (node as a fake claude)', () => {
     expect(log).toContain('"reason":"max-turns"')
     expectNoKey(r.stdout, 'stdout')
     expectNoKey(log, 'bat-scripts.log')
+  })
+})
+
+describe('PLAN-079 W3 / T1167: C-5 ② corrected (work order not found / duplicates)', () => {
+  const FAILURES = ['key-source-mismatch', 'claude-error', 'credit-exhausted', 'budget-reached', 'max-turns']
+  const ENDED = ['ok', 'incomplete', 'permission-denied', 'question-pending']
+
+  it('the failure list is the contract\'s, a subset of the reason codes; the two lists cover every code', () => {
+    expect(CLAUDE_FAILURE_REASONS).toEqual(FAILURES)
+    for (const r of CLAUDE_FAILURE_REASONS) expect(API_WORKER_REASONS).toContain(r)
+    expect([...FAILURES, ...ENDED].sort()).toEqual([...API_WORKER_REASONS].sort())
+  })
+
+  it('shouldSendHelp, every reason × every read', () => {
+    for (const problem of ['not-found', 'ambiguous']) {
+      const read = { status: null, problem }
+      for (const r of FAILURES) expect(shouldSendHelp(read, r), `${problem} ${r}`).toBe(true)
+      for (const r of ENDED) expect(shouldSendHelp(read, r), `${problem} ${r}`).toBe(false)
+    }
+    // unchanged: unreadable / unparsable / no read / PENDING / IN_PROGRESS → sent; a final status → never
+    for (const read of [{ status: null, problem: 'unreadable' }, { status: null, problem: 'unparsable' }, null, { status: 'PENDING' }, { status: 'IN_PROGRESS' }]) {
+      for (const r of [...FAILURES, ...ENDED]) expect(shouldSendHelp(read, r), `${JSON.stringify(read)} ${r}`).toBe(true)
+    }
+    for (const status of ['DONE', 'FIXED', 'PARTIAL', 'BLOCKED', 'FAILED']) {
+      for (const r of [...FAILURES, ...ENDED]) expect(shouldSendHelp({ status }, r), `${status} ${r}`).toBe(false)
+    }
+  })
+
+  const notFound = (h, problem = 'not-found') => { h.deps.readStatus = () => ({ status: null, problem }); return h }
+
+  it('runWorker: not found + claude ended on its own (incomplete / permission-denied / question-pending) → not sent', async () => {
+    const cases = [
+      { events: [init(), result()], reason: 'incomplete' },
+      { events: [init(), result({ permission_denials: [{ tool_name: 'Bash' }] })], reason: 'permission-denied' },
+      { events: [init(), text('請選擇 A 或 B？'), result({ result: '請選擇 A 或 B？' })], reason: 'question-pending' },
+    ]
+    for (const problem of ['not-found', 'ambiguous']) {
+      for (const c of cases) {
+        const h = notFound(harness({ events: c.events }), problem)
+        await runWorker(ARGV, h.deps)
+        expect(h.reports.at(-1).reason, `${problem} ${c.reason}`).toBe(c.reason)
+        expect(h.notifies, `${problem} ${c.reason}`).toEqual([])
+        expect(h.logs.find(l => l.event === 'end'), c.reason).toMatchObject({ problem, notified: 'not-needed' })
+      }
+    }
+  })
+
+  it('runWorker: not found + claude failed midway (claude-error / credit-exhausted / budget-reached / max-turns / key-source-mismatch) → sent once', async () => {
+    const cases = [
+      { exitCode: 1, events: [init(), result({ is_error: true, subtype: 'error_during_execution' })], reason: 'claude-error' },
+      { exitCode: 1, events: [init(), text('Credit balance is too low', { error: 'billing_error' }), result({ is_error: true })], reason: 'credit-exhausted' },
+      { exitCode: 1, events: [init(), result({ subtype: 'error_max_budget_usd', is_error: true })], reason: 'budget-reached' },
+      { exitCode: 1, events: [init(), result({ subtype: 'error_max_turns', is_error: true })], reason: 'max-turns' },
+      { exitCode: 0, events: [init('none'), result()], reason: 'key-source-mismatch' },
+    ]
+    for (const problem of ['not-found', 'ambiguous']) {
+      for (const c of cases) {
+        const h = notFound(harness({ events: c.events, exitCode: c.exitCode }), problem)
+        await runWorker(ARGV, h.deps)
+        expect(h.reports.at(-1).reason, `${problem} ${c.reason}`).toBe(c.reason)
+        expect(h.notifies, `${problem} ${c.reason}`).toEqual([['--source', 'T1166', '--target', 'tower-1', '--submit', 'T1166 需要協助']])
+      }
+    }
+  })
+
+  it('runWorker: a work order that cannot be read / parsed is still reported (unchanged)', async () => {
+    for (const problem of ['unreadable', 'unparsable']) {
+      const h = notFound(harness({ events: [init(), result()] }), problem)
+      await runWorker(ARGV, h.deps)
+      expect(h.notifies, problem).toHaveLength(1)
+    }
   })
 })

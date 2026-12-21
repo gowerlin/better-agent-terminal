@@ -107,9 +107,9 @@ afterEach(() => {
 
 type QueryArgs = { prompt: unknown; options: { env?: Record<string, string | undefined>; resume?: string; forkSession?: boolean } }
 
-function harness(creditEnv?: () => Promise<{ ANTHROPIC_API_KEY: string } | null>) {
+function harness(creditEnv?: () => Promise<{ ANTHROPIC_API_KEY: string } | null>, recordApiCreditSpend?: (usd: number) => void) {
   const emit = vi.fn()
-  const m = new ClaudeAgentManager({ emit, getSettings: () => ({ notifyOnComplete: false }), ...(creditEnv ? { creditEnv } : {}) })
+  const m = new ClaudeAgentManager({ emit, getSettings: () => ({ notifyOnComplete: false }), ...(creditEnv ? { creditEnv } : {}), ...(recordApiCreditSpend ? { recordApiCreditSpend } : {}) })
   ;(m as unknown as { resolveRuntimeForSession: () => Promise<unknown> }).resolveRuntimeForSession = async () => ({ source: 'embedded', path: 'C:\\demo\\claude.exe' })
   managers.push(m)
   const calls: QueryArgs[] = []
@@ -161,6 +161,38 @@ describe('sdkSpawnEnv (T1157)', () => {
       if (inheritedBefore === undefined) delete process.env.ANTHROPIC_API_KEY
       else process.env.ANTHROPIC_API_KEY = inheritedBefore
     }
+  })
+})
+
+describe('ClaudeAgentManager: API credit ledger of panel queries (PLAN-079 W3 / T1167)', () => {
+  const init = { type: 'system', subtype: 'init', session_id: SDK_SESSION, model: 'm', cwd: process.cwd(), permissionMode: 'default' }
+  const result = (total: number) => ({ type: 'result', subtype: 'success', num_turns: 1, result: 'ok', total_cost_usd: total, usage: { input_tokens: 1, output_tokens: 1 } })
+  async function query(h: ReturnType<typeof harness>, id: string, index: number, totals: number[]) {
+    void h.m.sendMessage(id, 'hello')
+    await vi.waitFor(() => expect(h.queries).toHaveLength(index + 1))
+    h.queries[index].push(init, ...totals.map(result))
+    h.queries[index].end()
+    await vi.waitFor(() => expect(h.sessions.get(id)?.state.isStreaming).toBe(false))
+  }
+
+  it('an API credit panel: each query\'s new cost (total_cost_usd is cumulative per query process; reset per query)', async () => {
+    const record = vi.fn()
+    const h = harness(async () => CREDIT, record)
+    await h.m.startSession('api', { cwd: process.cwd(), creditMode: 'api' })
+    await query(h, 'api', 0, [0.3, 0.5])
+    await query(h, 'api', 1, [0.1])
+    expect(record.mock.calls.map(c => Math.round(c[0] * 1000) / 1000)).toEqual([0.3, 0.2, 0.1])
+    expect(leaks(record.mock.calls)).toBe(false)
+  })
+
+  it('a zero or missing cost is not recorded; a plain panel never records', async () => {
+    const record = vi.fn()
+    const h = harness(async () => CREDIT, record)
+    await h.m.startSession('api', { cwd: process.cwd(), creditMode: 'api' })
+    await query(h, 'api', 0, [0])
+    await h.m.startSession('plain', { cwd: process.cwd() })
+    await query(h, 'plain', 1, [0.7])
+    expect(record).not.toHaveBeenCalled()
   })
 })
 

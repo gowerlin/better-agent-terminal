@@ -157,10 +157,11 @@ Options:
                          (back to the shell prompt when done; the tab stays). Works with
                          --isolation, --wait-started, --mode, --no-interactive. stdout gets
                          "  credit: api (max-budget-usd <n>[, model <id>])" after the agent line.
-                         Exit 14 (stderr "credit: CREDIT_UNAVAILABLE <reason>"): no-key, auth-token
-                         (an ANTHROPIC_AUTH_TOKEN would be inherited), remote (not this machine's
-                         BAT), not-claude (the agent is not claude-cli), not-ct-exec (ct-done,
-                         --prompt or a raw <command>); nothing is created, never on the
+                         Exit 14 (stderr "credit: CREDIT_UNAVAILABLE <reason>"), checked in this
+                         order: not-ct-exec (ct-done, --prompt or a raw <command>), not-claude (the
+                         agent is not claude-cli), remote (not this machine's BAT), disabled (BAT
+                         Settings: "Let Control Tower decide to use API credit" is off), no-key,
+                         auth-token (an ANTHROPIC_AUTH_TOKEN would be inherited); nothing is created, never on the
                          subscription instead. A helper that does not know it exits 1 with
                          "Unknown option '--credit'".
   --max-budget-usd <n>   With --credit api: claude's spending cap for this Worker, USD 0.01-100

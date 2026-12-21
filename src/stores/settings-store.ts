@@ -15,6 +15,7 @@ import {
   isTowerNewConvInt,
 } from '../types/tower-new-conversation'
 import { normalizeLinkUnderlineSettings } from '../lib/terminal-link-underline'
+import { isApiCreditWorkerBillingDay, isApiCreditWorkerBudget, isApiCreditWorkerSafetyMargin } from '../lib/api-credit-worker'
 import { normalizeWorkerAlertSettings, type WorkerAlertConfig, type WorkerAlertKind, type WorkerAlertSettings } from '../lib/worker-alerts'
 
 type Listener = () => void
@@ -476,6 +477,42 @@ class SettingsStore {
         ? [TOWER_NEW_CONV_IDLE_MINUTES_MIN, TOWER_NEW_CONV_IDLE_MINUTES_MAX]
         : [TOWER_NEW_CONV_COUNTDOWN_SECONDS_MIN, TOWER_NEW_CONV_COUNTDOWN_SECONDS_MAX]
     if (!isTowerNewConvInt(value, min, max)) return false
+    this.settings = { ...this.settings, [key]: value }
+    this.notify()
+    this.save()
+    return true
+  }
+
+  // PLAN-079 W3 / T1167: API credit Worker — off by default; main reads settings.json per request
+  // (normalizeApiCreditWorkerSettings, src/lib/api-credit-worker.ts)
+  setApiCreditWorkerEnabled(enabled: boolean): void {
+    this.settings = { ...this.settings, apiCreditWorkerEnabled: enabled }
+    this.notify()
+    this.save()
+  }
+
+  /**
+   * T1167: budget (USD) / billing day / safety margin. A valid value is saved; null removes the key (budget and billing
+   * day: "not set"; margin: the default 20). Anything else is refused, never clamped (false).
+   */
+  setApiCreditWorkerNumber(
+    key: 'apiCreditWorkerBudgetUsd' | 'apiCreditWorkerBillingDay' | 'apiCreditWorkerSafetyMarginPct',
+    value: number | null,
+  ): boolean {
+    if (value === null) {
+      const next = { ...this.settings }
+      delete next[key]
+      this.settings = next
+      this.notify()
+      this.save()
+      return true
+    }
+    const valid = key === 'apiCreditWorkerBudgetUsd'
+      ? isApiCreditWorkerBudget(value)
+      : key === 'apiCreditWorkerBillingDay'
+        ? isApiCreditWorkerBillingDay(value)
+        : isApiCreditWorkerSafetyMargin(value)
+    if (!valid) return false
     this.settings = { ...this.settings, [key]: value }
     this.notify()
     this.save()

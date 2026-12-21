@@ -504,12 +504,15 @@ CT 塔台可以明示派一個「API 額度 Worker」：helper 派工帶 `--cred
 | reason | 條件 | 判斷位置 |
 |---|---|---|
 | `not-ct-exec` | `--skill` 不是 `ct-exec`（含 `ct-done`）、`--prompt`、raw `<command>` | helper 先擋（不連線）；主行程 `terminal:create-agent-command` / `terminal:create-with-command` 再擋 |
-| `remote` | 不是持有 key 的主機：headless bat-server（遠端 profile 的分頁連的是它）。判斷 = `PtyManager.holdsApiCreditKey()`（有沒有 `deps.creditEnv`，只有 Electron main 有） | 建置命令前 |
 | `not-claude` | `--agent`（或工作區 / Settings 預設）解析成 `claude-cli` 以外（含 `claude-cli-worktree`） | builder，在組 BAT MCP / hooks 參數之前 |
+| `remote` | 不是持有 key 的主機：headless bat-server（遠端 profile 的分頁連的是它）。判斷 = `PtyManager.holdsApiCreditKey()`（有沒有 `deps.creditEnv`，只有 Electron main 有） | builder 之後（T1167 前在 builder 之前）；`createWithCommand` 取 key 前再擋一次 |
+| `disabled`（T1167，C-3） | Settings「自動判斷使用 API 額度」關著（預設）。讀 settings.json（`normalizeApiCreditWorkerSettings`，每次派工讀一次） | `remote` 之後、取 key 之前 |
 | `no-key` | 沒有可用 key（W2 `API_KEY_UNAVAILABLE`） | Recovery hold 之後、worktree 之前取 key |
 | `auth-token` | 會傳下非空 `ANTHROPIC_AUTH_TOKEN`（W2 `AUTH_TOKEN_INHERITED`；主行程 env 或呼叫者 `customEnv`） | 同上；`PtyManager.create` 的 W2 守門丟出時也對應到這裡 |
 
 不合法的值（`--credit` 其他值、預算超出範圍、model 不合規則、沒有 `credit` 卻帶預算 / model）→ `INVALID_ARGS`（helper 先擋為 exit 1）。
+
+🔴 檢查順序（T1167，契約 C-3，`CREDIT_WORKER_REFUSAL_ORDER`）：`not-ct-exec` → `not-claude` → `remote` → `disabled` → `no-key` / `auth-token`。表的順序就是這個順序。
 
 ### 必守規則
 
@@ -541,7 +544,7 @@ CT 塔台可以明示派一個「API 額度 Worker」：helper 派工帶 `--cred
 - 分頁輸出是 stream-json 原文，執行中不好讀；縮圖預覽也是 JSON（W2 / T1166 起換成包裝程式的易讀行）。
 - `--max-budget-usd` 由 claude 每個 turn 後檢查，會超出約一個 turn（T1164 r3）；`total_cost_usd` 是本機估算。
 - `-p` 不會停下等人：⚠️ blocked 偵測幾乎不出現；同一分頁不能 Renew（要重派）。
-- 沒有宣告支援（K-7）：CT 在 W3 出版前不會派 API 額度 Worker。
+- 沒有宣告支援（K-7）：CT 在 W3 出版前不會派 API 額度 Worker。W3（T1167）起由 `bat_whoami.apiCreditWorker` 宣告（見「API 額度 Worker 記帳與設定」）。
 
 ### 驗證
 
@@ -583,7 +586,7 @@ W1 的 API 額度 Worker 直接在分頁跑 `claude -p`；T1164 實測權限被�
 | # | 內容 |
 |---|---|
 | ① | 有 `CT_HOME`（隔離派工）→ `$CT_HOME/_ct-workorders/`；沒有 → cwd 往上找到有 `.git` 的目錄（cwd 所在 repo）的 `_ct-workorders/`。🔴 不讀 worktree 裡那份（開工當下的複本，之後不會更新）。依完整 ID 找 `<ID>-*.md`（熱區，找不到再找 `_archive/workorders/`），只讀 frontmatter 的頂層 `status` |
-| ② | 只在 `status` 是 `PENDING` / `IN_PROGRESS`，或找不到、同號多張、讀不到、解析不了時，才代送 `<工單 ID> 需要協助`；其他狀態（DONE / FIXED / PARTIAL / BLOCKED / FAILED…）一律不送。所以 Worker 先送「完成」、最後一個 turn 超預算 exit 1 的情況不會多一則 |
+| ② | 只在 `status` 是 `PENDING` / `IN_PROGRESS`，或找不到、同號多張、讀不到、解析不了時，才代送 `<工單 ID> 需要協助`；其他狀態（DONE / FIXED / PARTIAL / BLOCKED / FAILED…）一律不送。所以 Worker 先送「完成」、最後一個 turn 超預算 exit 1 的情況不會多一則。**T1167 修正（HANDOVER 追記 #3，CT D1246）**：找不到或同號多張時，claude 正常結束（`incomplete` / `permission-denied` / `question-pending`）→ 不送（由 CT print ⑤ 的 Worker 單方送）；claude 中途出錯（`key-source-mismatch` / `claude-error` / `credit-exhausted` / `budget-reached` / `max-turns`，`CLAUDE_FAILURE_REASONS`）→ 照樣送；讀不到、解析不了照舊送。唯一實作 `shouldSendHelp`（`scripts/bat-p-worker.mjs`） |
 | ③ | 經 `bat-notify.mjs`（與包裝程式同目錄、以同一個 node 執行），`--source` = 完整工單 ID（含前綴），`--target` = `BAT_TOWER_TERMINAL_ID`；`CT_MODE=yolo` 帶 `--submit`，`on` / `ask` / 沒設 / 不認得的值 → 不帶（預填，同 ct-exec）；`off` 或沒有 `BAT_TOWER_TERMINAL_ID` / `BAT_REMOTE_PORT` / `BAT_REMOTE_TOKEN` → 不呼叫，印出手動訊息；bat-notify 失敗也印手動訊息。通知字串固定 `<工單 ID> 需要協助`，原因代號只在最後一行與 `apiCost.reason` |
 
 ### 原因代號
@@ -654,7 +657,7 @@ W1 的 API 額度 Worker 直接在分頁跑 `claude -p`；T1164 實測權限被�
 
 ### 已知限制
 
-- 工單找不到或同號多張：C-5 ② 規定包裝程式代送，CT print ⑤ 也會自己送 ⇒ 塔台收到兩則「需要協助」（工單未變更，不影響狀態）。要避免須改契約（例如這兩種情況改由其中一方送），不在本單範圍。
+- 工單找不到或同號多張：（T1166 時）C-5 ② 規定包裝程式代送，CT print ⑤ 也會自己送 ⇒ 塔台收到兩則「需要協助」。T1167 依追記 #3 改契約：claude 正常結束時只由 CT ⑤ 送；claude 中途出錯時兩邊都可能送（重複無害，CT 只處理一次）。
 - `credit-exhausted` 的判斷依文字與 `billing_error`；真正額度用完時的 exit code、`is_error` 與訊息尚未實測（W5 以真 key 驗收）。
 - `question-pending` 的「最後一則訊息在問人」是文字啟發式，可能誤判成 `incomplete` 或反之；不影響是否通知（是否通知只看工單 status）。
 - key-source 檢查結束的是 claude 本身（`child.kill()`）；claude 已啟動的子程序（MCP server 等）由 claude 自己收。
@@ -667,6 +670,132 @@ W1 的 API 額度 Worker 直接在分頁跑 `claude -p`；T1164 實測權限被�
 - `scripts/__tests__/bat-p-worker.test.mjs`：參數、frontmatter status、C-5 ①（CT_HOME vs worktree 兩份不同 status、熱區 / 歸檔、找不到 / 同號 / 解析不了）、C-5 ②、原因代號（T1164 r1～r6 與 Q-3 的形狀）、多個 `result`、進度行、通知方式（yolo / on / ask / off / 沒 env、完整 ID）、claude 路徑解析、`runWorker`（假 claude：回報順序、exit code、key-source-mismatch 結束 claude、已終態不送）、🔴 假 key 任何 8 碼片段不出現在輸出 / 日誌 / 回報、與 `credit-mode.ts` 常數一致、真的子程序（node 當假 claude）。
 - `electron/__tests__/api-credit-worker-wrapper.test.ts`：builder（pwsh / posix / cmd、前綴 ID、沒有 `creditWorker` 時命令不變、沒有 dep 時是 W1 命令）、`terminal:report-api-cost`（只寫自己、參數驗證、非 API Worker `NOT_FOUND`、日誌）、`authorizeHelperInvoke`、真 PtyManager 的 `apiCost` 生命週期與 `get-state`、`WorkerCloseScheduler`（延後、30 分上限、PTY 結束、其他分頁不變）、source guard。
 - 既有 W1 測試改成新的 print 參數（`--permission-prompts none`），其他斷言不變。
+
+## API 額度 Worker 記帳與設定（PLAN-079 W3 / T1167）
+
+### 用途
+
+W1（派工 `--credit api`）、W2（包裝程式、`apiCost`）之後，BAT 在 `bat_whoami` 宣告支援（K-7 解除），CT 6.12.0 依此自己判斷要不要把工單改派 API 額度 Worker。使用者在 Settings 決定要不要讓 CT 自動判斷（開關，**預設停用**）、設定每期附送額度預算；BAT 記下自己經手的 API 額度花費，回報剩餘估計。「尚有免費額度」沒有官方 API 可查（T1164 Q6），所以只能靠 BAT 自己記帳＋使用者設的預算，最後防線仍是 Console workspace 的月上限與每張工單的 `--max-budget-usd`。契約 C-1 / C-3 / C-5 ② 修正與 CT 6.12.0 對齊（D1045，HANDOVER 追記 #1～#3），🔴 不得單方更改。
+
+### 契約 C-1：`bat_whoami.apiCreditWorker`
+
+`terminal:whoami` **只對已宣告的塔台分頁**（同 `towerAutoNewConversation` 的條件）多一個鍵：
+
+```
+apiCreditWorker: { supported: boolean, version: 1, enabled: boolean, keyStored: boolean,
+                   remainingUsdEstimate: number|null, budgetUsd: number|null, periodEndsAt: string|null, estimate: true }
+```
+
+| 欄位 | 值 |
+|---|---|
+| `supported` | 本機主行程（`PtyManager.holdsApiCreditKey()`）`true`；headless bat-server / 遠端 profile `false` |
+| `version` | `1` |
+| `enabled` | Settings「自動判斷使用 API 額度」（預設 `false`） |
+| `keyStored` | key store 有可用的 key（`ApiCreditKeyStore.status().configured`；只是有沒有）；headless `false` |
+| `remainingUsdEstimate` | `budgetUsd × (1 − 安全邊際) − 本期已用`，下限 0，四捨五入到 0.0001；`budgetUsd` 為 `null` 或 headless 時 `null` |
+| `budgetUsd` | 每期附送額度預算（USD 0.01～100,000）；未設 `null` |
+| `periodEndsAt` | 下一個帳單日 00:00 本機時間的 ISO（帶時差，例 `2027-01-15T00:00:00+08:00`）；未設帳單日 `null` |
+| `estimate` | 恆為 `true` |
+
+CT 以 `supported`、`enabled`、`keyStored` 皆 `true`、`version == 1`、`remainingUsdEstimate` 是數字、`budgetUsd` 非 `null` 才派（CT 端條文 auto-session.md § API 額度 Worker 第 2 點）。鍵不存在（舊 BAT、非塔台分頁）＝ CT 一律派訂閱 Worker。
+
+- 塔台分頁的 whoami 回答是 Promise（要讀 key store）；其他分頁照舊同步回答、沒有這個鍵；`list` / `get-state` / `wait` 不帶。取值失敗 → 不帶這個鍵、whoami 照常回答，記一行。
+- 唯一實作：組裝 `apiCreditWorkerWhoami`（`src/lib/api-credit-worker.ts`）；本機 `apiCreditWorkerForWhoami`（`electron/main.ts`），headless `whoamiWithoutCreditKey`（名稱不含 `apiCredit`，T1157「headless 沒有 key 來源」的 source guard 不變）；接線 `TerminalQueryDeps.getApiCreditWorker`（`electron/terminal-query-handlers.ts`）。
+
+### 契約 C-3：拒絕原因 `disabled`
+
+開關停用時帶 `--credit api` 的派工 → exit 14、stderr `credit: CREDIT_UNAVAILABLE disabled`，不建分頁、不建 worktree、不取 key。檢查順序 `not-ct-exec` → `not-claude` → `remote` → `disabled` → `no-key` / `auth-token`（見「API 額度 Worker 派工」節的拒絕原因表）。T1167 把 `remote` 從 builder 之前移到 builder 之後（原本 headless 上帶非 claude agent 會回 `remote`，現在回 `not-claude`）。開關每次派工讀一次 settings.json。
+
+### 設定（Settings → 進階 →「API 額度 Worker」）
+
+在「API 額度 key」區塊之後。遠端 profile 視窗停用並說明「只適用本機」（同 key 區塊的本機判斷）。
+
+| 項目 | settings.json 鍵 | 規則 |
+|---|---|---|
+| 自動判斷使用 API 額度 | `apiCreditWorkerEnabled` | 只有 `true` 算開啟；預設停用 |
+| 每期附送額度預算（USD） | `apiCreditWorkerBudgetUsd` | 0.01～100,000；空白 = 未設（刪掉這個鍵） |
+| 帳單日 | `apiCreditWorkerBillingDay` | 整數 1～31；空白 = 未設 |
+| 安全邊際（%） | `apiCreditWorkerSafetyMarginPct` | 整數 0～90；空白 = 預設 20 |
+| 本期已用（估計） | — | 唯讀，主行程帳本算出；有校正時加註「含校正」 |
+| 以 Console 為準校正本期已用 | 帳本的 `calibration` | 輸入金額 → 頁內確認列「把本期已用改成 USD n？」（不用 `window.confirm`、沒有新 Dialog）→ 寫入 |
+
+- 不在範圍的值不存、不夾到範圍內，欄位下方說明。設定經 renderer settings store 寫 settings.json；🔴 主行程讀取一律經 `normalizeApiCreditWorkerSettings`（單一入口；`main.ts` `readApiCreditWorkerSettings`、派工的 `disabled` 檢查、headless 的 whoami）。
+- 本機 IPC（🔴 `main.ts` 的 `ipcMain.handle`，不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`）：`api-credit-worker:status` → `{ periodStart, periodEndsAt, ledgerUsd, calibrationOffsetUsd, usedUsd, remainingUsdEstimate, settings }`；`api-credit-worker:calibrate(usd)` → `{ ok: true, status }` / `{ ok: false, error: 'invalid-amount' | 'write-failed' }`。只有數字。
+
+### 期間
+
+- 每期從帳單日 00:00（本機時間）起算；該月沒有那天就取月底（例：帳單日 31 → 4 月 30 日、2 月 28 日，閏年 29 日）。下一期從下個月的帳單日起算。
+- 未設帳單日：「本期已用」以每月 1 日 00:00 起算（日曆月），`periodEndsAt` 為 `null`（C-1）。
+- 本期已用 = 本期起算後的帳本合計 + 本期的校正值（下限 0）。唯一實作 `billingPeriod` / `currentPeriod` / `apiCreditUsage`（`src/lib/api-credit-worker.ts`）。
+
+### 帳本
+
+`<userData>/api-credit-ledger.json`（`ApiCreditLedger`，`electron/api-credit-ledger.ts`；不 import electron、userData lazy、只有 Electron 主行程有）：
+
+```
+{ "v": 1,
+  "entries": [ { "at": "<ISO UTC>", "usd": 0.42, "source": "worker", "estimate": true, "workorder": "T1167" }, … ],
+  "calibration": { "periodStart": "<本期起算的本機 ISO>", "offsetUsd": 6.5, "at": "<ISO UTC>" } | null }
+```
+
+| 來源 | `source` | 入帳時機 |
+|---|---|---|
+| ① W2 包裝程式 | `worker`（帶工單 ID） | `terminal:report-api-cost` 收到一次執行的第一個 `final: true`（上一筆不是 `final: true`）且 `usd` > 0；重複的 `final: true` 不再記，同一分頁重跑（先 `final: false` 再 `final: true`）算新的一筆 |
+| ② API 額度 Claude Agent 面板 | `panel` | 每個 query 的 result：`total_cost_usd` 在同一個 query 程序內是累計值（T1166 Q-3），記差額；新 query 從 0 算。fork 的那一回合也記。`ClaudeAgentManagerDeps.recordApiCreditSpend` |
+| ③ bat-batch | `batch` | 寫完 `meta.json` 後以分頁自己的權杖呼叫 `terminal:report-api-credit-spend`（`{ usd: total_cost_usd, source: 'batch' }`）；只有執行中的 API 額度分頁（`creditMode: 'api'`）才記，其他分頁 / headless → `NOT_FOUND`；回報結果不影響 bat-batch 的輸出與結束碼；不在 BAT 裡（沒有 `BAT_REMOTE_PORT` / `BAT_REMOTE_TOKEN`）不送 |
+
+- 🔴 只存數字與代碼（worker 另有工單 ID，格式 `^(?:[A-Z]{2,4}-)?T\d{1,8}$`，不合就不存）：不含 key 或任何片段、模型輸出、工單內容、檔名。金額 0～100,000；0 不記。
+- 寫入序列化（一個佇列）、原子寫入（暫存檔＋改名）、`mode: 0o600`；寫入時丟掉 400 天前的項目。寫入失敗 → 該筆留在記憶體、記一行 errno。
+- 壞檔（不是 JSON、`v` 不是 1、沒有 `entries` 陣列）→ 改名成 `api-credit-ledger.corrupt-<ms>.json`、從空帳本重建、記一行；檔內個別不合規的項目丟掉並記數量。
+- 校正：`offsetUsd` = 使用者輸入的 Console 金額 − 當下本期帳本合計，只在 `periodStart` 是目前這一期時算進去（下一期自動失效）；之後的花費接在校正後的金額上。
+- 開關停用時照樣記帳。
+
+### 日誌
+
+- `[api-credit-ledger] recorded source=<來源> usd=<n>[ workorder=<ID>]`、`calibrated used=<n>`、`corrupt file backed up; starting a new ledger`、`dropped <n> invalid entries`、`write failed: <errno> (kept in memory)`、`read failed: <errno>`。
+- `[api-credit-spend] id=<分頁> source=batch usd=<n>` / `caller=… → <代碼> (<原因>)`；bat-scripts 事件 `api-credit-spend`；bat-batch 自己的 bat-scripts 事件 `spend-report`（`batchId`、`result`）。
+- `[agent-command] credit worker id=<id> creditMode=api refused: disabled`。
+- 🔴 不記 key、長度、前後碼。
+
+### 已知漏記（帳本只有 BAT 經手的花費）
+
+- 使用者在 API 額度分頁手動跑的 `claude -p` / 其他工具（不經包裝程式、不是 bat-batch）。
+- `tools/api-prep`（開發者工具，不回報）。
+- 別台電腦、別的程式或 Console 直接用同一把 key 的花費。
+- 遠端主機（headless）沒有帳本。
+- `total_cost_usd` 是 claude 本機估算，約低 10%（T1164）；bat-batch 的花費也是以用量 × 單價 × 0.5 估算。
+- 寫入失敗留在記憶體的項目，BAT 結束就不見。
+- ⇒ 以 Console 為準的校正是修正這些落差的方法；安全邊際（預設 20%）留給估計誤差。
+
+### 唯一實作
+
+| 位置 | 內容 |
+|---|---|
+| `src/lib/api-credit-worker.ts` | 設定鍵與範圍、`normalizeApiCreditWorkerSettings`、`billingPeriod` / `currentPeriod` / `localIsoString`、帳本形狀與解析、`apiCreditUsage`、`remainingUsdEstimate`、`apiCreditWorkerWhoami` / `whoamiWithoutCreditKey`、本機 IPC 與 helper channel 名稱、`parseApiCreditSpendReport` |
+| `electron/api-credit-ledger.ts` | `ApiCreditLedger`（`record` / `usage` / `calibrate` / `snapshot`） |
+| `electron/main.ts` | 帳本實例、`readApiCreditWorkerSettings`、`apiCreditWorkerForWhoami`、兩個本機 IPC、三個入帳接線 |
+| `electron/terminal-command-handlers.ts` | `disabled` 與新順序、`terminal:report-api-cost` 的入帳、`terminal:report-api-credit-spend` |
+| `electron/terminal-query-handlers.ts` | whoami 的 `apiCreditWorker` |
+| `electron/claude-agent-manager.ts` | `recordPanelApiCreditCost`、`apiCreditCostSeen` |
+| `electron/remote/helper-capability.ts` | `terminal:report-api-credit-spend` = `['tower', 'worker']` |
+| `electron/remote/headless-entry.ts` | `getApiCreditWorker: whoamiWithoutCreditKey` |
+| `scripts/bat-batch.mjs` | `reportBatchSpend`（channel 名稱是複本，測試比對） |
+| `scripts/bat-p-worker.mjs` | `shouldSendHelp`、`CLAUDE_FAILURE_REASONS`（C-5 ② 修正） |
+| `scripts/bat-mcp.mjs` | `bat_whoami` 說明與摘要 |
+| `src/components/ApiCreditWorkerSection.tsx` / `src/stores/settings-store.ts` | Settings 區塊、`setApiCreditWorkerEnabled` / `setApiCreditWorkerNumber`；字串 `settings.apiCreditWorker.*`（三語） |
+
+### 驗證
+
+- `src/lib/__tests__/api-credit-worker.test.ts`：設定正規化、帳單日（月底、2 月、閏年、跨年、時區與 DST）、剩餘估計（未設預算、超支下限 0、浮點）、校正只算本期、C-1 形狀與 headless、帳本項目與批次回報的解析。
+- `electron/__tests__/api-credit-ledger.test.ts`：lazy userData、往返、0 / 負數 / 過大不記、並行寫入序列化、400 天、壞檔備份重建、個別壞項目、寫入失敗、校正與下一期失效、🔴 檔案與日誌沒有假 key 的任何 8 碼片段、不 import electron。
+- `electron/__tests__/terminal-query-handlers.test.ts`：whoami 只給已宣告塔台、Promise、list / get-state 沒有、失敗時不帶。
+- `electron/__tests__/api-credit-worker-dispatch.test.ts`：`disabled`（預設 / false / 非 true）不取 key 不建分頁、檢查順序、🔴 開關不影響沒帶 `--credit` 的派工；既有 W1 測試改成開關開啟（`remote` 測試改為「builder 已跑、仍不取 key 不建分頁」，反映 C-3 新順序），K-7 測試改為「只有 whoami 與 MCP 宣告」。
+- `electron/__tests__/api-credit-worker-wrapper.test.ts`：入帳一次、重複不記、重跑算新的、被拒不記；`terminal:report-api-credit-spend`（只記自己的 API 分頁、數字、headless `NOT_FOUND`、授權）。
+- `electron/__tests__/api-credit-panel.test.ts`：面板每個 query 記差額、新 query 歸零、0 不記、一般面板不記。
+- `electron/__tests__/api-credit-worker-w3.test.ts`：source guard（本機 IPC、設定單一入口、順序、`apiCreditEnv()` 仍只有兩個呼叫者、帳本不碰 key、共用模組沒有 electron / DOM import、沒有完整金鑰樣式）。
+- `scripts/__tests__/bat-p-worker.test.mjs`：C-5 ② 修正（每個原因代號 × 找不到 / 同號 / 讀不到 / 未收尾 / 終態）；`scripts/__tests__/bat-batch.test.mjs`：回報一次、失敗不影響結束碼、dry-run 不送、channel 名稱一致；`scripts/__tests__/bat-mcp.test.mjs`：說明與摘要。
+- `src/components/__tests__/api-credit-worker-section.test.tsx`：預設停用、數值存 / 清 / 拒、校正頁內確認、遠端停用、三語鍵一致、掛在 key 區塊之後、settings store。
+- 實機不需要（W5 由使用者以真 key 驗收）。
 
 ## CLAUDE.md 原文（T1151 移出）
 
@@ -727,3 +856,13 @@ T1166（PLAN-079 W2）為了放進「W2（T1166）」一行並維持字元數，
 - W5 那行開頭（🔴 之前）：W5（T1157）：API 額度面板的 key 每次 query 前取得、只經 `sdkSpawnEnv(…, { apiKey })` 進 `options.env`。
 - PLAN-079 W1 那行開頭（🔴 之前）：PLAN-079 W1（T1165）：塔台 `--credit api` 派 API 額度 Worker（`claude -p`），拒絕 exit 14。
 - 唯一實作那行：唯一實作：W0 `src/lib/terminal-output-redaction.ts`、`redactPreview`（`src/lib/thumbnail-preview.ts`）、`electron/inherited-api-key-hint.ts`（不 import electron）；W1 `ApiCreditKeyStore`（`electron/api-credit-key.ts`，不 import electron）、`src/components/ApiCreditKeySection.tsx`。
+
+### T1167 改寫前的原文
+
+T1167（PLAN-079 W3）為了放進「W3（T1167）」一行並維持字元數（99,974 → 99,945），精簡 CLAUDE.md 下列非 🔴 文字（🔴 句不變），改寫前原文：
+
+- 用途：PLAN-078 訂閱與 API 額度分流（W0 遮罩、key 提示；W1 存 key）。
+- PLAN-079 W1 那行開頭（🔴 之前）：PLAN-079 W1（T1165）：`--credit api` 派 API Worker（`-p`），拒絕 exit 14。
+- W2（T1166）那行（🔴 之前）：W2（T1166）：包裝程式 `scripts/bat-p-worker.mjs`；工單未收尾才代送「需要協助」，`apiCost`（`terminal:report-api-cost`）`final` 前 close 延後 ≤ 30 分。（「工單未收尾才代送」在 T1167 的 C-5 ② 修正後已不完整，見「API 額度 Worker 包裝程式」節的契約 C-5。）
+- 「helper 唯讀查詢 channel」節最後一行的連結說明：完整契約表、state / cursor 規則、遮罩樣式、shim 須知、已知限制、驗證清單：（連結不變）
+- 「Claude 分頁的 session 名稱」節最後一行的連結說明：完整格式、降級表、headless 行為、日誌、pwsh / cmd(950) / Git Bash 編碼實測、已知限制、T0644 入口、`scope: 'towers'` 契約、驗證清單：（連結不變）
