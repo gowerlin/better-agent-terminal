@@ -108,6 +108,7 @@ reminders:
 - 13:06 T1168 收單 DONE（D1052）：`4b6e00b7` 只改工單檔；`session_ids` 已有；`--close-worker T1168 --delay-ms 10000` exit 0；收單快照略過。B-1～B-10 全 PASS、不開 BUG；B-10：auth-token 測試 100／100＋helper 35／35，`creditSpawnRefusal` 查 host env＋分頁實際 `customEnv`；工作區／全域環境變數不進 helper 派的 API Worker（只在那裡設不會 exit 14，也不會進分頁）→ 非漏判。PLAN-079 W5 完成、等 CT 6.12.0 正式版；B-10 結論已轉 CT；編號起始 D1053
 - 13:15 使用者「若整合測試無誤 BAT 發 v0.8.4 正式版」（D1053）：產品程式 = `v0.8.4-pre.6`、安裝路徑未改（不需 W6 / NSIS）；掃描 222 行 0 命中 → push `main` `2d233193` → `tests.yml` run `50733747206`（等）；開 T1169（docs，API 額度 Worker，上限 8）；tests 綠才打 `v0.8.4` tag；編號起始 T1170 / D1054
 - 13:2x T1169 收單 DONE：`5ac673ee`（CHANGELOG `[0.8.4]`、release-note、`api-credit-mode.md` 已知限制補 4 條、`npm version 0.8.4`、草稿 `_release-notes-v0.8.4.md`；README 無需更新；去識別 0 命中）；API 額度 Worker apiCost final USD 2.4107832／35 輪（上限 8）→ `api_cost_usd` 已寫；`--close-worker T1169 --delay-ms 10000` exit 0；收單快照略過。等 `tests.yml` 結束
+- 13:22 `tests.yml` run `50733747206` success（`2d233193`）→ 打 annotated tag `v0.8.4`（`2d233193`）並 push → `release.yml` run `50734730636` 進行中
 
 ---
 
