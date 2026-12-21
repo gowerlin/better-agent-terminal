@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 14:30 (UTC+8)（第一百七十四 session D1057：BUG-286 / T1170）
+> 最後更新：2026-12-21 14:36 (UTC+8)（第一百七十四 session D1058：T1170 DONE）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1058 | 2026-12-21 | T1170 DONE：BUG-286 原因＝`main.ts:4071` `execFile` 10 秒逾時殺掉 VS Code；另 Windows `.cmd` 不能用 → U-265／U-266 | BUG-286 / T1170 |
 | D1057 | 2026-12-21 | U-264：A → BUG-286（VS Code 開了就關）＋調查工單 T1170 | BUG-286 / T1170 |
 | D1056 | 2026-12-21 | U-263：C：其他資料夾是否也會閃退沒試過 | BUG-286 |
 | D1055 | 2026-12-21 | CT 6.12.0 正式版 → README 對照表 CT 欄去掉「預覽中」、PLAN-079 DONE | PLAN-079 |
@@ -1035,6 +1036,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1058 2026-12-21 14:36 — T1170 收單 DONE：BUG-286 原因是 10 秒 execFile 逾時
+
+- T1170 DONE（`5401ef9c`，只改工單檔，掃描 0）：`shell:open-in-editor`（`electron/main.ts:4066-4085`）以 `execFile(exe, ['--new-window', folder], { timeout: 10000, windowsHide: true })` 啟動 VS Code 並等程序結束；使用者設定 `Code - Insiders.exe`（GUI），當下沒有 Insiders 在跑 → 它成為主程序，10 s 被 SIGTERM。日誌兩次 10.0 s；實驗 A／B 重現、D（已開著）成功、E 排除 `ELECTRON_RUN_AS_NODE`；與 `@`／中文路徑無關。
+- 連帶：Windows 預設 `code`／`code-insiders` → ENOENT；填 `bin\code.cmd`（Settings placeholder）→ Node 24 同步 EINVAL、無提示無日誌（推論）。
+- 塔台裁定：BUG-286 維持 OPEN（原因確定）；修正範圍問 U-265（推薦 A 全部）、日誌是否記完整路徑問 U-266（推薦 A 維持）。給使用者的暫時繞過：先開著 VS Code Insiders 再從 BAT 開。
 
 ---
 

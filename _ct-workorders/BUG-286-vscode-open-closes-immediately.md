@@ -5,9 +5,9 @@ id: BUG-286
 title: "從 BAT 工作區以 VS Code 開啟專案C 的資料夾，VS Code 開啟後馬上關閉（閃退）；其他資料夾是否也會尚未確認"
 status: OPEN
 severity: medium
-reproducibility: "使用者回報（專案C 資料夾，路徑含 `@` 與中文）；其他資料夾沒試過（U-263：C）"
+reproducibility: "每次：Windows 上點擊當下沒有同一版 VS Code 開著時，任何資料夾都會（T1170 實驗 A／B）"
 created_at: "2026-12-21T14:30:36+08:00"
-updated_at: "2026-12-21T14:30:36+08:00"
+updated_at: "2026-12-21T14:36:26+08:00"
 impact:
   - open-in-vscode
 links:
@@ -20,7 +20,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（無法從 BAT 開 VS Code；手動開 VS Code 可繞過） |
 | 可重現 | 使用者回報專案C 資料夾每次；其他資料夾未試 |
-| **狀態** | 🔴 OPEN（調查工單 T1170） |
+| **狀態** | 🔴 OPEN（T1170 調查 DONE：原因確定，等修正工單，U-265） |
 | 回報者 | 使用者 |
 
 ## 現象
@@ -37,3 +37,8 @@ links:
 ## 處理
 
 - 調查工單 T1170（research，只讀日誌與程式、重現，不改程式）。
+- T1170 DONE（D1058，`5401ef9c`）：**原因**＝`shell:open-in-editor`（`electron/main.ts:4071`）以 `execFile(<VS Code 執行檔>, ['--new-window', folder], { timeout: 10000 })` 啟動並等程序結束；設定填 GUI `Code - Insiders.exe` 且當下沒有 VS Code Insiders 在跑時，它成為主程序不會結束，10 秒一到被 `SIGTERM` 殺掉 → 視窗約 10 秒後消失。日誌兩次都是 10.0 s；實驗 A（ASCII 路徑）、B（專案C）都重現，D（已有執行個體）成功。
+- 排除：`@`／中文路徑（A 用 ASCII 也失敗）、`ELECTRON_RUN_AS_NODE`（日誌是 GUI 模式；實驗 E 帶變數是 0.03 s exit 9、無視窗）。
+- 連帶發現：Windows 上設定留空（預設 `code`）→ `ENOENT`；依 placeholder 填 `bin\code.cmd` → Node 24 不經 shell 禁止執行 `.cmd`，同步 `EINVAL`、沒有提示也沒有日誌（推論，未在 BAT 內實測）。
+- 暫時繞過：先手動開著 VS Code Insiders，再從 BAT 開（新程序轉交給既有執行個體後自己結束，不會被殺）。
+- 修法建議見 T1170 回報區 Q5：改 `spawn` `detached`＋`unref`、不設逾時；處理 `.cmd`；`EXEC_ERROR` 也提示；補測試。
