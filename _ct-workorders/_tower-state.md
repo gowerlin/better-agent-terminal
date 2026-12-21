@@ -107,6 +107,7 @@ reminders:
 - 09:17 T1165 派工 `--isolation worktree` exit 0、`started:`（worktree `.bat-worktrees/better-agent-terminal/T1165`、`ct/T1165`、base `1d5fe331`）；跨 session 通知 `BMad-Guide · Tower`（HANDOVER 摘要＋路徑，送達）
 - 09:19 使用者「BAT 設定可設定啟用或停用『自動判斷使用 API 額度』」（D1039）→ W3 加開關（預設停用）、whoami `enabled`、拒絕原因 `disabled`；HANDOVER 追記 #1、PLAN-079 已更新，W1 不變；已傳訊 CT；編號起始 D1040
 - 09:20 CT 塔台回訊：已收 HANDOVER，回覆稿 BMad-Guide `_reply-2026-12-21-api-credit-worker.md`（DRAFT，`2167887`，CT D1237）；初查 exit 14、`CT_RUN_MODE`、`--credit` 無衝突，W1 可照草案做；C-1～C-9、Q-3、Q-4 交 CT 研究單 T0677（09:19 派工），結論後補正式答覆
+- 09:20 CT 塔台回訊：追記 #1 已併進 CT T0677（執行中補充 #1：`enabled`、`disabled`），另請其 Worker 評估 CT 端是否還要自己的設定鍵（避免兩層開關）；正式答覆仍待補
 
 ---
 
