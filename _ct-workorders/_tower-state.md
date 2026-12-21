@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T11:32:46+08:00"
+updated_at: "2026-12-21T11:39:24+08:00"
 
 
 
@@ -38,17 +38,17 @@ updated_at: "2026-12-21T11:32:46+08:00"
 
 
 
-session: "2026-12-21 11:32 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.6）：A-59 完成（D1050）；等 CT P4 新 session 開開關後開 W5"
+session: "2026-12-21 11:39 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.6）：CT P4 真 key 驗收開始；W5 T1168（BAT 端唯讀查證）待 CT 跑完後派"
 
 next_ids:
-  workorder: "T1168"
-  decision: "D1051"
+  workorder: "T1169"
+  decision: "D1052"
   bug: "BUG-286"
   plan: "PLAN-080"
   user: "U-263"
   action: "A-60"
 todo:
-  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）CT 正式答覆 ACKNOWLEDGED（BMad-Guide `_reply-2026-12-21-api-credit-worker.md` `fee7e45`，CT 排 6.12.0 / CT PLAN-034），BAT 全部接受 C-5／C-6 修改（D1041，HANDOVER 追記 #2），W2 要納入；W1 T1165 DONE、已合併進 main `398dd626`（U-259：B，D1042；worktree 已移除，分支已刪，U-260：A）；W2 T1166 DONE、已合併進 main `c6d3208f`（U-261：A，D1045，分支已刪）；W3 T1167 DONE、已合併進 main `b896da41`（U-262：A，D1047，分支已刪）；`v0.8.4-pre.6` 已發佈（D1048），已通知 CT 版號；A-59 完成（D1050：預算 200、帳單日 5 日、剩餘估計 160、開關停用）；W5 真 key 驗收與 CT P4 一起，等 CT 6.12.0 裝到使用者層後開（CT P4 8 情境＋T1167 後續建議）；CT 6.12.0-pre.1 T0678 進行中、pre.2 開成 CT T0679（契約定稿，CT D1244）；W2 包裝程式、W3 記帳＋Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
+  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）CT 正式答覆 ACKNOWLEDGED（BMad-Guide `_reply-2026-12-21-api-credit-worker.md` `fee7e45`，CT 排 6.12.0 / CT PLAN-034），BAT 全部接受 C-5／C-6 修改（D1041，HANDOVER 追記 #2），W2 要納入；W1 T1165 DONE、已合併進 main `398dd626`（U-259：B，D1042；worktree 已移除，分支已刪，U-260：A）；W2 T1166 DONE、已合併進 main `c6d3208f`（U-261：A，D1045，分支已刪）；W3 T1167 DONE、已合併進 main `b896da41`（U-262：A，D1047，分支已刪）；`v0.8.4-pre.6` 已發佈（D1048），已通知 CT 版號；A-59 完成（D1050：預算 200、帳單日 5 日、剩餘估計 160、開關停用）；W5 T1168（BAT 端唯讀查證 B-1～B-8，對照 CT P4）已開，等 CT 通知 P4 跑完後派（D1051）；CT 6.12.0-pre.1 T0678 進行中、pre.2 開成 CT T0679（契約定稿，CT D1244）；W2 包裝程式、W3 記帳＋Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
@@ -126,6 +126,7 @@ reminders:
 - 11:29 A-59「完成」查證（D1049）：helper `v0.8.4-pre.6` ✅、`bat_whoami.apiCreditWorker` `supported: true`、`keyStored: true`、`enabled: false` ✅，但 `budgetUsd: null`、`periodEndsAt: null`；`<userData>/settings.json` 沒有 `apiCreditWorker*` 鍵、最後修改 2026-12-20 13:18 → 預算與帳單日沒存進去，A-59 保留，請使用者確認 Settings 畫面
 - 11:32 CT 回訊（CT D1252～D1255，`2ec31e7`）：CT 6.12.0-pre.2 已裝使用者層（6.11.0 已備份）；使用者已填預算與帳單日；P4 在下一個 CT 塔台 session 跑（新 session 才載入 pre.2），第一步開開關、`enabled: true` 後通知 BAT 開 W5；P4-1～4、P4-7 必做，P4-5／6／8 選做 → 塔台以 `bat_whoami` 查證：`budgetUsd: 200`、`periodEndsAt: 2027-01-05T00:00:00+08:00`、`remainingUsdEstimate: 160`（200 ×（1 − 20%））、`enabled: false`、`keyStored: true` → A-59 完成（D1050）；編號起始 D1051
 - 11:35 使用者以 Console 校正本期已用 USD 0.68（Settings 頁內確認「已校正本期已用」）→ `bat_whoami` `remainingUsdEstimate` 160 → 159.32（= 200 × 80% − 0.68），校正生效；版面候選（未開單）：區塊標題 `API 額度 WORKER` 被轉大寫、說明文字與勾選框縮排不齊
+- 11:39 CT 通知 P4 開始（CT D1256）：CT 塔台已載入 6.12.0-pre.2，使用者已開開關（`enabled: true`、剩餘 159.32）；依序 P4-1～4、P4-7，選做 5／6／8 → 開 W5 T1168（verification，唯讀查 BAT 日誌／帳本／whoami，不花額度），CT 跑完後派（D1051）；編號起始 T1169 / D1052
 
 ---
 

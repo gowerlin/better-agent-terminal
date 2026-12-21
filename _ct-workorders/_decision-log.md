@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 11:32 (UTC+8)（第一百七十三 session D1050：A-59 完成）
+> 最後更新：2026-12-21 11:39 (UTC+8)（第一百七十三 session D1051：W5 T1168）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1051 | 2026-12-21 | CT P4 開始（使用者已開開關）→ 開 W5 T1168：BAT 端唯讀查證 B-1～B-8，CT 跑完後再派 | T1168 / PLAN-079 |
 | D1050 | 2026-12-21 | A-59 完成（查證）：預算 200、帳單日 5 日、剩餘估計 160、key 已存、開關停用；D1049 的空值是當時尚未存入，不開 BUG；W5 等 CT P4 新 session 開開關後開 | PLAN-079 |
 | D1049 | 2026-12-21 | A-59 回覆「完成」：pre.6 已裝、key 已存、開關停用 ✅，但 `bat_whoami` 的 `budgetUsd` / `periodEndsAt` 是 null、settings.json 無對應鍵 → 預算與帳單日沒存進去，A-59 保留 | PLAN-079 |
 | D1048 | 2026-12-21 | `v0.8.4-pre.6` 發佈完成（PLAN-079 W1～W3）：CI 綠、更版重點、三文件 `4061a6ad`、Pages / link-check 綠、首頁 pre.6；通知 CT 版號；開 A-59，W5 與 CT P4 一起等 CT 6.12.0 | PLAN-079 |
@@ -1028,6 +1029,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1051 2026-12-21 11:39 — CT P4 開始，開 W5 T1168
+
+- CT 塔台（CT D1256）：載入 6.12.0-pre.2、使用者已開開關，11:37 `apiCreditWorker` = enabled true、remainingUsdEstimate 159.32；依序 P4-1（docs 小單 API 派工 `--max-budget-usd 3.92`）、P4-2（`apiCost.final` 與 close 時機）、P4-3（關開關 → exit 14 `disabled`）、P4-4（預算 0.05 → `budget-reached` 代送）、P4-7（worktree＋credit），P4-5／6／8 選做；超出條文或超支 → 先請使用者關開關。
+- 塔台裁定（範圍內）：W5 不另花額度、不重跑情境，改成 BAT 端唯讀查證單 T1168（B-1～B-8：派工、apiCost 生命週期與 close 延後、帳本與 whoami 扣減、`disabled`、`budget-reached` 代送、worktree 讀 `$CT_HOME`、金鑰檢查、選做情境）。等 CT 通知 P4 跑完再派，避免 Worker 空等。
 
 ---
 
