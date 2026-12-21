@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T09:42:56+08:00"
+updated_at: "2026-12-21T09:44:42+08:00"
 
 
 
@@ -38,17 +38,17 @@ updated_at: "2026-12-21T09:42:56+08:00"
 
 
 
-session: "2026-12-21 09:42 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.5）：U-259：B → T1165 已合併進 main `398dd626`；W2 何時派等 U-260"
+session: "2026-12-21 09:44 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.5）：U-260：A → PLAN-079 W2 T1166（包裝程式）派工；CT 6.12.0 pre.1 / pre.2 進行中"
 
 next_ids:
-  workorder: "T1166"
-  decision: "D1043"
+  workorder: "T1167"
+  decision: "D1044"
   bug: "BUG-286"
   plan: "PLAN-080"
   user: "U-261"
   action: "A-59"
 todo:
-  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）CT 正式答覆 ACKNOWLEDGED（BMad-Guide `_reply-2026-12-21-api-credit-worker.md` `fee7e45`，CT 排 6.12.0 / CT PLAN-034），BAT 全部接受 C-5／C-6 修改（D1041，HANDOVER 追記 #2），W2 要納入；W1 T1165 DONE、已合併進 main `398dd626`（U-259：B，D1042；worktree 已移除，分支 `ct/T1165` / `ct-merge/T1165` 保留待同意刪除）；W2 包裝程式、W3 記帳＋Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
+  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）CT 正式答覆 ACKNOWLEDGED（BMad-Guide `_reply-2026-12-21-api-credit-worker.md` `fee7e45`，CT 排 6.12.0 / CT PLAN-034），BAT 全部接受 C-5／C-6 修改（D1041，HANDOVER 追記 #2），W2 要納入；W1 T1165 DONE、已合併進 main `398dd626`（U-259：B，D1042；worktree 已移除，分支已刪，U-260：A）；W2 T1166（包裝程式＋CT C-5／C-6＋Q-3 實測，worktree）派工中（D1043）；CT 6.12.0-pre.1 T0678 進行中、pre.2 開成 CT T0679（契約定稿，CT D1244）；W2 包裝程式、W3 記帳＋Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
@@ -73,18 +73,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-260"
-    workorder: "T1165"
-    kind: "decision"
-    source: "tower-question"
-    summary: "T1165 已合併進 main。W2 包裝程式（含 CT 要求的 C-5／C-6 修改與 Q-3 實測）何時派；已合併的 ct/T1165、ct-merge/T1165 要不要刪"
-    options:
-      - "A 現在派 W2 T1166（CT 正式答覆已到、修改已定案），並刪除已合併的 ct/T1165、ct-merge/T1165（推薦）"
-      - "B 現在派 W2，分支先保留"
-      - "C W2 先不派，等你通知；分支保留"
-    recommended: "A"
-    created_at: "2026-12-21T09:42:56+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -123,6 +111,7 @@ reminders:
 - 09:37 T1165 收單 DONE（D1040）：產品 `defe2bba`（12 檔，`ct/T1165`）、工單 `218e2582` / `774e10ce`；worktree-status ahead 1 / behind 5（main 只多塔台檔）、dirty 0、衝突 0、範圍外 0；`--close-worker --worktree keep` exit 0；偏離 8 點接受（D1040）→ U-259；編號起始 D1041 / U-260
 - 09:41 CT 塔台正式答覆（D1041）：原則接受，請 BAT 改 C-5 ①②③、C-6 ①②，CT 排 6.12.0（pre.1 T0678 已派、pre.2 等 BAT 確認）；使用者裁示（CT 端）：`api_credit_worker` 預設 auto、中途用完 CT 自動改派訂閱一次、模型跟工作區 → BAT 全部接受、HANDOVER 追記 #2（ACKNOWLEDGED）、PLAN-079 更新、已回訊 CT；編號起始 D1042
 - 09:42 U-259：B（D1042）→ 模式 ① 直接合併：整合 worktree `ct-merge/T1165` `--no-ff` 合併 `398dd626`（parent1 `8301391b` = base_main_sha、parent2 `defe2bba` = validated_sha，產品樹 = head）→ `main` ff 到 `398dd626`；整合 worktree detach、T1165 worktree remove；分支保留；W2 未派 → U-260；編號起始 D1043 / U-261
+- 09:44 U-260：A（D1043）→ `git branch -d ct/T1165 ct-merge/T1165`；開 W2 T1166（worktree）；CT 回訊：追記 #2 收到、契約定稿、pre.2 開成 CT T0679（等 pre.1 T0678 完成後派），pre.1 / pre.2 打包後通知；編號起始 T1167 / D1044
 
 ---
 

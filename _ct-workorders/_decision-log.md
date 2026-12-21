@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 09:42 (UTC+8)（第一百七十三 session D1042：U-259：B，T1165 合併）
+> 最後更新：2026-12-21 09:44 (UTC+8)（第一百七十三 session D1043：U-260：A，W2 T1166）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1043 | 2026-12-21 | U-260：A：刪除已合併的 `ct/T1165` / `ct-merge/T1165`，派 PLAN-079 W2 T1166（包裝程式、C-5／C-6、Q-3 實測） | T1166 / PLAN-079 |
 | D1042 | 2026-12-21 | U-259：B：T1165（PLAN-079 W1）直接合併進 main `398dd626`，W2 暫不派（→ U-260） | T1165 / PLAN-079 |
 | D1041 | 2026-12-21 | CT 正式答覆 PLAN-079 契約（ACKNOWLEDGED，CT 6.12.0）：BAT 全部接受 C-5（讀 `$CT_HOME` 工單、只在 PENDING／IN_PROGRESS／讀不到時代送、`--source` 完整 ID）、C-6（`apiCost.final`、包裝程式結束前 close-worker 視為忙碌）、C-1 `budgetUsd` 未設回 null；W2 / W3 納入 | PLAN-079 |
 | D1040 | 2026-12-21 | T1165（PLAN-079 W1）收單 DONE：helper 派工 `--credit api`、exit 14、`CT_RUN_MODE=print`，沒帶旗標逐字不變；`ct/T1165` `defe2bba` 乾淨無衝突；偏離 8 點接受；→ U-259 合併 | T1165 / PLAN-079 |
@@ -1020,6 +1021,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1043 2026-12-21 09:44 — U-260：A，派 W2 T1166
+
+- 使用者選 U-260：A（推薦）。`git branch -d ct/T1165 ct-merge/T1165` 成功。
+- 開 W2 T1166（implementation，worktree，相依 T1165）：包裝程式 `scripts/bat-p-worker.mjs`（init `apiKeySource` 檢查、易讀進度、結束後依 C-5 讀 `$CT_HOME` 工單、只在 PENDING／IN_PROGRESS／讀不到時代送「需要協助」＋原因代號）、新 helper channel 回報 `apiCost`（C-6 ①，`final`）、`--close-worker` 在 `final: true` 前延後（C-6 ②，上限 30 分鐘或 PTY 結束）、CT Q-3 實測（AskUserQuestion／`--permission-prompts none`、`CT_RUN_MODE` 到 Bash、讀 `$CT_HOME`）。仍不宣告支援（W3）。
+- CT 回訊：追記 #2 收到、契約定稿；CT 6.12.0-pre.2 開成 CT T0679（CT D1244，`44784b8`），等 pre.1 T0678 完成後派；pre.1 / pre.2 打包後會附 CT 條文位置通知 BAT。BAT 於 W2 / W3 出版時通知 CT。
 
 ---
 
