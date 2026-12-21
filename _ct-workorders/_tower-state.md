@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T09:37:24+08:00"
+updated_at: "2026-12-21T09:41:41+08:00"
 
 
 
@@ -42,13 +42,13 @@ session: "2026-12-21 09:37 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pr
 
 next_ids:
   workorder: "T1166"
-  decision: "D1041"
+  decision: "D1042"
   bug: "BUG-286"
   plan: "PLAN-080"
   user: "U-260"
   action: "A-59"
 todo:
-  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）已送 CT 塔台（CT 已收，研究單 CT T0677，正式答覆待補；初查無衝突）；W1 T1165 DONE（D1040，`ct/T1165` `defe2bba`，test:unit 12,111 通過，未合併，等 U-259）；W2 包裝程式、W3 記帳＋Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
+  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）CT 正式答覆 ACKNOWLEDGED（BMad-Guide `_reply-2026-12-21-api-credit-worker.md` `fee7e45`，CT 排 6.12.0 / CT PLAN-034），BAT 全部接受 C-5／C-6 修改（D1041，HANDOVER 追記 #2），W2 要納入；W1 T1165 DONE（D1040，`ct/T1165` `defe2bba`，test:unit 12,111 通過，未合併，等 U-259）；W2 包裝程式、W3 記帳＋Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
@@ -121,6 +121,7 @@ reminders:
 - 09:20 CT 塔台回訊：已收 HANDOVER，回覆稿 BMad-Guide `_reply-2026-12-21-api-credit-worker.md`（DRAFT，`2167887`，CT D1237）；初查 exit 14、`CT_RUN_MODE`、`--credit` 無衝突，W1 可照草案做；C-1～C-9、Q-3、Q-4 交 CT 研究單 T0677（09:19 派工），結論後補正式答覆
 - 09:20 CT 塔台回訊：追記 #1 已併進 CT T0677（執行中補充 #1：`enabled`、`disabled`），另請其 Worker 評估 CT 端是否還要自己的設定鍵（避免兩層開關）；正式答覆仍待補
 - 09:37 T1165 收單 DONE（D1040）：產品 `defe2bba`（12 檔，`ct/T1165`）、工單 `218e2582` / `774e10ce`；worktree-status ahead 1 / behind 5（main 只多塔台檔）、dirty 0、衝突 0、範圍外 0；`--close-worker --worktree keep` exit 0；偏離 8 點接受（D1040）→ U-259；編號起始 D1041 / U-260
+- 09:41 CT 塔台正式答覆（D1041）：原則接受，請 BAT 改 C-5 ①②③、C-6 ①②，CT 排 6.12.0（pre.1 T0678 已派、pre.2 等 BAT 確認）；使用者裁示（CT 端）：`api_credit_worker` 預設 auto、中途用完 CT 自動改派訂閱一次、模型跟工作區 → BAT 全部接受、HANDOVER 追記 #2（ACKNOWLEDGED）、PLAN-079 更新、已回訊 CT；編號起始 D1042
 
 ---
 

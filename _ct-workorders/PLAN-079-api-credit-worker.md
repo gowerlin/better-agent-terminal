@@ -41,9 +41,9 @@ links:
 | W | 範圍 | 工單 | 狀態 |
 |---|---|---|---|
 | W1（BAT） | helper 派工 `--credit api [--max-budget-usd n] [--model id]`、拒絕 exit 14、API 額度分頁跑 `claude -p`、`CT_RUN_MODE=print` | T1165 | 派工中 |
-| W2（BAT） | 包裝程式（進度易讀、`apiKeySource` 檢查、結束後檢查工單並通知、原因代號） | 未開（W1 後） | — |
+| W2（BAT） | 包裝程式（進度易讀、`apiKeySource` 檢查、結束後檢查工單並通知、原因代號）；CT 回覆 C-5 ①②③、C-6 ①②（讀 `$CT_HOME` 工單、只在 PENDING／IN_PROGRESS／讀不到時代送、`--source` 完整 ID、`apiCost.final`、包裝程式結束前 `--close-worker` 視為忙碌）與 Q-3 三項實測（D1041） | 未開（W1 後） | — |
 | W3（BAT） | 記帳、Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋每期預算／帳單日／安全邊際／手動校正、`bat_whoami.apiCreditWorker`（含 `enabled`）、停用時 `--credit api` 拒絕 `disabled` | 未開（W2 後） | — |
-| W4（CT） | 工單 `credit` / `max_budget_usd` / `model`、派工判斷表、`CT_RUN_MODE=print` 時提問不原地等、收單記花費 | CT 塔台（HANDOVER `_handover-2026-12-21-api-credit-worker.md`） | 待 CT 確認契約 |
+| W4（CT） | CT 6.12.0（CT PLAN-034）：工單 `credit` / `api_max_budget_usd` / `api_model` / `api_cost_usd`、派工判斷表、設定鍵 `api_credit_worker`（預設 auto）、`CT_RUN_MODE=print`、中途用完自動改派訂閱一次 | CT 塔台（HANDOVER ACKNOWLEDGED，回覆 `fee7e45`） | pre.1（T0678）09:40 派工；pre.2 等 BAT 確認 C-5／C-6（已確認，D1041） |
 | W5（驗收） | 使用者以真 key 跑 A-n（Console 看額度與帳單日、假工單 ≤ USD 0.10、上限用完的結束碼） | 未開 | — |
 
 ## 介面契約（草案，送 CT 確認中；確認前可改，確認後雙方不得單方更改）

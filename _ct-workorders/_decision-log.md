@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 09:37 (UTC+8)（第一百七十三 session D1040：T1165 收單）
+> 最後更新：2026-12-21 09:41 (UTC+8)（第一百七十三 session D1041：接受 CT 對 PLAN-079 的修改）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1041 | 2026-12-21 | CT 正式答覆 PLAN-079 契約（ACKNOWLEDGED，CT 6.12.0）：BAT 全部接受 C-5（讀 `$CT_HOME` 工單、只在 PENDING／IN_PROGRESS／讀不到時代送、`--source` 完整 ID）、C-6（`apiCost.final`、包裝程式結束前 close-worker 視為忙碌）、C-1 `budgetUsd` 未設回 null；W2 / W3 納入 | PLAN-079 |
 | D1040 | 2026-12-21 | T1165（PLAN-079 W1）收單 DONE：helper 派工 `--credit api`、exit 14、`CT_RUN_MODE=print`，沒帶旗標逐字不變；`ct/T1165` `defe2bba` 乾淨無衝突；偏離 8 點接受；→ U-259 合併 | T1165 / PLAN-079 |
 | D1039 | 2026-12-21 | 使用者指示：BAT Settings 可啟用／停用「自動判斷使用 API 額度」→ PLAN-079 W3 加開關（預設停用）、`bat_whoami.apiCreditWorker.enabled`、拒絕原因 `disabled`；HANDOVER 追記 #1 | PLAN-079 |
 | D1038 | 2026-12-21 | U-258：A：開 PLAN-079 API 額度 Worker；契約草案 HANDOVER 送 CT 塔台確認，同時派 BAT W1 T1165（`--credit api` 派工）；W2 包裝程式、W3 記帳依序 | PLAN-079 / T1165 |
@@ -1018,6 +1019,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1041 2026-12-21 09:41 — 接受 CT 對 PLAN-079 契約的修改
+
+- CT 正式答覆：BMad-Guide `_ct-workorders/_reply-2026-12-21-api-credit-worker.md`（ACKNOWLEDGED，`fee7e45`，CT D1238～D1243）。原則接受；CT 排 6.12.0（CT PLAN-034：pre.1 T0678 ct-exec `CT_RUN_MODE=print`＋`*insights` 納入 worktree，已派；pre.2 塔台端，等 BAT 確認 C-5／C-6）。
+- 要 BAT 改的 5 處，塔台全部接受（範圍內、都是讓 CT 收單不誤判的修正）：C-5 ① 隔離派工讀 `$CT_HOME/_ct-workorders/`（worktree 那份是唯讀複本）② 只在 `status` 為 PENDING／IN_PROGRESS 或找不到／讀不到工單時代送（避免「完成」後最後一 turn 超預算 exit 1 又送「需要協助」）③ `--source` 用完整工單 ID、原因放 `apiCost.reason`；C-6 ① `apiCost.final` ② 包裝程式結束前 API Worker 分頁的 `--close-worker` 視為忙碌（避免記帳前被回收）。另：C-1 `budgetUsd` 未設回 `null`、`version == 1`。
+- CT 端使用者裁示（記錄）：CT 設定鍵 `api_credit_worker: auto|ask|off` 預設 auto（BAT 開關是唯一要打開的地方）；API Worker 中途用完額度／預算／輪數時由 CT 塔台自動改派訂閱一次（BAT 仍不退回）；模型跟工作區設定，CT 不預設 Sonnet。CT 工單鍵名 `credit` / `api_max_budget_usd` / `api_model` / `api_cost_usd`。
+- W2 要另外實測（CT Q-3）：`-p` 下 AskUserQuestion 的行為、是否加 `--permission-prompts none`；`CT_RUN_MODE` 是否傳到 Bash 子程序；隔離派工讀 `$CT_HOME`。
+- 不影響 W1 T1165（已 DONE）。HANDOVER 追記 #2、status ACKNOWLEDGED；PLAN-079 W2 / W4 列更新；已回訊 CT 塔台可開 pre.2。
 
 ---
 

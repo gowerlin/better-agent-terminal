@@ -3,8 +3,8 @@ schema_version: 1
 schema_kind: cross-tower-handover
 from: better-agent-terminal
 to: BMad-Guide
-status: DRAFT
-local_workorder: ""
+status: ACKNOWLEDGED
+local_workorder: "CT PLAN-034（6.12.0；P1 T0678）"
 created_at: "2026-12-21T09:15:04+0800"
 ---
 # BAT → CT：API 額度 Worker（PLAN-079）契約草案，請確認
@@ -52,6 +52,19 @@ created_at: "2026-12-21T09:15:04+0800"
 - **C-1**：`apiCreditWorker` 多 `enabled: true|false`（= 這個開關）。CT 的條件改為 `supported == true` **且 `enabled == true`** 且 `keyStored == true`；`enabled: false` → 訂閱 Worker，而且不必提示使用者（使用者自己關的）。
 - **C-3**：拒絕原因多 `disabled`（開關停用時帶 `--credit api` → exit 14 `credit: CREDIT_UNAVAILABLE disabled`）。
 - 開關只有全域一層（Settings），不分工作區；停用時 `--credit api` 一律拒絕、CT 照舊派訂閱 Worker；BAT 的記帳照常（只記 BAT 經手的 API 額度用量，與開關無關）。
+
+## 4-2. 追記 #2（2026-12-21，BAT 確認 CT 回覆，D1041）
+
+CT 正式答覆：BMad-Guide `_ct-workorders/_reply-2026-12-21-api-credit-worker.md`（ACKNOWLEDGED，`fee7e45`，CT D1238～D1243）。BAT 全部接受，契約定稿為：
+
+- **C-1**：`apiCreditWorker.version == 1`；`budgetUsd` 未設時回 `null`（CT 視為不可用）；CT 每次派前讀一次。
+- **C-2**：CT 一律 `--agent claude-cli`、明寫 `--max-budget-usd`，credit 參數放在 `--wait-started` 之前；模型跟工作區設定，`--model` 只在塔台個別指定時帶。
+- **C-3**：拒絕時不建分頁、不建 worktree（W1 已實作）；日後新增原因沿用 `credit: CREDIT_UNAVAILABLE <小寫-代號>`。
+- **C-5（BAT W2 改）**：① 隔離派工讀 `$CT_HOME/_ct-workorders/` 的工單（不讀 worktree 複本）；② 只在工單 `status` 是 `PENDING`／`IN_PROGRESS`，或找不到／讀不到工單時才代送 `<工單 ID> 需要協助`，其他狀態一律不送；③ `--source` 用工單完整 ID，原因放 `apiCost.reason`。
+- **C-6（BAT W2／W3 改）**：① `apiCost` 加 `final: true|false`（包裝程式結束、金額不再變才 `true`）；② 包裝程式結束前，API Worker 分頁的 `--close-worker` 視為忙碌（不關）。
+- **C-7**：CT 工單鍵名 `credit`、`api_max_budget_usd`、`api_model`、`api_cost_usd`；BAT 包裝程式只讀 `status`。
+- **C-4、C-8、C-9**：照 CT 回覆。CT 設定鍵 `api_credit_worker: auto|ask|off`（預設 `auto` = 跟 BAT 開關）；中途用完由 CT 塔台自動改派訂閱一次，BAT 不退回。
+- W2 另驗（CT Q-3）：`-p` 下 AskUserQuestion 的行為與是否加 `--permission-prompts none`、`CT_RUN_MODE` 是否傳到 Bash 子程序、隔離派工時讀 `$CT_HOME`。
 
 ## 5. 時程
 
