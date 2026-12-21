@@ -4,18 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0-pre.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T13:48:30+08:00"
-session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0-pre.2，BAT 0.8.4）：v0.8.4 正式版已發佈（D1054）；PLAN-079 等 CT 6.12.0 正式版"
+updated_at: "2026-12-21T13:52:46+08:00"
+session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0，BAT 0.8.4）：v0.8.4 正式版已發佈（D1054）、CT 6.12.0 正式版 → PLAN-079 DONE（D1055）"
 next_ids:
   workorder: "T1170"
-  decision: "D1055"
+  decision: "D1056"
   bug: "BUG-286"
   plan: "PLAN-080"
   user: "U-263"
   action: "A-60"
 todo:
-  - "候選（PLAN-079）：`docs/agent-guide/api-credit-mode.md` 已知限制補 P4 實測——`--max-budget-usd` 軟上限、第一輪就約 USD 0.28～0.65（Opus，ct-exec 載入 skill＋CLAUDE.md）、預算建議 ≥ 1"
-  - "PLAN-079 API 額度 Worker IN_PROGRESS：W1～W3 已進 main、`v0.8.4-pre.6` 已發佈（D1048）；CT P4 全 PASS（CT D1277，開關保持開）；W5 BAT 端 T1168 DONE（D1052，B-1～B-10 全 PASS）；剩 CT 6.12.0 正式版（CT P3 定稿）→ README 對照表改正式版號 → PLAN-079 DONE。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928"
+  - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
@@ -110,6 +109,7 @@ reminders:
 - 13:2x T1169 收單 DONE：`5ac673ee`（CHANGELOG `[0.8.4]`、release-note、`api-credit-mode.md` 已知限制補 4 條、`npm version 0.8.4`、草稿 `_release-notes-v0.8.4.md`；README 無需更新；去識別 0 命中）；API 額度 Worker apiCost final USD 2.4107832／35 輪（上限 8）→ `api_cost_usd` 已寫；`--close-worker T1169 --delay-ms 10000` exit 0；收單快照略過。等 `tests.yml` 結束
 - 13:22 `tests.yml` run `50733747206` success（`2d233193`）→ 打 annotated tag `v0.8.4`（`2d233193`）並 push → `release.yml` run `50734730636` 進行中
 - 13:48 `v0.8.4` 正式版發佈完成（D1054）：release run 全綠、Latest（13:46）、`gh release edit` 更版重點（已確認）、掃描 2 個已知誤判 → push `49526bd9`、Pages run `50737821758` 綠、link-check 1855 / 0 錯、首頁 0.8.4；NSIS 不需要；已通知 CT；編號起始 D1055
+- 13:52 CT 通知 CT 6.12.0 正式版（13:46，CT D1284，PLAN-034 DONE）→ README 對照表 CT 欄去掉「預覽中」（產品 commit）、PLAN-079 DONE、`_backlog.md` 同步（D1055）；`api-credit-mode.md` P4 實測候選已由 T1169 完成、todo 移除；編號起始 D1056
 
 ---
 
