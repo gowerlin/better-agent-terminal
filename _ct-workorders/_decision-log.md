@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 14:51 (UTC+8)（第一百七十四 session D1061：T1171 FIXED）
+> 最後更新：2026-12-21 14:55 (UTC+8)（第一百七十四 session D1063：發 0.8.5-pre.1）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1063 | 2026-12-21 | U-268：A → 發 `0.8.5-pre.1`（新預覽版號線，BUG-286） | BUG-286 |
+| D1062 | 2026-12-21 | U-267：A → T1171 模式 ① 直接合併，main `167b51e5` | T1171 |
 | D1061 | 2026-12-21 | T1171 FIXED（`8fea7ce9`）：VS Code 改 spawn detached、`.cmd` 換 GUI 主程式；偏離 `windowsHide` 接受；→ U-267 合併、U-268 發版 | BUG-286 / T1171 |
 | D1060 | 2026-12-21 | U-266：A：以 VS Code 開啟失敗時日誌維持記完整路徑 | BUG-286 / T1171 |
 | D1059 | 2026-12-21 | U-265：A → BUG-286 修正 T1171（spawn 不設逾時、`.cmd`、提示、說明、測試；worktree） | BUG-286 / T1171 |
@@ -1039,6 +1041,20 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1063 2026-12-21 14:55 — U-268：A → 發 `0.8.5-pre.1`（新預覽版號線）
+
+- 使用者回答「U-268：A」：合併後發 `0.8.5-pre.1`，讓使用者在 BAT 實機驗收 BUG-286。`v0.8.4` 正式版之後的預覽版線改為 `0.8.5-pre.N`（`-pre.N` 最多到 9）。
+- 流程：push 前掃描 → push `main` → `gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.5-pre.1` → CI 綠後 `gh release edit` 更版重點 → CHANGELOG / release-note（README 視需要）→ push → Pages。本版只有 BUG-286，沒有 codex 相關變更；未改安裝程式路徑 → NSIS 不需要。
+
+---
+
+### D1062 2026-12-21 14:55 — U-267：A → T1171 直接合併進 main
+
+- 使用者回答「U-267：A」。塔台直接合併判準五條成立（main 只在 `_ct-workorders/` 前進、validated = head `8fea7ce9`、範圍外 0 且未碰工單、衝突 0、dirty 0 且主 checkout 無重疊髒檔）。
+- 整合 worktree `ct-merge/T1171`（自 base_main_sha `531609a5`）`--no-ff` 合併 → `167b51e5`；parent1 `531609a5`、parent2 `8fea7ce9`；產品樹 = `ct/T1171`；`main` `--ff-only` → `167b51e5`；整合 worktree detach、T1171 worktree remove（無 `--force`）。分支 `ct/T1171`、`ct-merge/T1171` 保留到使用者同意刪除。
 
 ---
 
