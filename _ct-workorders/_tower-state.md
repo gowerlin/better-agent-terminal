@@ -48,7 +48,7 @@ next_ids:
   user: "U-258"
   action: "A-59"
 todo:
-  - "T1164 研究（API 額度 Worker：claude -p／SDK 跑 ct-exec 可行性、BAT／CT 機制影響、每張工單成本；U-257：A，D1036）：派工中，不改產品"
+  - "T1164 研究（API 額度 Worker：claude -p／SDK 跑 ct-exec 可行性、BAT／CT 機制影響、每張工單成本；U-257：A，D1036）：已派工（09:00 `started:`），不改產品"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
   - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單 U-227：A～D 已全部完成並隨 `v0.8.4-pre.1` 發佈（T1141 / T1142 / T1143，D954～D960）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄依 U-228：A 已刪"
@@ -98,7 +98,7 @@ reminders:
 - CT v6.11.0、BAT `0.8.4-pre.5`；塔台 session `b94d0b00-b2d3-49b6-bced-ee0af3b2df9a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超
 - 熱區 T 559 / BUG 149 / PLAN 43 / EXP 1；無非終態工單；`main` = `origin/main` `afd7d556`；PLAN-067 上次清查 12-18（未滿 7 天）
 - 08:58 使用者問 Worker 派工後不需對話能否扣 API 額度 → 說明現行 Worker 是互動式 claude（不在附送額度範圍，PLAN-078 原則 1 刻意排除）→ U-257
-- 09:00 U-257：A（D1036）→ 研究單 T1164；編號起始 T1165 / D1037 / U-258
+- 09:00 U-257：A（D1036）→ 研究單 T1164；派工 `--mode yolo --no-interactive` exit 0、`started:`（claude-cli）；編號起始 T1165 / D1037 / U-258
 
 ---
 
