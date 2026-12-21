@@ -2,44 +2,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.11.0"
+ct_version: "6.12.0-pre.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T11:46:30+08:00"
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-session: "2026-12-21 11:39 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.6）：CT P4 真 key 驗收開始；W5 T1168（BAT 端唯讀查證）待 CT 跑完後派"
-
+updated_at: "2026-12-21T12:06:22+08:00"
+session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0-pre.2，BAT 0.8.4-pre.6）：等 CT P4 全部跑完再派 W5 T1168"
 next_ids:
   workorder: "T1169"
   decision: "D1052"
@@ -130,6 +96,11 @@ reminders:
 - 11:39 CT 通知 P4 開始（CT D1256）：CT 塔台已載入 6.12.0-pre.2，使用者已開開關（`enabled: true`、剩餘 159.32）；依序 P4-1～4、P4-7，選做 5／6／8 → 開 W5 T1168（verification，唯讀查 BAT 日誌／帳本／whoami，不花額度），CT 跑完後派（D1051）；編號起始 T1169 / D1052
 - 11:46 CT P4 進度：P4-1 T0681 PASS（apiCost 0.6537 final）、P4-2 PASS、P4-3a／3b PASS（exit 14 `disabled` → 改派訂閱）；P4-4 T0684 預算 0.05 實花 0.2794（`budget-reached`、代送「需要協助」、CT 自動 Renew 訂閱、本 session 停派 API；CT U-92 裁示中）；P4-7 待新 CT session → 塔台回覆 CT：BAT 不在一輪中途攔（第一個請求就已計費）、帳本扣實際（`remainingUsdEstimate` 159.32 → 158.3869 = − 0.6537 − 0.2794）、軟上限已知（T1164 r3）；建議 CT 預算 ≥ USD 1；BAT 不改程式，候選：api-credit-mode.md 已知限制補實測數字（第一輪約 0.28～0.65）
 - 11:55 CT 回訊：CT U-92：A（CT D1262）不算 BUG、P4 繼續、開關保持開；CT P3 定稿寫「軟上限，可能多花一輪」、塔台個別覆寫下限 USD 1；P4-1～P4-4 全 PASS（T0684 訂閱 Renew `b17c6bd`）；P4-7 等下一個 CT session，選做交使用者；P4 全跑完再通知 → 再派 T1168
+
+### 第一百七十四 session 開工（2026-12-21 12:05 (UTC+8)，第一百七十三 session 未收工、換新對話）
+- CT v6.12.0-pre.2（使用者層，CT T0680）、BAT `0.8.4-pre.6`；塔台 session `a9489140-ebd6-4233-9909-adef7b227586`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超
+- `apiCreditWorker`：`enabled: true`、`keyStored: true`、剩餘估計 158.3869 / 預算 200（帳單日 2027-01-05）；本專案 `api_credit_worker` 未設定（= 預設 auto）
+- 熱區 T 564 / BUG 149 / PLAN 44 / EXP 1；非終態工單只有 T1168（PENDING，等 CT P4 全部跑完再派）；`main` 領先 `origin/main` 9 個塔台 commit（未 push）；PLAN-067 上次 12-18（未滿 7 天）；frontmatter 清掉 33 行空白、`ct_version` 改 6.12.0-pre.2
 
 ---
 
