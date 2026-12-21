@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 10:56 (UTC+8)（第一百七十三 session D1046：T1167 收單）
+> 最後更新：2026-12-21 10:58 (UTC+8)（第一百七十三 session D1047：U-262：A，T1167 合併、發 pre.6）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1047 | 2026-12-21 | U-262：A：T1167（PLAN-079 W3）直接合併進 main `b896da41`、分支已刪；掃描 0 → push，發 `0.8.4-pre.6`（PLAN-079 W1～W3） | T1167 / PLAN-079 |
 | D1046 | 2026-12-21 | T1167（PLAN-079 W3）收單 DONE：帳本、Settings「API 額度 Worker」（開關預設停用）、`bat_whoami.apiCreditWorker`、`disabled`、C-5 ② 分工修正、bat-batch 入帳；偏離 7 點接受；→ U-262 | T1167 / PLAN-079 |
 | D1045 | 2026-12-21 | U-261：A：T1166（PLAN-079 W2）直接合併進 main `c6d3208f`、分支已刪；派 W3 T1167（記帳、Settings 開關預設停用、`bat_whoami.apiCreditWorker`、`disabled`、C-5 ② 分工修正） | T1166 / T1167 / PLAN-079 |
 | D1044 | 2026-12-21 | T1166（PLAN-079 W2）收單 DONE：包裝程式 `bat-p-worker.mjs`、`terminal:report-api-cost`／`apiCost`、close 延後、`--permission-prompts none`；Q-3 實測 8 次；範圍外 4 個清單測試補進 affects_files；→ U-261 | T1166 / PLAN-079 |
@@ -1024,6 +1025,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1047 2026-12-21 10:58 — U-262：A，T1167 合併，發 `0.8.4-pre.6`
+
+- 使用者選 U-262：A（推薦，含 push 與發版授權）。
+- 模式 ① 直接合併（五條判準成立）：`ct-merge/T1167` 自 `0c9ea863` 開出，`--no-ff` → `b896da41`；parent1 `0c9ea863`、parent2 `606c6ef9`（= validated_sha）；產品樹 = head；`main` ff → `b896da41`；整合 worktree detach；T1167 worktree remove；`git branch -d ct/T1167 ct-merge/T1167`。
+- push 前掃描（`.private/` 對照表樣式 9 組＋金鑰樣式，對 `origin/main..main` 的新增行與 commit 訊息，39 個 commit）：全 0。
+- 版號 `0.8.4-pre.6`（`0.8.4` 線，上一版 pre.5，遠端 tag 確認；`-pre.N` 上限 9）。內容：PLAN-079 W1～W3（T1165 / T1166 / T1167）。NSIS 重裝驗收不需要（未改安裝程式路徑）。
 
 ---
 
