@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1170
 title: "研究：從 BAT 工作區以 VS Code 開啟專案C 資料夾，VS Code 開了就關（BUG-286）——找出原因與修法建議，不改程式"
 type: research
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-12-21T14:31:48+08:00"
+updated_at: "2026-12-21T14:31:48+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: S
@@ -34,7 +36,7 @@ memory_overrides:
 
 - **工單編號**：T1170
 - **類型**：research
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：BUG-286
 - **建立時間**：2026-12-21 14:30 (UTC+8)
