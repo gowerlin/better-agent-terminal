@@ -127,6 +127,7 @@ reminders:
 - 10:56 T1167 收單 DONE（D1046）：產品 `606c6ef9`（44 檔）；worktree-status ahead 1 / behind 5（main 只多塔台檔）、範圍外 0、衝突 0、dirty 0；`--close-worker --worktree keep` exit 0；偏離 7 點接受；→ U-262；編號起始 D1047 / U-263
 - 10:58 U-262：A（D1047）→ 模式 ① 直接合併：`ct-merge/T1167` `--no-ff` → `b896da41`（parent1 `0c9ea863`、parent2 `606c6ef9`，產品樹 = head）→ `main` ff；worktree remove、分支已刪；push 前掃描 39 個 commit 全 0 → push、觸發 `pre-release.yml -f version=0.8.4-pre.6`；編號起始 D1048
 - 11:23 `v0.8.4-pre.6` 發佈完成（D1048）：CI run `50717938872` 全綠（發佈 11:20）→ `gh release edit` 更版重點（已確認非自動內容）→ `CHANGELOG.md` / `release-note.md` / `README.md`（整合點表版號、版本對照加一列）`4061a6ad`（掃描 0）→ push → Pages run `50720611264` 綠、link-check 1848 / 0 錯、首頁 pre.6；NSIS 不需要；通知 CT 版號；開 A-59；編號起始 D1049 / A-60
+- 11:27 CT 回訊（CT D1249 / D1250）：6.12.0 等 P4 真 key 驗收通過才定稿；CT 6.12.0-pre.2 裝到使用者層（CT T0680，11:27 派工，先備份 6.11.0）；CT 原請使用者「打開開關」→ BAT 塔台回覆：開關延到 P4 驗收單第一步才開（裝到使用者層後所有專案塔台都跟 BAT 全域開關走，提前開可能在驗收前扣額度），A-59 維持「開關停用」
 
 ---
 
