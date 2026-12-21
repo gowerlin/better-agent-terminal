@@ -58,11 +58,14 @@ BAT `v0.8.4-pre.6` 已有 API 額度 Worker（W1 派工 `--credit api`、W2 包�
 | B-5 | P4-4 | 小預算：包裝程式結束行原因 `budget-reached`、claude exit 1；工單仍 PENDING / IN_PROGRESS → 包裝程式代送 `<ID> 需要協助`（`--source` 完整 ID；yolo 有 `--submit`）；`apiCost.reason = budget-reached`、`final: true`；帳本入帳一筆；實際花費 ≤ 預算＋約一個 turn（記錄實際數字） |
 | B-6 | P4-7 | worktree＋credit：worktree 建立、分頁 `creditMode=api`、包裝程式讀 `$CT_HOME` 那份工單（結束後的判斷與 CT 主 checkout 的工單狀態一致）；`--close-worker --worktree keep` 照常 |
 | B-7 | 全部 | 🔴 安全：所有讀到的日誌、帳本、whoami、`bat_get_state` 不含 key 任何 8 碼片段（以 `sk-ant-` 開頭樣式與 key 長度樣式搜尋，只回報命中數）；沒帶 `--credit` 的派工（CT 同期的一般工單，若有）分頁沒有 `creditMode=api` |
-| B-8 | P4-5 / 6 / 8（若有跑） | 依 CT 情境記錄 BAT 端對應行為（`credit-exhausted`／其他認證 `auth-token`／舊 helper 等）；沒跑就寫「未跑」 |
+| B-8 | P4-5 / 8（若有跑） | 依 CT 情境記錄 BAT 端對應行為（`credit-exhausted`／舊 helper 等）；沒跑就寫「未跑」 |
+| B-9 | P4-5b（CT T0688，12:40） | 派工後預算從 200 調到 3.3、剩餘不足仍照常建 API 分頁＝**設計如此**（契約 C-3 沒有剩餘不足的原因，塔台 12:41 已回 CT，CT D1271 / D1272）。查：`bat-scripts.log` 該次 `credit=api`、預算 3.92、exit 0；帳本 T0688 一筆 0.7653（塔台 12:4x 已對帳）；調回 200 後 whoami 剩餘 = 160 − 本期已用（塔台算 156.8072，若之後又有 API 派工照實際重算） |
+| B-10 | P4-6（auth-token，CT D1274 改做法） | CT 只用替身 helper 驗了 CT 端處置（T0689 / T0690，不連 BAT、不花額度）；**BAT 端改以 `v0.8.4-pre.6` 的單元測試為準**，回報區寫一句確認：① 跑 `npx vitest run` 該組測試（`api-credit-worker-dispatch.test.ts` 的 auth-token 案例、W2 包裝程式 guard、拒絕原因的檢查順序），貼通過數；② **唯讀讀程式碼**回答：`PtyManager.creditSpawnRefusal`（及派工路徑）判斷 `ANTHROPIC_AUTH_TOKEN` 時看的 env 來源是哪些——呼叫者 `customEnv`、**工作區環境變數**、**全域（Settings）環境變數**、host `process.env` 各算不算；也就是「只在工作區（或全域）環境變數設 `ANTHROPIC_AUTH_TOKEN`」能不能觸發 exit 14 `auth-token`。附檔名:行號。若有漏判（某來源會傳進分頁但沒被檢查）＝FAIL，建議 BUG 標題，不自己修 |
 
 ## 驗收條件
 
-- [ ] B-1～B-7 各有結論與證據；B-8 有跑才填
+- [ ] B-1～B-7、B-9、B-10 各有結論與證據；B-8 有跑才填
+- [ ] B-10 只跑單元測試與唯讀讀程式碼（允許 `npx vitest run <檔>`；仍不改任何檔、不花 API 額度）
 - [ ] 任一 FAIL：寫明預期 vs 實際、可能原因（程式碼位置），建議開 BUG 的標題（不自己開）
 - [ ] 回報區通過 D176 與金鑰檢查
 
