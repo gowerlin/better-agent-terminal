@@ -99,6 +99,7 @@ reminders:
 - 熱區 T 559 / BUG 149 / PLAN 43 / EXP 1；無非終態工單；`main` = `origin/main` `afd7d556`；PLAN-067 上次清查 12-18（未滿 7 天）
 - 08:58 使用者問 Worker 派工後不需對話能否扣 API 額度 → 說明現行 Worker 是互動式 claude（不在附送額度範圍，PLAN-078 原則 1 刻意排除）→ U-257
 - 09:00 U-257：A（D1036）→ 研究單 T1164；派工 `--mode yolo --no-interactive` exit 0、`started:`（claude-cli）；編號起始 T1165 / D1037 / U-258
+- 09:03 使用者「若須 CT 配合比較好控制也可通知 CT 塔台」→ T1164〈塔台補充（執行中 #1）〉：Q4 / Q6 可納入 CT 配合方案、另列〈要 CT 配合的事〉，Worker 不直接聯絡 CT；已傳訊請 Worker 重讀。CT 塔台（`BMad-Guide · Tower`）待收單有具體提案再通知
 
 ---
 
