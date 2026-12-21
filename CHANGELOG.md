@@ -4,6 +4,23 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.4] — 2026-12-21
+
+`0.8.4` 預覽版線（`0.8.4-pre.1`–`0.8.4-pre.6`）的正式版；`pre.6` 之後沒有產品程式變更（只有文件），下列為版本線摘要，各項細節見下方各預覽版段落。
+
+### Added
+- 版本線摘要：API 額度 key 加密保存與繼承 key 提示（PLAN-078 W0 / W1，T1147 / T1148）；「終端（API 額度）」分頁（W2，T1153）；片段 `api-tab`（W3，T1154）；工作區預設 API 額度模式（W4，T1155）；Claude Agent 面板 API 額度模式（W5，T1157）；`bat-batch` Message Batches 批次執行器（W6，T1162）與開發者工具 `tools/api-prep/`、`docs/api-prep-guide.md`（T1159）；API 額度 Worker：`--credit api` 派工、包裝程式 `bat-p-worker.mjs` 與 `apiCost`、Settings「API 額度 Worker」（預設停用）、帳本與 `bat_whoami.apiCreditWorker`（PLAN-079 W1～W3，T1165 / T1166 / T1167）；CT 讀檔上限 4 MiB 與 `ctReadLimitBytes`、決策頁分批與封存決策詳情、重讀跳過沒變的檔（PLAN-077 W1～W5，T1139 / T1140 / T1141）
+- 真 key 驗收：CT P4 全 PASS、BAT 端 B-1～B-10 PASS（PLAN-079 W5，T1168）
+
+### Fixed
+- 版本線摘要：一鍵恢復的 claude 分頁先記恢復用的 session id（BUG-282，T1143）；片段編輯視窗勾選框版面（BUG-283，T1158）；工作區設定欄位深色樣式（BUG-284，T1160）；`bat-batch` token 估計改為刻意偏高（BUG-285，T1163）；Markdown 預覽未註冊語言改純文字、第二個實例只帶 `--version` / `--help` 不開新視窗（T1142）
+
+### Changed
+- 版本線摘要：`redactTerminalSecrets` 多遮「`sk-` 前綴...末碼」，縮圖與 agy 畫面預覽經遮罩（T1147 / T1150）；CLAUDE.md 瘦身到 ≤ 100k 字元（T1151）；Batches 共用實作移到 `scripts/_bat-batches.mjs`、helper 清單 7 → 9（T1162）
+
+### Docs
+- `pre.6` 之後：`docs/agent-guide/api-credit-mode.md` 補 P4 實測的已知限制（`--max-budget-usd` 軟上限、派工不檢查剩餘、工作區 / 全域環境變數不進 helper 派的 API Worker、`apiCost` 延後關閉路徑未實機觸發）（T1169）
+
 ## [0.8.4-pre.6] — 2026-12-21
 
 ### Added

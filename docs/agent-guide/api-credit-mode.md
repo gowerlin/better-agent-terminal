@@ -545,6 +545,9 @@ CT 塔台可以明示派一個「API 額度 Worker」：helper 派工帶 `--cred
 - `--max-budget-usd` 由 claude 每個 turn 後檢查，會超出約一個 turn（T1164 r3）；`total_cost_usd` 是本機估算。
 - `-p` 不會停下等人：⚠️ blocked 偵測幾乎不出現；同一分頁不能 Renew（要重派）。
 - 沒有宣告支援（K-7）：CT 在 W3 出版前不會派 API 額度 Worker。W3（T1167）起由 `bat_whoami.apiCreditWorker` 宣告（見「API 額度 Worker 記帳與設定」）。
+- P4 實測（真 key，T1168，2026-12-21）：`--max-budget-usd` 是軟上限，第一輪（ct-exec 載入 skill 與 CLAUDE.md）就可能超過——預算 0.05 的那張第 1 輪結束時已花 USD 0.28（`budget-reached`），其他幾張一次執行 USD 0.65～0.81；實測一輪約 USD 0.28～0.81，建議每張預算 ≥ USD 1。
+- P4 實測（T1168 B-9）：BAT 派工時不檢查剩餘額度（契約 C-3 的拒絕原因沒有「剩餘不足」）；CT 讀 `bat_whoami` 之後、派工之前調低預算時，該張照原 `--max-budget-usd` 跑完，下一張才依新的剩餘判斷。
+- P4 查證（T1168 B-10）：工作區 / 全域（Settings）環境變數只由 renderer 併進「+」開的終端與 ⏻ 重建的 `customEnv`，不會進 helper 派的 API Worker；所以只在那裡設 `ANTHROPIC_AUTH_TOKEN` 不會讓 `--credit api` exit 14 `auth-token`（host `process.env` 與派工的 `customEnv` 才算）。
 
 ### 驗證
 
@@ -664,6 +667,7 @@ W1 的 API 額度 Worker 直接在分頁跑 `claude -p`；T1164 實測權限被�
 - 執行中 `apiCost.usd` 是 `null`，只在結束時有值（`-p` 的 stream-json 沒有逐回合的花費）。
 - `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` 在 CLI 2.1.345 沒有照名稱生效（Q-3 實測 3），背景工作會讓 `-p` 一直等。
 - 包裝程式依賴分頁 PATH 上的 `node`（與 hooks / BAT MCP 相同）；沒有 node 時命令直接失敗，claude 不會啟動、也不會代送通知。
+- P4 實測（T1168 B-2）：「`--close-worker` 等 `apiCost` `final: true` 才關分頁」的延後路徑只有單元測試佐證，實機沒觸發過（P4 每張都是包裝程式結束、`final: true` 之後塔台才 `--close-worker`）。
 
 ### 驗證
 

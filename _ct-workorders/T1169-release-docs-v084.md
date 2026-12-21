@@ -4,11 +4,16 @@ schema_kind: workorder
 id: T1169
 title: "發 `v0.8.4` 正式版：更版重點草稿＋CHANGELOG / release-note / README / package.json 版號＋API 額度 Worker 已知限制補 P4 實測"
 type: docs
-status: PENDING
+status: DONE
 repo: better-agent-terminal
 priority: P1
 sizing: S
 created_at: "2026-12-21T13:15:15+0800"
+started_at: "2026-12-21T13:16:41+0800"
+updated_at: "2026-12-21T13:19:11+0800"
+completed_at: "2026-12-21T13:19:11+0800"
+session_ids:
+  - "77875966-2e86-4408-9eed-8bdf8f41205a"
 depends_on: []
 related:
   - "D1053（使用者「若整合測試無誤 BAT 發 v0.8.4 正式版」）；整合測試 `tests.yml` run `50733747206`（`main` `2d233193`，塔台在等）；測試通過後塔台在 `2d233193` 打 `v0.8.4` tag 觸發 `release.yml`"
@@ -46,7 +51,7 @@ memory_overrides:
 
 - **工單編號**：T1169
 - **類型**：docs
-- **狀態**：PENDING
+- **狀態**：DONE
 - **優先級**：P1
 - **建立時間**：2026-12-21 13:15 (UTC+8)
 
@@ -81,4 +86,57 @@ memory_overrides:
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：DONE
+- **session_id**：77875966-2e86-4408-9eed-8bdf8f41205a
+- **執行模式**：`CT_MODE=yolo`、`CT_RUN_MODE=print`、`CT_INTERACTIVE=0`（不在 worktree，`CT_HOME` 未設）
+
+### 落點檢查
+
+- **結果**：PASS
+- C-0：`repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal` → PASS
+- C-1：工單在 `REPO_ROOT/_ct-workorders/` 下 → PASS；C-2：工單無 `branch` 欄位（目前 `main`）
+- C-3：`affects_files` 前 5 筆（排除 `_ct-workorders/`）全部存在 → PASS
+- `BAT_WORKSPACE_ID`：`cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）
+
+### 結果摘要
+
+1. **更版重點草稿** `_ct-workorders/_release-notes-v0.8.4.md`（只有 body）：第一行＋本版重點；`## 0.8.4 版本線重點` 分 `### 新增`（PLAN-078 key／API 分頁／片段與工作區預設／面板／`bat-batch`，PLAN-079 API 額度 Worker，PLAN-077 讀檔上限與決策頁）、`### 修正`（BUG-282～284、T1142）、`### 更新`（遮罩）；`## 已知事項` 含三條必寫項（CT 6.12.0 預覽版 `6.12.0-pre.2`＋開關預設停用；`--max-budget-usd` 軟上限、一輪約 USD 0.28～0.81、建議 ≥ USD 1、剩餘是估計以 Console 為準；BUG-282 待驗收、BUG-269 待 macOS 回報、BUG-273 追查中），另從 pre.1～pre.6 與 `v0.8.3` 挑仍成立的（附送額度與儲值、互動式 claude 的 key 詢問、只限本機與面板模型清單、Batches 24 小時、遠端 4 MB 上限與 CT 6.11.0、Ctrl+W / vim 草稿誤判、agy 與 PS 5.1、關機提示只有 Windows、從 0.8.0 升級 / 降級、CT 版本對照、macOS 未公證）；結尾兩行照規定。
+   - 已修掉的不寫：BUG-283／284／285 已 CLOSED（`_bug-tracker.md`），只列在修正 / 新增；BUG-271／280／281 已 CLOSED，不再列待驗收。
+   - 〈歡迎協助測試〉：`git log v0.8.3..v0.8.4-pre.6` 非 `(ct)` commit 無 codex 相關變更 → 依 D153 不寫。
+   - `pre.6` 之後非 `(ct)` commit：無（`git log v0.8.4-pre.6..HEAD` 只有 3 個 `(ct)` commit）→ 只寫一句，不開〈本版新增〉。
+2. **CHANGELOG.md**：`[Unreleased]` 之後新增 `## [0.8.4] — 2026-12-21`，比照 `[0.8.3]` 寫版本線摘要（Added / Fixed / Changed，附 PLAN / BUG / T 編號）＋ `### Docs`（本單的 api-credit-mode 補充）。`[Unreleased]` 原本是空的，沒有要移的項目。
+   - **發佈日期**：`gh release view v0.8.4` 回 `release not found`（release 尚未建立）→ 依工單寫今天 `2026-12-21`；若 release 實際在別天發佈，塔台需同步改 CHANGELOG 與 release-note 的日期。
+3. **release-note.md**：最上面新增 `## v0.8.4（2026-12-21）`，內容與草稿逐字相同（`diff` 無差異）。
+4. **README 無需更新**：功能、安裝、平台支援沒有與本版不符的描述，也沒有版號範例要改；「與 BMad Control Tower 協作」整合點表（API 額度 Worker 列寫「BAT `0.8.4-pre.6` 起」）與版本對照表（PLAN-077 `>= 0.8.4-pre.1`、PLAN-079 `>= 0.8.4-pre.6`）的 BAT 欄是實際開始支援的版號，依慣例不改；CT 欄 `>= v6.12.0`（預覽中，尚未發布）因 CT 6.12.0 仍是預覽版而維持原樣。
+5. **`docs/agent-guide/api-credit-mode.md`**：「API 額度 Worker 派工（W1）」的〈已知限制〉補三條（① 軟上限與實測數字，預算 0.05 第 1 輪已花 0.28，其他一次執行 0.65～0.81；② 派工不檢查剩餘，B-9；③ 工作區 / 全域環境變數不進 helper 派的 API Worker，B-10），「包裝程式（W2）」的〈已知限制〉補一條（④ `apiCost` final 延後關閉路徑只有單元測試，B-2）。只新增條目，沒有刪改既有行（`git diff` 無刪除行），沒有改 CLAUDE.md。
+6. `npm version --no-git-tag-version --allow-same-version 0.8.4` → `package.json`、`package-lock.json`（頂層與 `packages[""]`）都是 `0.8.4`。
+
+### 驗證
+
+| 項目 | 結果 |
+|---|---|
+| 草稿檔存在、格式（第一行／版本線重點／已知事項／結尾兩行） | PASS |
+| release-note `v0.8.4` 段 = 草稿 | PASS（`diff` 無輸出） |
+| CHANGELOG `[0.8.4]` 與草稿一致（同一組 PLAN / BUG / T 項目） | PASS |
+| `package.json` / `package-lock.json` 版號 `0.8.4` | PASS |
+| `api-credit-mode.md` 含四點、沒有改到規則條文 | PASS（4 條 `P4 實測／P4 查證`，刪除行 0） |
+| 去識別：本次新增 119 行跑 `.private/` 的全部檢查樣式＋金鑰樣式（`sk-ant-`、`ghp_`、`github_pat_`、`AKIA`、`AIza`、`PRIVATE KEY`、`batcap.`） | PASS（0 命中） |
+
+### Commit
+
+- 一個 commit `docs: release notes for v0.8.4 (ct)`，含上列檔案、草稿檔與本工單；未 push、未建 tag、未呼叫 `gh release create/edit`（只用了唯讀的 `gh release view`）。hash 見 `git log`（本工單在同一個 commit 內，無法自我引用）。
+
+### 遭遇問題
+
+- 無。
+
+### 給塔台
+
+- CI 綠後以 `gh release edit v0.8.4 -R gowerlin/better-agent-terminal --notes-file _ct-workorders/_release-notes-v0.8.4.md` 改寫 body；發佈日期若不是 2026-12-21，請同步改 CHANGELOG `[0.8.4]` 與 release-note 標題的日期。
+- NSIS 重裝驗收：`v0.8.3`..`v0.8.4` 是否改到安裝程式路徑本單未查，由塔台依 `_local-rules.md` 判斷。
+
+### 互動紀錄
+
+- [13:16] 以 `CT_RUN_MODE=print` 執行；沒有需要問塔台的問題。
