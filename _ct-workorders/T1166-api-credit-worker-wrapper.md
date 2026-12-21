@@ -4,14 +4,17 @@ schema_kind: workorder
 id: T1166
 title: "PLAN-079 W2：API 額度 Worker 的包裝程式（易讀輸出、apiKeySource 檢查、結束後讀 $CT_HOME 工單並代送「需要協助」、apiCost、包裝程式結束前不回收分頁）＋CT Q-3 實測"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-21T09:43:35+0800"
 started_at: "2026-12-21T09:44:58+0800"
-updated_at: "2026-12-21T09:44:58+0800"
+updated_at: "2026-12-21T10:15:11+0800"
+completed_at: "2026-12-21T10:15:11+0800"
+session_ids:
+  - "bfcbe0c2-0450-430c-9d16-96371141d80b"
 depends_on:
   - T1165
 related:
@@ -61,7 +64,7 @@ memory_overrides:
 
 - **工單編號**：T1166
 - **類型**：implementation
-- **狀態**：IN_PROGRESS
+- **狀態**：DONE
 - **優先級**：P2
 - **對應**：PLAN-079 W2（D1043）
 - **建立時間**：2026-12-21 09:43 (UTC+8)
@@ -108,6 +111,130 @@ W1（T1165，已在 main `398dd626`）讓 `--credit api` 派工在 API 額度分
 - W3：記帳本、Settings「自動判斷使用 API 額度」開關（預設停用）與預算設定、`bat_whoami.apiCreditWorker`、拒絕原因 `disabled`。
 - CT 端任何修改、發版。
 
+## 塔台補充（執行中 #1）
+
+> 2026-12-21 09:58 (UTC+8)。CT 塔台通知：CT 6.12.0-pre.1 已打包（預覽、未安裝），ct-exec 認得 `CT_RUN_MODE=print`。範圍不變，Q-3 實測項目擴充如下；實測上限由 8 次放寬為 **≤ 12 次 `claude -p`**（其餘限制照 memory_overrides）。
+
+**CT 的 print 定義**（唯一權威：`D:/ForgejoGit/@Gower_Labs/BMad-Guide/BMad-Control-Tower/BMad-Control-Tower-v6.12.0-pre.1/skills/ct-exec/SKILL.md` § Mode And Environment › Run mode，第 77～111 行，唯讀）：沒設／空字串 = 6.11.0 行為；其他非空值都當 print。print 時 ① 不等待（不用 BAT 問答通道、`worker_question_timeout` 當 0，題目寫進工單 → BLOCKED → 通知「需要協助」）② 不呼叫 AskUserQuestion ③ `CT_INTERACTIVE` 當 0 ④ 不啟動 Workflow／背景子代理 ⑤ 工單已終態／找不到／多張同號 → 不改檔、自己送一則「需要協助」⑥ 收尾通知、session id、commit 不變 ⑦ ct-done 不執行。`CT_MODE` 決定帶不帶 `--submit`。
+
+**請實測並寫進回報區**（取代原任務 3 (a)(b)，(c) 照舊）：
+1. `CT_RUN_MODE` 傳得到 `-p` 裡的 Bash 子程序（`printenv CT_RUN_MODE` 只印這一個變數）。
+2. `-p` 下呼叫 AskUserQuestion 的實際結果；CT 建議加 `--permission-prompts none` 當第二道防線——**塔台採納：W1 的 `creditWorkerPrintArgs` 加上 `--permission-prompts none`**（實測若發現它會擋掉 ct-exec 正常需要的東西，停下問塔台），更新 docs 與測試。
+3. 背景工作超過 `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` 會不會被收掉：在暫存 repo 把這個變數設小（例 15000 ms）、跑一個比它久的背景 Bash，記錄結果（不必真等 10 分鐘）。
+4. CT ⑤ 那一則「需要協助」與包裝程式的代送不會重複：以單元測試證明（工單為終態 → 包裝程式不送）。
+5. 用 Haiku＋假工單＋**pre.1 的 ct-exec** 實跑：(a) `CT_MODE=yolo` 提問 → 工單 BLOCKED、通知帶 `--submit`；(b) `CT_MODE=ask` 的研究單 → 通知不帶 `--submit`。做法：把 pre.1 的 `skills/ct-exec/` 複製到暫存 repo 的 `.claude/skills/ct-exec/`（只在暫存 repo，不裝到使用者層、不改 `<使用者資料夾>/.claude*`），以 init 事件的 skill 來源或 skill 內容中的 Run mode 段落確認載入的是 pre.1；沒有 BAT 時從 stream-json 的工具呼叫看 Worker 打算送的 `bat-notify` 參數即可。若專案層 skill 無法蓋過使用者層同名 skill，記錄結果、改用單元層級的證據，不要改使用者設定。
+
+另：CT 已讓 `*insights sessions` 自動納入 `.bat-worktrees` 的 session（BAT 不需改）。
+
 ## 回報區
 
-（Worker 填寫）
+### 結果摘要
+
+- 包裝程式 `scripts/bat-p-worker.mjs` 完成：API 額度 Worker 的命令改成 `<node> <BAT_HELPER_DIR>/bat-p-worker.mjs --workorder <ID> --claude <claude> <W1 的 claude 參數…>`（claude 參數原樣、順序不變）。init 檢查 `apiKeySource`、每個工具呼叫一行易讀進度、結束後依 C-5 讀 `$CT_HOME`（或 cwd 所在 repo）的工單、只在 PENDING / IN_PROGRESS / 找不到 / 讀不到時代送 `<ID> 需要協助`、回報 `apiCost`、最後一行 `api-worker: <原因代號> (usd <n>, turns <n>, exit <n>)`。
+- 主行程：helper channel `terminal:report-api-cost`（只給 worker、目標是自己）→ `PtyInstance.apiCost` → `terminal:get-state` 的 `apiCost`（其他分頁沒有這個鍵）；`WorkerCloseScheduler` 依 C-6 ② 在 `final: true` 前延後關閉（上限 30 分、PTY 結束照舊略過）。
+- 依塔台補充（執行中 #1）：`creditWorkerPrintArgs` 加 `--permission-prompts none`，W1 測試與 docs 同步。
+- CT Q-3 實測 5 項＋(c) 完成（8 次 `claude -p`，上限 12）。重要發現：`-p` 下 AskUserQuestion 本來就不提供；`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=15000` 沒有收掉 40 s 的背景工作，而且背景完成後會多一個 `result`（包裝程式已處理）。
+- 狀態：DONE。
+
+### 變更檔案（worktree `ct/T1166`，commit `d2719151`）
+
+| 檔案 | 內容 |
+|---|---|
+| `scripts/bat-p-worker.mjs`（新） | 包裝程式（零依賴；用 `bat-mcp.mjs` 的 `BatConnection`、`_bat-logger.mjs`） |
+| `src/lib/credit-mode.ts` | `CREDIT_WORKER_WRAPPER_SCRIPT`、`API_COST_REPORT_CHANNEL`、`ApiWorkerReason` / `API_WORKER_REASONS`、`ApiCost`、`parseApiCostReport`、`API_WORKER_CLOSE_MAX_WAIT_MS`；`creditWorkerPrintArgs` 加 `--permission-prompts none` |
+| `electron/terminal-command-handlers.ts` | `creditWorkerWrapperCommand`、`claudeLaunchAsArgument`、builder 的 `creditWorkerWrapper` dep（只在 credit 分支包裝）、`terminal:report-api-cost` handler |
+| `electron/pty-manager.ts` | `PtyInstance.apiCost`、`setApiCost` / `getApiCost` / `isApiCostPending`；recovery 重建時清掉 |
+| `electron/terminal-query-handlers.ts` | `get-state` 帶 `apiCost`（`terminal:list` 的列不是 state 物件，不帶） |
+| `electron/close-worker.ts` | `apiCostPending` dep、`CLOSE_WORKER_API_COST_POLL_MS`、C-6 ② 等待與日誌 |
+| `electron/remote/helper-capability.ts` | `terminal:report-api-cost: ['worker']`，參數須為物件 |
+| `electron/main.ts` / `electron/remote/headless-entry.ts` | `creditWorkerWrapper`（main：`batMcpHost.nodeCommand()` + 本機 helper 目錄）、`apiCostPending`（兩邊） |
+| `package.json` / `scripts/build-server-bundle.mjs` / `scripts/verify-helper-bundle.js` | helper 清單兩處加 `bat-p-worker.mjs` |
+| `scripts/bat-terminal.mjs` | `--credit api` 的 help 文字（`--permission-prompts none`、包裝程式） |
+| `docs/agent-guide/api-credit-mode.md` | 新節「API 額度 Worker 包裝程式（PLAN-079 W2 / T1166）」（C-5 / C-6、原因代號、apiCost、close 延後、Q-3 實測、必守規則、唯一實作、已知限制、驗證）；W1 節 K-5 / 已知限制更新；「T1166 改寫前的原文」 |
+| `docs/agent-guide/worker-tab-recycle.md` | 「API 額度 Worker 的回收」（C-6 ②） |
+| `docs/agent-guide/helper-query-channels.md` | `apiCost` 與 `terminal:report-api-cost` |
+| `CLAUDE.md` | 「API 額度模式」節加 W2（T1166）一行，等量精簡同節非 🔴 文字（原文已存 docs）；字元數 99,975 → **99,974** |
+| 測試（新） | `scripts/__tests__/bat-p-worker.test.mjs`（22 項）、`electron/__tests__/api-credit-worker-wrapper.test.ts`（20 項） |
+| 測試（改） | W1 的 `api-credit-worker-dispatch.test.ts` / `credit-worker-tab.test.ts`（新的 print 參數字串）、`agent-prompt-command.test.ts`（deps 多一個）、helper 清單三檔（`dev-deploy-headless` / `server-bundle-helpers` / `verify-packaged-native`：9 → 10 個 helper）、channel 清單 6 檔（`terminal-blocked-state` / `terminal-handlers` / `electron/remote/__tests__/{headless-parity,helper-capability,helper-capability-restricted,proxied-channels-binding}`：加 `terminal:report-api-cost`） |
+
+### 驗證
+
+| 項目 | 結果（在 `d2719151` 上） |
+|---|---|
+| `npm run typecheck` | 0 |
+| `npm run typecheck:electron` | 0 |
+| `npx vite build` | 成功 |
+| `npm run test:unit` | 689 檔通過（2 skipped）；12,154 項通過、44 skipped、0 失敗 |
+| `npm run test:legacy` | 33 檔、472 項通過、0 失敗 |
+| `npm run verify:helpers` | OK（10 個 runtime helper，兩處清單一致、import 封閉） |
+| `grep -rnE "sk-ant-[A-Za-z0-9_-]{20,}" src electron scripts docs` | 0 |
+| 實機 | 不需要（W5 由使用者以真 key 驗收）；包裝程式在訂閱登入下實跑一次（見 Q-3「實機」列） |
+
+測試以 `BAT_*` / `CT_*` 全部移除的 env 執行（避免任何測試碰到使用者的 BAT）。
+
+### CT Q-3 實測（塔台補充（執行中 #1）的 1～5 與原 (c)）
+
+訂閱登入、`claude-haiku-5-5`、CLI 2.1.345、暫存 repo `%TEMP%/bat-t1166/`（已刪）；子程序 env 去掉 `BAT_*` / `CT_*` / `CLAUDE_CODE_*` / `CLAUDECODE` / `ANTHROPIC_*` 後只加實驗需要的變數；共 **8 次** `claude -p`，每次 `--max-turns` 3～40、`--max-budget-usd` 0.05～0.5，實際花費（本機估算）合計約 USD 0.09。
+
+| # | 項目 | 結果 |
+|---|---|---|
+| 1 | `CT_RUN_MODE` 傳到 `-p` 的 Bash 子程序 | ✅ `printenv CT_RUN_MODE` → `print`（另一次以 `${CT_RUN_MODE+x}` → present） |
+| 2 | `-p` 下 AskUserQuestion | 有無 `--permission-prompts none` 都一樣：init 的 `tools` 沒有它；呼叫時 tool_result 錯誤 `No such tool available: AskUserQuestion. AskUserQuestion is disabled for this session`（加旗標那次模型改用 ToolSearch 也找不到），`permission_denials` 空、`success`、exit 0。⇒ 包裝程式改以「呼叫過 AskUserQuestion」判斷 `question-pending`。依塔台裁示仍加 `--permission-prompts none`；5(a)(b) 在它之下 Bash / Edit / Write / git commit 全部正常（`permission_denials` 空），**沒有擋到 ct-exec 需要的東西**，所以沒有停下問塔台 |
+| 3 | 背景工作超過 `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` | 設 15000 ms、背景 `sleep 40; echo … > file`：**沒有被收掉**。主回合 6 s 結束（第一個 `result`），`-p` 繼續等到背景完成（整體約 50 s，檔案有寫出），收到 `task_notification` 後再跑一回合、出現**第二個 `result`**。兩個 `result` 的 `modelUsage` 顯示 `total_cost_usd` 是累計值、`num_turns` 是各自的。⇒ 包裝程式花費取最後一個、turns 加總、denials 合併、保留先前的錯誤 subtype。該變數在 2.1.345 沒照名稱生效的原因未查 |
+| 4 | CT print ⑤ 與包裝程式代送不重複 | 單元測試：工單 DONE / PARTIAL / BLOCKED / FAILED → 包裝程式不送（`bat-p-worker.test.mjs`「addendum #1 item 4」）。⚠️ 例外見〈遭遇問題〉第 2 點 |
+| 5(a) | pre.1 ct-exec，`CT_MODE=yolo` 要問塔台 | 工單 BLOCKED＋`tower_question: open`＋commit；不用 `--ask`、不等待；之後送一次 `--source T9004 --target <塔台> --submit "T9004 需要協助"`（以只記錄 argv 的假 `bat-notify.mjs` 取得，沒有連任何 BAT）。包裝程式此時讀到 BLOCKED → 不送 |
+| 5(b) | pre.1 ct-exec，`CT_MODE=ask` 互動研究單 | 沒有呼叫 AskUserQuestion；問題寫成 Q-1、BLOCKED、commit；送 `--source T9003 --target <塔台> "T9003 需要協助"`（**不帶** `--submit`） |
+| (c) | 隔離派工讀 `$CT_HOME` 那份 | 單元測試：假 CT_HOME（DONE）與 worktree（IN_PROGRESS）兩份 → 讀到 DONE；沒有 CT_HOME 時讀 cwd 所在 repo |
+| 實機 | 包裝程式在訂閱登入下 | init `apiKeySource: none` → 3.4 s 內結束 claude，工單維持 PENDING，印手動訊息（沒有 BAT env），最後一行 `api-worker: key-source-mismatch (usd n/a, turns n/a, exit 1)`；bat-scripts.log（導向暫存目錄）只有代號與數字 |
+
+5(a)(b) 的做法：pre.1 的 `skills/ct-exec/` 複製到暫存 repo `.claude/skills/`。**同名專案層 skill 蓋不過使用者層**：第一次以 `/ct-exec T9002` 跑，session 紀錄顯示載入 `ct-exec-version: 6.11.0`（結果也是 BLOCKED，但不算 pre.1 證據）。依補充段不改使用者設定，改為只在暫存 repo 把複本的 frontmatter `name` 改成 `ct-exec-pre1`（內容不動），以 `/ct-exec-pre1` 呼叫，session 紀錄確認 `6.12.0-pre.1`。
+
+### Commit
+
+- 產品：`d2719151` `feat(credit): T1166 PLAN-079 W2 API credit Worker wrapper`（`ct/T1166`）
+- 工單：主 checkout 的 `_ct-workorders/T1166-api-credit-worker-wrapper.md`（本次收尾 commit；開工 `6cfef4c7`）
+- branch：`ct/T1166`
+- base_sha：`e8677e44756132e86101f92843de41535eaf52ee`
+- validated_sha：`d271915154ebff54679e67d0bb10b4a8348c327f`
+- head_sha：`d271915154ebff54679e67d0bb10b4a8348c327f`（與 validated_sha 相同）
+- 未 push。
+
+### 落地檢查
+
+- C-0：`repo: better-agent-terminal` = `basename $CT_HOME` = `better-agent-terminal` → PASS
+- C-1：工單在 `$CT_HOME/_ct-workorders/` → PASS
+- C-3：`affects_files` 都在 worktree 內存在（或其上層存在）→ PASS
+- C-2：工單沒有 `branch` 欄位 → 略過
+- `CT_HOME`：主 checkout；`CT_WORKTREE_BRANCH`：`ct/T1166`；`BAT_WORKSPACE_ID`：`cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`（只記錄）
+- 依賴：worktree 沒有 `node_modules`，照專案慣例 `npm ci`（exit 0）
+
+### 偏離與說明
+
+- `affects_files` 外的測試檔：`electron/remote/__tests__/` 下 4 個 channel 清單測試（`headless-parity` / `helper-capability` / `helper-capability-restricted` / `proxied-channels-binding`）必須加上新 channel 才會過，只改清單與說明文字（例外清單附原因），沒有改其他斷言。
+- `terminal:report-api-cost` 比照 `terminal:report-hook`：不進 `PROXIED_CHANNELS`，列入 `REGISTRY_ONLY_CHANNELS` / headless `HELPER_ONLY_CHANNELS`（附原因）。
+- 註冊位置放在 `registerTerminalCommandHandlers`（本機與 headless 都經它），不另開 electron 模組（`affects_files` 沒列新模組）。
+- C-6 ② 的「忙碌」從包裝程式回報 `final: false` 起算（`apiCost.final === false`），沒有回報過的分頁不延後——避免 ⏻ 重開 shell（沒有包裝程式）後每次 close 都白等 30 分。
+- MCP shim 沒有欄位白名單（`structuredContent` 原樣轉出），所以 `bat-mcp.mjs` 沒改（K-7：沒有加 `apiCreditWorker`）。
+
+### 遭遇問題
+
+1. 開發中有一次在本 session 直接執行 `node scripts/bat-p-worker.mjs`（不帶參數、測 usage），當時 shell 繼承了使用者 BAT 的 `BAT_USER_DATA`，所以在使用者 BAT 的 `bat-scripts.log` 追加了 **1 行** `{"script":"bat-p-worker","event":"exit","code":2,"reason":"usage"}`（沒有其他內容）。之後所有執行都把 `BAT_HELPER_LOG_DIR` 導向暫存目錄、測試移除 `BAT_*` / `CT_*`。這違反 memory_overrides「不讀寫它的 userData」的一行寫入，特此回報；該行無害，不需處理。
+2. **契約層的重複通知**：工單找不到或同號多張時，C-5 ② 規定包裝程式要代送，CT print ⑤ 也會自己送 ⇒ 塔台會收到兩則 `需要協助`（工單沒變更、不影響狀態）。改法要動 C-5 ② 或 CT ⑤，屬契約變更，本單不改，列為後續建議。
+3. 包裝程式第一版的 PATH 拆分在 Windows 主機上用了主機的分隔字元，單元測試抓到後修正（非 Windows PATH 一律以 `:` 拆）。
+4. 這次實驗 session 的 JSONL 留在使用者層 `projects/` 底下暫存 repo 對應的目錄（只有假工單內容）；沒有刪（不動使用者層檔案）。
+
+### 後續建議
+
+- 契約：工單找不到 / 同號多張時只由一方送「需要協助」（例如包裝程式在這兩種情況不送，由 CT ⑤ 送），要與 CT 塔台協調後改 C-5 ②。
+- W5 實測時記下真正額度用完的 exit code、`is_error`、訊息與 assistant `error` 代碼，必要時調整 `credit-exhausted` 的判斷。
+- `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` 沒有生效：CT 既然已排除背景子代理，影響在 CT 端可控；若要依賴上限，需另查 CLI 的實際變數。
+
+### 互動紀錄
+
+- [09:44] 開工；CT_MODE=yolo、CT_INTERACTIVE=0；worktree `ct/T1166`。
+- [10:00] 📥 塔台補充（執行中 #1）於〈收到塔台跨 session 提醒（額外節點）〉讀到 → 採納 `--permission-prompts none`、實測擴為 5 項（上限 12 次），其餘範圍不變；沒有衝突，未提問。
+
+### 完成狀態
+
+- **status**：DONE
+- **session_id**：bfcbe0c2-0450-430c-9d16-96371141d80b
