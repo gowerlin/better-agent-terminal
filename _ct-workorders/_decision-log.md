@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 09:19 (UTC+8)（第一百七十三 session D1039：PLAN-079 設定開關）
+> 最後更新：2026-12-21 09:37 (UTC+8)（第一百七十三 session D1040：T1165 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1040 | 2026-12-21 | T1165（PLAN-079 W1）收單 DONE：helper 派工 `--credit api`、exit 14、`CT_RUN_MODE=print`，沒帶旗標逐字不變；`ct/T1165` `defe2bba` 乾淨無衝突；偏離 8 點接受；→ U-259 合併 | T1165 / PLAN-079 |
 | D1039 | 2026-12-21 | 使用者指示：BAT Settings 可啟用／停用「自動判斷使用 API 額度」→ PLAN-079 W3 加開關（預設停用）、`bat_whoami.apiCreditWorker.enabled`、拒絕原因 `disabled`；HANDOVER 追記 #1 | PLAN-079 |
 | D1038 | 2026-12-21 | U-258：A：開 PLAN-079 API 額度 Worker；契約草案 HANDOVER 送 CT 塔台確認，同時派 BAT W1 T1165（`--credit api` 派工）；W2 包裝程式、W3 記帳依序 | PLAN-079 / T1165 |
 | D1037 | 2026-12-21 | T1164 收單 DONE：API 額度 Worker 可行，推薦 (a′)（派工 `--credit api`＋BAT 包裝程式跑 `claude -p`，CT 塔台依能力／剩餘預算／工單類型決定）；剩餘附送額度無官方 API → BAT 自記帳；→ U-258 | T1164 |
@@ -1017,6 +1018,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1040 2026-12-21 09:37 — T1165（PLAN-079 W1）收單 DONE
+
+- 核對：DONE；產品 commit `defe2bba`（`ct/T1165`，12 檔：`src/lib/credit-mode.ts`、`electron/terminal-command-handlers.ts`、`pty-manager.ts`、`helper-capability.ts`、`scripts/bat-terminal.mjs`、`workspace-store.ts`、3 個測試檔、docs 2、CLAUDE.md）；工單 `218e2582` / `774e10ce`（主 checkout）。驗證（Worker 回報，`validated_sha` = head）：typecheck 0 / 0、vite build、`test:unit` 687 檔 12,111 通過（基線 12,103）、`test:legacy` 472 通過、金鑰 grep 0；CLAUDE.md 99,975 字元。`--worktree-status`：ahead 1、behind 5（main 只多 `_ct-workorders/`）、dirty 0、衝突 0、範圍外 0。`--close-worker T1165 --worktree keep` exit 0。
+- 偏離 8 點，塔台全部接受（範圍內細節）：① tower 權杖即可、不要求已 `--set-role`（與既有派工一致；CT 一律先宣告，W2 不必收緊）② `remote` 以 `PtyManager.holdsApiCreditKey()` 判斷 ③ `claude-cli-worktree` 視為 `not-claude` ④ `--credit` 值去空白不分大小寫 ⑤ 不合法值 `INVALID_ARGS` / 非 tower `FORBIDDEN` → exit 1 ⑥ create-with-command 帶 credit 欄位 → `not-ct-exec` ⑦ credit 派工 invoke 逾時 10 s ⑧ CLAUDE.md 等量精簡、原文留 docs。
+- 已知限制照 docs：W2 前 `-p` 結束碼不代表完成、輸出是 stream-json 原文。下一步 → U-259。
 
 ---
 

@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T09:19:53+08:00"
+updated_at: "2026-12-21T09:37:24+08:00"
 
 
 
@@ -38,17 +38,17 @@ updated_at: "2026-12-21T09:19:53+08:00"
 
 
 
-session: "2026-12-21 09:15 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.5）：U-258：A → PLAN-079 API 額度 Worker（HANDOVER 送 CT、W1 T1165 派工）"
+session: "2026-12-21 09:37 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.5）：PLAN-079 W1 T1165 DONE（`ct/T1165` `defe2bba`），等 U-259 合併"
 
 next_ids:
   workorder: "T1166"
-  decision: "D1040"
+  decision: "D1041"
   bug: "BUG-286"
   plan: "PLAN-080"
-  user: "U-259"
+  user: "U-260"
   action: "A-59"
 todo:
-  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）已送 CT 塔台（CT 已收，研究單 CT T0677，正式答覆待補；初查無衝突）；W1 T1165（`--credit api` 派工，worktree）09:17 `started:`；W2 包裝程式、W3 記帳＋Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
+  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）已送 CT 塔台（CT 已收，研究單 CT T0677，正式答覆待補；初查無衝突）；W1 T1165 DONE（D1040，`ct/T1165` `defe2bba`，test:unit 12,111 通過，未合併，等 U-259）；W2 包裝程式、W3 記帳＋Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
@@ -73,6 +73,18 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+awaiting_user:
+  - id: "U-259"
+    workorder: "T1165"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1165（PLAN-079 W1）DONE、worktree 乾淨無衝突：要不要合併進 main 並接著派 W2 包裝程式"
+    options:
+      - "A 直接合併 ct/T1165 進 main（--no-ff，main 只多塔台檔），清掉 worktree 與分支，接著派 W2 T1166（推薦）"
+      - "B 只合併，W2 等 CT 正式答覆後再派"
+      - "C 先不合併，保留分支"
+    recommended: "A"
+    created_at: "2026-12-21T09:37:24+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -108,6 +120,7 @@ reminders:
 - 09:19 使用者「BAT 設定可設定啟用或停用『自動判斷使用 API 額度』」（D1039）→ W3 加開關（預設停用）、whoami `enabled`、拒絕原因 `disabled`；HANDOVER 追記 #1、PLAN-079 已更新，W1 不變；已傳訊 CT；編號起始 D1040
 - 09:20 CT 塔台回訊：已收 HANDOVER，回覆稿 BMad-Guide `_reply-2026-12-21-api-credit-worker.md`（DRAFT，`2167887`，CT D1237）；初查 exit 14、`CT_RUN_MODE`、`--credit` 無衝突，W1 可照草案做；C-1～C-9、Q-3、Q-4 交 CT 研究單 T0677（09:19 派工），結論後補正式答覆
 - 09:20 CT 塔台回訊：追記 #1 已併進 CT T0677（執行中補充 #1：`enabled`、`disabled`），另請其 Worker 評估 CT 端是否還要自己的設定鍵（避免兩層開關）；正式答覆仍待補
+- 09:37 T1165 收單 DONE（D1040）：產品 `defe2bba`（12 檔，`ct/T1165`）、工單 `218e2582` / `774e10ce`；worktree-status ahead 1 / behind 5（main 只多塔台檔）、dirty 0、衝突 0、範圍外 0；`--close-worker --worktree keep` exit 0；偏離 8 點接受（D1040）→ U-259；編號起始 D1041 / U-260
 
 ---
 
