@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 09:44 (UTC+8)（第一百七十三 session D1043：U-260：A，W2 T1166）
+> 最後更新：2026-12-21 10:16 (UTC+8)（第一百七十三 session D1044：T1166 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1044 | 2026-12-21 | T1166（PLAN-079 W2）收單 DONE：包裝程式 `bat-p-worker.mjs`、`terminal:report-api-cost`／`apiCost`、close 延後、`--permission-prompts none`；Q-3 實測 8 次；範圍外 4 個清單測試補進 affects_files；→ U-261 | T1166 / PLAN-079 |
 | D1043 | 2026-12-21 | U-260：A：刪除已合併的 `ct/T1165` / `ct-merge/T1165`，派 PLAN-079 W2 T1166（包裝程式、C-5／C-6、Q-3 實測；09:44 `started:`） | T1166 / PLAN-079 |
 | D1042 | 2026-12-21 | U-259：B：T1165（PLAN-079 W1）直接合併進 main `398dd626`，W2 暫不派（→ U-260） | T1165 / PLAN-079 |
 | D1041 | 2026-12-21 | CT 正式答覆 PLAN-079 契約（ACKNOWLEDGED，CT 6.12.0）：BAT 全部接受 C-5（讀 `$CT_HOME` 工單、只在 PENDING／IN_PROGRESS／讀不到時代送、`--source` 完整 ID）、C-6（`apiCost.final`、包裝程式結束前 close-worker 視為忙碌）、C-1 `budgetUsd` 未設回 null；W2 / W3 納入 | PLAN-079 |
@@ -1021,6 +1022,17 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1044 2026-12-21 10:16 — T1166（PLAN-079 W2）收單 DONE
+
+- 核對：DONE；產品 `d2719151`（`ct/T1166`，31 檔：新 `scripts/bat-p-worker.mjs`、`credit-mode.ts`、`terminal-command-handlers.ts`、`pty-manager.ts`、`terminal-query-handlers.ts`、`close-worker.ts`、`helper-capability.ts`、`main.ts`、`headless-entry.ts`、helper 清單兩處、docs 3、CLAUDE.md 99,974 字元、測試）。驗證（`validated_sha` = head）：typecheck 0 / 0、vite build、`test:unit` 12,154 通過、`test:legacy` 472、`verify:helpers` OK（10 個 helper）、金鑰 grep 0。`--worktree-status`：ahead 1、behind 4（main 只多 `_ct-workorders/`）、dirty 0、衝突 0。
+- 範圍外 4 個檔（`electron/remote/__tests__/` 的 channel 清單測試：headless-parity、helper-capability、helper-capability-restricted、proxied-channels-binding）只加新 channel 名稱，屬新增 helper channel 的必然改動 → 塔台補進 T1166 `affects_files`（`electron/remote/__tests__/**`），重查範圍外 0。
+- Q-3 實測（8 次 `-p`，約 USD 0.09 本機估算）：① `CT_RUN_MODE` 到 Bash ✅ ② AskUserQuestion 在 `-p` 本來就不提供（有無 `--permission-prompts none` 都是「No such tool」），依裁示仍加，ct-exec 正常流程未被擋 ③ `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=15000` 沒收掉 40 s 背景工作，背景完成後多一個 `result`（包裝程式取最後花費、turns 加總）④ 工單終態不代送（單元測試）⑤ pre.1 ct-exec（暫存 repo 改名 `ct-exec-pre1` 才蓋過使用者層同名 skill）：yolo → BLOCKED＋`--submit`；ask 研究單 → BLOCKED、不帶 `--submit`。
+- Worker 自報：一次測試 usage 時在使用者 BAT 的 `bat-scripts.log` 追加 1 行（`bat-p-worker exit code 2 usage`），無害、不處理；實驗 session JSONL 留在使用者層 `projects/`（只有假工單）。
+- 契約層發現：工單找不到／同號多張時，包裝程式（C-5 ②）與 CT print ⑤ 都會送「需要協助」→ 重複兩則（無害）。轉 CT 塔台協調，目前不改。
+- `--close-worker T1166 --worktree keep` exit 0。下一步 → U-261。
 
 ---
 

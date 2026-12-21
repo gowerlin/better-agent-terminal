@@ -38,6 +38,7 @@ affects_files:
   - electron/remote/headless-entry.ts
   - electron/main.ts
   - electron/__tests__/**
+  - electron/remote/__tests__/**
   - docs/agent-guide/api-credit-mode.md
   - docs/agent-guide/worker-tab-recycle.md
   - docs/agent-guide/helper-query-channels.md
