@@ -4,16 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0-pre.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T14:29:41+08:00"
-session: "2026-12-21 14:07 第一百七十四 session 收工（CT 6.12.0，BAT 0.8.4）：v0.8.4 正式版、PLAN-079 DONE；下次起手見起手式「第一百七十五 session 起手」"
+updated_at: "2026-12-21T14:30:36+08:00"
+session: "2026-12-21 14:30 第一百七十四 session（收工後續，CT 6.12.0，BAT 0.8.4）：BUG-286 VS Code 開了就關 → 調查 T1170"
 next_ids:
-  workorder: "T1170"
-  decision: "D1056"
-  bug: "BUG-286"
+  workorder: "T1171"
+  decision: "D1058"
+  bug: "BUG-287"
   plan: "PLAN-080"
   user: "U-265"
   action: "A-60"
 todo:
+  - "BUG-286 OPEN：從 BAT 工作區以 VS Code 開專案C 資料夾開了就關（U-263：C 其他資料夾沒試過）→ 調查 T1170（research，D1057）"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
@@ -39,22 +40,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-263"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "從 BAT 工作區用 VS Code 開專案C 資料夾時 VS Code 開了就關：其他資料夾（例如本 repo）也會這樣嗎"
-    options: ["A 只有這個資料夾會", "B 所有資料夾都會", "C 沒試過其他資料夾"]
-    created_at: "2026-12-21T14:29:41+08:00"
-  - id: "U-264"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "要不要現在開 BUG-286＋調查工單（Worker 只讀日誌與程式、重現，不改程式）"
-    options: ["A 現在開 BUG＋調查工單（推薦）", "B 先只開 BUG，等我再試幾次", "C 不用開"]
-    recommended: "A"
-    created_at: "2026-12-21T14:29:41+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -133,6 +118,7 @@ reminders:
 - 13:22～13:48 `tests.yml` 綠 → tag `v0.8.4`（`2d233193`）→ release run `50734730636` 全綠 → `v0.8.4` 正式版（Latest 13:46）、更版重點、Pages 綠、通知 CT（D1054）
 - 13:52 CT 6.12.0 正式版（CT D1284）→ README 對照表 CT 欄去掉「預覽中」、PLAN-079 DONE（D1055），push `4dea2b19`
 - 14:07 使用者「完成後收工 push（BAT 已更新版本）」：本機 BAT 已裝 `0.8.4`（`resources/package.json`）→ 收尾清單、封存 Session 170～171、push
+- 14:29 收工後使用者回報：從 BAT 工作區用 VS Code 開專案C 資料夾開了就關 → U-263（其他資料夾也會嗎）、U-264（開 BUG＋調查）；14:30 U-263：C、U-264：A（D1056 / D1057）→ BUG-286 OPEN、T1170 research
 
 ### 本輪戰績
 - 工單 6（T1164 研究、T1165～T1167 W1～W3、T1168 W5 驗收、T1169 正式版文件（API 額度 Worker，USD 2.41），全部 DONE）；PLAN-079 新開並 DONE；決策 D1036～D1055；發版 2（`v0.8.4-pre.6`、`v0.8.4` 正式版）；HANDOVER 1（CT ACKNOWLEDGED）
