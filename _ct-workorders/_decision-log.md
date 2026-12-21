@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 14:38 (UTC+8)（第一百七十四 session D1060：T1171）
+> 最後更新：2026-12-21 14:51 (UTC+8)（第一百七十四 session D1061：T1171 FIXED）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1061 | 2026-12-21 | T1171 FIXED（`8fea7ce9`）：VS Code 改 spawn detached、`.cmd` 換 GUI 主程式；偏離 `windowsHide` 接受；→ U-267 合併、U-268 發版 | BUG-286 / T1171 |
 | D1060 | 2026-12-21 | U-266：A：以 VS Code 開啟失敗時日誌維持記完整路徑 | BUG-286 / T1171 |
 | D1059 | 2026-12-21 | U-265：A → BUG-286 修正 T1171（spawn 不設逾時、`.cmd`、提示、說明、測試；worktree） | BUG-286 / T1171 |
 | D1058 | 2026-12-21 | T1170 DONE：BUG-286 原因＝`main.ts:4071` `execFile` 10 秒逾時殺掉 VS Code；另 Windows `.cmd` 不能用 → U-265／U-266 | BUG-286 / T1170 |
@@ -1038,6 +1039,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1061 2026-12-21 14:51 — T1171 收單 FIXED（BUG-286 修正）
+
+- T1171 FIXED：產品 `8fea7ce9`（`ct/T1171`，base `13100b5b`，validated = head）：新 `electron/open-in-editor.ts`（`spawn` `detached`＋`stdio: ignore`＋`unref()`、等 spawn／error 最多 5 秒、不殺程序；Windows 留空在 PATH 找、`.cmd`／`.bat` 換成同目錄 GUI 主程式、不經 shell）、`main.ts` 只接線、Sidebar 失敗都提示、設定說明依平台、三語系；測試 20 項。typecheck 0 / 0、test:unit 694 檔 12,241 passed、vite build OK。實機（VS Code Insiders，不經 BAT UI）：留空／`.cmd`／`.exe` × ASCII／`@`中文 6 組，30 秒視窗都在；穩定版 VS Code 與 macOS / Linux 未實測（單元測試涵蓋）。
+- 塔台核對：worktree-status ahead 1 / behind 3（main 只多塔台檔）、changedFiles 8 全在 `affects_files`、範圍外 0、衝突 0、dirty 0；新增 529 行去識別＋金鑰掃描 0 命中。`--close-worker T1171 --delay-ms 10000 --worktree keep` exit 0。
+- 偏離接受：工單寫的 `windowsHide: true` 實作沒帶——實測 `detached`＋`windowsHide` 讓 VS Code 視窗隱藏（E0：程序 10 個、可見視窗 0）；GUI 主程式沒有主控台要藏，拿掉合理，測試與 source guard 已改成擋 `windowsHide: true`。
+- 塔台裁定：BUG-286 → FIXED；合併問 U-267（推薦模式 ① 直接合併）、發版問 U-268（推薦 `0.8.5-pre.1`，讓使用者在 BAT 實機驗收）。
 
 ---
 

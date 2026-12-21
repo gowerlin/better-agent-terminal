@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0-pre.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T14:38:27+08:00"
-session: "2026-12-21 14:38 第一百七十四 session（收工後續）：BUG-286 修正 T1171（worktree）派工"
+updated_at: "2026-12-21T14:51:48+08:00"
+session: "2026-12-21 14:51 第一百七十四 session（收工後續）：T1171 FIXED（`ct/T1171` `8fea7ce9`）→ U-267 合併、U-268 發版待答"
 next_ids:
   workorder: "T1172"
-  decision: "D1061"
+  decision: "D1062"
   bug: "BUG-287"
   plan: "PLAN-080"
-  user: "U-267"
+  user: "U-269"
   action: "A-60"
 todo:
-  - "BUG-286 FIXING：從 BAT 用 VS Code 開資料夾約 10 秒後關閉（`main.ts:4071` `execFile` 10 秒逾時，T1170 / D1058）→ 修正 T1171（worktree，U-265：A 全部修、U-266：A 日誌維持完整路徑，D1059 / D1060）"
+  - "BUG-286 FIXED（`ct/T1171` `8fea7ce9`，D1061）：「以 VS Code 開啟」改 spawn detached、不再 10 秒關掉 VS Code；Windows 留空／`.cmd` 換成 GUI 主程式；失敗都提示。worktree 保留，等 U-267 合併、U-268 發版，之後使用者在 BAT 實機驗收"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
@@ -40,6 +40,23 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+awaiting_user:
+  - id: "U-267"
+    workorder: "T1171"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1171（BUG-286 修正）合併回 main：worktree 狀態 ahead 1 / behind 3（main 只多塔台檔）、範圍外 0、衝突 0、dirty 0"
+    options: ["A 直接合併進 main（合併模式 ①，推薦）", "B 先不合併"]
+    recommended: "A"
+    created_at: "2026-12-21T14:51:48+08:00"
+  - id: "U-268"
+    workorder: "T1171"
+    kind: "decision"
+    source: "tower-question"
+    summary: "合併後要不要發預覽版讓你在 BAT 實機驗收 BUG-286（`v0.8.4` 之後的新版號線）"
+    options: ["A 發 `0.8.5-pre.1`（推薦）", "B 先不發，等其他修正一起發"]
+    recommended: "A"
+    created_at: "2026-12-21T14:51:48+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -123,6 +140,7 @@ reminders:
 - 14:36 T1170 收單 DONE（D1058）：`5401ef9c` 只改工單檔（掃描 0）；`session_ids` 已有；`--close-worker T1170 --delay-ms 10000` exit 0；收單快照略過。原因：`main.ts:4071` `execFile` 10 秒逾時殺掉 VS Code 主程序（與路徑無關；已開著 VS Code 時正常）；另 Windows 預設 `code`／`.cmd` 不能用 → U-265（修正範圍）、U-266（日誌路徑）
 - 14:38 U-265：A、U-266：A（D1059 / D1060）→ BUG-286 FIXING、開 T1171（bugfix，worktree；任務含實機啟動 VS Code 對照實驗 → 不符 API 判斷表「不需要實機」，訂閱派工）
 - 14:39 T1171 派工 `--isolation worktree` exit 0、`started:`（worktree `.bat-worktrees/better-agent-terminal/T1171`、`ct/T1171`、base `13100b5b`，claude-cli，分頁 `8c239d09…`）
+- 14:51 T1171 收單 FIXED（D1061）：產品 `8fea7ce9`（8 檔，`ct/T1171`）、工單 `fc68656e` / `578bd736`；worktree-status ahead 1 / behind 3（main 只多塔台檔）、dirty 0、範圍外 0、衝突 0；掃描 529 行 0 命中；`--close-worker --worktree keep` exit 0；收單快照略過。typecheck 0 / 0、test:unit 12,241 passed、vite build OK；實機 6 / 6 視窗 30 秒仍在。偏離接受：spawn 不帶 `windowsHide`（帶了會隱藏 VS Code 視窗，E0）。→ U-267 合併、U-268 發版
 
 ### 本輪戰績
 - 工單 6（T1164 研究、T1165～T1167 W1～W3、T1168 W5 驗收、T1169 正式版文件（API 額度 Worker，USD 2.41），全部 DONE）；PLAN-079 新開並 DONE；決策 D1036～D1055；發版 2（`v0.8.4-pre.6`、`v0.8.4` 正式版）；HANDOVER 1（CT ACKNOWLEDGED）
