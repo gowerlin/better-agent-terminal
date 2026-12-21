@@ -42,7 +42,7 @@ links:
 |---|---|---|---|
 | W1（BAT） | helper 派工 `--credit api [--max-budget-usd n] [--model id]`、拒絕 exit 14、API 額度分頁跑 `claude -p`、`CT_RUN_MODE=print` | T1165 | 派工中 |
 | W2（BAT） | 包裝程式（進度易讀、`apiKeySource` 檢查、結束後檢查工單並通知、原因代號） | 未開（W1 後） | — |
-| W3（BAT） | 記帳、Settings 每期預算／帳單日／安全邊際／手動校正、`bat_whoami.apiCreditWorker` | 未開（W2 後） | — |
+| W3（BAT） | 記帳、Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋每期預算／帳單日／安全邊際／手動校正、`bat_whoami.apiCreditWorker`（含 `enabled`）、停用時 `--credit api` 拒絕 `disabled` | 未開（W2 後） | — |
 | W4（CT） | 工單 `credit` / `max_budget_usd` / `model`、派工判斷表、`CT_RUN_MODE=print` 時提問不原地等、收單記花費 | CT 塔台（HANDOVER `_handover-2026-12-21-api-credit-worker.md`） | 待 CT 確認契約 |
 | W5（驗收） | 使用者以真 key 跑 A-n（Console 看額度與帳單日、假工單 ≤ USD 0.10、上限用完的結束碼） | 未開 | — |
 
@@ -53,3 +53,4 @@ links:
 ## 歷程
 
 - 2026-12-21 09:15 開 PLAN（U-258：A，D1038）；HANDOVER 送 CT；W1 T1165 派工。
+- 2026-12-21 09:19 使用者：BAT 設定可啟用／停用「自動判斷使用 API 額度」→ W3 加開關（預設停用）、whoami `enabled`、拒絕原因 `disabled`；HANDOVER 追記 #1（D1039）。W1 不變。

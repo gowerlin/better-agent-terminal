@@ -45,6 +45,14 @@ created_at: "2026-12-21T09:15:04+0800"
 - Q-3：`ct-exec` 在 `-p` 模式下還有沒有其他互動假設 BAT 沒看到的？
 - Q-4（觀察，另議即可）：`*insights sessions` 只算主 checkout 的專案目錄時，漏掉 `--isolation worktree` 派工的 session（BAT 實測 91 / 280 張）；要算進 `.bat-worktrees/…` 的專案目錄才完整。
 
+## 4-1. 追記 #1（2026-12-21 09:19，使用者指示，D1039）
+
+使用者：「最後 BAT 設定可設定啟用或停用『自動判斷使用 API 額度』」。BAT 加一個 Settings 開關，**預設停用**（PLAN-078 原則 1：預設零變化），由 BAT W3 實作。對草案的修改：
+
+- **C-1**：`apiCreditWorker` 多 `enabled: true|false`（= 這個開關）。CT 的條件改為 `supported == true` **且 `enabled == true`** 且 `keyStored == true`；`enabled: false` → 訂閱 Worker，而且不必提示使用者（使用者自己關的）。
+- **C-3**：拒絕原因多 `disabled`（開關停用時帶 `--credit api` → exit 14 `credit: CREDIT_UNAVAILABLE disabled`）。
+- 開關只有全域一層（Settings），不分工作區；停用時 `--credit api` 一律拒絕、CT 照舊派訂閱 Worker；BAT 的記帳照常（只記 BAT 經手的 API 額度用量，與開關無關）。
+
 ## 5. 時程
 
 BAT W1（T1165，派工 `--credit api`）→ W2（包裝程式）→ W3（記帳＋`bat_whoami.apiCreditWorker`）依序；W3 出版前 CT 不會看到 C-1 的鍵，所以 CT 可以晚於 BAT 出版。W5 由使用者以真 key 驗收。

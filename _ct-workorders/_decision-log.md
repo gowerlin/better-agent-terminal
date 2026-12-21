@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 09:15 (UTC+8)（第一百七十三 session D1038：U-258：A，PLAN-079）
+> 最後更新：2026-12-21 09:19 (UTC+8)（第一百七十三 session D1039：PLAN-079 設定開關）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1039 | 2026-12-21 | 使用者指示：BAT Settings 可啟用／停用「自動判斷使用 API 額度」→ PLAN-079 W3 加開關（預設停用）、`bat_whoami.apiCreditWorker.enabled`、拒絕原因 `disabled`；HANDOVER 追記 #1 | PLAN-079 |
 | D1038 | 2026-12-21 | U-258：A：開 PLAN-079 API 額度 Worker；契約草案 HANDOVER 送 CT 塔台確認，同時派 BAT W1 T1165（`--credit api` 派工）；W2 包裝程式、W3 記帳依序 | PLAN-079 / T1165 |
 | D1037 | 2026-12-21 | T1164 收單 DONE：API 額度 Worker 可行，推薦 (a′)（派工 `--credit api`＋BAT 包裝程式跑 `claude -p`，CT 塔台依能力／剩餘預算／工單類型決定）；剩餘附送額度無官方 API → BAT 自記帳；→ U-258 | T1164 |
 | D1036 | 2026-12-21 | U-257：A：Worker 改用 API 額度先研究（`claude -p`／Agent SDK 跑 ct-exec、BAT／CT 機制影響、每張工單成本），開研究單 T1164，不改產品 | T1164 / PLAN-078 |
@@ -1016,6 +1017,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1039 2026-12-21 09:19 — PLAN-079：Settings 開關「自動判斷使用 API 額度」
+
+- 使用者：「最後 BAT 設定可設定啟用或停用『自動判斷使用 API 額度』」。
+- 塔台裁定（範圍內細節）：全域 Settings 一個開關，**預設停用**（PLAN-078 原則 1）；放在 W3（與預算設定同一區）。停用時 `bat_whoami.apiCreditWorker.enabled: false`、帶 `--credit api` 的派工 exit 14 `CREDIT_UNAVAILABLE disabled`；記帳照常。CT 條件改為 `supported` 且 `enabled` 且 `keyStored`。
+- W1 T1165 不變（不讀設定、不宣告支援），所以不發執行中補充。HANDOVER `_handover-2026-12-21-api-credit-worker.md` 加〈追記 #1〉並傳訊 CT 塔台。
 
 ---
 
