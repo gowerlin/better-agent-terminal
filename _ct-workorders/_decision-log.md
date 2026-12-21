@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 10:16 (UTC+8)（第一百七十三 session D1044：T1166 收單）
+> 最後更新：2026-12-21 10:32 (UTC+8)（第一百七十三 session D1045：U-261：A，T1166 合併、W3 T1167）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1045 | 2026-12-21 | U-261：A：T1166（PLAN-079 W2）直接合併進 main `c6d3208f`、分支已刪；派 W3 T1167（記帳、Settings 開關預設停用、`bat_whoami.apiCreditWorker`、`disabled`、C-5 ② 分工修正） | T1166 / T1167 / PLAN-079 |
 | D1044 | 2026-12-21 | T1166（PLAN-079 W2）收單 DONE：包裝程式 `bat-p-worker.mjs`、`terminal:report-api-cost`／`apiCost`、close 延後、`--permission-prompts none`；Q-3 實測 8 次；範圍外 4 個清單測試補進 affects_files；→ U-261 | T1166 / PLAN-079 |
 | D1043 | 2026-12-21 | U-260：A：刪除已合併的 `ct/T1165` / `ct-merge/T1165`，派 PLAN-079 W2 T1166（包裝程式、C-5／C-6、Q-3 實測；09:44 `started:`） | T1166 / PLAN-079 |
 | D1042 | 2026-12-21 | U-259：B：T1165（PLAN-079 W1）直接合併進 main `398dd626`，W2 暫不派（→ U-260） | T1165 / PLAN-079 |
@@ -1022,6 +1023,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1045 2026-12-21 10:32 — U-261：A，T1166 合併、派 W3 T1167
+
+- 使用者選 U-261：A（推薦）。
+- 模式 ① 直接合併（五條判準成立：main 只在 `_ct-workorders/**` 前進、`validated_sha` = head `d2719151`、範圍外 0（塔台補 `electron/remote/__tests__/**` 後，D1044）、衝突 0、dirty 0）：`ct-merge/T1166` 自 `3b26c266` 開出，`--no-ff` → `c6d3208f`；parent1 `3b26c266`、parent2 `d2719151`；產品樹 = head（不重跑驗收）；`main` ff → `c6d3208f`；整合 worktree detach；T1166 worktree remove；`git branch -d ct/T1166 ct-merge/T1166`。
+- 開 W3 T1167（implementation，worktree，相依 T1166）：契約 C-1 `bat_whoami.apiCreditWorker`（只給已宣告塔台；headless `supported: false`；`remainingUsdEstimate` = 預算 ×（1 − 安全邊際）− 本期已用）、C-3 `disabled`（檢查順序 not-ct-exec → not-claude → remote → disabled → no-key / auth-token）、C-5 ② 修正（追記 #3）、帳本（worker / panel / batch 來源，只存數字）、Settings 區塊（開關預設停用、預算、帳單日、安全邊際、Console 校正）、README 協作章節加一列。對照 CT 6.12.0-pre.2 條文。
 
 ---
 
