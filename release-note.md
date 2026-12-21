@@ -2,6 +2,39 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.4-pre.6（2026-12-21）
+
+版號 0.8.4-pre.6，接續 `v0.8.4-pre.5`。
+
+本版重點：BAT 端準備好「API 額度 Worker」。開啟後，搭配 Control Tower 6.12.0 的塔台可以在適合的工單上，改派一個用訂閱附送 API 額度執行的 Worker（`claude -p`），其他工單照舊扣訂閱。**預設停用**，不開就什麼都不變。
+
+## 新增
+
+- **Settings → 進階「API 額度 Worker」**（PLAN-079）：
+  - 「自動判斷使用 API 額度」開關（預設停用）。
+  - 每期附送額度預算（USD）、帳單日、安全邊際（預設 20%）。
+  - 顯示本期已用（估計），並可「以 Console 為準校正」。
+  - 只在本機視窗可用；遠端 profile 視窗這一區停用。需要先在同一頁的「API 額度 key」存好 key。
+- **API 額度 Worker 派工**（PLAN-079）：塔台以 `bat-terminal.mjs … --skill ct-exec --workorder <ID> --credit api [--max-budget-usd <n>] [--model <id>]` 派工時，BAT 開一個帶「API」徽章的分頁，以 `claude -p` 執行工單，key 只在這個分頁的環境裡。
+  - 開關停用、沒有 key、有其他 Anthropic 認證設定、不是本機、不是 claude 或不是 ct-exec 時，一律拒絕（exit 14 `credit: CREDIT_UNAVAILABLE <原因>`），不開分頁、不會改扣訂閱。
+  - 包裝程式把執行過程轉成一行一個工具的易讀進度；結束後若工單還沒收尾（例如預算或回合用完、額度不足、權限被拒），會代 Worker 通知塔台「需要協助」，並在最後一行寫明原因。
+  - 收單時的自動關分頁會等包裝程式回報最終花費後才執行。
+- **花費記帳**：BAT 只記自己經手的 API 額度花費（API 額度 Worker、Claude Agent（API 額度）面板、在 API 額度分頁跑的 `bat-batch`），帳本只存數字。塔台的 `bat_whoami` 多一個 `apiCreditWorker`，回報是否可用與本期剩餘估計；`bat_get_state` 對 API 額度 Worker 多 `apiCost`。
+
+## 已知事項
+
+- 需要搭配 **Control Tower 6.12.0**（目前仍在預覽，尚未發布）。CT 沒有更新前，塔台不會派 API 額度 Worker，本版的新功能不會被用到。
+- 本版尚未用真的 API key 實機驗收；BAT 塔台會在 CT 6.12.0 準備好後安排驗收。
+- 記帳是估計值：`claude -p` 回報的花費是本機估算（約比 Console 低 10%）；在 API 額度分頁手動跑的 `claude -p`、原始碼內的 `tools/api-prep/`、別台電腦或 Console 直接用同一把 key 的花費都記不到，可在 Settings 以 Console 的數字校正。
+- 附送額度用完或達到你在 Console 設的上限時，API 請求會停止，BAT 不會自動改扣訂閱；是否改用訂閱重派由塔台決定。建議在 Console 為這把 key 的 workspace 設月上限，並不要開自動儲值。
+- 待驗收：BUG-282（需要 Windows 關機才能重現，發版後由日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.4-pre.5...v0.8.4-pre.6
+
 ## v0.8.4-pre.5（2026-12-20）
 
 版號 0.8.4-pre.5，接續 `v0.8.4-pre.4`。

@@ -4,6 +4,13 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.4-pre.6] — 2026-12-21
+
+### Added
+- API 額度 Worker（PLAN-079，預設停用）：helper 派工 `--credit api [--max-budget-usd n] [--model id]` 在 API 額度分頁以 `claude -p` 跑 ct-exec Worker，`customEnv` 加 `CT_RUN_MODE=print`，拒絕時 exit 14 `credit: CREDIT_UNAVAILABLE <disabled|no-key|auth-token|remote|not-claude|not-ct-exec>`、不建分頁與 worktree、不退回訂閱（T1165）
+- 包裝程式 `scripts/bat-p-worker.mjs`：`apiKeySource` 檢查、易讀進度、結束後讀 `$CT_HOME` 工單並依狀態代送「需要協助」＋原因代號；helper channel `terminal:report-api-cost` 與 `bat_get_state` 的 `apiCost`；`--close-worker` 在最終花費回報前延後（上限 30 分鐘）；`-p` 參數加 `--permission-prompts none`（T1166）
+- Settings → 進階「API 額度 Worker」（開關預設停用、每期預算、帳單日、安全邊際、以 Console 校正）、API 額度帳本 `<userData>/api-credit-ledger.json`（只存數字；Worker／面板／bat-batch 入帳，新 channel `terminal:report-api-credit-spend`）、`bat_whoami` 對已宣告塔台多 `apiCreditWorker`（T1167）
+
 ## [0.8.4-pre.5] — 2026-12-20
 
 ### Fixed

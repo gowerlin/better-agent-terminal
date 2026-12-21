@@ -162,7 +162,7 @@ BAT 與 CT 分工明確：**BAT 提供終端機、分頁與權限這些基礎設
 | 工單看板與總覽 | 側欄塔台面板：總覽（塔台狀態、設定的生效值與來源）、看板、Sprint 進度、一鍵 `ct-exec` / `ct-done` | 讀取 `_ct-workorders/`；總覽的下一個編號與待辦讀 `_tower-state.md` 開頭的摘要（`schema_kind: tower-state`、`summary_version: 1`）；單檔上限 512 KB，超過時該頁顯示「無法讀取」（`>= 0.7.1-pre.9`）；總覽修改設定時只改 `_tower-config.yaml` 或使用者層設定檔（`${CLAUDE_CONFIG_DIR:-~/.claude}/control-tower-data/config.yaml`）裡的那一個鍵，保留原本的寫法（扁平或 `control-tower:` 底下）與註解，不通知執行中的塔台（`>= 0.8.2-pre.7`） |
 | 產出文件 | 待辦分頁「📦 產出文件」與指揮塔「📦 產出」頁籤讀工單 frontmatter 的 `deliverables[]`（含歸檔工單），列出給人審閱的文件、版本與未閱；只讀，不寫 CT 檔（`>= 0.8.3-pre.2`） | CT 6.10.0 起 Worker 依工單〈預期產出〉在收尾時寫入 `deliverables[]` 並自檢；舊工單沒有這個欄位時畫面不變 |
 | CT 的安裝方式（zip / plugin） | Codex Worker 的派工字串依分頁 `CODEX_HOME` 的實際安裝決定：有手動安裝 → `$ct-exec`，只有啟用中的 `ct@*` plugin → `$ct:ct-exec`，判斷不了 → `$ct-exec`（helper 派工與一鍵派工共用；遠端由遠端主機判斷）；總覽「預設」層與 Claude CLI 面板的 skill 清單認得 plugin；兩種都裝時總覽提示實際生效的是 zip 那份 | 派工命令不變（仍只傳 `--skill ct-exec`），前綴由 BAT 決定 |
-| API 額度 Worker | Settings → 進階「API 額度 key」存 key、「API 額度 Worker」開啟「自動判斷使用 API 額度」（預設停用）並設每期預算、帳單日；`bat_whoami` 的 `apiCreditWorker` 回報能不能用與剩餘估計（BAT 自己記帳，以 Console 為準可校正）；`bat-terminal.mjs --credit api` 在 API 額度分頁以 `claude -p` 跑工單，開關關著時拒絕（exit 14 `disabled`）（BAT 下一個預覽版） | CT 6.12.0 依 `apiCreditWorker` 判斷是否改派 API 額度 Worker，收單讀 `apiCost` |
+| API 額度 Worker | Settings → 進階「API 額度 key」存 key、「API 額度 Worker」開啟「自動判斷使用 API 額度」（預設停用）並設每期預算、帳單日；`bat_whoami` 的 `apiCreditWorker` 回報能不能用與剩餘估計（BAT 自己記帳，以 Console 為準可校正）；`bat-terminal.mjs --credit api` 在 API 額度分頁以 `claude -p` 跑工單，開關關著時拒絕（exit 14 `disabled`）（BAT `0.8.4-pre.6` 起） | CT 6.12.0 依 `apiCreditWorker` 判斷是否改派 API 額度 Worker，收單讀 `apiCost` |
 | 遠端 | WSL / SSH / Docker 視窗裡的塔台與 Worker 用同一套 helper（`"${BAT_HELPER_NODE:-node}"`） | 遠端需另裝 CT skill |
 
 完整契約（參數、exit code、環境變數、日誌）見 [docs/agent-guide/](docs/agent-guide/README.md) 的「Worker 分頁回收」「塔台分頁標題」「遠端 Tower 通知」「worktree 隔離派工」「worktree 狀態查詢」「helper 唯讀查詢 channel」「BAT MCP shim」「blocked 狀態偵測」「Worker 啟動確認」「Worker 問塔台」「Claude 分頁的 session 名稱」「CT plugin 安裝」「塔台待辦與訊息」各篇（[CLAUDE.md](CLAUDE.md) 只留摘要）。
@@ -305,6 +305,7 @@ agy 1.5.20 起可在 `/config` → Rendering Mode 選 `native terminal (inline)`
 | 待辦分頁的回答早於塔台選單出現時不再卡住選單：新題的回答先留著、選單打開後關掉再送出；選單每題都已回答就自動關閉（BUG-279） | `>= 0.8.3-pre.6` | 建議 `>= v6.10.1`（`menu_open` 同一次寫入、選單標題只放題號；舊 CT 時「已回答自動關閉」不動作，其他照常） |
 | 待辦分頁「送出勾選（N）」：⏸ / 🙋 勾選的題目合成一則多行訊息（每行 = 該題的送出內容），塔台程式已開 bracketed paste 時一則送出、否則逐行送（T1129） | `>= 0.8.3` | `>= v6.2.0`（只在 `inbox_features` 含 `dismiss` 時出現；一則多行逐行處理是 CT 既有的回答規則，不需新版） |
 | 指揮塔與待辦分頁讀 CT 檔的上限放寬到 4 MiB（其他讀檔維持 512 KiB）；決策頁分批顯示、展開封存決策看得到詳情、重讀只讀有變動的檔；塔台分頁 `bat_whoami` 回報 `ctReadLimitBytes`（PLAN-077） | `>= 0.8.4-pre.1`（遠端視窗要 bat-server 同版） | 讀取不需要；`>= v6.11.0`（2026-12-18 發布）才依 `ctReadLimitBytes` 把熱檔預算放寬到上限 × 0.75 = 3 MiB（沒有這個欄位時與 v6.10.1 相同，400 KB；見 [CT 相容性](https://gowerlin.github.io/Control-Tower/versions/compatibility)） |
+| API 額度 Worker：Settings「API 額度 Worker」開啟「自動判斷使用 API 額度」（預設停用）並設預算後，塔台可在適合的工單改派以 `claude -p` 扣訂閱附送 API 額度的 Worker（`--credit api`、`bat_whoami` 的 `apiCreditWorker`、`apiCost`；PLAN-079） | `>= 0.8.4-pre.6`（只限本機視窗） | `>= v6.12.0`（預覽中，尚未發布；沒有 `apiCreditWorker` 或開關停用時一律派訂閱 Worker） |
 
 <!-- #endregion compatibility -->
 
