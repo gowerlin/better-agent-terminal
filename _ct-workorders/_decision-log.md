@@ -10,7 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
-| D1043 | 2026-12-21 | U-260：A：刪除已合併的 `ct/T1165` / `ct-merge/T1165`，派 PLAN-079 W2 T1166（包裝程式、C-5／C-6、Q-3 實測） | T1166 / PLAN-079 |
+| D1043 | 2026-12-21 | U-260：A：刪除已合併的 `ct/T1165` / `ct-merge/T1165`，派 PLAN-079 W2 T1166（包裝程式、C-5／C-6、Q-3 實測；09:44 `started:`） | T1166 / PLAN-079 |
 | D1042 | 2026-12-21 | U-259：B：T1165（PLAN-079 W1）直接合併進 main `398dd626`，W2 暫不派（→ U-260） | T1165 / PLAN-079 |
 | D1041 | 2026-12-21 | CT 正式答覆 PLAN-079 契約（ACKNOWLEDGED，CT 6.12.0）：BAT 全部接受 C-5（讀 `$CT_HOME` 工單、只在 PENDING／IN_PROGRESS／讀不到時代送、`--source` 完整 ID）、C-6（`apiCost.final`、包裝程式結束前 close-worker 視為忙碌）、C-1 `budgetUsd` 未設回 null；W2 / W3 納入 | PLAN-079 |
 | D1040 | 2026-12-21 | T1165（PLAN-079 W1）收單 DONE：helper 派工 `--credit api`、exit 14、`CT_RUN_MODE=print`，沒帶旗標逐字不變；`ct/T1165` `defe2bba` 乾淨無衝突；偏離 8 點接受；→ U-259 合併 | T1165 / PLAN-079 |
