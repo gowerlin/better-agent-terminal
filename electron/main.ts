@@ -145,6 +145,7 @@ import { agentRegistry } from './agent-runtime/agent-registry'
 import { getWindowsElevation } from './windows-elevation'
 import { installNavigationGuards } from './navigation-guard'
 import { buildExecutableConfirmDialog, EXECUTABLE_CONFIRM_OPEN_INDEX, handleOpenExternal, handleOpenPath, handleShowItemInFolder } from './open-external-guard'
+import { openInEditor } from './open-in-editor'
 import type { CustomCliDefinition } from './agent-runtime/types'
 import { registerVoiceHandlers } from './voice-handler'
 import { startVoiceAvailabilityCheck } from './voice-availability'
@@ -4063,24 +4064,18 @@ function registerLocalHandlers() {
     showItemInFolder: (fullPath) => shell.showItemInFolder(fullPath),
     logError: (message) => logger.error(message),
   }))
+  // T1171 / BUG-286: detached spawn, success on the 'spawn' event, never killed (electron/open-in-editor.ts).
   ipcMain.handle('shell:open-in-editor', async (_event, folderPath: string, editorType: 'code' | 'code-insiders', customPath?: string) => {
-    const { execFile } = await import('child_process')
-    const defaultCmd = editorType === 'code-insiders' ? 'code-insiders' : 'code'
-    const raw = customPath?.trim().replace(/^["']+|["']+$/g, '').trim()
-    const executable = raw || defaultCmd
-    return new Promise<{ success: boolean; error?: { type: string; executable: string; message: string } }>((resolve) => {
-      execFile(executable, ['--new-window', folderPath], { timeout: 10000, windowsHide: true }, (err) => {
-        if (err) {
-          logger.error(`Failed to open ${folderPath} in ${executable}:`, err)
-          if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
-            resolve({ success: false, error: { type: 'ENOENT', executable, message: `Executable not found: ${executable}` } })
-            return
-          }
-          resolve({ success: false, error: { type: 'EXEC_ERROR', executable, message: err.message } })
-          return
-        }
-        resolve({ success: true })
-      })
+    const { spawn } = await import('child_process')
+    return openInEditor(folderPath, editorType, customPath, {
+      platform: process.platform,
+      spawn: (command, args, options) => spawn(command, args, options),
+      fileExists: (filePath) => {
+        try { return fsSync.statSync(filePath).isFile() } catch { return false }
+      },
+      pathEnv: process.env.PATH ?? process.env.Path,
+      logDebug: (message) => logger.debug(message),
+      logError: (message) => logger.error(message),
     })
   })
 
