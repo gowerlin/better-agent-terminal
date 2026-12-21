@@ -122,6 +122,7 @@ reminders:
 - 14:31 T1170 派工（訂閱，research 不適合 API；`--mode yolo --no-interactive --agent default` exit 0、`started:`，claude-cli，分頁 `ac6ea391…`）
 - 14:36 T1170 收單 DONE（D1058）：`5401ef9c` 只改工單檔（掃描 0）；`session_ids` 已有；`--close-worker T1170 --delay-ms 10000` exit 0；收單快照略過。原因：`main.ts:4071` `execFile` 10 秒逾時殺掉 VS Code 主程序（與路徑無關；已開著 VS Code 時正常）；另 Windows 預設 `code`／`.cmd` 不能用 → U-265（修正範圍）、U-266（日誌路徑）
 - 14:38 U-265：A、U-266：A（D1059 / D1060）→ BUG-286 FIXING、開 T1171（bugfix，worktree；任務含實機啟動 VS Code 對照實驗 → 不符 API 判斷表「不需要實機」，訂閱派工）
+- 14:39 T1171 派工 `--isolation worktree` exit 0、`started:`（worktree `.bat-worktrees/better-agent-terminal/T1171`、`ct/T1171`、base `13100b5b`，claude-cli，分頁 `8c239d09…`）
 
 ### 本輪戰績
 - 工單 6（T1164 研究、T1165～T1167 W1～W3、T1168 W5 驗收、T1169 正式版文件（API 額度 Worker，USD 2.41），全部 DONE）；PLAN-079 新開並 DONE；決策 D1036～D1055；發版 2（`v0.8.4-pre.6`、`v0.8.4` 正式版）；HANDOVER 1（CT ACKNOWLEDGED）
