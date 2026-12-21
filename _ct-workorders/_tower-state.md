@@ -2,10 +2,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.12.0-pre.2"
+ct_version: "6.12.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T15:31:59+08:00"
-session: "2026-12-21 15:31 第一百七十四 session 收工（CT 6.12.0，BAT 0.8.5-pre.1）：v0.8.4 正式版、PLAN-079 DONE、BUG-286 → v0.8.5-pre.1 CLOSED；下次起手見起手式「第一百七十五 session 起手」"
+updated_at: "2026-12-21T17:33:44+08:00"
+session: "2026-12-21 17:33 第一百七十五 session 開工（CT 6.12.0，BAT 0.8.5-pre.1）：熱區無進行中工單；起手見起手式「第一百七十五 session 起手」"
 next_ids:
   workorder: "T1172"
   decision: "D1067"
@@ -51,7 +51,9 @@ reminders:
 
 > 🛏 **第一百七十四 session 收工**（2026-12-21 15:31 (UTC+8)，CT v6.12.0、BAT `0.8.5-pre.1`；塔台 session `a9489140-ebd6-4233-9909-adef7b227586`；第一百七十三 session `b94d0b00-b2d3-49b6-bced-ee0af3b2df9a` 未收工、換新對話續為 174）：PLAN-079 API 額度 Worker → `v0.8.4-pre.6` 與 `v0.8.4` 正式版、PLAN-079 DONE（D1048 / D1054 / D1055）；14:07 收工後續：BUG-286（VS Code 10 秒被關）T1170 調查＋T1171 修正 → `v0.8.5-pre.1`、實機驗收 CLOSED（D1056～D1066）；已 push。
 
-> 最後更新:2026-12-21 15:31 (UTC+8) — **第一百七十四 session 收工**（14:07 收工後續到 15:31）：交接見起手式「第一百七十五 session 起手」。
+> 最後更新:2026-12-21 17:33 (UTC+8) — **第一百七十五 session 開工**：CT v6.12.0、BAT `0.8.5-pre.1`；塔台 session `beee1bec-db31-4058-9ce4-c27aeed4491c`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超；熱區 T 567 / BUG 150 / PLAN 44 / EXP 1，無非終態工單；`main` = `origin/main`；`apiCreditWorker` enabled、剩餘估計 148.1218 / 200。
+>
+> 前次:2026-12-21 15:31 (UTC+8) — **第一百七十四 session 收工**（14:07 收工後續到 15:31）：交接見起手式「第一百七十五 session 起手」。
 >
 > **下次起手**：熱區無進行中工單、無待你決定 / 待你執行。
 > - PLAN-067 週清查 2026-12-25：BUG-282 日誌；CT BUG-011 比對 `ask-invalid-input` / `no-message`（分界 12-18 14:32）；renderer 記憶體。可先用 API 預整理 `node tools/api-prep/run.mjs logs` 預篩。
