@@ -2115,6 +2115,15 @@ export class PtyManager implements CloseWorkerPtyManager {
     }
   }
 
+  /**
+   * PLAN-079 W1 / T1165: this host holds the API credit key — it was given `deps.creditEnv` (Electron main only;
+   * headless bat-server never is). A helper's `--credit api` dispatch elsewhere is refused `remote`. Says nothing
+   * about whether a key is stored (`resolveCreditEnv`).
+   */
+  holdsApiCreditKey(): boolean {
+    return typeof this.deps.creditEnv === 'function'
+  }
+
   /** PLAN-078 W2 / T1153: PTY `id` is an API credit tab (its flag as main recorded it). */
   creditModeOf(id: string): CreditMode | undefined {
     return this.instances.get(id)?.creditMode

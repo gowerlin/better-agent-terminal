@@ -53,6 +53,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'crypto'
 import * as fs from 'fs'
 import * as path from 'path'
 import { isTowerNewConvInt, TOWER_NEW_CONV_COUNTDOWN_SECONDS_MAX, TOWER_NEW_CONV_COUNTDOWN_SECONDS_MIN } from '../../src/types/tower-new-conversation'
+import { parseCreditWorkerRequest } from '../../src/lib/credit-mode'
 
 export type HelperCapabilityRole = 'tower' | 'worker' | 'restricted'
 
@@ -620,6 +621,14 @@ export function authorizeHelperInvoke(
       if (opts.isolation !== undefined && opts.isolation !== null) {
         if (channel !== 'terminal:create-agent-command') return deny('isolation-not-allowed')
         if (typeof opts.isolation !== 'string' || opts.isolation.trim().toLowerCase() !== 'worktree') return deny('invalid-isolation')
+      }
+      // PLAN-079 W1 / T1165 (K-3): `--credit api [--max-budget-usd n] [--model id]` — a tower's create-agent-command
+      // only (never raw command mode, never a worker); values checked as the handler checks them
+      const creditFields = ['credit', 'maxBudgetUsd', 'model'].filter(key => opts[key] !== undefined && opts[key] !== null)
+      if (creditFields.length > 0) {
+        if (channel !== 'terminal:create-agent-command' || capability.role !== 'tower') return deny('credit-not-allowed')
+        const credit = parseCreditWorkerRequest(opts)
+        if (credit.requested && !credit.ok) return deny('invalid-credit')
       }
       // T0450 (T0445 #7): a registry agent only — an unknown id is not something to launch.
       if (opts.agent !== undefined && opts.agent !== null && opts.agent !== '' && opts.agent !== 'default') {

@@ -1,7 +1,7 @@
 # API 額度模式（PLAN-078）：必守原則、輸出遮罩、繼承 key 提示、key 存放
 
 > CLAUDE.md「API 額度模式（PLAN-078）」節的完整說明。改這個功能時兩邊一起更新。
-> PLAN-078 的總文件：W0（T1147）寫「必守原則」「輸出遮罩」「繼承 key 提示」三節，W1（T1148）寫「key 存放」，W2（T1153）寫「API 額度模式終端分頁」，W3（T1154）「片段 api-tab」，W4（T1155）「工作區預設」，W5（T1157）「Claude Agent 面板」；之後的工單（Batches）各自補節。
+> PLAN-078 的總文件：W0（T1147）寫「必守原則」「輸出遮罩」「繼承 key 提示」三節，W1（T1148）寫「key 存放」，W2（T1153）寫「API 額度模式終端分頁」，W3（T1154）「片段 api-tab」，W4（T1155）「工作區預設」，W5（T1157）「Claude Agent 面板」；之後的工單（Batches、PLAN-079 W1 / T1165「API 額度 Worker 派工」）各自補節。
 
 PLAN-078 讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣訂閱附送的 API 額度），其他分頁照舊扣訂閱。
 
@@ -15,7 +15,7 @@ PLAN-078 讓 BAT 只在需要時對單一分頁 / 面板注入 API key（扣訂�
 
 ## 必守原則（PLAN-078，含 T1146 的修正）
 
-1. **預設零變化**：沒有開啟 API 模式的分頁、派工、面板，env 與命令逐字不變，一律扣訂閱。繼承來的 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 是既有的漏口，不在這條能防的範圍：BAT 只提示一次（見「繼承 key 提示」），**不**自動去掉，否則會改變現有使用者的行為。
+1. **預設零變化**：沒有開啟 API 模式的分頁、派工、面板，env 與命令逐字不變，一律扣訂閱。唯一的派工例外（PLAN-079 W1 / T1165）：塔台明示 `--credit api` 的 `--skill ct-exec` 派工（見「API 額度 Worker 派工」）。繼承來的 `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` 是既有的漏口，不在這條能防的範圍：BAT 只提示一次（見「繼承 key 提示」），**不**自動去掉，否則會改變現有使用者的行為。
 2. **key 不外洩**：key 值不寫日誌、不寫存檔明文、不進命令列（只走 env 或 `apiKeyHelper`）、不進其他分頁的 env、不傳給遠端 profile（除非另行設計），與 `BAT_REMOTE_TOKEN` 同級對待。T1146 補充：
    - BAT 不啟動帶 key 的互動式 claude；分頁內的詢問畫面要遮罩（見「輸出遮罩」）。
    - key 在該分頁的 process env 裡，同一個使用者的其他程式讀得到，這是 env 注入方式本來就有的限制。
@@ -477,6 +477,79 @@ handler 對其他值（例 `'API'`）一律當成沒有旗標；codex preset 不
 - `tools/api-prep/__tests__/` 照舊全過（遮罩與 TypeScript 版一致的比對現在比對的是 `scripts/_bat-batches.mjs`）。
 - 真跑（有 key 的 API 額度分頁）由使用者執行：見 T1162 回報區。
 
+## API 額度 Worker 派工（PLAN-079 W1 / T1165）
+
+### 用途
+
+CT 塔台可以明示派一個「API 額度 Worker」：helper 派工帶 `--credit api`，BAT 開 `creditMode: 'api'` 的 Worker 分頁（沿用 W2 的 env 注入），分頁裡的 claude 以 `-p` 跑 `/ct-exec <ID>`，用量扣 API 額度。研究 T1164（D1037）實測：`--mcp-config=` / `--settings=` / `--name=` 在 `-p` 都有效、SessionStart hook 照常觸發（`--wait-started` 照常）、跑完回到 shell 提示字元。PLAN-079 的 W2（包裝程式：結束後檢查工單、代為通知）、W3（記帳、Settings、`bat_whoami.apiCreditWorker`）是後續工單。
+
+### 原則 1 的例外範圍
+
+原則 1（預設零變化）只多一個例外：**塔台明示 `--credit api` 的 `--skill ct-exec` 派工**。🔴 沒帶 `--credit` 的派工，helper 請求、主行程命令、PTY env、stdout / stderr / exit code 逐字不變（`resolveCreditEnv` 不被呼叫、`PtyManager.create` 只收一個參數）；工作區預設 API（W4）、面板「▶ 執行」、`terminal:create-with-command`（raw command）都不會產生 API 額度 Worker。
+
+### 介面契約（K-1～K-7，已送 CT 確認；CT 要改時由塔台補充通知）
+
+| # | 項目 | 內容 |
+|---|---|---|
+| K-1 | helper 參數 | `bat-terminal.mjs … --skill ct-exec --workorder <ID> --credit api [--max-budget-usd <n>] [--model <id>]`。`--credit` 只接受 `api`（去空白、不分大小寫；其他值 → exit 1）；`--max-budget-usd` / `--model` 只在有 `--credit api` 時可用（否則 exit 1）。`--max-budget-usd`：數字 0.01～100，省略 = 5（helper 不送，主行程補）；`--model`：`/^[A-Za-z0-9][A-Za-z0-9._:-]*$/`、≤ 128（同 `codexModelLaunchArg`），省略 = 沿用工作區 claude 設定。可與 `--isolation worktree`、`--wait-started`、`--mode`、`--no-interactive` 並用 |
+| K-2 | 拒絕 | exit **14**，stderr 一行 `credit: CREDIT_UNAVAILABLE <reason>`；不建分頁、不建 worktree、不退回訂閱。reason 見下表 |
+| K-3 | 權限 | 只有 tower 權杖可帶；`authorizeHelperInvoke` 只在 tower 的 `terminal:create-agent-command` 放行這三個欄位（值不合 → `invalid-credit`；raw command 或非 tower → `credit-not-allowed`）；handler 另拒非 tower 的呼叫者（`FORBIDDEN`）；`terminal:create-with-command` 帶任一欄位或 `creditMode` 一律回 `not-ct-exec` |
+| K-4 | 分頁 | `creditMode: 'api'` 的 Worker 分頁：W2 的 env 注入與 `creditSpawnRefusal`、「API」徽章、Worker 標題＋` · API`（renderer `addExternalTerminal`，auto title）；`customEnv` 多 `CT_RUN_MODE=print`（主行程加，呼叫者送來的丟掉）；`CT_MODE` / `CT_INTERACTIVE` / `BAT_TOWER_TERMINAL_ID` 照舊；旗標隨分頁存檔，⏻ 與 BAT 重開保留 API 模式（W2 規則） |
+| K-5 | 命令 | 既有 claude 派工命令（`--mcp-config=` / `--settings=` / `--name=` / 工作區 claude-cli 自訂參數）＋ `-p --output-format stream-json --verbose --max-budget-usd <n> [--model <id>]`，prompt `/ct-exec <ID>` 照舊放最後。命令不接 `; exit`：`-p` 結束後回到 shell，PTY 不結束（`--close-worker` 照常） |
+| K-6 | stdout | 成功時既有輸出不變，`agent:` 行之後多一行 `  credit: api (max-budget-usd <n>[, model <id>])`（值取自 BAT 的回報 `credit`）；沒帶旗標時沒有這行 |
+| K-7 | 不宣告 | 不在 `bat_whoami` / MCP / `--set-role` 輸出任何支援訊號（W3 才加 `apiCreditWorker`）。CT 在 W3 之前不得自行判斷支援：舊 helper 對 `--credit` 回 exit 1 `Unknown option '--credit'` |
+
+### 拒絕原因（K-2）
+
+| reason | 條件 | 判斷位置 |
+|---|---|---|
+| `not-ct-exec` | `--skill` 不是 `ct-exec`（含 `ct-done`）、`--prompt`、raw `<command>` | helper 先擋（不連線）；主行程 `terminal:create-agent-command` / `terminal:create-with-command` 再擋 |
+| `remote` | 不是持有 key 的主機：headless bat-server（遠端 profile 的分頁連的是它）。判斷 = `PtyManager.holdsApiCreditKey()`（有沒有 `deps.creditEnv`，只有 Electron main 有） | 建置命令前 |
+| `not-claude` | `--agent`（或工作區 / Settings 預設）解析成 `claude-cli` 以外（含 `claude-cli-worktree`） | builder，在組 BAT MCP / hooks 參數之前 |
+| `no-key` | 沒有可用 key（W2 `API_KEY_UNAVAILABLE`） | Recovery hold 之後、worktree 之前取 key |
+| `auth-token` | 會傳下非空 `ANTHROPIC_AUTH_TOKEN`（W2 `AUTH_TOKEN_INHERITED`；主行程 env 或呼叫者 `customEnv`） | 同上；`PtyManager.create` 的 W2 守門丟出時也對應到這裡 |
+
+不合法的值（`--credit` 其他值、預算超出範圍、model 不合規則、沒有 `credit` 卻帶預算 / model）→ `INVALID_ARGS`（helper 先擋為 exit 1）。
+
+### 必守規則
+
+- 🔴 key 規則沿用原則 2：key 只由主行程在 spawn 前經 `ptyManager.resolveCreditEnv()`（W2 `creditEnv`）取得、只當 `PtyManager.create` 的第二個參數傳入、之後丟掉；不進命令列、日誌、IPC 回傳、helper 回應、`terminal:created-externally`、bat-scripts.log、`PtyInstance`、存檔。
+- 🔴 `-p` 等旗標只由 `createAgentPromptCommandBuilder` 在 `creditWorker` 存在時加（`creditWorkerPrintArgs`，`src/lib/credit-mode.ts`）；不得放進 `agentCustomArgs` 或任何共用設定。
+- 🔴 拒絕一律不建分頁、不建 worktree、不退回訂閱；`credit` 取到後 worktree 準備失敗也一樣丟掉 key。
+- 不經 `invokeHandler` 的 create-with-command 轉跳（它會拒絕 credit 欄位）。
+
+### 唯一實作
+
+| 位置 | 內容 |
+|---|---|
+| `src/lib/credit-mode.ts` | `CREDIT_UNAVAILABLE`、`CREDIT_UNAVAILABLE_EXIT`、`parseCreditWorkerRequest`、`creditWorkerRefusal`、`creditWorkerReasonOf`、`creditWorkerPrintArgs`、`creditWorkerStdoutLine`、`creditWorkerCustomEnv`、範圍與 model 規則常數 |
+| `electron/terminal-command-handlers.ts` | `terminal:create-agent-command` 的 credit 分支（K-1～K-4）、`createWithCommand` 的取 key / `CT_RUN_MODE` / `creditMode`、`terminal:create-with-command` 的拒絕、builder 的 `creditWorker` / `creditRefusal` |
+| `electron/pty-manager.ts` | `holdsApiCreditKey()`（W2 的 `resolveCreditEnv` / `creditSpawnRefusal` / `create(options, credit)` 不變） |
+| `electron/remote/helper-capability.ts` | `authorizeHelperInvoke` 的三個欄位 |
+| `scripts/bat-terminal.mjs` | 參數、usage、exit 14、K-6 行（常數是 `credit-mode.ts` 的複本，測試比對兩邊一致） |
+| `src/stores/workspace-store.ts` | `addExternalTerminal` 的旗標與標題後綴 |
+
+### 日誌
+
+- 主行程：`[agent-command] credit worker id=<id> creditMode=api created=<bool> maxBudgetUsd=<n> model=<id|workspace>`、`… refused: <reason>`、`… invalid: <原因>`、`… refused: not a tower capability (<role>)`；bat-scripts 事件 `credit-worker`、`ipc-result`（`reason: CREDIT_UNAVAILABLE`、`creditReason`）。
+- helper bat-scripts.log：`parsed` / `invoke-create-with-command` / `terminal-created` 多 `credit: 'api'`、`maxBudgetUsd`、`model`；拒絕的 `exit` 帶 `creditReason`。
+- 🔴 不記 key、長度、前後碼。
+
+### 已知限制
+
+- W2（包裝程式）之前：`-p` 的結束碼不代表工單完成（T1164 r2～r5：權限被拒、要問人、預算或 turn 用完都可能 exit 0 或停在 IN_PROGRESS）；BAT 不代為通知，塔台只能靠 Worker 自己 `bat-notify` 或逾時發現。
+- 分頁輸出是 stream-json 原文，執行中不好讀（W2 換成易讀行）；縮圖預覽也是 JSON。
+- `--max-budget-usd` 由 claude 每個 turn 後檢查，會超出約一個 turn（T1164 r3）；`total_cost_usd` 是本機估算。
+- `-p` 不會停下等人：⚠️ blocked 偵測幾乎不出現；同一分頁不能 Renew（要重派）。
+- 沒有宣告支援（K-7）：CT 在 W3 出版前不會派 API 額度 Worker。
+
+### 驗證
+
+- `electron/__tests__/api-credit-worker-dispatch.test.ts`：builder 沒帶 `creditWorker` 時命令逐字不變、帶時 `-p …` 位置正確、非 claude-cli 回 `not-claude` 且不組 BAT 參數；handler 沒帶旗標時一個參數的 `create`、不取 key、env / 回報 / 事件照舊；帶旗標時 `creditMode`、key 只在 `create` 的第二參數、`CT_RUN_MODE`、回報與事件；五種拒絕都不建分頁也不建 worktree；K-3；真 PtyManager（node-pty mock）下 key 只在 spawn env；`authorizeHelperInvoke`；source guard（`-p` 只在 credit 分支、`agentCustomArgs` 與設定不含、W4 guard、K-7、沒有完整金鑰樣式）；🔴 日誌、回報、事件、bat-scripts、`PtyInstance`、命令不含假 key 任何 8 碼片段。
+- `scripts/__tests__/bat-terminal-credit.test.mjs`：沒帶旗標時 payload 與 stdout 逐字不變；帶旗標的 payload、K-6 行（與 `--isolation`、`--wait-started` 並用）；exit 14 五種原因；用法錯誤；log 內容；helper 常數與 `credit-mode.ts` 一致。
+- `src/lib/__tests__/credit-worker-tab.test.ts`：外部建立的 API Worker 分頁旗標、標題、存檔；沒旗標時不變；遠端事件不採用。
+- 不需要實機；實機看 `-p` 分頁畫面只能用隔離 BAT 實例且不帶真 key（預期 `no-key`）。
+
 ## CLAUDE.md 原文（T1151 移出）
 
 T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身前 CLAUDE.md 該節被改寫或移出的行，逐字保留（含 🔴 必守規則的完整原文）；CLAUDE.md 仍留每條 🔴 規則句、唯一實作位置與本檔連結。本檔上文與下列原文不一致時，以較新的上文為準，並在改功能時一起更新。
@@ -512,3 +585,15 @@ T1157（W5）為了放進 W5 一行，精簡 CLAUDE.md 該節下列非 🔴 文�
 - W4 那行的「唯一實作 `workspaceDefaultCreditMode`（`src/lib/credit-mode.ts`）；」（改為不寫檔名，W2 那行已列 `src/lib/credit-mode.ts`）。
 - 唯一實作那行的「（不 import electron），`main.ts` / `preload.ts` / `App.tsx` 只接線；W1」（刪去「`main.ts` / `preload.ts` / `App.tsx` 只接線」）。
 - 原則全文、遮罩、提示、key 存放、API 分頁、片段、工作區預設、驗證：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)
+
+### T1165 改寫前的原文
+
+T1165（PLAN-079 W1）為了放進「PLAN-079 W1」一行並維持字元數，精簡 CLAUDE.md 該節下列非 🔴 文字（🔴 句不變），改寫前原文：
+
+- 用途：PLAN-078（訂閱與 API 額度分流）。W0（T1147）遮罩與繼承 key 提示；W1（T1148）Settings → 進階存 key（safeStorage 加密）。
+- W2 那行開頭（🔴 之前）：W2（T1153）：「+」→「終端（API 額度）」shell 分頁只有自己的 env 有 key（只存旗標 `creditMode: 'api'`，「API」徽章，標題經 `setAutoTitle`）。
+- W2 那行 🔴 之後、「唯一實作」之前：不提供帶 key 的互動式 Claude CLI 分頁。
+- W3（T1154）：片段 api-tab 一律開新 API 分頁、經 sendLaunchCommand 送出，🔴 不寫目前分頁，被拒不建不送。
+- W4 那行開頭：W4（T1155）：工作區設定只讓「+」→「終端」預設開 API 分頁，
+- W5 那行開頭（🔴 之前）：W5（T1157）：「Claude Agent（API 額度）」面板的 key 每次 query 前由主行程取得、只經 `sdkSpawnEnv(…, { apiKey })` 進其 `options.env`。
+- 唯一實作那行的 W1：`ApiCreditKeyStore`（`electron/api-credit-key.ts`，不 import electron、userData lazy）（「userData lazy」是 CLAUDE.md「Logging」節 BUG-119 規則 ② 對所有模組的要求）。

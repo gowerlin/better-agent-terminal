@@ -45,6 +45,7 @@
 - `async: true`：claude 不等它（不延遲啟動）。🔴 `SessionStart` 的 stdout 會被 claude 加進對話上下文，`scripts/bat-hook.mjs` 一律不輸出任何東西（T0590 規則）。
 - `bat-hook.mjs session-start`：`hook_event_name` 不是 `SessionStart` → 不送；只送 `{ event: 'session-start' }`，**不送** `source`、`model`、`transcript_path` 或任何 payload 內容。**T0642（D167 改本契約）**：`session_id` 是 UUID 時另送 `sessionId`（`{ event: 'session-start', sessionId }`，不合格就不帶），供查詢欄位 `claudeSessionId`；handler 對不合格值忽略、不回錯誤，`agentStarted` 的判斷與回應不變（見 [claude-session-name.md](claude-session-name.md)「查詢欄位 R3」）。
 - `terminal:report-hook` 對 `session-start` 回 `result: 'started'`（該 PTY 第一次）/ `'unchanged'`（之後）；它**不影響 `blocked`**（`isStartReportEvent`，`HOOK_EVENT_REASON` 不含它）。被接受的回報照舊把 `blockedDetection` 設為 `hook`。
+- API 額度 Worker（PLAN-079 W1 / T1165，`--credit api`，claude 以 `-p` 執行）：同一份 `--settings=` 照常注入，`SessionStart` 在 `-p` 照常觸發（T1164 實測 r1），所以 `agentStarted`、`--wait-started`、`claudeSessionId` 與互動式 Worker 相同；`-p` 結束後回到 shell，分頁不會變 `exited`（見 [api-credit-mode.md](api-credit-mode.md)「API 額度 Worker 派工」）。
 
 ## codex（OSC 7501，T0621，D158）
 
