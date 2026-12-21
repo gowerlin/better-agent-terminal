@@ -28,6 +28,7 @@ import { UsageLimitContinueScheduler } from '../usage-limit-continue'
 import { NOTIFY_HOLD_CHANGED_CHANNEL, NOTIFY_HOLD_REMINDER_CHANNEL, NotifyHoldController, registerNotifyHoldHandlers, registerTowerInboxAnswerHandler, registerTowerInboxMenuHintHandler } from '../notify-hold'
 import { registerTowerNewConversationHandlers, TowerNewConversationController } from '../tower-new-conversation'
 import { normalizeTowerAutoNewConversationConfig } from '../../src/types/tower-new-conversation'
+import { whoamiWithoutCreditKey } from '../../src/lib/api-credit-worker'
 import { registerTerminalQueryHandlers } from '../terminal-query-handlers'
 import { registerTowerQuestionHandlers } from '../tower-questions'
 import { registerAttentionSnapshotHandler, TerminalAttentionNotifier } from '../terminal-attention'
@@ -804,6 +805,8 @@ export function createHeadlessTerminalQueryModule(opts: {
       // T0642: kept in memory only (headless does not persist, C-8)
       getClaudeSessionName: terminalId => claudeSessionNameRecords.get(terminalId)?.name ?? null,
       getTowerAutoNewConversationConfig: () => normalizeTowerAutoNewConversationConfig(host.getSettings()), // T1053
+      // PLAN-079 W3 / T1167 (C-1): a headless bat-server holds no API credit key and keeps no ledger — `supported: false`
+      getApiCreditWorker: () => whoamiWithoutCreditKey(host.getSettings()),
       logger: defaultLogger,
       mirrorToBatScripts,
     })

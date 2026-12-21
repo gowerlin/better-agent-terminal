@@ -44,6 +44,7 @@ const HELPER_ONLY_CHANNELS: ReadonlyMap<string, string> = new Map([
   ['worktree:terminal-status', 'T0585: a helper in a server PTY reads the worktree status of a Worker (git on the server), scoped by its capability'],
   ['terminal:report-hook', 'T0590: a claude hook (scripts/bat-hook.mjs) in a server PTY reports blocked for its own tab (capability = target)'],
   ['terminal:report-api-cost', 'T1166: the API credit Worker wrapper (scripts/bat-p-worker.mjs) reports its cost for its own tab (worker capability = target); headless has no API credit Worker, so it answers NOT_FOUND'],
+  ['terminal:report-api-credit-spend', 'T1167: bat-batch reports its total_cost_usd to the API credit ledger for its own tab (capability = target, an API credit tab only); headless has no ledger and no API credit tab, so it answers NOT_FOUND'],
   // PLAN-048 / T0607: a Tower and its Workers on this server ask / answer each other (C-10)
   ['question:ask', 'T0607: a Worker helper in a server PTY asks its own tower (worker capability)'],
   ['question:cancel', 'T0607: a Worker helper in a server PTY cancels its own question'],

@@ -91,6 +91,13 @@ import { ClaudeAgentManager, createElectronClaudeEmit, createElectronNotifier, t
 import { PickedWorkerAlertSounds, readWorkerAlertSound, workerAlertSoundExtension, WORKER_ALERT_PICKED_FILE } from './worker-alert-sound'
 import { WORKER_ALERT_SOUND_EXTENSIONS } from '../src/lib/worker-alerts'
 import { API_CREDIT_KEY_FILE, ApiCreditKeyStore } from './api-credit-key'
+import { API_CREDIT_LEDGER_FILE, ApiCreditLedger } from './api-credit-ledger'
+import {
+  apiCreditWorkerWhoami,
+  normalizeApiCreditWorkerSettings,
+  type ApiCreditWorkerStatus,
+  type ApiCreditWorkerWhoami,
+} from '../src/lib/api-credit-worker'
 import { CREDIT_MODE_LOG_TAG, CREDIT_WORKER_WRAPPER_SCRIPT, creditModeProxyRefusal, panelCreditModeProxyRefusal } from '../src/lib/credit-mode'
 import { CodexAgentManager } from './codex-agent-manager'
 import { checkForUpdates, parseUpdateSettings, StartupUpdateCheck, type UpdateCheckOutcome, type UpdateCheckResult, type UpdateSettings } from './update-checker'
@@ -1013,6 +1020,30 @@ const apiCreditKeyStore = new ApiCreditKeyStore({
   storageBackend: () => (process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : null),
 })
 
+// PLAN-079 W3 / T1167: the API credit ledger (electron/api-credit-ledger.ts) — numbers only, userData read lazily.
+// Recording goes on while the Settings switch is off.
+const apiCreditLedger = new ApiCreditLedger({
+  filePath: () => path.join(app.getPath('userData'), API_CREDIT_LEDGER_FILE),
+  readFile: p => fsSync.readFileSync(p, 'utf-8'),
+  writeFile: (p, data) => fsSync.writeFileSync(p, data, { encoding: 'utf-8', mode: 0o600 }),
+  rename: (from, to) => fsSync.renameSync(from, to),
+  log: msg => logger.log(msg),
+})
+
+/** PLAN-079 W3 / T1167: the API credit Worker settings — 🔴 read only through `normalizeApiCreditWorkerSettings`. */
+function readApiCreditWorkerSettings() {
+  return normalizeApiCreditWorkerSettings(readPersistedSettingsSync())
+}
+
+/** PLAN-079 W3 / T1167 (C-1): `terminal:whoami`'s `apiCreditWorker` of a declared Tower (no key information). */
+async function apiCreditWorkerForWhoami(): Promise<ApiCreditWorkerWhoami> {
+  const settings = readApiCreditWorkerSettings()
+  const supported = ptyManager?.holdsApiCreditKey() === true
+  const keyStored = supported ? (await apiCreditKeyStore.status()).configured : false
+  const usage = await apiCreditLedger.usage(settings)
+  return apiCreditWorkerWhoami({ supported, keyStored, settings, usage, now: new Date() })
+}
+
 // T0766: every change of the list → claude-sessions.json + this BAT's windows (each window keeps the
 // ids of its own tabs; not broadcastHub: the recovery is of this machine's Terminal Server)
 interruptedAgents.onChange((reason) => {
@@ -1624,6 +1655,8 @@ function createElectronClaudeDeps(): ClaudeAgentManagerDeps {
     notifier: createElectronNotifier(Notification, getAllWindows),
     // PLAN-078 W5 / T1157: the API credit key for an API credit panel's query only (read right before each query)
     creditEnv: () => apiCreditKeyStore.apiCreditEnv(),
+    // PLAN-079 W3 / T1167: an API credit panel query's cost → the API credit ledger
+    recordApiCreditSpend: (usd: number) => { void apiCreditLedger.record({ usd, source: 'panel' }) },
     getSettings: () => {
       try {
         const parsed: unknown = JSON.parse(fsSync.readFileSync(path.join(app.getPath('userData'), 'settings.json'), 'utf-8'))
@@ -3403,6 +3436,7 @@ function registerProxiedHandlers() {
     ctWorktree: ctWorktreeService,
     codexSkillName, // T0710: terminal:control-tower-prompt
     notifyHold, // T0788
+    recordApiCreditSpend: entry => { void apiCreditLedger.record(entry) }, // T1167: the API credit ledger
   })
 
   // PLAN-048 / T0607 (D155 / D156): a Worker asks its Tower (same module as headless). Questions
@@ -3462,6 +3496,7 @@ function registerProxiedHandlers() {
     getClaudeSessionName: terminalId => claudeSessionNameRecords.get(terminalId)?.name ?? null, // T0642
     getWorkspaceName: workspaceId => workspaceNameFromRegistry(windowRegistry.getCachedEntries(), workspaceId), // T0643
     getTowerAutoNewConversationConfig: () => normalizeTowerAutoNewConversationConfig(readPersistedSettingsSync()), // T1053
+    getApiCreditWorker: apiCreditWorkerForWhoami, // T1167 (C-1)
     logger,
     mirrorToBatScripts,
   })
@@ -3963,6 +3998,14 @@ function registerLocalHandlers() {
   ipcMain.handle('api-credit:set', (_event, key: unknown) => apiCreditKeyStore.setKey(key))
   ipcMain.handle('api-credit:clear', () => apiCreditKeyStore.clearKey())
   ipcMain.handle('api-credit:test', () => apiCreditKeyStore.testKey())
+  // PLAN-079 W3 / T1167: the Settings section "API credit Worker" — used / remaining this period and the Console
+  // calibration. 🔴 Local only like the four above (not registerHandler / PROXIED_CHANNELS / HELPER_CHANNEL_ROLES);
+  // numbers only.
+  ipcMain.handle('api-credit-worker:status', async (): Promise<ApiCreditWorkerStatus> => {
+    const settings = readApiCreditWorkerSettings()
+    return { ...(await apiCreditLedger.usage(settings)), settings }
+  })
+  ipcMain.handle('api-credit-worker:calibrate', (_event, usd: unknown) => apiCreditLedger.calibrate(readApiCreditWorkerSettings(), usd))
 
   ipcMain.handle('dialog:confirm', async (event, message: string, title?: string) => {
     const parentWin = BrowserWindow.fromWebContents(event.sender)

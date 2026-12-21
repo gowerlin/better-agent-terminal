@@ -615,9 +615,9 @@ describe('terminal:report-hook', () => {
     h.manager.setTerminalRole('tw', 'tower')
   }
 
-  it('is a helper channel for both roles (21 in the table; T0607: + 5 question channels; T1007: + restricted; T1053: + terminal:new-conversation; T1166: + terminal:report-api-cost)', () => {
+  it('is a helper channel for both roles (22 in the table; T0607: + 5 question channels; T1007: + restricted; T1053: + terminal:new-conversation; T1166: + terminal:report-api-cost; T1167: + terminal:report-api-credit-spend)', () => {
     expect(HELPER_CHANNEL_ROLES['terminal:report-hook']).toEqual(['tower', 'worker', 'restricted'])
-    expect(Object.keys(HELPER_CHANNEL_ROLES)).toHaveLength(21)
+    expect(Object.keys(HELPER_CHANNEL_ROLES)).toHaveLength(22)
     for (const cap of [{ terminalId: 'a', role: 'tower' as const }, { terminalId: 'b', role: 'worker' as const, towerId: 'a' }]) {
       expect(authorizeHelperInvoke(cap, 'terminal:report-hook', [{ event: 'stop' }])).toEqual({ ok: true })
     }

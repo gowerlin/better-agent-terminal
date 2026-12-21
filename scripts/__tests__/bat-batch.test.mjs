@@ -26,7 +26,8 @@ import {
   indexResults,
   tallyResults,
 } from '../_bat-batches.mjs'
-import { DEFAULT_MAX_TOKENS, main, parseArgs } from '../bat-batch.mjs'
+import { API_CREDIT_SPEND_REPORT_CHANNEL, DEFAULT_MAX_TOKENS, main, parseArgs, reportBatchSpend } from '../bat-batch.mjs'
+import { API_CREDIT_SPEND_REPORT_CHANNEL as LIB_SPEND_CHANNEL } from '../../src/lib/api-credit-worker'
 import { cleanupHelperLogDir, helperLogDir, helperLogEnv } from './_helper-test-env.mjs'
 
 const HELPER = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'bat-batch.mjs')
@@ -244,7 +245,9 @@ describe('Message Batches flow (mock fetch)', () => {
     expect(meta.total_cost_usd).toBeCloseTo(0.00015, 10)
     for (const f of ['meta.json', 'results.jsonl', 'summary.md']) expect(fs.readFileSync(path.join(out, f), 'utf8')).not.toContain('TESTONLY')
     expect(r.stdout).not.toContain('TESTONLY')
-    expect(r.events.map((e) => e.event)).toEqual(['invoke', 'created', 'ended'])
+    // T1167: + the ledger report (outside BAT here → result not-in-bat)
+    expect(r.events.map((e) => e.event)).toEqual(['invoke', 'created', 'ended', 'spend-report'])
+    expect(r.events.at(-1)).toEqual({ event: 'spend-report', batchId: expect.any(String), result: 'not-in-bat' })
     expect(r.events[2]).toMatchObject({ batchId: 'msgbatch_test01', items: 3, succeeded: 2, failed: 1 })
   })
 
@@ -404,7 +407,7 @@ describe('masking and logs', () => {
   it('log events carry only ids, counts, results and cost', async () => {
     const cwd = notesDir(2)
     const r = await run(['--files', 'notes/*.md'], { cwd, fetch: mockApi().fetch })
-    const allowed = new Set(['event', 'mode', 'batchId', 'items', 'succeeded', 'failed', 'costUsd', 'estimatedCostUsd', 'estimatedInputTokens', 'worstCaseUsd', 'code', 'httpStatus'])
+    const allowed = new Set(['event', 'mode', 'batchId', 'items', 'succeeded', 'failed', 'costUsd', 'estimatedCostUsd', 'estimatedInputTokens', 'worstCaseUsd', 'code', 'httpStatus', 'result'])
     for (const e of r.events) for (const k of Object.keys(e)) expect(allowed.has(k), k).toBe(true)
     const text = JSON.stringify(r.events)
     expect(text).not.toContain('TESTONLY')
@@ -451,5 +454,54 @@ describe('shared flow pieces (scripts/_bat-batches.mjs)', () => {
     expect(JSON.stringify(idx)).not.toContain('SECRET DETAIL')
     expect(idx.c).toMatchObject({ error: 'expired', errorType: null })
     expect(tallyResults(idx, 'claude-haiku-5-5')).toMatchObject({ input: 10, output: 2, ok: 1 })
+  })
+})
+
+describe('PLAN-079 W3 / T1167: the batch cost goes to BAT\'s API credit ledger', () => {
+  it('the channel name is the one in src/lib/api-credit-worker.ts', () => {
+    expect(API_CREDIT_SPEND_REPORT_CHANNEL).toBe(LIB_SPEND_CHANNEL)
+  })
+
+  it('reportBatchSpend: { usd, source: batch } on this tab\'s connection; outside BAT / no cost → not sent; never throws', async () => {
+    const sent = []
+    const connection = { invoke: async (channel, args) => { sent.push([channel, args]); return { ok: true, result: { ok: true } } } }
+    expect(await reportBatchSpend(0.0123, { env: {}, connection })).toEqual({ ok: true })
+    expect(sent).toEqual([['terminal:report-api-credit-spend', [{ usd: 0.0123, source: 'batch' }]]])
+    expect(await reportBatchSpend(1, { env: {} })).toEqual({ ok: false, code: 'not-in-bat' })
+    expect(await reportBatchSpend(Number.NaN, { env: {}, connection })).toEqual({ ok: false, code: 'no-cost' })
+    const refused = { invoke: async () => ({ ok: true, result: { ok: false, code: 'NOT_FOUND' } }) }
+    expect(await reportBatchSpend(1, { env: {}, connection: refused })).toEqual({ ok: false, code: 'NOT_FOUND' })
+    const broken = { invoke: async () => { throw new Error('socket') } }
+    expect(await reportBatchSpend(1, { env: {}, connection: broken })).toEqual({ ok: false, code: 'ERROR' })
+  })
+
+  it('main reports tally.cost once at the end; a failing report changes neither the output nor the exit code', async () => {
+    for (const reportSpend of [async () => ({ ok: true }), async () => { throw new Error('x') }]) {
+      const cwd = notesDir(2)
+      const costs = []
+      const events = []
+      const code = await main(['--files', 'notes/*.md'], {
+        env: { ANTHROPIC_API_KEY: FAKE_KEY },
+        cwd,
+        fetch: mockApi().fetch,
+        sleep: async () => {},
+        out: () => {},
+        err: () => {},
+        log: (event, data) => events.push({ event, ...data }),
+        reportSpend: async (usd) => { costs.push(usd); return reportSpend() },
+      })
+      expect(code).toBe(BATCH_EXIT.OK)
+      expect(costs).toHaveLength(1)
+      expect(costs[0]).toBeGreaterThan(0)
+      expect(events.at(-1)).toMatchObject({ event: 'spend-report' })
+      expect(JSON.stringify(events)).not.toContain('TESTONLY')
+    }
+  })
+
+  it('--dry-run reports nothing', async () => {
+    const costs = []
+    const code = await main(['--files', 'notes/*.md', '--dry-run'], { env: { ANTHROPIC_API_KEY: FAKE_KEY }, cwd: notesDir(1), fetch: noNetwork, out: () => {}, err: () => {}, log: () => {}, reportSpend: async (usd) => { costs.push(usd); return { ok: true } } })
+    expect(code).toBe(BATCH_EXIT.OK)
+    expect(costs).toEqual([])
   })
 })

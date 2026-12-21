@@ -16,6 +16,7 @@ import type {
   WhisperModelSize,
 } from '../src/types/voice'
 import type { ApiCreditClearResult, ApiCreditKeyStatus, ApiCreditSetResult, ApiCreditTestResult } from './api-credit-key'
+import type { ApiCreditCalibrateResult, ApiCreditWorkerStatus } from '../src/lib/api-credit-worker'
 import { VOICE_IPC_CHANNELS } from '../src/types/voice-ipc'
 import type { VoiceAvailability } from '../src/lib/voice-availability'
 import { LINUX_FONT_CHECK_IPC, type LinuxFontCheck } from '../src/lib/linux-font-hint'
@@ -280,6 +281,11 @@ const electronAPI = {
     set: (key: string) => ipcRenderer.invoke('api-credit:set', key) as Promise<ApiCreditSetResult>,
     clear: () => ipcRenderer.invoke('api-credit:clear') as Promise<ApiCreditClearResult>,
     test: () => ipcRenderer.invoke('api-credit:test') as Promise<ApiCreditTestResult>,
+  },
+  // PLAN-079 W3 / T1167 (src/lib/api-credit-worker.ts): Settings → Advanced → "API credit Worker"; local-only, numbers only.
+  apiCreditWorker: {
+    status: () => ipcRenderer.invoke('api-credit-worker:status') as Promise<ApiCreditWorkerStatus>,
+    calibrate: (usd: number) => ipcRenderer.invoke('api-credit-worker:calibrate', usd) as Promise<ApiCreditCalibrateResult>,
   },
   image: {
     readAsDataUrl: (filePath: string) => ipcRenderer.invoke('image:read-as-data-url', filePath) as Promise<string>,

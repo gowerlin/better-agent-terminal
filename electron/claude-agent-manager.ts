@@ -518,6 +518,11 @@ interface SessionInstance {
    * `initialization` (no request to the CLI), so the panel can still read them until the next query.
    */
   lastQueryInit?: QueryInitReads
+  /**
+   * PLAN-079 W3 / T1167: an API credit panel — the `total_cost_usd` of this query already sent to the API credit ledger
+   * (the CLI's value is cumulative over one query process, T1166 Q-3), reset when a new query starts.
+   */
+  apiCreditCostSeen?: number
 }
 
 type AccountInfoResult = Awaited<ReturnType<Query['accountInfo']>>
@@ -580,6 +585,11 @@ export type ClaudeAgentManagerDeps = Pick<HostDeps, 'emit' | 'getSettings' | 'no
    * dropped. Absent (headless) → an API panel is refused (`API_MODE_LOCAL_ONLY`).
    */
   creditEnv?: () => Promise<{ ANTHROPIC_API_KEY: string } | null>
+  /**
+   * PLAN-079 W3 / T1167: an API credit panel query's new cost (USD, > 0) for the API credit ledger
+   * (electron/api-credit-ledger.ts). Called for API credit panels only; absent (headless) → not recorded.
+   */
+  recordApiCreditSpend?: (usd: number) => void
 }
 
 /** PLAN-078 W5 / T1157: an API credit panel's key for one query, or why there is none. */
@@ -1636,6 +1646,7 @@ export class ClaudeAgentManager {
       }
 
       this.resetQueryUsage(session)
+      session.apiCreditCostSeen = 0 // T1167: a new query process (its total_cost_usd starts again)
 
       generator = query({
         prompt: promptArg as Parameters<typeof query>[0]['prompt'],
@@ -1764,6 +1775,20 @@ export class ClaudeAgentManager {
   }
 
   // Clear per-query fields so renderer can distinguish streaming vs result (T0498)
+  /**
+   * PLAN-079 W3 / T1167: an API credit panel's result → the cost not yet recorded for this query (the CLI's
+   * `total_cost_usd` is cumulative per query process; a smaller value means a new process: all of it is new). Other
+   * panels: nothing.
+   */
+  private recordPanelApiCreditCost(sessionId: string, session: SessionInstance, total: unknown) {
+    if (!this.apiCreditSessions.has(sessionId) || !this.deps.recordApiCreditSpend) return
+    if (typeof total !== 'number' || !Number.isFinite(total) || total < 0) return
+    const seen = session.apiCreditCostSeen ?? 0
+    const delta = total >= seen ? total - seen : total
+    session.apiCreditCostSeen = total
+    if (delta > 0) this.deps.recordApiCreditSpend(delta)
+  }
+
   private resetQueryUsage(session: SessionInstance) {
     session.metadata.modelUsage = undefined
     session.metadata.lastCall = null
@@ -2169,6 +2194,7 @@ export class ClaudeAgentManager {
       logger.log(`[Claude result] usage=${JSON.stringify(resultMsg.usage)}, modelUsage=${JSON.stringify(resultMsg.modelUsage)}`)
 
       session.state.totalCost = resultMsg.total_cost_usd
+      this.recordPanelApiCreditCost(sessionId, session, resultMsg.total_cost_usd)
       session.state.totalTokens =
         (resultMsg.usage?.input_tokens || 0) + (resultMsg.usage?.output_tokens || 0)
 
@@ -3158,6 +3184,9 @@ export class ClaudeAgentManager {
           logger.log(`[forkSession] received init, new session=${newSdkSessionId?.slice(0, 8)}`)
         } else if (message.type === 'result') {
           logger.log(`[forkSession] fork turn complete, transcript persisted`)
+          // T1167: the fork of an API credit panel spent API credit too (its own query process)
+          const forkCost = (message as { total_cost_usd?: unknown }).total_cost_usd
+          if (apiKey !== undefined && typeof forkCost === 'number' && Number.isFinite(forkCost) && forkCost > 0) this.deps.recordApiCreditSpend?.(forkCost)
           break
         }
       }

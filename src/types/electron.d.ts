@@ -314,6 +314,11 @@ interface ElectronAPI {
       | { result: 'not-configured' }
     >
   }
+  /** PLAN-079 W3 / T1167 API credit Worker (Settings): local IPC only; numbers only. */
+  apiCreditWorker: {
+    status: () => Promise<import('../lib/api-credit-worker').ApiCreditWorkerStatus>
+    calibrate: (usd: number) => Promise<import('../lib/api-credit-worker').ApiCreditCalibrateResult>
+  }
   image: {
     readAsDataUrl: (filePath: string) => Promise<string>
   }

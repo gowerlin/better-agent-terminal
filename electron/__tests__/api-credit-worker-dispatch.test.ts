@@ -152,6 +152,9 @@ const DISPATCH = {
 
 interface CreateArgs { options: Record<string, unknown>; argCount: number; credit: unknown }
 
+/** T1167 (C-3): settings.json with the switch on (W1 / W2 tests run with it on; `disabled` is tested in api-credit-worker-w3.test.ts). */
+const SWITCH_ON = { apiCreditWorkerEnabled: true } as unknown as ReturnType<TerminalCommandHandlerDeps['readPersistedSettingsSync']>
+
 function setupHandlers(opts: {
   holdsKey?: boolean
   credit?: typeof CREDIT | null
@@ -159,6 +162,8 @@ function setupHandlers(opts: {
   build?: (o: AgentPromptCommandOptions) => BuiltAgentCommand | null
   createThrows?: unknown
   noCreditApi?: boolean
+  /** T1167: the settings.json the handler reads (default: the switch on). */
+  settings?: ReturnType<TerminalCommandHandlerDeps['readPersistedSettingsSync']>
 } = {}) {
   const handlers = new Map<string, (ctx: unknown, ...args: unknown[]) => unknown>()
   const creates: CreateArgs[] = []
@@ -193,7 +198,7 @@ function setupHandlers(opts: {
     registerHandler: (channel, handler) => { handlers.set(channel, handler as (ctx: unknown, ...args: unknown[]) => unknown) },
     getPtyManager: () => ptyManager as unknown as ReturnType<TerminalCommandHandlerDeps['getPtyManager']>,
     emit: (channel, payload) => { emitted.push({ channel, payload: payload as Record<string, unknown> }) },
-    readPersistedSettingsSync: () => null,
+    readPersistedSettingsSync: () => (opts.settings === undefined ? SWITCH_ON : opts.settings),
     buildAgentPromptCommand: async (o) => {
       builds.push(o)
       if (opts.build) return opts.build(o)
@@ -306,11 +311,12 @@ describe('K-2 refusals: nothing created (no worktree), never on the subscription
     await expect(other.invoke('terminal:create-agent-command', TOWER_CTX, { ...DISPATCH, credit: 'api' })).rejects.toThrow('PTY limit')
   })
 
-  it('remote: a host without the key (headless: no holdsApiCreditKey / false) — no key asked for, nothing built', async () => {
+  it('remote: a host without the key (headless: no holdsApiCreditKey / false) — no key asked for, nothing created', async () => {
     for (const h of [setupHandlers({ holdsKey: false }), setupHandlers({ noCreditApi: true })]) {
       expectRefused(await h.invoke('terminal:create-agent-command', TOWER_CTX, CREDIT_DISPATCH), 'remote', h)
       expect(h.resolveCreditEnv).not.toHaveBeenCalled()
-      expect(h.builds).toEqual([])
+      // T1167 (C-3): not-claude is checked first (the builder runs), then remote
+      expect(h.builds).toHaveLength(1)
     }
   })
 
@@ -318,6 +324,51 @@ describe('K-2 refusals: nothing created (no worktree), never on the subscription
     const h = setupHandlers({ build: o => ({ command: '', agentId: 'codex-cli', prompt: '', prefixNormalized: false, ...(o.creditWorker ? { creditRefusal: 'not-claude' as const } : {}) }) })
     expectRefused(await h.invoke('terminal:create-agent-command', TOWER_CTX, { ...CREDIT_DISPATCH, agent: 'codex-cli' }), 'not-claude', h)
     expect(h.resolveCreditEnv).not.toHaveBeenCalled()
+  })
+
+  // ── PLAN-079 W3 / T1167 (C-3): disabled and the check order ─────────────────────────────────────
+  it('T1167 disabled: the switch off (default / false / not exactly true) → refused, no key asked for, nothing created', async () => {
+    const off = [null, {}, { apiCreditWorkerEnabled: false }, { apiCreditWorkerEnabled: 'true' }, { apiCreditWorkerEnabled: 1 }]
+    for (const settings of off) {
+      const h = setupHandlers({ settings: settings as unknown as typeof SWITCH_ON })
+      expectRefused(await h.invoke('terminal:create-agent-command', TOWER_CTX, CREDIT_DISPATCH), 'disabled', h)
+      expect(h.resolveCreditEnv, JSON.stringify(settings)).not.toHaveBeenCalled()
+    }
+  })
+
+  it('T1167 check order: not-ct-exec → not-claude → remote → disabled → no-key / auth-token', async () => {
+    const off = { apiCreditWorkerEnabled: false } as unknown as typeof SWITCH_ON
+    // not-ct-exec before everything (switch off, no key, another agent)
+    const a = setupHandlers({ settings: off, holdsKey: false, credit: null })
+    expectRefused(await a.invoke('terminal:create-agent-command', TOWER_CTX, { ...CREDIT_DISPATCH, skill: 'ct-done', isolation: undefined }), 'not-ct-exec', a)
+    // not-claude before remote and disabled
+    const notClaude = (o: AgentPromptCommandOptions) => ({ command: '', agentId: 'codex-cli', prompt: '', prefixNormalized: false, ...(o.creditWorker ? { creditRefusal: 'not-claude' as const } : {}) })
+    const b = setupHandlers({ settings: off, holdsKey: false, build: notClaude })
+    expectRefused(await b.invoke('terminal:create-agent-command', TOWER_CTX, { ...CREDIT_DISPATCH, agent: 'codex-cli' }), 'not-claude', b)
+    // remote before disabled
+    const c = setupHandlers({ settings: off, holdsKey: false })
+    expectRefused(await c.invoke('terminal:create-agent-command', TOWER_CTX, CREDIT_DISPATCH), 'remote', c)
+    // disabled before no-key / auth-token (the key is not even asked for)
+    for (const h of [setupHandlers({ settings: off, credit: null }), setupHandlers({ settings: off, refusal: AUTH_TOKEN_INHERITED })]) {
+      expectRefused(await h.invoke('terminal:create-agent-command', TOWER_CTX, CREDIT_DISPATCH), 'disabled', h)
+      expect(h.resolveCreditEnv).not.toHaveBeenCalled()
+    }
+    // the switch on → no-key / auth-token as before
+    const d = setupHandlers({ credit: null })
+    expectRefused(await d.invoke('terminal:create-agent-command', TOWER_CTX, CREDIT_DISPATCH), 'no-key', d)
+  })
+
+  it('T1167 🔴 the switch does not change a dispatch without --credit (same create, command, report, events)', async () => {
+    const off = setupHandlers({ settings: null })
+    const on = setupHandlers()
+    const r1 = await off.invoke('terminal:create-agent-command', TOWER_CTX, DISPATCH)
+    const r2 = await on.invoke('terminal:create-agent-command', TOWER_CTX, DISPATCH)
+    expect(r1).toEqual(r2)
+    expect(off.creates).toEqual(on.creates)
+    expect(off.writes).toEqual(on.writes)
+    expect(off.emitted).toEqual(on.emitted)
+    expect(off.events).toEqual(on.events)
+    expect(off.resolveCreditEnv).not.toHaveBeenCalled()
   })
 
   it('not-ct-exec: ct-done, a prompt, and the create-with-command channel', async () => {
@@ -401,7 +452,7 @@ describe('with the real PtyManager: the key is in that PTY\'s env only', () => {
       registerHandler: (channel, handler) => { handlers.set(channel, handler as (ctx: unknown, ...args: unknown[]) => unknown) },
       getPtyManager: () => m as unknown as ReturnType<TerminalCommandHandlerDeps['getPtyManager']>,
       emit: (_channel, payload) => { emitted.push(payload) },
-      readPersistedSettingsSync: () => null,
+      readPersistedSettingsSync: () => SWITCH_ON,
       buildAgentPromptCommand: async o => ({ command: `claude${o.creditWorker ? ` ${creditWorkerPrintArgs(o.creditWorker)}` : ''} '/ct-exec T1165'`, agentId: 'claude-cli', prompt: '', prefixNormalized: false }),
       pickWhitelistedEnv: env => ({ ...(env ?? {}) }),
       mirrorToBatScripts: (event, payload) => { events.push({ event, payload }) },
@@ -524,10 +575,9 @@ describe('source guards (T1165)', () => {
     expect(read('electron/terminal-command-handlers.ts')).not.toMatch(/workspaceDefaultCreditMode/)
   })
 
-  it('K-7: nothing declares support yet (no apiCreditWorker in whoami / MCP / --set-role)', () => {
-    for (const f of ['electron/terminal-query-handlers.ts', 'scripts/bat-mcp.mjs', 'electron/terminal-role.ts', 'scripts/bat-terminal.mjs']) {
-      expect(read(f), f).not.toMatch(/apiCreditWorker/)
-    }
+  it('K-7 → W3 (T1167, C-1): only whoami (declared Towers) and the MCP description declare apiCreditWorker; never --set-role / the helper', () => {
+    for (const f of ['electron/terminal-query-handlers.ts', 'scripts/bat-mcp.mjs']) expect(read(f), f).toMatch(/apiCreditWorker/)
+    for (const f of ['electron/terminal-role.ts', 'scripts/bat-terminal.mjs']) expect(read(f), f).not.toMatch(/apiCreditWorker/)
   })
 
   it('no full key pattern in sources, tests or docs', () => {

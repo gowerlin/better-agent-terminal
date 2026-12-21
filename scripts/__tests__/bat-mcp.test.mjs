@@ -25,6 +25,7 @@ import {
   SUPPORTED_PROTOCOLS,
   TOOLS,
   WAIT_INVOKE_TIMEOUT_MS,
+  summarize,
 } from '../bat-mcp.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -504,5 +505,28 @@ describe('T1139: ctReadLimitBytes (bat_whoami, still read-only)', () => {
     const plain = (await old.call('bat_whoami')).result
     expect(plain.structuredContent).not.toHaveProperty('ctReadLimitBytes')
     expect(plain.content[0].text).toBe('terminal t2 role=worker yolo')
+  })
+})
+
+describe('T1167: apiCreditWorker (bat_whoami, still read-only)', () => {
+  it('the description names it and every field; the summary shows it only when present', () => {
+    const description = TOOLS.find(t => t.name === 'bat_whoami').description
+    for (const word of ['apiCreditWorker', 'supported', 'version', 'enabled', 'keyStored', 'remainingUsdEstimate', 'budgetUsd', 'periodEndsAt', 'estimate']) expect(description).toContain(word)
+    const base = { ok: true, terminalId: 'tw', role: 'tower' }
+    expect(summarize('bat_whoami', base)).not.toContain('api-credit-worker')
+    expect(summarize('bat_whoami', { ...base, apiCreditWorker: { supported: true, version: 1, enabled: true, keyStored: true, remainingUsdEstimate: 12.5, budgetUsd: 25, periodEndsAt: '2027-01-15T00:00:00+08:00', estimate: true } }))
+      .toContain('api-credit-worker=on(key stored, remaining $12.5, budget $25)')
+    expect(summarize('bat_whoami', { ...base, apiCreditWorker: { supported: true, version: 1, enabled: false, keyStored: false, remainingUsdEstimate: null, budgetUsd: null, periodEndsAt: null, estimate: true } }))
+      .toContain('api-credit-worker=off(key none, remaining n/a, budget n/a)')
+    expect(summarize('bat_whoami', { ...base, apiCreditWorker: { supported: false, version: 1, enabled: true, keyStored: false, remainingUsdEstimate: null, budgetUsd: 5, periodEndsAt: null, estimate: true } }))
+      .toContain('api-credit-worker=unsupported(')
+  })
+
+  it('structuredContent carries it as is', async () => {
+    const value = { supported: true, version: 1, enabled: false, keyStored: true, remainingUsdEstimate: null, budgetUsd: null, periodEndsAt: null, estimate: true }
+    const { call } = setup({ 'terminal:whoami': { ok: true, result: { ok: true, terminalId: 't1', role: 'tower', yolo: true, apiCreditWorker: value } } })
+    const who = (await call('bat_whoami')).result
+    expect(who.structuredContent.apiCreditWorker).toEqual(value)
+    expect(who.content[0].text).toBe('terminal t1 role=tower yolo api-credit-worker=off(key stored, remaining n/a, budget n/a)')
   })
 })

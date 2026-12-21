@@ -94,6 +94,8 @@ export interface TerminalHandlerDeps {
    * its text (electron/notify-hold.ts) and sent once the tab is answered. Absent: sent at once.
    */
   notifyHold?: Pick<NotifyHoldController, 'interceptKeypress'>
+  /** PLAN-079 W3 / T1167 (Electron): the API credit ledger (electron/api-credit-ledger.ts). Absent (headless): none. */
+  recordApiCreditSpend?: TerminalCommandHandlerDeps['recordApiCreditSpend']
 }
 
 /**
@@ -134,6 +136,7 @@ export function registerTerminalHandlers(register: HandlerRegistrar, deps: Termi
     existsSync: deps.existsSync ?? fs.existsSync,
     ...(deps.ctWorktree ? { ctWorktree: deps.ctWorktree } : {}),
     ...(deps.codexSkillName ? { codexSkillName: deps.codexSkillName } : {}),
+    ...(deps.recordApiCreditSpend ? { recordApiCreditSpend: deps.recordApiCreditSpend } : {}),
   })
 
   // T0133: Worker→Tower auto-notify — broadcast a notification toast + tab badge.

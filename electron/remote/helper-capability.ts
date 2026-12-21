@@ -440,6 +440,11 @@ export const HELPER_CHANNEL_ROLES: Readonly<Record<string, readonly HelperCapabi
   // PLAN-079 W2 / T1166 (C-6 ①): the API credit Worker wrapper (scripts/bat-p-worker.mjs) reports its cost. The target
   // is always the caller itself (electron/terminal-command-handlers.ts); an API credit Worker holds a worker capability.
   'terminal:report-api-cost': ['worker'],
+  // PLAN-079 W3 / T1167: bat-batch (scripts/bat-batch.mjs) reports its `total_cost_usd` to the API credit ledger. The
+  // target is always the caller itself and only an API credit tab is recorded (electron/terminal-command-handlers.ts);
+  // a user's API credit shell tab holds a tower capability (no tower), an API credit Worker a worker one (a restricted
+  // panel Worker is never an API credit tab). Numbers only.
+  'terminal:report-api-credit-spend': ['tower', 'worker'],
   // PLAN-048 / T0607 (D156): Worker asks its Tower (electron/tower-questions.ts). Writes: a worker
   // asks / cancels its own (the target is always its tower), a tower answers what was sent to it;
   // reads: both roles, scoped by the handler.
@@ -699,7 +704,8 @@ export function authorizeHelperInvoke(
       // T0590: no target parameter — the handler applies it to the caller's own terminal only.
       return { ok: true }
     case 'terminal:report-api-cost':
-      // T1166: no target parameter (the caller's own terminal); the values are checked by the handler
+    case 'terminal:report-api-credit-spend':
+      // T1166 / T1167: no target parameter (the caller's own terminal); the values are checked by the handler
       return asRecord(args[0]) ? { ok: true } : deny('invalid-payload')
     case 'question:ask':
     case 'question:cancel':

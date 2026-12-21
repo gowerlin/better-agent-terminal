@@ -55,6 +55,7 @@ import {
   TERMINAL_QUERY_IDLE_MS,
   TERMINAL_WAIT_MAX_MS,
   TERMINAL_WAIT_MAX_PER_CALLER,
+  type TerminalQueryDeps,
   type TerminalQueryHandlers,
 } from '../terminal-query-handlers'
 
@@ -324,7 +325,7 @@ describe('PtyManager exit records (T0582)', () => {
 
 // ── handlers ──
 
-function setupHandlers(opts: { savedTabs?: Map<string, { title?: string; workspaceId?: string }> } = {}) {
+function setupHandlers(opts: { savedTabs?: Map<string, { title?: string; workspaceId?: string }>; getApiCreditWorker?: TerminalQueryDeps['getApiCreditWorker'] } = {}) {
   const env = makeManager()
   const handlers = new Map<string, (ctx: HandlerContext, ...args: unknown[]) => unknown>()
   const logs: string[] = []
@@ -334,6 +335,7 @@ function setupHandlers(opts: { savedTabs?: Map<string, { title?: string; workspa
     isWorkerOf: (c, t) => env.registry.isWorkerOf(c, t),
     ...(opts.savedTabs ? { savedTabs: () => opts.savedTabs! } : {}),
     knownSecrets: () => ['SERVERTOKENSERVERTOKEN'],
+    ...(opts.getApiCreditWorker ? { getApiCreditWorker: opts.getApiCreditWorker } : {}), // T1167
     logger: { log: (message: string) => { logs.push(message) } },
     mirrorToBatScripts: (event, payload) => { mirrored.push([event, payload]) },
   })
@@ -352,8 +354,8 @@ describe('query handlers (T0582)', () => {
   afterEach(() => { queries?.dispose(); queries = null })
 
   /** Tower `tw` (declared), its Worker `wk`, a plain shell `sh` (same workspace), another tower's Worker. */
-  function scene(savedTabs?: Map<string, { title?: string; workspaceId?: string }>) {
-    h = setupHandlers(savedTabs ? { savedTabs } : {})
+  function scene(savedTabs?: Map<string, { title?: string; workspaceId?: string }>, extra: { getApiCreditWorker?: TerminalQueryDeps['getApiCreditWorker'] } = {}) {
+    h = setupHandlers({ ...(savedTabs ? { savedTabs } : {}), ...extra })
     queries = h.queries
     h.create('tw', { workspaceId: 'ws', agentPreset: 'claude-cli' })
     h.create('wk', { workspaceId: 'ws', towerId: 'tw', workorder: 'T0582' })
@@ -389,6 +391,39 @@ describe('query handlers (T0582)', () => {
     expect(h.call('terminal:whoami', h.asHelper('sh'))).toMatchObject({ ok: true, terminalId: 'sh', role: 'shell', yolo: false })
     // a parameter does not change who a helper is
     expect(h.call('terminal:whoami', h.asHelper('sh'), { terminalId: 'tw' })).toMatchObject({ terminalId: 'sh', role: 'shell' })
+  })
+
+  it('whoami: apiCreditWorker (T1167, C-1) only for a declared Tower; the answer is a Promise only then', async () => {
+    const value = { supported: true, version: 1 as const, enabled: false, keyStored: true, remainingUsdEstimate: null, budgetUsd: null, periodEndsAt: null, estimate: true as const }
+    const dep = vi.fn(async () => value)
+    scene(undefined, { getApiCreditWorker: dep })
+    const tower = h.call('terminal:whoami', h.asHelper('tw'))
+    expect(tower).toBeInstanceOf(Promise)
+    expect(await tower).toMatchObject({ role: 'tower', ctReadLimitBytes: CT_FILE_READ_LIMIT_BYTES, apiCreditWorker: value })
+    for (const id of ['wk', 'sh']) {
+      const r = h.call('terminal:whoami', h.asHelper(id))
+      expect(r).not.toBeInstanceOf(Promise) // other tabs: unchanged, synchronous, no key
+      expect(r).not.toHaveProperty('apiCreditWorker')
+    }
+    expect(dep).toHaveBeenCalledTimes(1)
+    // only whoami: list / get-state never carry it
+    const list = await h.call('terminal:list', h.asHelper('tw'), { scope: 'workspace' }) as { terminals: Array<Record<string, unknown>> }
+    for (const row of list.terminals) expect(row).not.toHaveProperty('apiCreditWorker')
+    expect(await h.call('terminal:get-state', h.asHelper('tw'), { terminalId: 'tw' })).not.toHaveProperty('apiCreditWorker')
+  })
+
+  it('whoami: no getApiCreditWorker (an older host) → no key; a failing one → no key, whoami still answers', async () => {
+    scene()
+    expect(h.call('terminal:whoami', h.asHelper('tw'))).not.toHaveProperty('apiCreditWorker')
+    queries?.dispose()
+    scene(undefined, { getApiCreditWorker: async () => { throw new TypeError('boom') } })
+    const r = await h.call('terminal:whoami', h.asHelper('tw'))
+    expect(r).toMatchObject({ ok: true, role: 'tower' })
+    expect(r).not.toHaveProperty('apiCreditWorker')
+    expect(h.logs.some(l => l.includes('apiCreditWorker unavailable: TypeError'))).toBe(true)
+    queries?.dispose()
+    scene(undefined, { getApiCreditWorker: () => { throw new Error('sync') } })
+    expect(await h.call('terminal:whoami', h.asHelper('tw'))).not.toHaveProperty('apiCreditWorker')
   })
 
   it('whoami: ctReadLimitBytes only for a declared Tower (T1139, U-226: A), = CT_FILE_READ_LIMIT_BYTES', () => {

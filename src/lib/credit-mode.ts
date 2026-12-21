@@ -123,8 +123,14 @@ export const CREDIT_UNAVAILABLE = 'CREDIT_UNAVAILABLE' as const
 /** K-2: the helper's exit code of a refused API credit Worker (scripts/bat-terminal.mjs keeps a copy). */
 export const CREDIT_UNAVAILABLE_EXIT = 14
 /** K-2: why an API credit Worker was refused (stderr `credit: CREDIT_UNAVAILABLE <reason>`). */
-export type CreditWorkerRefusalReason = 'no-key' | 'auth-token' | 'remote' | 'not-claude' | 'not-ct-exec'
-export const CREDIT_WORKER_REFUSAL_REASONS: readonly CreditWorkerRefusalReason[] = ['no-key', 'auth-token', 'remote', 'not-claude', 'not-ct-exec']
+/** PLAN-079 W3 / T1167 (C-3): + `disabled` (Settings "let Control Tower decide to use API credit" is off). */
+export type CreditWorkerRefusalReason = 'no-key' | 'auth-token' | 'remote' | 'not-claude' | 'not-ct-exec' | 'disabled'
+export const CREDIT_WORKER_REFUSAL_REASONS: readonly CreditWorkerRefusalReason[] = ['no-key', 'auth-token', 'remote', 'not-claude', 'not-ct-exec', 'disabled']
+/**
+ * PLAN-079 W3 / T1167 (C-3): the order the reasons are checked in — not-ct-exec → not-claude → remote → disabled →
+ * no-key / auth-token (electron/terminal-command-handlers.ts `terminal:create-agent-command`).
+ */
+export const CREDIT_WORKER_REFUSAL_ORDER: readonly CreditWorkerRefusalReason[] = ['not-ct-exec', 'not-claude', 'remote', 'disabled', 'no-key', 'auth-token']
 
 /** K-1: `--max-budget-usd` range and default (USD). */
 export const CREDIT_WORKER_MAX_BUDGET_MIN_USD = 0.01
@@ -160,6 +166,7 @@ export function creditWorkerRefusal(reason: CreditWorkerRefusalReason): CreditWo
     remote: 'API credit Workers are local only (not a remote profile, not a headless bat-server)',
     'not-claude': 'the agent is not claude-cli',
     'not-ct-exec': 'only --skill ct-exec --workorder <ID> (not ct-done, --prompt or a raw command)',
+    disabled: 'BAT Settings → Advanced → API credit Worker → "Let Control Tower decide to use API credit" is off',
   }
   return { ok: false, code: CREDIT_UNAVAILABLE, reason, error: `API credit Worker not created: ${why[reason]}. Nothing was created (not dispatched on the subscription instead).` }
 }
