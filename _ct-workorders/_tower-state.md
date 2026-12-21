@@ -117,6 +117,7 @@ reminders:
 - 10:17 CT 回訊：W2 實測已併進 CT pre.2（CT T0679 補充 #1，CT D1246）；重複通知分工同意並加條件 → 工單「找不到／同號多張」時：claude 正常結束 → 包裝程式不代送（由 CT print ⑤ 的 Worker 單方送）；claude 中途出錯（`key-source-mismatch`、`claude-error`、`credit-exhausted`、`budget-reached`、`max-turns`）→ 包裝程式照樣代送（重複無害、CT 只處理一次）；W3 一起改（HANDOVER 追記 #3、PLAN-079 W3 列）；CT 處置表加 `key-source-mismatch` / `claude-error`；CT P4 前先把 6.12.0 裝到使用者層
 - 10:25 CT 回訊：6.12.0-pre.2（塔台端）已打包（未安裝，CT D1247）；W3 對照條文：`BMad-Control-Tower-v6.12.0-pre.2/skills/control-tower/references/` auto-session.md 1727～1741（whoami 條件：supported / enabled / keyStored、version==1、remainingUsdEstimate 數字、budgetUsd 非 null、每張派前讀）、1776～1804（參數順序 `… [--isolation worktree] --credit api --max-budget-usd <n> [--model <id>] --wait-started 30000`）、1806～1828（exit 14 處置）；tower-config.md 143～160（`api_credit_worker`）；work-order-system.md 430～472（代送分辨、9 個代號）、495～507（收單讀 `apiCost.final`）；CT 要 W3 出版後告知 BAT 版號；P4 真 key 驗收 8 情境在 BMad-Guide T0679 回報區〈給塔台〉2
 - 10:32 U-261：A（D1045）→ 模式 ① 直接合併：`ct-merge/T1166` `--no-ff` → `c6d3208f`（parent1 `3b26c266` = base_main_sha、parent2 `d2719151` = validated_sha，產品樹 = head）→ `main` ff；整合 worktree detach、T1166 worktree remove、`ct/T1166` / `ct-merge/T1166` 已刪；開 W3 T1167；編號起始 T1168 / D1046
+- 10:53 [提問] T1167 Q-1（`electron/handlers/terminal.ts` 加 3 行轉接 `recordApiCreditSpend`）→ 範圍內，塔台答 A（`--answer` exit 0），該檔補進 T1167 `affects_files`
 
 ---
 
