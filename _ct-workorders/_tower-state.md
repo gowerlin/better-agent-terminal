@@ -48,7 +48,7 @@ next_ids:
   user: "U-259"
   action: "A-59"
 todo:
-  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）已送 CT 塔台、等回覆；W1 T1165（`--credit api` 派工，worktree）派工中；W2 包裝程式、W3 記帳＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
+  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）已送 CT 塔台、等回覆；W1 T1165（`--credit api` 派工，worktree）09:17 `started:`；W2 包裝程式、W3 記帳＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
@@ -104,6 +104,7 @@ reminders:
 - 09:05 使用者補充方向「讓 CT 塔台判斷，若可用且 API 尚有免費額度，可指派 Worker 使用」→ T1164〈塔台補充（執行中 #2）〉：可用判斷、剩餘額度怎麼查（Admin API／BAT 自累計）、中途用完的接手、CT 判斷規則草案；已傳訊請 Worker 重讀
 - 09:13 T1164 收單 DONE（D1037）：commit `94c91732` / `01cd2c60` 只改工單檔；`session_ids` 已有；實測 6 次 `-p`、暫存已刪；`--close-worker T1164 --delay-ms 10000` exit 0；收單快照略過。結論：可行、推薦 (a′)，`-p` 結束碼不代表完成（需包裝程式）、剩餘附送額度無官方 API；→ U-258；編號起始 D1038 / U-259
 - 09:15 U-258：A（D1038）→ PLAN-079（IN_PROGRESS）、HANDOVER 送 CT（DRAFT）、W1 T1165（worktree）；編號起始 T1166 / PLAN-080 / D1039 / U-259
+- 09:17 T1165 派工 `--isolation worktree` exit 0、`started:`（worktree `.bat-worktrees/better-agent-terminal/T1165`、`ct/T1165`、base `1d5fe331`）；跨 session 通知 `BMad-Guide · Tower`（HANDOVER 摘要＋路徑，送達）
 
 ---
 
