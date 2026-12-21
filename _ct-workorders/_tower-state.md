@@ -119,6 +119,7 @@ reminders:
 - 13:52 CT 6.12.0 正式版（CT D1284）→ README 對照表 CT 欄去掉「預覽中」、PLAN-079 DONE（D1055），push `4dea2b19`
 - 14:07 使用者「完成後收工 push（BAT 已更新版本）」：本機 BAT 已裝 `0.8.4`（`resources/package.json`）→ 收尾清單、封存 Session 170～171、push
 - 14:29 收工後使用者回報：從 BAT 工作區用 VS Code 開專案C 資料夾開了就關 → U-263（其他資料夾也會嗎）、U-264（開 BUG＋調查）；14:30 U-263：C、U-264：A（D1056 / D1057）→ BUG-286 OPEN、T1170 research
+- 14:31 T1170 派工（訂閱，research 不適合 API；`--mode yolo --no-interactive --agent default` exit 0、`started:`，claude-cli，分頁 `ac6ea391…`）
 
 ### 本輪戰績
 - 工單 6（T1164 研究、T1165～T1167 W1～W3、T1168 W5 驗收、T1169 正式版文件（API 額度 Worker，USD 2.41），全部 DONE）；PLAN-079 新開並 DONE；決策 D1036～D1055；發版 2（`v0.8.4-pre.6`、`v0.8.4` 正式版）；HANDOVER 1（CT ACKNOWLEDGED）
