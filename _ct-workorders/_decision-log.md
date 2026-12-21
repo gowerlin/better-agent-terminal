@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 09:00 (UTC+8)（第一百七十三 session D1036：U-257：A，研究單 T1164）
+> 最後更新：2026-12-21 09:13 (UTC+8)（第一百七十三 session D1037：T1164 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1037 | 2026-12-21 | T1164 收單 DONE：API 額度 Worker 可行，推薦 (a′)（派工 `--credit api`＋BAT 包裝程式跑 `claude -p`，CT 塔台依能力／剩餘預算／工單類型決定）；剩餘附送額度無官方 API → BAT 自記帳；→ U-258 | T1164 |
 | D1036 | 2026-12-21 | U-257：A：Worker 改用 API 額度先研究（`claude -p`／Agent SDK 跑 ct-exec、BAT／CT 機制影響、每張工單成本），開研究單 T1164，不改產品 | T1164 / PLAN-078 |
 | D1035 | 2026-12-20 | A-58 完成：`v0.8.4-pre.5` 真送 `T029?` 12 筆，實際輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011 → BUG-285 CLOSED | BUG-285 / T1163 |
 | D1034 | 2026-12-20 | A-58 回覆「完成」但只跑了 dry-run（12 筆、估計輸入 96,919、最壞 USD 0.011），沒有真送 → A-58 保留，等真送後比對 `meta.json` | BUG-285 |
@@ -1014,6 +1015,17 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1037 2026-12-21 09:13 — T1164 收單：API 額度 Worker 可行，推薦 (a′)
+
+- 收單核對：DONE；commit `94c91732`（開工）、`01cd2c60`（回報）只改工單檔；`session_ids` 31a94259…；實測 6 次 `claude -p`（訂閱登入、Haiku、暫存 repo），暫存目錄與 r1 的 session 紀錄已刪；回報區無 key 片段與真名（`sk-ant-admin01-` 只是前綴說明）。`--close-worker T1164 --delay-ms 10000` exit 0。收單快照略過。
+- 結論：`claude -p "/ct-exec T####"` 能跑完工單（skill、SessionStart／Stop hook、`--name`、session id、JSONL 照常）；但權限被拒、要問人時 exit 0 卻沒收尾、沒通知，上限用完 exit 1 也沒收尾 ⇒ 必須有 BAT 包裝程式在結束後檢查工單狀態並代為通知。剩餘附送額度沒有官方 API（Admin API 只回歷史成本、分不出附送、個人帳號建不了 Admin key）⇒ BAT 自記帳＋使用者設的本期預算，防線依序：不儲值／不開 auto-reload、workspace 月上限、每張 `--max-budget-usd`、BAT 剩餘估計。
+- 成本（近 28 天 280 張）：每張中位數等價 Opus USD 5.50（P90 13.76）、Sonnet 2.75；Max 一期約 Opus 18 張；最適合合併單（Opus 中位數 2.30）與文件單。
+- 推薦 (a′)：BAT W1 派工 `--credit api`、W2 包裝程式、W3 記帳＋`bat_whoami.apiCreditWorker`；CT W4（工單 `credit`／`max_budget_usd`、派工判斷表、`CT_RUN_MODE=print` 時提問不原地等、收單記花費）；W5 驗收（A-1～A-3）。Agent SDK 方案要整套重做，不建議。
+- 觀察：`*insights sessions` 只算主 checkout 會漏掉 worktree 派工的 session（91 / 280），交 CT 另議。
+- 下一步 → U-258。
 
 ---
 
