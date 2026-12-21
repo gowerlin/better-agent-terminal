@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T08:56:33+08:00"
+updated_at: "2026-12-21T08:58:41+08:00"
 
 
 
@@ -45,7 +45,7 @@ next_ids:
   decision: "D1036"
   bug: "BUG-286"
   plan: "PLAN-079"
-  user: "U-257"
+  user: "U-258"
   action: "A-59"
 todo:
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
@@ -71,6 +71,18 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+awaiting_user:
+  - id: "U-257"
+    workorder: ""
+    kind: "decision"
+    source: "tower-question"
+    summary: "Worker 改用 API 額度（派工後不需對話）要不要做：先研究可行性與成本，或手動試一張，或維持扣訂閱"
+    options:
+      - "A 開研究工單評估「API 額度 Worker」：claude -p／SDK 跑 ct-exec、hooks／提問／通知／回收是否照常、每張工單成本估算，不改產品（推薦）"
+      - "B 你先手動試一張小工單：在「終端（API 額度）」分頁以 claude -p 跑 ct-exec（塔台通知與分頁回收不會自動接上）"
+      - "C 不做，Worker 維持扣訂閱"
+    recommended: "A"
+    created_at: "2026-12-21T08:58:41+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
