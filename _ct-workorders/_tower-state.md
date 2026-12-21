@@ -112,6 +112,7 @@ reminders:
 - 09:41 CT 塔台正式答覆（D1041）：原則接受，請 BAT 改 C-5 ①②③、C-6 ①②，CT 排 6.12.0（pre.1 T0678 已派、pre.2 等 BAT 確認）；使用者裁示（CT 端）：`api_credit_worker` 預設 auto、中途用完 CT 自動改派訂閱一次、模型跟工作區 → BAT 全部接受、HANDOVER 追記 #2（ACKNOWLEDGED）、PLAN-079 更新、已回訊 CT；編號起始 D1042
 - 09:42 U-259：B（D1042）→ 模式 ① 直接合併：整合 worktree `ct-merge/T1165` `--no-ff` 合併 `398dd626`（parent1 `8301391b` = base_main_sha、parent2 `defe2bba` = validated_sha，產品樹 = head）→ `main` ff 到 `398dd626`；整合 worktree detach、T1165 worktree remove；分支保留；W2 未派 → U-260；編號起始 D1043 / U-261
 - 09:44 U-260：A（D1043）→ `git branch -d ct/T1165 ct-merge/T1165`；開 W2 T1166（worktree）；CT 回訊：追記 #2 收到、契約定稿、pre.2 開成 CT T0679（等 pre.1 T0678 完成後派），pre.1 / pre.2 打包後通知；編號起始 T1167 / D1044
+- 09:59 CT 回訊：6.12.0-pre.1 已打包（未安裝，ct-exec `CT_RUN_MODE=print`，條文 ct-exec/SKILL.md 77～111）、pre.2 09:58 開工（CT D1245）、`*insights sessions` 已納入 worktree（91 → 282 張）→ T1166〈塔台補充（執行中 #1）〉：CT 5 項實測、上限 ≤ 12 次、塔台採納加 `--permission-prompts none`；已傳訊 Worker 重讀
 
 ---
 
