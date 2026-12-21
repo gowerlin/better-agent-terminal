@@ -102,6 +102,7 @@ reminders:
 - `apiCreditWorker`：`enabled: true`、`keyStored: true`、剩餘估計 158.3869 / 預算 200（帳單日 2027-01-05）；本專案 `api_credit_worker` 未設定（= 預設 auto）
 - 熱區 T 564 / BUG 149 / PLAN 44 / EXP 1；非終態工單只有 T1168（PENDING，等 CT P4 全部跑完再派）；`main` 領先 `origin/main` 9 個塔台 commit（未 push）；PLAN-067 上次 12-18（未滿 7 天）；frontmatter 清掉 33 行空白、`ct_version` 改 6.12.0-pre.2
 - 12:41 CT P4-5b（CT T0688，CT D1271）：使用者把預算調到 3.3 後，CT 仍以讀 whoami 時的判斷派 `--credit api`（上限 3.92），BAT exit 0、照常建分頁 → 回覆 (a) 設計如此：契約 C-3（D1045）沒有剩餘不足的拒絕原因，剩餘由 CT 判斷，最後防線是 `--max-budget-usd` 與 Console 月上限；請 CT P3 寫明 whoami 到派工之間的空窗；BAT 不改契約。apiCost 跑完由 CT 轉來對帳
+- 12:4x CT P4-5b PASS（CT D1272）：T0688 apiCost 0.765272、final、20 輪、reason ok → 對帳一致：帳本 T0688 0.7653（12:41:34），本期已用 3.1928（校正 0.68＋T0681 0.6537＋T0684 0.2794＋T0685 0.8144＋T0688 0.7653），whoami 預算 3.3 → 剩餘 0（2.64 − 3.1928，下限 0）；預算調回 200 後應為 156.8072。S4（P4-6 auth-token＋收尾）在下一個 CT session，P4 全部結束再通知 → 派 T1168
 
 ---
 
