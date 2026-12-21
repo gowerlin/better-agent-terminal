@@ -29,7 +29,7 @@ import { describePtyFdGuardSkip, guardPtySpawnFds, type PtyFdGuardDeps, type Pty
 import { holderKeyOfDir } from './pty-holder'
 import { BracketedPasteTracker } from './notify-hold'
 import { claudeSessionEnvDropLine, isClaudeSessionIdentityEnvKey } from './claude-session-env'
-import { API_KEY_UNAVAILABLE, applyApiCreditEnv, AUTH_TOKEN_INHERITED, AUTH_TOKEN_NAME, CREDIT_MODE_LOG_TAG, hasAuthToken, normalizeCreditMode, type CreditMode, type CreditModeRefusalCode } from '../src/lib/credit-mode'
+import { API_KEY_UNAVAILABLE, applyApiCreditEnv, AUTH_TOKEN_INHERITED, AUTH_TOKEN_NAME, CREDIT_MODE_LOG_TAG, hasAuthToken, normalizeCreditMode, type ApiCost, type CreditMode, type CreditModeRefusalCode } from '../src/lib/credit-mode'
 import {
   claudeHooksRecords,
   computeHooksStatus,
@@ -83,6 +83,11 @@ interface PtyInstance {
    * rebuild) gets the key again from `deps.creditEnv` (`buildPtyEnv`). The flag only: 🔴 the key is never kept here.
    */
   creditMode?: CreditMode
+  /**
+   * PLAN-079 W2 / T1166 (C-6 ①): an API credit Worker's cost as its wrapper last reported it (`terminal:report-api-cost`).
+   * Memory only; a new instance (⏻ restart, recovery rebuild) starts without it.
+   */
+  apiCost?: ApiCost
   /**
    * T0523 / BUG-129: the workspace this PTY was created for (its `BAT_WORKSPACE_ID`). `restart`
    * passes it on; before T0523 a restarted PTY got `BAT_WORKSPACE_ID=''`.
@@ -2130,6 +2135,33 @@ export class PtyManager implements CloseWorkerPtyManager {
   }
 
   /**
+   * PLAN-079 W2 / T1166 (C-6 ①): the wrapper's latest report on running PTY `id` — an API credit Worker (`creditMode:
+   * 'api'` and a work order) only; false = not stored. Kept on the PtyInstance: gone when the PTY ends or a new shell
+   * replaces it (⏻ / recovery), never saved.
+   */
+  setApiCost(id: string, cost: ApiCost): boolean {
+    const instance = this.instances.get(id)
+    if (!instance || instance.creditMode !== 'api' || !instance.workorder) return false
+    instance.apiCost = { ...cost }
+    return true
+  }
+
+  /** PLAN-079 W2 / T1166 (C-6 ①): `terminal:get-state`'s `apiCost` of running PTY `id` (undefined = none reported). */
+  getApiCost(id: string): ApiCost | undefined {
+    const cost = this.instances.get(id)?.apiCost
+    return cost ? { ...cost } : undefined
+  }
+
+  /**
+   * PLAN-079 W2 / T1166 (C-6 ②): running PTY `id`'s wrapper reported `final: false` and not yet `final: true` — its
+   * `--close-worker` waits (electron/close-worker.ts `apiCostPending`). Every other tab: false.
+   */
+  isApiCostPending(id: string): boolean {
+    const instance = this.instances.get(id)
+    return instance?.creditMode === 'api' && instance.apiCost?.final === false
+  }
+
+  /**
    * PLAN-078 W2 / T1153: why a new shell of an API credit tab may not be spawned, or null. No key → `API_KEY_UNAVAILABLE`;
    * a non-empty `ANTHROPIC_AUTH_TOKEN` in the env it would inherit (this process's, which the Terminal Server shares)
    * or in its custom env vars → `AUTH_TOKEN_INHERITED` (Q-1: the server would add its own copy back, so it is
@@ -3033,7 +3065,8 @@ export class PtyManager implements CloseWorkerPtyManager {
         })
         // T0949: the rebuilt shell is another process — its pid comes with its `pty:created`
         // BUG-259 / T1067: a new shell — no longer the reattached PTY (its saved launch fields no longer apply)
-        this.instances.set(id, { ...inst, process: null, pid: undefined, reattached: undefined })
+        // T1166 (C-6): a new shell has no API credit Worker wrapper running — its report goes with the old one
+        this.instances.set(id, { ...inst, process: null, pid: undefined, reattached: undefined, apiCost: undefined })
         this.launchPromptTurns.delete(id) // T0978: a new shell with no launch command — no launch-prompt turn
         if (inst.role) this.notifyTowerRoleChange(id)
       }

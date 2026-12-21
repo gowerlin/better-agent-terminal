@@ -59,6 +59,9 @@
  * PLAN-077 W2 / T1139 (U-226: A): `terminal:whoami` of a declared Tower carries `ctReadLimitBytes` — the
  * answering host's `fs:readFile` limit for CT files (`CT_FILE_READ_LIMIT_BYTES`, src/lib/file-read-limit.ts);
  * other tabs never get the key. CT reads it to pick its size budget (no key ⇒ an older host, 512 KiB).
+ * PLAN-079 W2 / T1166 (C-6 ①, D1041): `terminal:get-state` of a running API credit Worker whose wrapper
+ * (scripts/bat-p-worker.mjs) reported carries `apiCost` (`{ usd, estimate: true, reason, final, turns }`,
+ * `PtyManager.getApiCost`); every other tab, list rows and waits never get the key.
  *
  * Output: the PTY's raw replay buffer (`pty:get-buffer`'s, or the tail kept at exit) → plain text
  * (`plainTextFromOutput`, T0566) → `redactTerminalSecrets` (src/lib/terminal-output-redaction.ts)
@@ -95,6 +98,7 @@ import {
   type HelperQueryScopeContext,
 } from './remote/helper-capability'
 import { CT_FILE_READ_LIMIT_BYTES } from '../src/lib/file-read-limit'
+import type { ApiCost } from '../src/lib/credit-mode'
 
 /** No output for this long ⇒ `idle` (the `--close-worker` quiet time; not a setting). */
 export const TERMINAL_QUERY_IDLE_MS = CLOSE_WORKER_IDLE_MS
@@ -146,6 +150,11 @@ export interface TerminalQueryPtyManager {
    * kept running; `PtyManager.isReattached`). Absent ⇒ never (headless: no Terminal Server).
    */
   isReattached?(id: string): boolean
+  /**
+   * PLAN-079 W2 / T1166 (C-6 ①): the API credit Worker wrapper's report of running PTY `id` (`PtyManager.getApiCost`);
+   * undefined = none (every other tab). Absent ⇒ never.
+   */
+  getApiCost?(id: string): ApiCost | undefined
 }
 
 /**
@@ -565,6 +574,13 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
    * PLAN-068 W9 / T0910 (§3.1′): whether running PTY `id`'s claude reports BAT's hooks (metadata
    * only: state / reason code / origin / set); null = not running or not an agent / Tower tab.
    */
+  /** PLAN-079 W2 / T1166 (C-6 ①): `{ apiCost }` for a running API credit Worker its wrapper reported on; `{}` for every other tab. */
+  const apiCostOf = (pm: TerminalQueryPtyManager, id: string): { apiCost?: ApiCost } => {
+    if (!pm.getTerminalInfo(id)) return {}
+    const apiCost = pm.getApiCost?.(id)
+    return apiCost ? { apiCost } : {}
+  }
+
   const hooksStatusOf = (pm: TerminalQueryPtyManager, id: string): HooksStatus | null => {
     if (!pm.getTerminalInfo(id)) return null
     try {
@@ -766,7 +782,7 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
     const state = stateOf(resolved.pm, resolved.target)
     if (!state) return fail(channel, ctx, resolved.target, 'NOT_FOUND')
     audit(channel, ctx, resolved.target, `ok state=${state.state}${state.blockedReason ? ` reason=${state.blockedReason}` : ''}`)
-    return { ok: true, terminalId: resolved.target, ...state, ...claudeSessionOf(resolved.pm, resolved.target), ...agentSessionOf(resolved.pm, resolved.target), towerContract: towerContractOf(resolved.pm, resolved.target), hooksStatus: hooksStatusOf(resolved.pm, resolved.target) }
+    return { ok: true, terminalId: resolved.target, ...state, ...claudeSessionOf(resolved.pm, resolved.target), ...agentSessionOf(resolved.pm, resolved.target), towerContract: towerContractOf(resolved.pm, resolved.target), hooksStatus: hooksStatusOf(resolved.pm, resolved.target), ...apiCostOf(resolved.pm, resolved.target) }
   })
 
   registerHandler('terminal:read-output', (ctx: HandlerContext, raw?: unknown) => {

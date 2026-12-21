@@ -329,18 +329,19 @@
 
 ## API 額度模式（PLAN-078）
 
-- 用途：PLAN-078（訂閱與 API 額度分流）。W0（T1147）遮罩、key 提示；W1（T1148）存 key。
+- 用途：PLAN-078 訂閱與 API 額度分流（W0 遮罩、key 提示；W1 存 key）。
 - 🔴 PLAN-078 必守原則 1～5（預設零變化、key 不外洩、看得出來、用完就停、公開 repo 不放 key；含 T1146 的修正）寫在 docs，後續 API 模式工單一律照它；測試的假 key 在執行時組字串，原始碼與測試檔 `grep -E "sk-ant-[A-Za-z0-9_-]{20,}"` 要是 0。
 - 🔴 不帶 key 的輸出遮罩結果逐字不變；縮圖預覽只遮已截短的結果（T0667 上限與 150 ms flush 不改），**最後一行完整了才遮**。
 - 🔴 繼承 key 只提示、不去掉（`buildPtyEnv` / `sdkSpawnEnv` 不改）；日誌、IPC、畫面只有變數名稱；`api-key-hint:claim` 是本機 `ipcMain.handle`（非 helper channel），只給第一個 `senderIsLocalWindow` 的視窗；whenReady 裡才讀 `process.env`。
 - 🔴 key 只在主行程記憶體與加密檔：IPC 回傳、事件、日誌、settings.json、錯誤訊息不含 key 或任何片段（含長度、前後碼）；renderer 只在儲存時單向送一次、拿不回來；加密一律經 `electron/remote/secrets.ts` 的 async strategy，只能明文時拒存。
 - 🔴 `api-credit:status|set|clear|test` 只是 `main.ts` 的 `ipcMain.handle`（不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`），遠端 profile 視窗的區塊停用；🔴 W1 不注入（`buildPtyEnv` / `sdkSpawnEnv` / 啟動命令不變），`apiCreditEnv()` 只給主行程，呼叫者只有 W2 PtyManager 與 W5 ClaudeAgentManager 的 `creditEnv`（source guard）。
-- W2（T1153）：「+」→「終端（API 額度）」shell 分頁（旗標 `creditMode: 'api'`，「API」徽章）。🔴 沒有旗標的分頁 env 與命令逐字不變；key 只在 spawn 前由主行程取得、交給 `buildPtyEnv` 後丟掉（不存、不記、不送）；沒有 key（`API_KEY_UNAVAILABLE`）、會傳下非空 `ANTHROPIC_AUTH_TOKEN`（`AUTH_TOKEN_INHERITED`，不改 Terminal Server）、非本機（`API_MODE_LOCAL_ONLY`，proxied 路由先拒）一律不建立、不退回一般分頁；⏻ / recovery 保留 API 模式，拒絕時不殺 shell。唯一實作 `src/lib/credit-mode.ts`、`PtyManager.creditSpawnRefusal`、`creditModeRefusalOf`（`electron/handlers/pty.ts`）、`src/components/useApiCreditTerminal.ts`。
-- W3（T1154）：片段 api-tab 開新 API 分頁送出，🔴 不寫目前分頁，被拒不建不送。
-- W4（T1155）：工作區預設只用於「+」→「終端」，唯一實作 `workspaceDefaultCreditMode`；🔴 塔台、agent 分頁、所有派工、還原、片段不讀它（source guard），開不了不退回一般分頁。
-- W5（T1157）：API 額度面板的 key 每次 query 前取得、只經 `sdkSpawnEnv(…, { apiKey })` 進 `options.env`。🔴 沒有旗標的面板 env 逐字不變、不寫全域 `process.env`；沒有 key / 有 AUTH_TOKEN / 遠端一律不送、不退回訂閱。唯一實作 `ClaudeAgentManager.resolvePanelCredit`、`src/components/apiCreditPanel.ts`。
-- PLAN-079 W1（T1165）：塔台 `--credit api` 派 API 額度 Worker（`claude -p`），拒絕 exit 14。🔴 沒帶 `--credit` 的派工逐字不變；`-p` 只由 builder 的 credit 分支加，不進 `agentCustomArgs`。
-- 唯一實作：W0 `src/lib/terminal-output-redaction.ts`、`redactPreview`（`src/lib/thumbnail-preview.ts`）、`electron/inherited-api-key-hint.ts`（不 import electron）；W1 `ApiCreditKeyStore`（`electron/api-credit-key.ts`，不 import electron）、`src/components/ApiCreditKeySection.tsx`。
+- W2（T1153）：API 額度 shell 分頁（`creditMode: 'api'`）。🔴 沒有旗標的分頁 env 與命令逐字不變；key 只在 spawn 前由主行程取得、交給 `buildPtyEnv` 後丟掉（不存、不記、不送）；沒有 key（`API_KEY_UNAVAILABLE`）、會傳下非空 `ANTHROPIC_AUTH_TOKEN`（`AUTH_TOKEN_INHERITED`，不改 Terminal Server）、非本機（`API_MODE_LOCAL_ONLY`，proxied 路由先拒）一律不建立、不退回一般分頁；⏻ / recovery 保留 API 模式，拒絕時不殺 shell。唯一實作 `src/lib/credit-mode.ts`、`PtyManager.creditSpawnRefusal`、`creditModeRefusalOf`（`electron/handlers/pty.ts`）、`src/components/useApiCreditTerminal.ts`。
+- W3（T1154）：片段 api-tab 開新 API 分頁，🔴 不寫目前分頁，被拒不建不送。
+- W4（T1155）：工作區預設只給「+」→「終端」（`workspaceDefaultCreditMode`）；🔴 塔台、agent 分頁、所有派工、還原、片段不讀它（source guard），開不了不退回一般分頁。
+- W5（T1157）：面板的 key 每 query 前取得、只進 `sdkSpawnEnv(…, { apiKey })`。🔴 沒有旗標的面板 env 逐字不變、不寫全域 `process.env`；沒有 key / 有 AUTH_TOKEN / 遠端一律不送、不退回訂閱。唯一實作 `ClaudeAgentManager.resolvePanelCredit`、`src/components/apiCreditPanel.ts`。
+- PLAN-079 W1（T1165）：`--credit api` 派 API Worker（`-p`），拒絕 exit 14。🔴 沒帶 `--credit` 的派工逐字不變；`-p` 只由 builder 的 credit 分支加，不進 `agentCustomArgs`。
+- W2（T1166）：包裝程式 `scripts/bat-p-worker.mjs`；工單未收尾才代送「需要協助」，`apiCost`（`terminal:report-api-cost`）`final` 前 close 延後 ≤ 30 分。🔴 其他分頁不變、不讀 key。
+- 唯一實作：W0 `src/lib/terminal-output-redaction.ts`、`electron/inherited-api-key-hint.ts`；W1 `ApiCreditKeyStore`（`electron/api-credit-key.ts`；兩檔不 import electron）、`src/components/ApiCreditKeySection.tsx`。
 - 完整說明：[docs/agent-guide/api-credit-mode.md](docs/agent-guide/api-credit-mode.md)
 
 ## Electron Runtime

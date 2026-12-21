@@ -3,7 +3,7 @@
  * PLAN-079 W1 / T1165: a Tower's helper dispatch `--credit api` (contract K-1…K-7).
  *
  *   - builder (`createAgentPromptCommandBuilder`): 🔴 without `creditWorker` the command is byte for byte the one
- *     before T1165; with it the claude-cli command gets `-p --output-format stream-json --verbose --max-budget-usd <n>
+ *     before T1165; with it the claude-cli command gets `-p --permission-prompts none --output-format stream-json --verbose --max-budget-usd <n>
  *     [--model <id>]` after BAT's args and the custom args, before the prompt; another agent → `creditRefusal:
  *     'not-claude'` before anything is built (no BAT MCP / hooks records)
  *   - `terminal:create-agent-command`: 🔴 without the fields nothing changes (one-argument `create`, no key asked for,
@@ -103,9 +103,9 @@ describe('createAgentPromptCommandBuilder: the API credit Worker branch (K-5)', 
 
   it('with creditWorker: BAT args, custom args, then -p … before the prompt', async () => {
     const r = await builder(settings)({ ...base, shellFamily: 'pwsh', creditWorker: { maxBudgetUsd: 5 } })
-    expect(r?.command).toBe(`${CLAUDE_BASE} '--mcp-config=C:/d/bat-mcp/mcp.json' --dangerously-skip-permissions -p --output-format stream-json --verbose --max-budget-usd 5 '/ct-exec T1165'`)
+    expect(r?.command).toBe(`${CLAUDE_BASE} '--mcp-config=C:/d/bat-mcp/mcp.json' --dangerously-skip-permissions -p --permission-prompts none --output-format stream-json --verbose --max-budget-usd 5 '/ct-exec T1165'`)
     const m = await builder(null)({ ...base, shellFamily: 'posix', creditWorker: { maxBudgetUsd: 0.5, model: 'claude-sonnet-5-5' } })
-    expect(m?.command).toBe(`${CLAUDE_BASE} '--mcp-config=C:/d/bat-mcp/mcp.json' -p --output-format stream-json --verbose --max-budget-usd 0.5 --model claude-sonnet-5-5 '/ct-exec T1165'`)
+    expect(m?.command).toBe(`${CLAUDE_BASE} '--mcp-config=C:/d/bat-mcp/mcp.json' -p --permission-prompts none --output-format stream-json --verbose --max-budget-usd 0.5 --model claude-sonnet-5-5 '/ct-exec T1165'`)
     expect(m?.agentId).toBe('claude-cli')
   })
 
@@ -120,9 +120,9 @@ describe('createAgentPromptCommandBuilder: the API credit Worker branch (K-5)', 
   })
 
   it('creditWorkerPrintArgs / creditWorkerStdoutLine / parseCreditWorkerRequest', () => {
-    expect(creditWorkerPrintArgs({ maxBudgetUsd: 5 })).toBe('-p --output-format stream-json --verbose --max-budget-usd 5')
-    expect(creditWorkerPrintArgs({ maxBudgetUsd: 12.25, model: 'm.1:x-y_z' })).toBe('-p --output-format stream-json --verbose --max-budget-usd 12.25 --model m.1:x-y_z')
-    expect(creditWorkerPrintArgs({ maxBudgetUsd: 1, model: 'bad model' })).toBe('-p --output-format stream-json --verbose --max-budget-usd 1')
+    expect(creditWorkerPrintArgs({ maxBudgetUsd: 5 })).toBe('-p --permission-prompts none --output-format stream-json --verbose --max-budget-usd 5')
+    expect(creditWorkerPrintArgs({ maxBudgetUsd: 12.25, model: 'm.1:x-y_z' })).toBe('-p --permission-prompts none --output-format stream-json --verbose --max-budget-usd 12.25 --model m.1:x-y_z')
+    expect(creditWorkerPrintArgs({ maxBudgetUsd: 1, model: 'bad model' })).toBe('-p --permission-prompts none --output-format stream-json --verbose --max-budget-usd 1')
     expect(creditWorkerStdoutLine({ maxBudgetUsd: 5 })).toBe('  credit: api (max-budget-usd 5)')
     expect(creditWorkerStdoutLine({ maxBudgetUsd: 2.5, model: 'claude-haiku-5-5' })).toBe('  credit: api (max-budget-usd 2.5, model claude-haiku-5-5)')
     expect(parseCreditWorkerRequest({ skill: 'ct-exec' })).toEqual({ requested: false })
@@ -253,7 +253,7 @@ describe('terminal:create-agent-command --credit api (K-4 / K-5 / K-6)', () => {
       MSYS_NO_PATHCONV: '1', BAT_TOWER_TERMINAL_ID: 'tower-1', CT_MODE: 'yolo', CT_INTERACTIVE: '0', CT_RUN_MODE: 'print',
     })
     expect(h.builds[0].creditWorker).toEqual({ maxBudgetUsd: 3, model: 'claude-sonnet-5-5' })
-    expect(h.writes).toEqual(["claude --name=w -p --output-format stream-json --verbose --max-budget-usd 3 --model claude-sonnet-5-5 '/ct-exec T1165'\r"])
+    expect(h.writes).toEqual(["claude --name=w -p --permission-prompts none --output-format stream-json --verbose --max-budget-usd 3 --model claude-sonnet-5-5 '/ct-exec T1165'\r"])
     expect(result).toMatchObject({ ok: true, terminalId: 'worker-1', credit: { mode: 'api', maxBudgetUsd: 3, model: 'claude-sonnet-5-5' } })
     expect(h.emitted.find(e => e.channel === 'terminal:created-externally')!.payload).toMatchObject({ id: 'worker-1', creditMode: 'api', workorder: 'T1165' })
     expect(h.events.find(e => e.event === 'credit-worker')!.payload).toMatchObject({ credit: 'api', created: true, maxBudgetUsd: 3, model: 'claude-sonnet-5-5' })
@@ -428,7 +428,7 @@ describe('with the real PtyManager: the key is in that PTY\'s env only', () => {
     expectNoKey(JSON.stringify(instance, (key, value) => (key === 'process' ? undefined : value)), 'PtyInstance')
     // the command typed into the shell carries -p, never the key
     const typed = (instance.process as FakePty).write.mock.calls.map(c => String(c[0])).join('')
-    expect(typed).toContain('-p --output-format stream-json --verbose --max-budget-usd 5')
+    expect(typed).toContain('-p --permission-prompts none --output-format stream-json --verbose --max-budget-usd 5')
     expectNoKey(typed, 'typed command')
   })
 
@@ -497,7 +497,7 @@ describe('source guards (T1165)', () => {
     const files = [...walk('src'), ...walk('electron'), ...walk('scripts')]
     // the code that builds the args (a template literal / string with the budget after it); comments and help text
     // may name the flags
-    const builds = files.filter(f => /[`'"]-p --output-format stream-json --verbose --max-budget-usd \$\{/.test(read(f)))
+    const builds = files.filter(f => /[`'"]-p --permission-prompts none --output-format stream-json --verbose --max-budget-usd \$\{/.test(read(f)))
     expect(builds).toEqual(['src/lib/credit-mode.ts'])
     const otherPrint = files.filter(f => f !== 'src/lib/credit-mode.ts' && /[`'"][^`'"\n]*\s-p\s[^`'"\n]*--output-format/.test(read(f).replace(/^\s*(\/\/|\*).*$/gm, '')))
     expect(otherPrint).toEqual(['scripts/bat-terminal.mjs']) // its --help text only (HELP_TEXT)

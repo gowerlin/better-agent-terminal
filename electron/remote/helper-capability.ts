@@ -19,6 +19,8 @@
  *     T0585: + `worktree:terminal-status` (electron/worktree-status-handlers.ts), same scope rule
  *   - PLAN-047 M1b-1 / T0590, both roles: `terminal:report-hook` (scripts/bat-hook.mjs, the claude
  *     hooks), whose target is always the caller's own terminal (electron/terminal-blocked-state.ts)
+ *   - PLAN-079 W2 / T1166, worker only: `terminal:report-api-cost` (scripts/bat-p-worker.mjs, the API credit Worker
+ *     wrapper's cost), target = the caller's own terminal (electron/terminal-command-handlers.ts)
  *   - PLAN-048 / T0607 (D156): worker → `question:ask` (to its own tower only) / `question:cancel`
  *     (its own questions); tower → `question:answer` (`towerId` = its own terminal, then only the
  *     questions sent to it); both → `question:list` / `question:wait` (read-only, scoped in the
@@ -435,6 +437,9 @@ export const HELPER_CHANNEL_ROLES: Readonly<Record<string, readonly HelperCapabi
   // its clearing. The target is always the caller itself (electron/terminal-blocked-state.ts); a
   // tab without a tower holds a tower capability, so both roles. BUG-245 / T1007: + `restricted` (hooks / agy plugin).
   'terminal:report-hook': ['tower', 'worker', 'restricted'],
+  // PLAN-079 W2 / T1166 (C-6 ①): the API credit Worker wrapper (scripts/bat-p-worker.mjs) reports its cost. The target
+  // is always the caller itself (electron/terminal-command-handlers.ts); an API credit Worker holds a worker capability.
+  'terminal:report-api-cost': ['worker'],
   // PLAN-048 / T0607 (D156): Worker asks its Tower (electron/tower-questions.ts). Writes: a worker
   // asks / cancels its own (the target is always its tower), a tower answers what was sent to it;
   // reads: both roles, scoped by the handler.
@@ -693,6 +698,9 @@ export function authorizeHelperInvoke(
     case 'terminal:report-hook':
       // T0590: no target parameter — the handler applies it to the caller's own terminal only.
       return { ok: true }
+    case 'terminal:report-api-cost':
+      // T1166: no target parameter (the caller's own terminal); the values are checked by the handler
+      return asRecord(args[0]) ? { ok: true } : deny('invalid-payload')
     case 'question:ask':
     case 'question:cancel':
       // T0607: no target parameter — the tower is the caller's `towerId`, the question its own.

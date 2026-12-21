@@ -1,5 +1,5 @@
 import { resolvePersistedShellPathWithDiagnostics, type PersistedShellSettings } from './shell-path-resolver'
-import { detectShellFamily, isWindowsPowerShell, quoteArgForShell, type ShellFamily } from '../src/utils/shell-quote'
+import { detectShellFamily, isWindowsPowerShell, quoteArgForShell, quoteCommandPath, type ShellFamily } from '../src/utils/shell-quote'
 import {
   resolveEffectiveAgentArgs,
   resolveEffectiveDefaultAgent,
@@ -19,7 +19,11 @@ import { buildAgyPromptCommand, type AgyPromptCommand, type AgyTrustDecision } f
 import { buildCodexPromptCommand, type CodexPromptCommand, type CodexTrustDecision } from '../src/lib/codex-dispatch-trust'
 import { createdExternallyPreviewPreset } from '../src/lib/terminal-screen-preview'
 import {
+  API_COST_REPORT_CHANNEL,
   CREDIT_MODE_LOG_TAG,
+  CREDIT_WORKER_WRAPPER_CLAUDE_FLAG,
+  parseApiCostReport,
+  type ApiCost,
   creditWorkerCustomEnv,
   creditWorkerPrintArgs,
   creditWorkerReasonOf,
@@ -104,6 +108,13 @@ interface TerminalPtyManager {
   resolveCreditEnv?(): Promise<{ ANTHROPIC_API_KEY: string } | null>
   /** PLAN-078 W2 / T1153: why an API credit tab may not be spawned (no key / an inherited ANTHROPIC_AUTH_TOKEN), or null. */
   creditSpawnRefusal?(credit: { ANTHROPIC_API_KEY: string } | null, customEnv: Record<string, string> | undefined): CreditModeRefusalCode | null
+  /** PLAN-078 W2 / T1153: running PTY `id` is an API credit tab. Absent ⇒ none is (headless). */
+  creditModeOf?(id: string): CreditMode | undefined
+  /**
+   * PLAN-079 W2 / T1166 (C-6 ①): stores the wrapper's report on running API credit Worker PTY `id` (`PtyManager.setApiCost`);
+   * false = not stored (not running / not an API credit Worker). Absent ⇒ `terminal:report-api-cost` answers NOT_FOUND.
+   */
+  setApiCost?(id: string, cost: ApiCost): boolean
   /**
    * BUG-263 / T1068: PTY `id` was just created for a helper / panel dispatch — Electron keeps its launch
    * (preset + CT dispatch flags) for after BAT reopens (electron/worker-launch-persistence.ts).
@@ -1170,6 +1181,35 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     return result
   })
 
+  /**
+   * PLAN-079 W2 / T1166 (C-6 ①): `terminal:report-api-cost` `{ final, usd?, turns?, reason? }` — the API credit Worker
+   * wrapper (`scripts/bat-p-worker.mjs`) reports its cost with the tab's own worker capability. The target is always the
+   * caller itself (`ctx.helper`, as `terminal:report-hook`); a tab that is not a running API credit Worker → NOT_FOUND.
+   * Answers `{ ok: true, terminalId, apiCost }` or `{ ok: false, code: INVALID_ARGS | NOT_FOUND, message? }`. Logged:
+   * id, final, reason, numbers (never anything else). Electron main and headless register it alike (headless has no
+   * API credit Worker, so it always answers NOT_FOUND).
+   */
+  deps.registerHandler('terminal:report-api-cost', (ctx, raw) => {
+    const caller = ctx.helper?.terminalId
+    const fail = (who: string, code: 'INVALID_ARGS' | 'NOT_FOUND', message: string) => {
+      deps.logger.warn(`[api-cost] caller=${who} → ${code} (${message})`)
+      deps.mirrorToBatScripts('api-cost', { channel: API_COST_REPORT_CHANNEL, terminalId: who, result: code, message })
+      return { ok: false as const, code, message }
+    }
+    if (!caller) return fail(ctx.connectionId ? `client:${ctx.connectionId}` : 'local', 'INVALID_ARGS', 'a helper capability is required (the target is the caller itself)')
+    const parsed = parseApiCostReport(raw)
+    if (!parsed.ok) return fail(caller, 'INVALID_ARGS', parsed.error)
+    const pm = deps.getPtyManager()
+    if (!pm || !pm.isAlive(caller)) return fail(caller, 'NOT_FOUND', 'the terminal is not running')
+    if (pm.creditModeOf?.(caller) !== 'api' || !pm.setApiCost?.(caller, parsed.cost)) {
+      return fail(caller, 'NOT_FOUND', 'not an API credit Worker')
+    }
+    const cost = parsed.cost
+    deps.logger.log(`[api-cost] id=${caller} final=${cost.final} reason=${cost.reason ?? 'n/a'} usd=${cost.usd ?? 'n/a'} turns=${cost.turns ?? 'n/a'}`)
+    deps.mirrorToBatScripts('api-cost', { channel: API_COST_REPORT_CHANNEL, terminalId: caller, result: 'ok', final: cost.final, reason: cost.reason, usd: cost.usd, turns: cost.turns })
+    return { ok: true as const, terminalId: caller, apiCost: cost }
+  })
+
   // BUG-245 / T1007: the panel's one-click dispatch, built by the host like a helper dispatch (see PANEL_DISPATCH_CHANNEL)
   deps.registerHandler(PANEL_DISPATCH_CHANNEL, async (ctx, rawRequest): Promise<PanelDispatchResult | DispatchRefusal | WorktreeFailedResult | { ok: false; code: 'FORBIDDEN' | 'INVALID_ARGS'; error: string } | boolean> => {
     if (ctx.helper) {
@@ -1341,7 +1381,7 @@ export interface AgentPromptCommandOptions {
   agentArgs?: string
   /**
    * PLAN-079 W1 / T1165 (K-5): an API credit Worker (`--credit api`, create-agent-command only) — the claude-cli
-   * dispatch command + `creditWorkerPrintArgs` (`-p --output-format stream-json --verbose --max-budget-usd <n>
+   * dispatch command + `creditWorkerPrintArgs` (`-p --permission-prompts none --output-format stream-json --verbose --max-budget-usd <n>
    * [--model <id>]`) before the prompt. Another agent → `creditRefusal: 'not-claude'` (no command). 🔴 Absent: the
    * command is exactly as before.
    */
@@ -1404,11 +1444,43 @@ export interface AgentPromptCommandDeps {
    * `createCodexSkillNameResolver`). Absent ⇒ `$<skill>` as before T0710.
    */
   codexSkillName?: CodexSkillNameResolver
+  /**
+   * PLAN-079 W2 / T1166: the node and the wrapper script (`<BAT_HELPER_DIR>/bat-p-worker.mjs`) an API credit Worker's
+   * claude runs under (Electron main: `batMcpHost.nodeCommand()` and the local helper dir). Absent / null ⇒ the W1
+   * command (claude directly; headless never builds one: it refuses `--credit` as `remote`).
+   */
+  creditWorkerWrapper?(): { node: string; script: string } | null
   logger: {
     warn(...args: unknown[]): void
     /** T1060: the `[agent-command] codex model …` decision line (absent → not logged). */
     log?(...args: unknown[]): void
   }
+}
+
+/**
+ * PLAN-079 W2 / T1166: the claude launch of a dispatch command (`launch`: `resolveClaudeBaseCommand`'s quoted path,
+ * pwsh `& '<path>'`) as one argument of the wrapper's command line — pwsh's call operator dropped, the quoting kept.
+ */
+export function claudeLaunchAsArgument(launch: string, shellFamily: ShellFamily): string {
+  return shellFamily === 'pwsh' && launch.startsWith('& ') ? launch.slice(2) : launch
+}
+
+/**
+ * PLAN-079 W2 / T1166: an API credit Worker's command — `<node> <wrapper> --workorder <ID> --claude <claude> <BAT / custom
+ * args> -p … <prompt>`. `rest` = what the W1 command had after the claude launch (it starts with a space, or is empty).
+ * 🔴 Only the API credit Worker branch of `createAgentPromptCommandBuilder` calls it; claude's own arguments are the
+ * W1 ones, unchanged and in the same order.
+ */
+export function creditWorkerWrapperCommand(args: {
+  node: string
+  script: string
+  workorder: string
+  launch: string
+  rest: string
+  shellFamily: ShellFamily
+}): string {
+  const sf = args.shellFamily
+  return `${quoteCommandPath(args.node, sf)} ${quoteArgForShell(args.script, sf)} --workorder ${quoteArgForShell(args.workorder, sf)} ${CREDIT_WORKER_WRAPPER_CLAUDE_FLAG} ${claudeLaunchAsArgument(args.launch, sf)}${args.rest}`
 }
 
 /** T0621 (C-6, D158): the codex override every helper-dispatched codex Worker gets. */
@@ -1683,8 +1755,25 @@ export function createAgentPromptCommandBuilder(deps: AgentPromptCommandDeps): (
     // PLAN-079 W1 / T1165 (K-5): the API credit Worker's `-p …` — only here, only with `creditWorker` (claude-cli,
     // checked above); after BAT's args and the custom args, before the prompt
     const printArgs = opts.creditWorker && !opts.resume ? ` ${creditWorkerPrintArgs(opts.creditWorker)}` : ''
+    let command = `${commandWithArgs}${printArgs} ${quoteArgForShell(normalized.prompt, opts.shellFamily ?? 'posix')}`
+    // PLAN-079 W2 / T1166: the same claude command, run by BAT's wrapper (`bat-p-worker.mjs`)
+    if (opts.creditWorker && !opts.resume && opts.workorder) {
+      const wrapper = deps.creditWorkerWrapper?.() ?? null
+      if (wrapper && command.startsWith(launchBase)) {
+        command = creditWorkerWrapperCommand({
+          node: wrapper.node,
+          script: wrapper.script,
+          workorder: opts.workorder,
+          launch: launchBase,
+          rest: command.slice(launchBase.length),
+          shellFamily: opts.shellFamily ?? 'posix',
+        })
+      } else if (wrapper) {
+        deps.logger.warn(`[agent-command] credit worker: the claude command does not start with its launch; not wrapped`)
+      }
+    }
     return {
-      command: `${commandWithArgs}${printArgs} ${quoteArgForShell(normalized.prompt, opts.shellFamily ?? 'posix')}`,
+      command,
       agentId,
       prompt: normalized.prompt,
       prefixNormalized: normalized.normalized,

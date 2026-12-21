@@ -35,9 +35,16 @@
  * Worker that is not isolated ignores the option. The cleanup result goes to the log only (the
  * helper has exited by then).
  *
+ * PLAN-079 W2 / T1166 (C-6 ②, D1041): an API credit Worker whose wrapper (scripts/bat-p-worker.mjs) has not reported
+ * `final: true` is busy — when its close is due it waits for that report (`apiCostPending`), at most
+ * `API_WORKER_CLOSE_MAX_WAIT_MS` (30 min) past the due time, then waits for quiet as above, measured from the end of
+ * that wait. The PTY ending meanwhile skips the close as before. The request's answer (and the helper's exit code /
+ * output) is unchanged; every other tab is unaffected.
+ *
  * 🔴 No `electron` import here (shared with headless, T0536).
  */
 import type { CtWorktreeCleanupResult, CtWorktreeCloseMode, CtWorktreeRecord } from './ct-worktree'
+import { API_WORKER_CLOSE_MAX_WAIT_MS } from '../src/lib/credit-mode'
 
 /** No output for this long before a Worker counts as quiet (constant, not a setting). */
 export const CLOSE_WORKER_IDLE_MS = 5000
@@ -49,6 +56,11 @@ export const CLOSE_WORKER_MAX_DELAY_MS = 300_000
 export const CLOSE_WORKER_TAB_CLOSE_WAIT_MS = 60_000
 /** T0583: how often a closing tab is checked; it must be gone on two checks in a row (shell exited). */
 export const CLOSE_WORKER_TAB_CLOSE_POLL_MS = 1_000
+/**
+ * PLAN-079 W2 / T1166 (C-6 ②): an API credit Worker whose wrapper has not reported `final: true` is busy — the due close
+ * waits, checking this often, at most `API_WORKER_CLOSE_MAX_WAIT_MS` (src/lib/credit-mode.ts, 30 min) past the due time.
+ */
+export const CLOSE_WORKER_API_COST_POLL_MS = 1_000
 
 const WORKTREE_CLOSE_MODES: readonly string[] = ['keep', 'remove', 'archive']
 
@@ -168,6 +180,12 @@ export interface WorkerCloseSchedulerDeps {
   logger: { log(...args: unknown[]): void; warn(...args: unknown[]): void }
   /** T0583: removes / archives an isolated Worker's worktree (`CtWorktreeService.cleanup`). Absent = kept. */
   cleanupWorktree?: (record: CtWorktreeRecord, mode: Exclude<CtWorktreeCloseMode, 'keep'>) => Promise<CtWorktreeCleanupResult>
+  /**
+   * PLAN-079 W2 / T1166 (C-6 ②): running PTY `id` is an API credit Worker whose wrapper has not reported `final: true`
+   * (`PtyManager.isApiCostPending`). True ⇒ the due close waits for it (then the usual quiet wait), at most
+   * `API_WORKER_CLOSE_MAX_WAIT_MS` past the due time. Absent ⇒ never (every close as before T1166).
+   */
+  apiCostPending?: (id: string) => boolean
   now?: () => number
   setTimeout?: (callback: () => void, ms: number) => unknown
   clearTimeout?: (handle: unknown) => void
@@ -183,6 +201,12 @@ interface CloseEntry {
   waiting: boolean
   /** T0583: what to do with the Worker's worktree once the tab is gone. */
   worktreeMode: CtWorktreeCloseMode
+  /**
+   * T1166 (C-6 ②): the close waited for an API credit Worker's `final: true`; the quiet wait (T0545) is then measured
+   * from `quietFrom` (when the wait ended) instead of `closeAt`. Absent: never waited (as before T1166).
+   */
+  apiWait?: 'waiting' | 'done'
+  quietFrom?: number
 }
 
 interface PendingClose extends CloseEntry {
@@ -317,7 +341,9 @@ export class WorkerCloseScheduler {
     const tag = `tower=${entry.towerId} workorder=${entry.workorder} id=${id}`
     const ptys = this.deps.getPtyManager()
     if (!ptys || !ptys.isAlive(id)) {
-      this.deps.logger.log(`[close-worker] ${tag} → skipped (terminal no longer exists)`)
+      // T1166 (C-6 ②): the PTY ended while its API credit Worker wrapper had sent no final cost — the usual rule
+      const apiNote = entry.apiWait === 'waiting' ? ' while waiting for the API credit Worker\'s final cost' : ''
+      this.deps.logger.log(`[close-worker] ${tag} → skipped (terminal no longer exists${apiNote})`)
       return
     }
     const input = ptys.getLastUserInputAt(id)
@@ -326,9 +352,28 @@ export class WorkerCloseScheduler {
       return
     }
     const now = this.now()
+    // PLAN-079 W2 / T1166 (C-6 ②): an API credit Worker's wrapper is still running — wait for its `final: true`
+    // (at most API_WORKER_CLOSE_MAX_WAIT_MS past the due time), then the usual quiet wait from that moment
+    if (entry.apiWait !== 'done' && this.deps.apiCostPending) {
+      const pending = this.deps.apiCostPending(id)
+      if (pending && now < entry.closeAt + API_WORKER_CLOSE_MAX_WAIT_MS) {
+        if (entry.apiWait !== 'waiting') {
+          this.deps.logger.log(`[close-worker] ${tag} → API credit Worker still running (no final cost report): waiting for it (at most ${API_WORKER_CLOSE_MAX_WAIT_MS / 60_000} min)`)
+        }
+        this.arm(id, { ...entry, apiWait: 'waiting' }, Math.max(1, Math.min(CLOSE_WORKER_API_COST_POLL_MS, entry.closeAt + API_WORKER_CLOSE_MAX_WAIT_MS - now)))
+        return
+      }
+      if (pending) {
+        this.deps.logger.log(`[close-worker] ${tag} → API credit Worker reported no final cost ${API_WORKER_CLOSE_MAX_WAIT_MS / 60_000} min after the delay: closing by the usual rules`)
+        entry = { ...entry, apiWait: 'done', quietFrom: now }
+      } else if (entry.apiWait === 'waiting') {
+        this.deps.logger.log(`[close-worker] ${tag} → API credit Worker reported its final cost after ${((now - entry.closeAt) / 1000).toFixed(1)} s: waiting for quiet`)
+        entry = { ...entry, apiWait: 'done', quietFrom: now }
+      }
+    }
     const output = ptys.getLastOutputAt(id)
     if (output !== null && now - output < CLOSE_WORKER_IDLE_MS) {
-      const deadline = entry.closeAt + CLOSE_WORKER_MAX_QUIET_WAIT_MS
+      const deadline = (entry.quietFrom ?? entry.closeAt) + CLOSE_WORKER_MAX_QUIET_WAIT_MS
       if (now >= deadline) {
         this.deps.logger.log(`[close-worker] ${tag} → cancelled (still printing ${CLOSE_WORKER_MAX_QUIET_WAIT_MS / 1000} s after the delay; tab kept)`)
         return
@@ -341,7 +386,7 @@ export class WorkerCloseScheduler {
       return
     }
     const windows = this.deps.emit(CLOSE_REQUESTED_CHANNEL, { id })
-    const waited = entry.waiting ? ` after waiting ${((now - entry.closeAt) / 1000).toFixed(1)} s for quiet` : ''
+    const waited = entry.waiting ? ` after waiting ${((now - (entry.quietFrom ?? entry.closeAt)) / 1000).toFixed(1)} s for quiet` : ''
     this.deps.logger.log(`[close-worker] ${tag} → close requested${waited} (windows=${typeof windows === 'number' ? windows : 'n/a'})`)
     if (entry.worktreeMode !== 'keep') this.watchWorktree(id, entry.worktreeMode, tag, now)
   }

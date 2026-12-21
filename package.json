@@ -201,7 +201,8 @@
           "_bat-logger.mjs",
           "_bat-connect-retry.mjs",
           "bat-batch.mjs",
-          "_bat-batches.mjs"
+          "_bat-batches.mjs",
+          "bat-p-worker.mjs"
         ]
       },
       {
