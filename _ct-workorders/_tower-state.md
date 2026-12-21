@@ -127,6 +127,7 @@ reminders:
 - 09:59 CT 回訊：6.12.0-pre.1 已打包（未安裝，ct-exec `CT_RUN_MODE=print`，條文 ct-exec/SKILL.md 77～111）、pre.2 09:58 開工（CT D1245）、`*insights sessions` 已納入 worktree（91 → 282 張）→ T1166〈塔台補充（執行中 #1）〉：CT 5 項實測、上限 ≤ 12 次、塔台採納加 `--permission-prompts none`；已傳訊 Worker 重讀
 - 10:16 T1166 收單 DONE（D1044）：產品 `d2719151`（31 檔）；worktree-status ahead 1 / behind 4（main 只多塔台檔）、dirty 0、衝突 0；範圍外 4 個 channel 清單測試（`electron/remote/__tests__/`）由塔台補進 `affects_files` 後範圍外 0；`--close-worker --worktree keep` exit 0；Q-3 實測結果與重複通知問題已轉 CT；→ U-261；編號起始 D1045 / U-262
 - 10:17 CT 回訊：W2 實測已併進 CT pre.2（CT T0679 補充 #1，CT D1246）；重複通知分工同意並加條件 → 工單「找不到／同號多張」時：claude 正常結束 → 包裝程式不代送（由 CT print ⑤ 的 Worker 單方送）；claude 中途出錯（`key-source-mismatch`、`claude-error`、`credit-exhausted`、`budget-reached`、`max-turns`）→ 包裝程式照樣代送（重複無害、CT 只處理一次）；W3 一起改（HANDOVER 追記 #3、PLAN-079 W3 列）；CT 處置表加 `key-source-mismatch` / `claude-error`；CT P4 前先把 6.12.0 裝到使用者層
+- 10:25 CT 回訊：6.12.0-pre.2（塔台端）已打包（未安裝，CT D1247）；W3 對照條文：`BMad-Control-Tower-v6.12.0-pre.2/skills/control-tower/references/` auto-session.md 1727～1741（whoami 條件：supported / enabled / keyStored、version==1、remainingUsdEstimate 數字、budgetUsd 非 null、每張派前讀）、1776～1804（參數順序 `… [--isolation worktree] --credit api --max-budget-usd <n> [--model <id>] --wait-started 30000`）、1806～1828（exit 14 處置）；tower-config.md 143～160（`api_credit_worker`）；work-order-system.md 430～472（代送分辨、9 個代號）、495～507（收單讀 `apiCost.final`）；CT 要 W3 出版後告知 BAT 版號；P4 真 key 驗收 8 情境在 BMad-Guide T0679 回報區〈給塔台〉2
 
 ---
 
