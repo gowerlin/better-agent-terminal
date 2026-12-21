@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 09:41 (UTC+8)（第一百七十三 session D1041：接受 CT 對 PLAN-079 的修改）
+> 最後更新：2026-12-21 09:42 (UTC+8)（第一百七十三 session D1042：U-259：B，T1165 合併）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1042 | 2026-12-21 | U-259：B：T1165（PLAN-079 W1）直接合併進 main `398dd626`，W2 暫不派（→ U-260） | T1165 / PLAN-079 |
 | D1041 | 2026-12-21 | CT 正式答覆 PLAN-079 契約（ACKNOWLEDGED，CT 6.12.0）：BAT 全部接受 C-5（讀 `$CT_HOME` 工單、只在 PENDING／IN_PROGRESS／讀不到時代送、`--source` 完整 ID）、C-6（`apiCost.final`、包裝程式結束前 close-worker 視為忙碌）、C-1 `budgetUsd` 未設回 null；W2 / W3 納入 | PLAN-079 |
 | D1040 | 2026-12-21 | T1165（PLAN-079 W1）收單 DONE：helper 派工 `--credit api`、exit 14、`CT_RUN_MODE=print`，沒帶旗標逐字不變；`ct/T1165` `defe2bba` 乾淨無衝突；偏離 8 點接受；→ U-259 合併 | T1165 / PLAN-079 |
 | D1039 | 2026-12-21 | 使用者指示：BAT Settings 可啟用／停用「自動判斷使用 API 額度」→ PLAN-079 W3 加開關（預設停用）、`bat_whoami.apiCreditWorker.enabled`、拒絕原因 `disabled`；HANDOVER 追記 #1 | PLAN-079 |
@@ -1019,6 +1020,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1042 2026-12-21 09:42 — U-259：B，T1165 合併進 main
+
+- 使用者選 U-259：B（只合併，W2 暫不派）。
+- 模式 ① 直接合併（五條判準全成立：main 只在 `_ct-workorders/**` 前進、`validated_sha` = head `defe2bba`、範圍外 0 且不碰工單、衝突 0、dirty 0 且主 checkout 無重疊髒檔）。整合 worktree `ct-merge/T1165` 自 `base_main_sha` `8301391b` 開出，`--no-ff` 合併 → `398dd626`；SHA 比對：parent1 `8301391b`、parent2 `defe2bba`；`git diff --name-only defe2bba 398dd626` 除 `_ct-workorders/` 外為空（產品樹 = head，不重跑驗收）；`main` `--ff-only` → `398dd626`。整合 worktree `switch --detach`；`.bat-worktrees/…/T1165` `worktree remove`（無 `--force`）成功。分支 `ct/T1165`、`ct-merge/T1165` 保留待使用者同意刪除。
+- CT 正式答覆在 U-259 提出後才到（D1041），B 的「等 CT 正式答覆」條件已成立，但使用者選 B 而非 A，所以不自動派 W2，另開 U-260 問時機與分支。
 
 ---
 
