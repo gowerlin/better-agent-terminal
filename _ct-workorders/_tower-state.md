@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0-pre.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T13:52:46+08:00"
-session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0，BAT 0.8.4）：v0.8.4 正式版已發佈（D1054）、CT 6.12.0 正式版 → PLAN-079 DONE（D1055）"
+updated_at: "2026-12-21T14:07:42+08:00"
+session: "2026-12-21 14:07 第一百七十四 session 收工（CT 6.12.0，BAT 0.8.4）：v0.8.4 正式版、PLAN-079 DONE；下次起手見起手式「第一百七十五 session 起手」"
 next_ids:
   workorder: "T1170"
   decision: "D1056"
@@ -48,9 +48,9 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
-> 🛏 **第一百七十二 session 收工**（2026-12-21 01:33 (UTC+8)，CT v6.11.0、BAT `0.8.4-pre.5`；塔台 session `1743ad65-06e6-4908-9c7e-530d9d499464`）：`v0.8.4-pre.4` / `pre.5` 發佈完成（D1025 / D1033）；bat-batch 真送 → PLAN-078 DONE（D1028）；BUG-285 估計修正 T1163 → 隨 pre.5 發佈、真送驗收 CLOSED（D1035）；已 push。
+> 🛏 **第一百七十四 session 收工**（2026-12-21 14:07 (UTC+8)，CT v6.12.0、BAT `0.8.4`；塔台 session `a9489140-ebd6-4233-9909-adef7b227586`；第一百七十三 session `b94d0b00-b2d3-49b6-bced-ee0af3b2df9a` 未收工、換新對話續為 174）：PLAN-079 API 額度 Worker W1～W3、CT P4＋T1168 驗收全 PASS → `v0.8.4-pre.6` 與 `v0.8.4` 正式版（D1048 / D1054）；CT 6.12.0 正式版 → PLAN-079 DONE（D1055）；已 push。
 
-> 最後更新:2026-12-21 01:33 (UTC+8) — **第一百七十二 session 收工**：交接見起手式「第一百七十三 session 起手」。
+> 最後更新:2026-12-21 14:07 (UTC+8) — **第一百七十四 session 收工**：交接見起手式「第一百七十五 session 起手」。
 >
 > **下次起手**：熱區無進行中工單、無待你決定 / 待你執行。
 > - PLAN-067 週清查 2026-12-25：BUG-282 日誌；CT BUG-011 比對 `ask-invalid-input` / `no-message`（分界 12-18 14:32）；renderer 記憶體。可先用 API 預整理 `node tools/api-prep/run.mjs logs` 預篩。
@@ -59,7 +59,11 @@ reminders:
 
 ---
 
-## 🔆 本 Session（第一百七十三 session，進行中）
+## 🛏 前 Session 收工快照 (第一百七十三～一百七十四 session, 2026-12-21 08:56 - 14:07；173 未收工、換新對話續為 174)
+
+### 主軸：PLAN-079 API 額度 Worker（W1～W3、CT P4＋T1168 驗收）→ `v0.8.4-pre.6` 與 `v0.8.4` 正式版、PLAN-079 DONE
+
+#### 重點（時間取自系統 / git）
 
 ### 第一百七十三 session 開工（2026-12-21 08:56 (UTC+8)）
 - CT v6.11.0、BAT `0.8.4-pre.5`；塔台 session `b94d0b00-b2d3-49b6-bced-ee0af3b2df9a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超
@@ -110,10 +114,20 @@ reminders:
 - 13:22 `tests.yml` run `50733747206` success（`2d233193`）→ 打 annotated tag `v0.8.4`（`2d233193`）並 push → `release.yml` run `50734730636` 進行中
 - 13:48 `v0.8.4` 正式版發佈完成（D1054）：release run 全綠、Latest（13:46）、`gh release edit` 更版重點（已確認）、掃描 2 個已知誤判 → push `49526bd9`、Pages run `50737821758` 綠、link-check 1855 / 0 錯、首頁 0.8.4；NSIS 不需要；已通知 CT；編號起始 D1055
 - 13:52 CT 通知 CT 6.12.0 正式版（13:46，CT D1284，PLAN-034 DONE）→ README 對照表 CT 欄去掉「預覽中」（產品 commit）、PLAN-079 DONE、`_backlog.md` 同步（D1055）；`api-credit-mode.md` P4 實測候選已由 T1169 完成、todo 移除；編號起始 D1056
+- 13:22～13:48 `tests.yml` 綠 → tag `v0.8.4`（`2d233193`）→ release run `50734730636` 全綠 → `v0.8.4` 正式版（Latest 13:46）、更版重點、Pages 綠、通知 CT（D1054）
+- 13:52 CT 6.12.0 正式版（CT D1284）→ README 對照表 CT 欄去掉「預覽中」、PLAN-079 DONE（D1055），push `4dea2b19`
+- 14:07 使用者「完成後收工 push（BAT 已更新版本）」：本機 BAT 已裝 `0.8.4`（`resources/package.json`）→ 收尾清單、封存 Session 170～171、push
+
+### 本輪戰績
+- 工單 6（T1164 研究、T1165～T1167 W1～W3、T1168 W5 驗收、T1169 正式版文件（API 額度 Worker，USD 2.41），全部 DONE）；PLAN-079 新開並 DONE；決策 D1036～D1055；發版 2（`v0.8.4-pre.6`、`v0.8.4` 正式版）；HANDOVER 1（CT ACKNOWLEDGED）
+- 流程：API 額度 Worker 首次在本專案派工（T1169，docs，塔台覆寫上限 8）；CT P4 期間與 CT 塔台跨 session 對帳（帳本 = apiCost）
+
+### 編號起始（下 session）
+- **T1170** / **BUG-286** / **PLAN-080** / **D1056** / **U-263** / **A-60**
 
 ---
 
-## 🛏 前 Session 收工快照 (第一百七十二 session, 2026-12-20 18:18 - 2026-12-21 01:33)
+## 🛏 前前 Session 收工快照 (第一百七十二 session, 2026-12-20 18:18 - 2026-12-21 01:33)
 
 ### 主軸：`v0.8.4-pre.4` / `pre.5` 發佈、PLAN-078 結案、BUG-285 bat-batch 估計修正與驗收
 
@@ -148,62 +162,28 @@ reminders:
 
 ---
 
-## 🛏 前前 Session 收工快照 (第一百七十一 session, 2026-12-20 13:17 - 18:16；第一百七十 session 只開工)
-
-### 主軸：PLAN-078 訂閱 / API 額度分流（W0～W6、API 預整理）、`v0.8.4-pre.2` / `pre.3` 發佈、`pre.4` 發佈中
-
-#### 重點（時間取自系統 / git）
-
-### 第一百七十一 session 開工（2026-12-20 13:17 (UTC+8)）
-- CT v6.11.0、BAT `0.8.4-pre.1`；塔台 session `671b7bef-9afb-413a-addc-6c131fae61b1`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304，熱檔皆未超
-- 補正 PLAN-067 frontmatter：`last_review_at` / `last_review_workorder` 改為 T1138（2026-12-18 09:48，T1138 收單時漏改，清查紀錄已有該列）
-- 13:36 開 PLAN-078（訂閱 / API 額度分流、BAT「API 額度模式」，D966），等 U-234～U-236 對齊後開研究單；編號起始改為 PLAN-079 / D967 / U-237
-- 13:40 U-234：B、U-235：A、B、C、D、U-236：A（D967～D969）→ PLAN-078 IN_PROGRESS、研究單 T1146（D970）；A-48 準備 API key 檔；編號起始 T1147 / D971 / A-49
-- 13:47 A-48：完成（key 檔已填，只檢查長度與一行，D971）；編號起始 D972
-- 13:56 T1146 收單 DONE（D972）：互動式 claude 帶 key 實測沒被擋、扣哪裡待 A-49 對帳；建議 API 模式分頁＝shell 分頁、key 用 safeStorage、拆 W0～W6 → U-237；A-50 建議設 workspace 上限；編號起始 T1147 / D973 / U-238 / A-51
-- 13:59 U-237：A（D973）→ 開 T1147（W0 遮罩＋繼承 key 提示）、T1148（W1 key 加密存放），皆 `isolation: worktree` 並行；合併順序 T1147 → T1148（同改 `main.ts`、語系、CLAUDE.md、`api-credit-mode.md`）；W2 等 T1148 合併後開；W3 / W4 接著開；編號起始 T1149 / D974
-- 14:00～14:21 T1147（W0 遮罩＋繼承 key 提示）、T1148（W1 key 加密保存）DONE → 合併 T1149 → U-238 進 main；A-49 對帳：附送額度支付（D975）；A-50 調支出上限（D980）；後續候選開 T1150（agy 預覽遮罩）、T1151（CLAUDE.md 瘦身）（D974～D983）
-- 14:22～14:48 T1150 DONE 直接合併（U-239）、T1151 DONE 經合併 T1152 進 main（U-241）；已合併分支刪除（U-240）；開 W2 T1153（D984～D990）
-- 14:49～15:33 T1153（W2 API 額度終端分頁）DONE 直接合併（U-242）；W3 T1154（片段 api-tab）、W4 T1155（工作區預設）並行 → 合併 T1156（D991～D996）
-- 15:40～16:05 U-243 進 main；U-244 發 `v0.8.4-pre.2`；A-51 真 key 確認（未指定模型在 repo 根目錄一次 USD 0.56 → docs 使用提示 `297f09b5`）（D997～D1001）
-- 16:28～16:47 U-245（自由回答）W5、W6 依序 → W5 T1157；使用者要求「API 預整理」→ U-246：A、U-247：A～E → T1159；使用者回報片段勾選框版面 → BUG-283 / T1158；U-249 → BUG-284 / T1160（D1002～D1009）
-- 16:44～17:40 T1158、T1160 直接合併（U-248 / U-250）；T1157 / T1159 經合併 T1161 進 main（U-251）；U-252 發 `v0.8.4-pre.3`（D1007～D1018）
-- 17:46～18:09 A-52～A-54 完成、BUG-283 / 284 CLOSED；W6 T1162 先由使用者跑預整理（A-55，USD 0.012）再派工 → DONE 直接合併（U-253）；U-254 發 `v0.8.4-pre.4`（CI 中）（D1019～D1024）
-
-### 第一百七十 session 開工（2026-12-18 15:08 (UTC+8)）
-- CT v6.11.0、BAT `0.8.4-pre.1`；塔台 session `94995332-9fa9-4ec6-8286-8bfe1e94fb4a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 生效預算 3 MiB，熱檔皆未超
-- 18:16 使用者 `*clear` → 收尾清單；`v0.8.4-pre.4` CI 仍在跑，發佈收尾交給下一個 session（起手式第一點）
-
-### 本輪戰績
-- 工單 17（T1146 研究、T1147～T1162 實作 / 合併 / 修正，全部 DONE）；BUG 新開 2、CLOSED 2（283 / 284）；PLAN-078 IN_PROGRESS；決策 D966～D1024；發版 2（`v0.8.4-pre.2`、`pre.3`）＋ `pre.4` CI 中
-
-### 編號起始（下 session）
-- **T1163** / **BUG-285** / **PLAN-079** / **D1025** / **U-255** / **A-56**
-
----
-
 ## 🌅 起手式（Quick Recovery）
 
-> 最後更新：2026-12-21 01:33 UTC+8（第一百七十二 session 收工）
+> 最後更新：2026-12-21 14:07 UTC+8（第一百七十四 session 收工）
 
-### 第一百七十三 session 起手（第一百七十二 session 收工交接，2026-12-21 01:33 (UTC+8)）
+### 第一百七十五 session 起手（第一百七十四 session 收工交接，2026-12-21 14:07 (UTC+8)）
 - 熱區無進行中工單；無待你決定 / 待你執行；`main` 已 push（收工時與 origin 同步）
-- `v0.8.4-pre.5` 已發佈（D1033，含 T1163）；BUG-285 真送驗收 CLOSED（A-58，D1035：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011）
-- 給使用者的 A-n 指令：API 額度分頁預設是 Git Bash，指令寫 `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/…"`，不要只給 PowerShell 的 `$env:` 寫法（D1026）；問 U-n 用文字，不開原生選單；收「A-n：完成」前先查證據（`bat-scripts.log`、輸出資料夾），使用者可能只跑了 dry-run 或還在跑（D1034）
+- `v0.8.4` 正式版已發佈（D1054，= `pre.6` 產品程式）；本機 BAT 已更新到 `0.8.4`；CT 6.12.0 正式版已發布 → PLAN-079 DONE（D1055）
+- API 額度 Worker 已啟用（BAT 開關開、本專案 `api_credit_worker` 預設 auto）：docs／合併／`sizing: S` 實作工單派工前讀 `bat_whoami`，判斷表成立就派 `--credit api`（CT `auto-session.md` § API 額度 Worker）；收單讀 `bat_get_state.apiCost` 寫 `api_cost_usd`。本期 BAT 已用約 USD 5.60（校正 0.68＋CT P4 2.51＋T1169 2.41）
+- 使用者 12-22 起到 Console 對照實際扣款（CT A-33，CT 端追蹤）
+- 給使用者的 A-n 指令：API 額度分頁預設是 Git Bash，指令寫 `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/…"`（D1026）；問 U-n 用文字，不開原生選單；收「A-n：完成」前先查證據（D1034）
 - 下一件排定的事：PLAN-067 週清查 2026-12-25
 
 ### 近期完成
-- **PLAN-078 DONE**（D1028）：`v0.8.4-pre.4` 發佈（D1025，`bat-batch`）；bat-batch 真送 `msgbatch_01WWMv5Wr3Db2vzRRDV3mhFp` 10 / 10、USD 0.0076；**BUG-285 / T1163**（D1029～D1031）：估計低估 37% → ASCII ÷1.8、非 ASCII ×2，進 main `880f5053`
-- **PLAN-078 訂閱 / API 額度分流**（D966～D1024）：API 額度 key（safeStorage）、「終端（API 額度）」分頁、片段 `api-tab`、工作區預設、Claude Agent 面板 API 模式、`bat-batch`（Message Batches）、遮罩補強；API 預整理工具 `tools/api-prep/`＋指南 `docs/api-prep-guide.md`；預整理實測省約 15～20% 盤點（D1022）
-- **`v0.8.4-pre.3`**（D1018）：W5 面板 API 模式、BUG-283 / BUG-284（使用者確認 CLOSED，D1019）；**`v0.8.4-pre.2`**（D1000）：W0～W4
-- **T1151 CLAUDE.md 瘦身**（D987～D989）：126,231 → 99,199 字元（現 99,984），細節逐字搬到 `docs/agent-guide/`；🔴 新增小節要同時精簡
-- **PLAN-077 BAT 讀檔上限**（D939～D965）：CT 讀檔 4 MiB（`fs:readFile` `maxBytes`，其他讀檔 512 KiB 不變）、塔台 `bat_whoami` `ctReadLimitBytes`、決策頁分批 300 列＋封存詳情、重讀跳過沒變的檔；`v0.8.4-pre.1` 發佈；CT 6.11.0 聯合驗收 PASS（J8 已知未驗）；CT 6.11.0 2026-12-18 發布
-- **`v0.8.4-pre.1`**（D960）：含 PLAN-077 W1～W5、BUG-282（T1143，一鍵恢復的 claude 分頁暫定 session id）、T1142（Markdown 未知語言、`--version` 第二實例）
+- **`v0.8.4` 正式版**（D1053 / D1054）：`tests.yml` 綠才打 tag；release 全綠、Latest 2026-12-21 13:46；NSIS 不需要；文件 T1169（API 額度 Worker 執行，USD 2.41）
+- **PLAN-079 API 額度 Worker DONE**（D1036～D1055）：T1164 研究、W1 `--credit api`（T1165）、W2 包裝程式 `bat-p-worker.mjs`＋`apiCost`（T1166）、W3 帳本／Settings「自動判斷使用 API 額度」／`bat_whoami.apiCreditWorker`（T1167）、W5 CT P4（T0681～T0690）＋BAT 端 T1168 B-1～B-10 全 PASS；CT 6.12.0 正式版
+- **PLAN-078 DONE**（D1028）：訂閱 / API 額度分流（key、API 分頁、片段、工作區預設、面板 API 模式、`bat-batch`、API 預整理）；BUG-285 / T1163 CLOSED（D1035）
+- **PLAN-077 BAT 讀檔上限**（D939～D965）：CT 讀檔 4 MiB、`ctReadLimitBytes`、決策頁分批；CT 6.11.0 聯合驗收 PASS
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
 1. PLAN-067 週清查 2026-12-25（BUG-282 日誌、CT BUG-011 `ask-invalid-input` / `no-message` 以 12-18 14:32 為分界、renderer 記憶體；可先跑 API 預整理 `logs`）
 2. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
-3. 低優先候選：bat-batch dry-run 一般估計假設每筆輸出 800 token（實測平均 1,818 / 1,674，一般估計低於實際，D1030 / D1035）；`tools/api-prep` `.meta.json` 的 `input_tokens` 只記非快取輸入、`summarize` 本機輸出保留檔名、BAT 批次畫面入口（D1019 / D1022）；決策日誌 D110～D118 補詳細（可用 API 預整理 `summarize D110-D118`）；其他見 frontmatter `todo`
+3. 低優先候選：API 額度 Worker 設定區塊標題被轉大寫、說明與勾選框縮排不齊（D1050 附近觀察）；bat-batch dry-run 一般估計假設每筆輸出 800 token（實測平均 1,818 / 1,674，一般估計低於實際，D1030 / D1035）；`tools/api-prep` `.meta.json` 的 `input_tokens` 只記非快取輸入、`summarize` 本機輸出保留檔名、BAT 批次畫面入口（D1019 / D1022）；決策日誌 D110～D118 補詳細（可用 API 預整理 `summarize D110-D118`）；其他見 frontmatter `todo`
 
 ### ⚠️ 鐵則
 - **所有 `gh` 指令必須帶 `-R gowerlin/better-agent-terminal`**（L122）
@@ -215,14 +195,14 @@ reminders:
 - 時間戳一律取系統時間（R-G001）；frontmatter 檢查與 commit 串接時以 `PASS` 判斷再 commit（L186）
 
 ### 快速連結
-- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 145 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 37 / DROPPED 2）
-- Decision Log → [_decision-log.md](_decision-log.md)（最大 D1035；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
+- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 145 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 38 / DROPPED 2）
+- Decision Log → [_decision-log.md](_decision-log.md)（最大 D1055；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
 - PLAN-068 網頁版使用說明 → https://claude.ai/artifact/8mepgGP16ghS3m9hsu2Wst（私人）
 - 網站 → https://gowerlin.github.io/better-agent-terminal/
-- 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（188 entries；最新 `2026-Q4-d.md`）
+- 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（189 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1164** / **BUG-286** / **PLAN-079** / **D1036** / **U-257** / **A-59** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1170** / **BUG-286** / **PLAN-080** / **D1056** / **U-263** / **A-60** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
@@ -233,15 +213,15 @@ reminders:
 |------|------|
 | **專案** | better-agent-terminal |
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
-| **目前版號** | `main` `package.json` **0.8.3**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.4-pre.N`（最新 pre.5，下一版 pre.6） |
-| **最新 release** | `v0.8.4-pre.5`（2026-12-20，D1033，prerelease，BUG-285）；`v0.8.4-pre.4`（D1025）；前一正式版 `v0.8.3`（D933） |
+| **目前版號** | `main` `package.json` **0.8.4**（CI 以 `VERSION` 覆寫）；下一條預覽版線發前確認 |
+| **最新 release** | `v0.8.4` 正式版（2026-12-21 13:46，D1054，Latest，= `pre.6` 產品程式）；`v0.8.4-pre.6`（D1048，PLAN-079 W1～W3）；前一正式版 `v0.8.3`（D933） |
 | **目前主軸** | 無進行中主軸；PLAN-067 週清查 12-25 |
-| **工單最大編號** | **T1163** DONE（BUG-285 bat-batch 估計，進 main `880f5053`）；熱區全部終態 |
+| **工單最大編號** | **T1169** DONE（`v0.8.4` 正式版文件，API 額度 Worker USD 2.41）；熱區全部終態 |
 | **BUG 最大編號** | **BUG-285** CLOSED（D1035）；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 145 / WONTFIX 1 |
-| **PLAN 最大編號** | **PLAN-078** DONE（訂閱 / API 額度分流，D1028）；IN_PROGRESS 1（PLAN-067 常設）；IDEA 3；DONE 37 |
-| **決策最大編號** | **D1035**（A-58 完成，BUG-285 CLOSED） |
+| **PLAN 最大編號** | **PLAN-079** DONE（API 額度 Worker，D1055）；IN_PROGRESS 1（PLAN-067 常設）；IDEA 3；DONE 38 |
+| **決策最大編號** | **D1055**（CT 6.12.0 正式版 → PLAN-079 DONE） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
-| **塔台版本** | Control Tower **v6.11.0**（第一百七十 session 起） |
+| **塔台版本** | Control Tower **v6.12.0**（第一百七十四 session 起；12-21 13:46 正式版） |
 | **unit test 基線** | `main`：**12,073 passed / 684 files**（T1163 `bd8add0f`）；typecheck 0 / 0 |
 | **舊值** | 瘦身前的長版本見 [`_archive/state-snapshots/2026-Q4-b.md`](_archive/state-snapshots/2026-Q4-b.md)〈基本資訊舊值〉 |
 
