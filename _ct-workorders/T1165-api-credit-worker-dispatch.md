@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1165
 title: "PLAN-079 W1：helper 派工 --credit api（API 額度分頁跑 claude -p 的 ct-exec Worker）、拒絕 exit 14、CT_RUN_MODE=print；沒帶旗標的派工逐字不變"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-21T09:15:04+0800"
+started_at: "2026-12-21T09:17:14+0800"
+updated_at: "2026-12-21T09:17:14+0800"
 depends_on: []
 related:
   - "PLAN-079（D1038）；研究 T1164（D1037）；PLAN-078 W1 / W2 / W4（T1148 / T1153 / T1155）；HANDOVER `_handover-2026-12-21-api-credit-worker.md`"
@@ -53,7 +55,7 @@ memory_overrides:
 
 - **工單編號**：T1165
 - **類型**：implementation
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：PLAN-079 W1（D1038）
 - **建立時間**：2026-12-21 09:15 (UTC+8)
