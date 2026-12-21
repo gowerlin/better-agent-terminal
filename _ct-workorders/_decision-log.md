@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 10:32 (UTC+8)（第一百七十三 session D1045：U-261：A，T1166 合併、W3 T1167）
+> 最後更新：2026-12-21 10:56 (UTC+8)（第一百七十三 session D1046：T1167 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1046 | 2026-12-21 | T1167（PLAN-079 W3）收單 DONE：帳本、Settings「API 額度 Worker」（開關預設停用）、`bat_whoami.apiCreditWorker`、`disabled`、C-5 ② 分工修正、bat-batch 入帳；偏離 7 點接受；→ U-262 | T1167 / PLAN-079 |
 | D1045 | 2026-12-21 | U-261：A：T1166（PLAN-079 W2）直接合併進 main `c6d3208f`、分支已刪；派 W3 T1167（記帳、Settings 開關預設停用、`bat_whoami.apiCreditWorker`、`disabled`、C-5 ② 分工修正） | T1166 / T1167 / PLAN-079 |
 | D1044 | 2026-12-21 | T1166（PLAN-079 W2）收單 DONE：包裝程式 `bat-p-worker.mjs`、`terminal:report-api-cost`／`apiCost`、close 延後、`--permission-prompts none`；Q-3 實測 8 次；範圍外 4 個清單測試補進 affects_files；→ U-261 | T1166 / PLAN-079 |
 | D1043 | 2026-12-21 | U-260：A：刪除已合併的 `ct/T1165` / `ct-merge/T1165`，派 PLAN-079 W2 T1166（包裝程式、C-5／C-6、Q-3 實測；09:44 `started:`） | T1166 / PLAN-079 |
@@ -1023,6 +1024,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1046 2026-12-21 10:56 — T1167（PLAN-079 W3）收單 DONE
+
+- 核對：DONE；產品 `606c6ef9`（`ct/T1167`，44 檔；新 `src/lib/api-credit-worker.ts`、`electron/api-credit-ledger.ts`、`src/components/ApiCreditWorkerSection.tsx`；`electron/handlers/terminal.ts` 3 行轉接依 Q-1：A）；工單 `b4a2142d` / `c7b470c8` / `89f8f04d`。驗證（`validated_sha` = head）：typecheck 0 / 0、vite build、`test:unit` 693 檔 12,217 通過、`test:legacy` 472、`verify:helpers` OK、金鑰 grep 0；CLAUDE.md 99,945 字元。`--worktree-status`：ahead 1、behind 5（main 只多 `_ct-workorders/`）、範圍外 0、衝突 0、dirty 0。`--close-worker T1167 --worktree keep` exit 0。
+- 偏離 7 點，塔台全部接受：① C-3 新順序讓 headless 上非 claude 的 `--credit api` 由 `remote` 變 `not-claude`（只影響 CT 送錯 agent）② 每次執行的第一個 `final: true` 才入帳 ③ 未設帳單日以日曆月計本期已用、`periodEndsAt: null` ④ 校正值存帳本檔（settings.json 會被視窗整份覆寫）⑤ `terminal:report-api-credit-spend` 不給 restricted 權杖 ⑥ 帳本只存符合工單 ID 格式的 workorder ⑦ 產品 commit 訊息帶「WIP before validation」，但所有關卡都在該 commit 上跑過、即最終產品 commit（訊息不改，合併 commit 訊息會寫清楚）。
+- 已知漏記照 docs（手動 `claude -p`、`tools/api-prep`、別台電腦／Console、遠端主機、本機估算約低 10%）。W5 驗收建議項目已列在回報區〈後續建議〉＋CT P4 的 8 情境。
+- BAT 端 W1～W3 齊 → U-262（合併＋發 `0.8.4-pre.6`）。
 
 ---
 

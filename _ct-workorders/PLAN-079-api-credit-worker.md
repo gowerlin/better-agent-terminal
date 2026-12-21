@@ -42,7 +42,7 @@ links:
 |---|---|---|---|
 | W1（BAT） | helper 派工 `--credit api [--max-budget-usd n] [--model id]`、拒絕 exit 14、API 額度分頁跑 `claude -p`、`CT_RUN_MODE=print` | T1165 | DONE，main `398dd626`（D1040 / D1042） |
 | W2（BAT） | 包裝程式（進度易讀、`apiKeySource` 檢查、結束後檢查工單並通知、原因代號）；CT 回覆 C-5 ①②③、C-6 ①②（讀 `$CT_HOME` 工單、只在 PENDING／IN_PROGRESS／讀不到時代送、`--source` 完整 ID、`apiCost.final`、包裝程式結束前 `--close-worker` 視為忙碌）與 Q-3 三項實測（D1041） | T1166 | DONE，main `c6d3208f`（D1044 / D1045） |
-| W3（BAT） | 記帳、Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋每期預算／帳單日／安全邊際／手動校正、`bat_whoami.apiCreditWorker`（含 `enabled`）、停用時 `--credit api` 拒絕 `disabled`；C-5 ② 修正（找不到／同號多張時 claude 正常結束不代送、中途出錯照送，HANDOVER 追記 #3） | T1167 | 派工中（D1045） |
+| W3（BAT） | 記帳、Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋每期預算／帳單日／安全邊際／手動校正、`bat_whoami.apiCreditWorker`（含 `enabled`）、停用時 `--credit api` 拒絕 `disabled`；C-5 ② 修正（找不到／同號多張時 claude 正常結束不代送、中途出錯照送，HANDOVER 追記 #3） | T1167 | DONE（D1046），`ct/T1167` `606c6ef9` 待合併 |
 | W4（CT） | CT 6.12.0（CT PLAN-034）：工單 `credit` / `api_max_budget_usd` / `api_model` / `api_cost_usd`、派工判斷表、設定鍵 `api_credit_worker`（預設 auto）、`CT_RUN_MODE=print`、中途用完自動改派訂閱一次 | CT 塔台（HANDOVER ACKNOWLEDGED，回覆 `fee7e45`） | pre.1（T0678）09:40 派工；pre.2 等 BAT 確認 C-5／C-6（已確認，D1041） |
 | W5（驗收） | 使用者以真 key 跑 A-n（Console 看額度與帳單日、假工單 ≤ USD 0.10、上限用完的結束碼） | 未開 | — |
 
@@ -57,3 +57,4 @@ links:
 - 2026-12-21 W1 T1165 DONE（D1040）、合併進 main `398dd626`（U-259：B，D1042）；CT 正式答覆 ACKNOWLEDGED、BAT 接受 C-5／C-6（D1041）；W2 T1166 派工（U-260：A，D1043）。
 - 2026-12-21 W2 T1166 DONE（D1044）：包裝程式、apiCost、close 延後、`--permission-prompts none`；Q-3 實測結果轉 CT。
 - 2026-12-21 W2 T1166 合併進 main `c6d3208f`（U-261：A，D1045）；CT 6.12.0-pre.1 / pre.2 已打包（CT D1245 / D1247）；W3 T1167 派工。
+- 2026-12-21 W3 T1167 DONE（D1046）：BAT 端 W1～W3 齊，等合併與發版（U-262）。
