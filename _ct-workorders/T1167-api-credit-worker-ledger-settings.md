@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1167
 title: "PLAN-079 W3：API 額度記帳、Settings「自動判斷使用 API 額度」開關（預設停用）與預算設定、bat_whoami.apiCreditWorker 宣告、拒絕原因 disabled、C-5 ② 通知分工修正"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-21T10:31:24+0800"
+started_at: "2026-12-21T10:33:00+0800"
+updated_at: "2026-12-21T10:33:00+0800"
 depends_on:
   - T1166
 related:
@@ -72,7 +74,7 @@ memory_overrides:
 
 - **工單編號**：T1167
 - **類型**：implementation
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：PLAN-079 W3（D1045）
 - **建立時間**：2026-12-21 10:31 (UTC+8)
