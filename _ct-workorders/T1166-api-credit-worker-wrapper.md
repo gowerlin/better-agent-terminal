@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1166
 title: "PLAN-079 W2：API 額度 Worker 的包裝程式（易讀輸出、apiKeySource 檢查、結束後讀 $CT_HOME 工單並代送「需要協助」、apiCost、包裝程式結束前不回收分頁）＋CT Q-3 實測"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2026-12-21T09:43:35+0800"
+started_at: "2026-12-21T09:44:58+0800"
+updated_at: "2026-12-21T09:44:58+0800"
 depends_on:
   - T1165
 related:
@@ -59,7 +61,7 @@ memory_overrides:
 
 - **工單編號**：T1166
 - **類型**：implementation
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：PLAN-079 W2（D1043）
 - **建立時間**：2026-12-21 09:43 (UTC+8)
