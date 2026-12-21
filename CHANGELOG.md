@@ -4,6 +4,16 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.5-pre.1] — 2026-12-21
+
+### Fixed
+- 側欄「以 VS Code 開啟」不再約 10 秒後關掉 VS Code：`shell:open-in-editor` 改由 `electron/open-in-editor.ts` 以 `spawn` `detached`＋`stdio: ignore`＋`unref()` 啟動，不設逾時、不等程序結束（原本 `execFile` `timeout: 10000` 會殺掉成為主程序的 GUI 執行檔）（BUG-286，T1170 / T1171）
+- Windows：「VS Code 路徑」留空時在 PATH 找 `code`／`code-insiders`，`.cmd`／`.bat` 一律換成同一安裝目錄的 GUI 主程式（`Code.exe`／`Code - Insiders.exe`），不經 shell（原本留空 → ENOENT、填 `.cmd` → Node 24 拒絕執行且無提示）（BUG-286，T1171）
+- 以 VS Code 開啟失敗一律提示（新字串 `sidebar.vscodeOpenFailed`）；設定頁 VS Code 路徑說明依平台顯示，三語系同步（BUG-286，T1171）
+
+### Tests
+- `electron/__tests__/open-in-editor.test.ts`（20 項：spawn 選項、ENOENT／EXEC_ERROR、同步例外、Windows `.cmd` → GUI 主程式、5 秒等事件不殺程序、source guard）（T1171）
+
 ## [0.8.4] — 2026-12-21
 
 `0.8.4` 預覽版線（`0.8.4-pre.1`–`0.8.4-pre.6`）的正式版；`pre.6` 之後沒有產品程式變更（只有文件），下列為版本線摘要，各項細節見下方各預覽版段落。
