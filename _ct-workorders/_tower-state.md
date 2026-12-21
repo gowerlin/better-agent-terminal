@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0-pre.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T14:36:26+08:00"
-session: "2026-12-21 14:36 第一百七十四 session（收工後續）：T1170 DONE，BUG-286 原因確定（10 秒 execFile 逾時）→ U-265／U-266 待答"
+updated_at: "2026-12-21T14:38:27+08:00"
+session: "2026-12-21 14:38 第一百七十四 session（收工後續）：BUG-286 修正 T1171（worktree）派工"
 next_ids:
-  workorder: "T1171"
-  decision: "D1059"
+  workorder: "T1172"
+  decision: "D1061"
   bug: "BUG-287"
   plan: "PLAN-080"
   user: "U-267"
   action: "A-60"
 todo:
-  - "BUG-286 OPEN：從 BAT 用 VS Code 開資料夾約 10 秒後關閉——原因 `electron/main.ts:4071` `execFile` 10 秒逾時殺掉 GUI 主程序（T1170 DONE，D1058）；另 Windows 預設 `code`／`.cmd` 無法執行；修正工單等 U-265、日誌記路徑等 U-266"
+  - "BUG-286 FIXING：從 BAT 用 VS Code 開資料夾約 10 秒後關閉（`main.ts:4071` `execFile` 10 秒逾時，T1170 / D1058）→ 修正 T1171（worktree，U-265：A 全部修、U-266：A 日誌維持完整路徑，D1059 / D1060）"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
@@ -40,23 +40,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-265"
-    workorder: "T1170"
-    kind: "decision"
-    source: "tower-question"
-    summary: "BUG-286 修正工單範圍（原因：以 VS Code 開啟時 10 秒逾時殺掉 VS Code）"
-    options: ["A 全部：改 spawn 不設逾時＋Windows `.cmd`／預設 `code` 能用＋失敗都提示＋設定說明＋測試（推薦）", "B 只修 10 秒逾時", "C 先不修"]
-    recommended: "A"
-    created_at: "2026-12-21T14:36:26+08:00"
-  - id: "U-266"
-    workorder: "T1170"
-    kind: "decision"
-    source: "tower-question"
-    summary: "以 VS Code 開啟失敗時，BAT 日誌要不要繼續記完整資料夾路徑"
-    options: ["A 維持記完整路徑（本機日誌，方便查問題；推薦）", "B 改成只記路徑長度與副檔名"]
-    recommended: "A"
-    created_at: "2026-12-21T14:36:26+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -138,6 +121,7 @@ reminders:
 - 14:29 收工後使用者回報：從 BAT 工作區用 VS Code 開專案C 資料夾開了就關 → U-263（其他資料夾也會嗎）、U-264（開 BUG＋調查）；14:30 U-263：C、U-264：A（D1056 / D1057）→ BUG-286 OPEN、T1170 research
 - 14:31 T1170 派工（訂閱，research 不適合 API；`--mode yolo --no-interactive --agent default` exit 0、`started:`，claude-cli，分頁 `ac6ea391…`）
 - 14:36 T1170 收單 DONE（D1058）：`5401ef9c` 只改工單檔（掃描 0）；`session_ids` 已有；`--close-worker T1170 --delay-ms 10000` exit 0；收單快照略過。原因：`main.ts:4071` `execFile` 10 秒逾時殺掉 VS Code 主程序（與路徑無關；已開著 VS Code 時正常）；另 Windows 預設 `code`／`.cmd` 不能用 → U-265（修正範圍）、U-266（日誌路徑）
+- 14:38 U-265：A、U-266：A（D1059 / D1060）→ BUG-286 FIXING、開 T1171（bugfix，worktree；任務含實機啟動 VS Code 對照實驗 → 不符 API 判斷表「不需要實機」，訂閱派工）
 
 ### 本輪戰績
 - 工單 6（T1164 研究、T1165～T1167 W1～W3、T1168 W5 驗收、T1169 正式版文件（API 額度 Worker，USD 2.41），全部 DONE）；PLAN-079 新開並 DONE；決策 D1036～D1055；發版 2（`v0.8.4-pre.6`、`v0.8.4` 正式版）；HANDOVER 1（CT ACKNOWLEDGED）
