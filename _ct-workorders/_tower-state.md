@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0-pre.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T13:01:30+08:00"
-session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0-pre.2，BAT 0.8.4-pre.6）：CT P4 全部 PASS，T1168 執行中"
+updated_at: "2026-12-21T13:06:12+08:00"
+session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0-pre.2，BAT 0.8.4-pre.6）：CT P4 全 PASS、T1168 DONE（D1052），PLAN-079 等 CT 6.12.0 正式版"
 next_ids:
   workorder: "T1169"
-  decision: "D1052"
+  decision: "D1053"
   bug: "BUG-286"
   plan: "PLAN-080"
   user: "U-263"
   action: "A-60"
 todo:
   - "候選（PLAN-079）：`docs/agent-guide/api-credit-mode.md` 已知限制補 P4 實測——`--max-budget-usd` 軟上限、第一輪就約 USD 0.28～0.65（Opus，ct-exec 載入 skill＋CLAUDE.md）、預算建議 ≥ 1"
-  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）CT 正式答覆 ACKNOWLEDGED（BMad-Guide `_reply-2026-12-21-api-credit-worker.md` `fee7e45`，CT 排 6.12.0 / CT PLAN-034），BAT 全部接受 C-5／C-6 修改（D1041，HANDOVER 追記 #2），W2 要納入；W1 T1165 DONE、已合併進 main `398dd626`（U-259：B，D1042；worktree 已移除，分支已刪，U-260：A）；W2 T1166 DONE、已合併進 main `c6d3208f`（U-261：A，D1045，分支已刪）；W3 T1167 DONE、已合併進 main `b896da41`（U-262：A，D1047，分支已刪）；`v0.8.4-pre.6` 已發佈（D1048），已通知 CT 版號；A-59 完成（D1050：預算 200、帳單日 5 日、剩餘估計 160、開關停用）；W5 T1168（BAT 端唯讀查證 B-1～B-8，對照 CT P4）已開，等 CT 通知 P4 跑完後派（D1051）；CT 6.12.0-pre.1 T0678 進行中、pre.2 開成 CT T0679（契約定稿，CT D1244）；W2 包裝程式、W3 記帳＋Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
+  - "PLAN-079 API 額度 Worker IN_PROGRESS：W1～W3 已進 main、`v0.8.4-pre.6` 已發佈（D1048）；CT P4 全 PASS（CT D1277，開關保持開）；W5 BAT 端 T1168 DONE（D1052，B-1～B-10 全 PASS）；剩 CT 6.12.0 正式版（CT P3 定稿）→ README 對照表改正式版號 → PLAN-079 DONE。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
@@ -105,6 +105,7 @@ reminders:
 - 12:4x CT P4-5b PASS（CT D1272）：T0688 apiCost 0.765272、final、20 輪、reason ok → 對帳一致：帳本 T0688 0.7653（12:41:34），本期已用 3.1928（校正 0.68＋T0681 0.6537＋T0684 0.2794＋T0685 0.8144＋T0688 0.7653），whoami 預算 3.3 → 剩餘 0（2.64 − 3.1928，下限 0）；預算調回 200 後應為 156.8072。S4（P4-6 auth-token＋收尾）在下一個 CT session，P4 全部結束再通知 → 派 T1168
 - 13:0x CT P4-6（auth-token）改兩半（CT U-93：A，D1274）：CT 端以替身 helper 驗處置（T0689 / T0690，不花額度）；BAT 端交 T1168 → 工單加 B-9（P4-5b 紀錄）、B-10（跑 auth-token 相關單元測試＋唯讀查 `creditSpawnRefusal` 是否涵蓋工作區 / 全域環境變數）；B-8 範圍改 P4-5 / 8
 - 13:01 CT 通知 P4 全部結束、全部 PASS（開關保持開，CT U-94：A，D1277；API 合計 2.5128，本期已用 3.1928；使用者 12-22 起 Console 對帳 CT A-33）：情境工單 T0681～T0690 → 派 T1168（verification，不適合 API → 訂閱；`--mode yolo --no-interactive --agent default` exit 0、`started:`，claude-cli，分頁 `e50cf0ec…`）；B-10 結論出來轉 CT
+- 13:06 T1168 收單 DONE（D1052）：`4b6e00b7` 只改工單檔；`session_ids` 已有；`--close-worker T1168 --delay-ms 10000` exit 0；收單快照略過。B-1～B-10 全 PASS、不開 BUG；B-10：auth-token 測試 100／100＋helper 35／35，`creditSpawnRefusal` 查 host env＋分頁實際 `customEnv`；工作區／全域環境變數不進 helper 派的 API Worker（只在那裡設不會 exit 14，也不會進分頁）→ 非漏判。PLAN-079 W5 完成、等 CT 6.12.0 正式版；B-10 結論已轉 CT；編號起始 D1053
 
 ---
 

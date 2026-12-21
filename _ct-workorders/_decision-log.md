@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 11:39 (UTC+8)（第一百七十三 session D1051：W5 T1168）
+> 最後更新：2026-12-21 13:06 (UTC+8)（第一百七十四 session D1052：T1168 DONE）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1052 | 2026-12-21 | T1168（W5 BAT 端驗收）DONE，B-1～B-10 全 PASS；B-10：工作區／全域環境變數不進 helper 派的 API Worker，不是漏判；PLAN-079 等 CT 6.12.0 正式版 | T1168 / PLAN-079 |
 | D1051 | 2026-12-21 | CT P4 開始（使用者已開開關）→ 開 W5 T1168：BAT 端唯讀查證 B-1～B-8，CT 跑完後再派 | T1168 / PLAN-079 |
 | D1050 | 2026-12-21 | A-59 完成（查證）：預算 200、帳單日 5 日、剩餘估計 160、key 已存、開關停用；D1049 的空值是當時尚未存入，不開 BUG；W5 等 CT P4 新 session 開開關後開 | PLAN-079 |
 | D1049 | 2026-12-21 | A-59 回覆「完成」：pre.6 已裝、key 已存、開關停用 ✅，但 `bat_whoami` 的 `budgetUsd` / `periodEndsAt` 是 null、settings.json 無對應鍵 → 預算與帳單日沒存進去，A-59 保留 | PLAN-079 |
@@ -1029,6 +1030,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1052 2026-12-21 13:06 — T1168（W5 BAT 端驗收）收單 DONE，B-1～B-10 全 PASS
+
+- CT P4 全部 PASS（CT D1277，開關保持開，CT U-94：A）；T1168 13:01 派工（訂閱，verification 不適合 API）、13:05 DONE，commit `4b6e00b7` 只改工單檔，`session_ids` 已有；`--close-worker T1168 --delay-ms 10000` exit 0；收單快照略過。
+- 結論：B-1～B-10 全 PASS、無 FAIL、不開 BUG。帳本 4 筆（T0681 0.6537／T0684 0.2794／T0685 0.8144／T0688 0.7653）= 各 `apiCost.usd`，剩餘 160 − 3.1928 = 156.8072 與 CT 讀到的 whoami 一致；`disabled` 拒絕不建分頁與 worktree；`budget-reached` 代送完整 ID；worktree 讀 `$CT_HOME`；金鑰樣式命中 0。
+- B-10（P4-6 BAT 端）：auth-token 相關單元測試 100／100＋helper 35／35 PASS；`creditSpawnRefusal`（`electron/pty-manager.ts:2170-2175`）檢查 host env 與該分頁實際的 `customEnv`。工作區／全域環境變數只由 renderer 併進「+」開的分頁與 ⏻ 重建（會被檢查並拒絕）；helper 派的 `--credit api` Worker 拿不到它們，所以只在那裡設 `ANTHROPIC_AUTH_TOKEN` 不會觸發 exit 14，也不會進 Worker 分頁 → 不是漏判。
+- 未驗（已知）：B-2「等 final 才關」延後路徑本輪未觸發（單元測試佐證）；P4-5 `credit-exhausted` 與 P4-6 真 BAT 端對端未跑。
+- 塔台裁定：PLAN-079 W5 完成；PLAN-079 維持 IN_PROGRESS，等 CT 6.12.0 正式版（W4，CT P3 定稿）後更新 README 對照表再 DONE。B-10 結論轉 CT。
 
 ---
 
