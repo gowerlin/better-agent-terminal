@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T10:58:55+08:00"
+updated_at: "2026-12-21T11:23:50+08:00"
 
 
 
@@ -38,17 +38,17 @@ updated_at: "2026-12-21T10:58:55+08:00"
 
 
 
-session: "2026-12-21 10:58 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.5）：U-262：A → T1167 合併進 main `b896da41`，發 `0.8.4-pre.6`（PLAN-079 W1～W3）中"
+session: "2026-12-21 11:23 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.6）：`v0.8.4-pre.6` 發佈完成（PLAN-079 W1～W3，D1048）；A-59 安裝與設定；W5 等 CT 6.12.0 裝到使用者層"
 
 next_ids:
   workorder: "T1168"
-  decision: "D1048"
+  decision: "D1049"
   bug: "BUG-286"
   plan: "PLAN-080"
   user: "U-263"
-  action: "A-59"
+  action: "A-60"
 todo:
-  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）CT 正式答覆 ACKNOWLEDGED（BMad-Guide `_reply-2026-12-21-api-credit-worker.md` `fee7e45`，CT 排 6.12.0 / CT PLAN-034），BAT 全部接受 C-5／C-6 修改（D1041，HANDOVER 追記 #2），W2 要納入；W1 T1165 DONE、已合併進 main `398dd626`（U-259：B，D1042；worktree 已移除，分支已刪，U-260：A）；W2 T1166 DONE、已合併進 main `c6d3208f`（U-261：A，D1045，分支已刪）；W3 T1167 DONE、已合併進 main `b896da41`（U-262：A，D1047，分支已刪）；發 `v0.8.4-pre.6` 中 → 發佈後通知 CT 版號、開 W5 真 key 驗收（CT P4 8 情境＋T1167 後續建議）；CT 6.12.0-pre.1 T0678 進行中、pre.2 開成 CT T0679（契約定稿，CT D1244）；W2 包裝程式、W3 記帳＋Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
+  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）CT 正式答覆 ACKNOWLEDGED（BMad-Guide `_reply-2026-12-21-api-credit-worker.md` `fee7e45`，CT 排 6.12.0 / CT PLAN-034），BAT 全部接受 C-5／C-6 修改（D1041，HANDOVER 追記 #2），W2 要納入；W1 T1165 DONE、已合併進 main `398dd626`（U-259：B，D1042；worktree 已移除，分支已刪，U-260：A）；W2 T1166 DONE、已合併進 main `c6d3208f`（U-261：A，D1045，分支已刪）；W3 T1167 DONE、已合併進 main `b896da41`（U-262：A，D1047，分支已刪）；`v0.8.4-pre.6` 已發佈（D1048），已通知 CT 版號；A-59（安裝 pre.6、Console 看額度與帳單日、Settings 設定）；W5 真 key 驗收與 CT P4 一起，等 CT 6.12.0 裝到使用者層後開（CT P4 8 情境＋T1167 後續建議）；CT 6.12.0-pre.1 T0678 進行中、pre.2 開成 CT T0679（契約定稿，CT D1244）；W2 包裝程式、W3 記帳＋Settings「自動判斷使用 API 額度」開關（預設停用，D1039）＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
@@ -72,7 +72,13 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板）；PLAN-043 Phase 3（從零安裝＋重開機接續，W5～W8，需驗收 VM，要做時另開 PLAN，D779）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+  - "版號線：`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+user_actions:
+  - id: "A-59"
+    title: "安裝 BAT 0.8.4-pre.6；在 Console 記下附送額度金額、到期日與帳單日；Settings → 進階「API 額度 Worker」填預算與帳單日（開關先維持停用）"
+    ref: "PLAN-079"
+    kind: "manual"
+    created_at: "2026-12-21T11:23:50+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -120,6 +126,7 @@ reminders:
 - 10:53 [提問] T1167 Q-1（`electron/handlers/terminal.ts` 加 3 行轉接 `recordApiCreditSpend`）→ 範圍內，塔台答 A（`--answer` exit 0），該檔補進 T1167 `affects_files`
 - 10:56 T1167 收單 DONE（D1046）：產品 `606c6ef9`（44 檔）；worktree-status ahead 1 / behind 5（main 只多塔台檔）、範圍外 0、衝突 0、dirty 0；`--close-worker --worktree keep` exit 0；偏離 7 點接受；→ U-262；編號起始 D1047 / U-263
 - 10:58 U-262：A（D1047）→ 模式 ① 直接合併：`ct-merge/T1167` `--no-ff` → `b896da41`（parent1 `0c9ea863`、parent2 `606c6ef9`，產品樹 = head）→ `main` ff；worktree remove、分支已刪；push 前掃描 39 個 commit 全 0 → push、觸發 `pre-release.yml -f version=0.8.4-pre.6`；編號起始 D1048
+- 11:23 `v0.8.4-pre.6` 發佈完成（D1048）：CI run `50717938872` 全綠（發佈 11:20）→ `gh release edit` 更版重點（已確認非自動內容）→ `CHANGELOG.md` / `release-note.md` / `README.md`（整合點表版號、版本對照加一列）`4061a6ad`（掃描 0）→ push → Pages run `50720611264` 綠、link-check 1848 / 0 錯、首頁 pre.6；NSIS 不需要；通知 CT 版號；開 A-59；編號起始 D1049 / A-60
 
 ---
 

@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 10:58 (UTC+8)（第一百七十三 session D1047：U-262：A，T1167 合併、發 pre.6）
+> 最後更新：2026-12-21 11:23 (UTC+8)（第一百七十三 session D1048：`v0.8.4-pre.6` 發佈完成）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1048 | 2026-12-21 | `v0.8.4-pre.6` 發佈完成（PLAN-079 W1～W3）：CI 綠、更版重點、三文件 `4061a6ad`、Pages / link-check 綠、首頁 pre.6；通知 CT 版號；開 A-59，W5 與 CT P4 一起等 CT 6.12.0 | PLAN-079 |
 | D1047 | 2026-12-21 | U-262：A：T1167（PLAN-079 W3）直接合併進 main `b896da41`、分支已刪；掃描 0 → push，發 `0.8.4-pre.6`（PLAN-079 W1～W3） | T1167 / PLAN-079 |
 | D1046 | 2026-12-21 | T1167（PLAN-079 W3）收單 DONE：帳本、Settings「API 額度 Worker」（開關預設停用）、`bat_whoami.apiCreditWorker`、`disabled`、C-5 ② 分工修正、bat-batch 入帳；偏離 7 點接受；→ U-262 | T1167 / PLAN-079 |
 | D1045 | 2026-12-21 | U-261：A：T1166（PLAN-079 W2）直接合併進 main `c6d3208f`、分支已刪；派 W3 T1167（記帳、Settings 開關預設停用、`bat_whoami.apiCreditWorker`、`disabled`、C-5 ② 分工修正） | T1166 / T1167 / PLAN-079 |
@@ -1025,6 +1026,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1048 2026-12-21 11:23 — `v0.8.4-pre.6` 發佈完成
+
+- CI run `50717938872` 全綠（typecheck、tests、server-bundle ×3、三平台 build、release）；release `v0.8.4-pre.6` 建立於 11:20（prerelease，4 個 asset）。`gh release edit --notes-file`（已確認不是自動內容）。
+- `release-note.md` 最上方插入同內容、`CHANGELOG.md` `[0.8.4-pre.6] — 2026-12-21`、`README.md`（協作章節整合點表「BAT 下一個預覽版」→ `0.8.4-pre.6` 起、版本對照加 API 額度 Worker 一列，CT `>= v6.12.0` 預覽中）→ `4061a6ad`；掃描 0 → push；Pages run `50720611264` build / link-check / deploy 綠（1848 成功、0 錯誤）；首頁下載區 `0.8.4-pre.6`。NSIS 重裝驗收不需要（未改安裝程式路徑）。
+- 通知 CT 塔台 BAT 版號 `0.8.4-pre.6`。W5 真 key 驗收與 CT P4 一起做，等 CT 6.12.0 裝到使用者層；先開 A-59（安裝、Console 查額度與帳單日、Settings 填預算，開關維持停用）。
 
 ---
 
