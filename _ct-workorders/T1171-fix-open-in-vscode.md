@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1171
 title: "修 BUG-286：「以 VS Code 開啟」不再 10 秒後關掉 VS Code；Windows 預設 `code`／`.cmd` 能用、失敗都提示、設定說明更正、補測試"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-12-21T14:39:32+0800"
+updated_at: "2026-12-21T14:39:32+0800"
 repo: better-agent-terminal
 priority: P2
 sizing: S
@@ -44,7 +46,7 @@ memory_overrides:
 
 - **工單編號**：T1171
 - **類型**：bugfix
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：BUG-286
 - **建立時間**：2026-12-21 14:38 (UTC+8)
