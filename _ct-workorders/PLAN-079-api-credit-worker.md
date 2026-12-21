@@ -1,0 +1,55 @@
+---
+schema_version: 1
+schema_kind: plan
+id: PLAN-079
+title: "API 額度 Worker：CT 塔台判斷可用且尚有附送額度時，派 Worker 以 claude -p 扣 API 額度（BAT 派工 --credit api、包裝程式、記帳；CT 判斷規則）"
+status: IN_PROGRESS
+priority: medium
+created_at: "2026-12-21T09:15:04+0800"
+plan_type:
+  - feature
+links:
+  source: "使用者 2026-12-21「Worker 接收 ct-exec Txxxx 工單參數，之後不需對話，也不能用 API 額度嗎」「若須 CT 配合比較好控制也可通知 CT 塔台」「例如讓 CT 塔台判斷，若可用且 API 尚有免費額度，可指派 Worker 使用」；U-257：A（D1036）、U-258：A（D1038）"
+  related: [PLAN-078, T1164, T1165]
+---
+
+# PLAN-079 — API 額度 Worker
+
+## 元資料
+
+- **標題**：API 額度 Worker（CT 塔台判斷後派 `claude -p` Worker 扣 API 額度）
+- **狀態**：🔄 IN_PROGRESS（2026-12-21 09:15，U-258：A，D1038）
+- **優先級**：🟡 Medium
+- **類型**：功能
+- **建立時間**：2026-12-21 09:15 (UTC+8)
+- **前置**：PLAN-078（DONE，D1028）；研究 T1164（DONE，D1037）
+
+## 動機
+
+訂閱附送的 API 額度每期作廢。Worker 派工後不需要對話，但 BAT 派的 Worker 是互動式 claude，不在附送額度範圍，PLAN-078 也刻意讓所有派工扣訂閱。使用者希望由 CT 塔台判斷：BAT 支援、key 已存、還有附送額度、工單適合 → 派 API 額度 Worker；否則照舊訂閱。
+
+## 方向（T1164 推薦 (a′)，U-258：A）
+
+- BAT 派工多 `--credit api`：在 API 額度分頁跑 `claude -p "/ct-exec T####"`（沿用 BAT 的 `--mcp-config` / `--settings` / `--name`），不是互動式 claude。
+- BAT 包裝程式：`-p` 結束碼不代表工單完成（T1164 r2～r5），結束後檢查工單狀態，沒收尾就代為通知塔台「需要協助」＋原因代號。
+- 剩餘附送額度沒有官方 API → BAT 自己記帳（估計值）＋使用者設的本期預算；`bat_whoami` 回報能力與剩餘估計。
+- CT 塔台依判斷表決定；額度不足或中途用完時 BAT 不退回訂閱，由 CT 塔台明示裁示。
+- 🔴 沒帶 `--credit api` 的派工、所有既有分頁：命令、env 逐字不變（PLAN-078 原則 1 增補「明示 `--credit api` 的派工例外」）。
+
+## 拆單
+
+| W | 範圍 | 工單 | 狀態 |
+|---|---|---|---|
+| W1（BAT） | helper 派工 `--credit api [--max-budget-usd n] [--model id]`、拒絕 exit 14、API 額度分頁跑 `claude -p`、`CT_RUN_MODE=print` | T1165 | 派工中 |
+| W2（BAT） | 包裝程式（進度易讀、`apiKeySource` 檢查、結束後檢查工單並通知、原因代號） | 未開（W1 後） | — |
+| W3（BAT） | 記帳、Settings 每期預算／帳單日／安全邊際／手動校正、`bat_whoami.apiCreditWorker` | 未開（W2 後） | — |
+| W4（CT） | 工單 `credit` / `max_budget_usd` / `model`、派工判斷表、`CT_RUN_MODE=print` 時提問不原地等、收單記花費 | CT 塔台（HANDOVER `_handover-2026-12-21-api-credit-worker.md`） | 待 CT 確認契約 |
+| W5（驗收） | 使用者以真 key 跑 A-n（Console 看額度與帳單日、假工單 ≤ USD 0.10、上限用完的結束碼） | 未開 | — |
+
+## 介面契約（草案，送 CT 確認中；確認前可改，確認後雙方不得單方更改）
+
+見 T1165〈介面契約〉與 HANDOVER。
+
+## 歷程
+
+- 2026-12-21 09:15 開 PLAN（U-258：A，D1038）；HANDOVER 送 CT；W1 T1165 派工。

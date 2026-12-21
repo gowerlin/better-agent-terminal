@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 09:13 (UTC+8)（第一百七十三 session D1037：T1164 收單）
+> 最後更新：2026-12-21 09:15 (UTC+8)（第一百七十三 session D1038：U-258：A，PLAN-079）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1038 | 2026-12-21 | U-258：A：開 PLAN-079 API 額度 Worker；契約草案 HANDOVER 送 CT 塔台確認，同時派 BAT W1 T1165（`--credit api` 派工）；W2 包裝程式、W3 記帳依序 | PLAN-079 / T1165 |
 | D1037 | 2026-12-21 | T1164 收單 DONE：API 額度 Worker 可行，推薦 (a′)（派工 `--credit api`＋BAT 包裝程式跑 `claude -p`，CT 塔台依能力／剩餘預算／工單類型決定）；剩餘附送額度無官方 API → BAT 自記帳；→ U-258 | T1164 |
 | D1036 | 2026-12-21 | U-257：A：Worker 改用 API 額度先研究（`claude -p`／Agent SDK 跑 ct-exec、BAT／CT 機制影響、每張工單成本），開研究單 T1164，不改產品 | T1164 / PLAN-078 |
 | D1035 | 2026-12-20 | A-58 完成：`v0.8.4-pre.5` 真送 `T029?` 12 筆，實際輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011 → BUG-285 CLOSED | BUG-285 / T1163 |
@@ -1015,6 +1016,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1038 2026-12-21 09:15 — U-258：A，開 PLAN-079，HANDOVER 送 CT，派 W1
+
+- 使用者選 U-258：A（推薦）。開 PLAN-079（IN_PROGRESS medium）：CT 塔台判斷可用且尚有附送額度時，派 `claude -p` 的 API 額度 Worker。
+- HANDOVER `_handover-2026-12-21-api-credit-worker.md`（DRAFT）送 CT 塔台（`BMad-Guide · Tower`）：契約草案 C-1 `bat_whoami.apiCreditWorker`、C-2 `--credit api [--max-budget-usd n] [--model id]`、C-3 exit 14 `CREDIT_UNAVAILABLE <reason>`、C-4 `CT_RUN_MODE=print`（ct-exec 不原地等）、C-5 未收尾通知原因代號、C-6 `apiCost`、C-7 工單 `credit` / `max_budget_usd` / `model`、C-8 判斷表、C-9 不升 `bat_contract`；Q-1～Q-4。
+- W1 T1165（implementation，worktree）：helper 派工 `--credit api`、拒絕 exit 14、API 額度分頁跑 `claude -p`、`CT_RUN_MODE=print`；沒帶旗標逐字不變；不宣告支援（W3 才加 whoami 鍵）。CT 若改契約 → 執行中補充。
+- 依序：W2 包裝程式 → W3 記帳＋Settings＋whoami → CT W4 → W5 使用者真 key 驗收。
 
 ---
 

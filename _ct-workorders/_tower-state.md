@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T09:13:56+08:00"
+updated_at: "2026-12-21T09:16:46+08:00"
 
 
 
@@ -38,16 +38,17 @@ updated_at: "2026-12-21T09:13:56+08:00"
 
 
 
-session: "2026-12-21 09:13 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.5）：T1164 研究 DONE（API 額度 Worker 可行，推薦 (a′)），等 U-258"
+session: "2026-12-21 09:15 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.5）：U-258：A → PLAN-079 API 額度 Worker（HANDOVER 送 CT、W1 T1165 派工）"
 
 next_ids:
-  workorder: "T1165"
-  decision: "D1038"
+  workorder: "T1166"
+  decision: "D1039"
   bug: "BUG-286"
-  plan: "PLAN-079"
+  plan: "PLAN-080"
   user: "U-259"
   action: "A-59"
 todo:
+  - "PLAN-079 API 額度 Worker IN_PROGRESS（U-258：A，D1038）：HANDOVER `_handover-2026-12-21-api-credit-worker.md`（契約草案 C-1～C-9）已送 CT 塔台、等回覆；W1 T1165（`--credit api` 派工，worktree）派工中；W2 包裝程式、W3 記帳＋`bat_whoami.apiCreditWorker` 依序；W5 使用者真 key 驗收（A-n 草稿在 T1164）"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
@@ -72,19 +73,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-258"
-    workorder: "T1164"
-    kind: "decision"
-    source: "tower-question"
-    summary: "T1164 結論：API 額度 Worker 可行（推薦 (a′)）。下一步要怎麼走"
-    options:
-      - "A 開 PLAN-079，先把契約草案（〈要 CT 配合的事〉）送 CT 塔台確認，同時派 BAT W1（--credit api 派工）；W2 包裝程式、W3 記帳依序（推薦）"
-      - "B 先只做免費／小額的驗證（A-3 看 Console、A-1 ≤ USD 0.10、A-2 結束碼），結果出來再決定"
-      - "C 只寫過渡使用說明（使用者在 API 分頁自己跑 claude -p，不能通知與回收），不改 BAT"
-      - "D 不做"
-    recommended: "A"
-    created_at: "2026-12-21T09:13:56+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -115,6 +103,7 @@ reminders:
 - 09:03 使用者「若須 CT 配合比較好控制也可通知 CT 塔台」→ T1164〈塔台補充（執行中 #1）〉：Q4 / Q6 可納入 CT 配合方案、另列〈要 CT 配合的事〉，Worker 不直接聯絡 CT；已傳訊請 Worker 重讀。CT 塔台（`BMad-Guide · Tower`）待收單有具體提案再通知
 - 09:05 使用者補充方向「讓 CT 塔台判斷，若可用且 API 尚有免費額度，可指派 Worker 使用」→ T1164〈塔台補充（執行中 #2）〉：可用判斷、剩餘額度怎麼查（Admin API／BAT 自累計）、中途用完的接手、CT 判斷規則草案；已傳訊請 Worker 重讀
 - 09:13 T1164 收單 DONE（D1037）：commit `94c91732` / `01cd2c60` 只改工單檔；`session_ids` 已有；實測 6 次 `-p`、暫存已刪；`--close-worker T1164 --delay-ms 10000` exit 0；收單快照略過。結論：可行、推薦 (a′)，`-p` 結束碼不代表完成（需包裝程式）、剩餘附送額度無官方 API；→ U-258；編號起始 D1038 / U-259
+- 09:15 U-258：A（D1038）→ PLAN-079（IN_PROGRESS）、HANDOVER 送 CT（DRAFT）、W1 T1165（worktree）；編號起始 T1166 / PLAN-080 / D1039 / U-259
 
 ---
 
