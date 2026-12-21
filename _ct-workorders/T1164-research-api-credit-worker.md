@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1164
 title: "研究：Worker 改用 API 額度（派工後不需對話）——claude -p／Agent SDK 跑 ct-exec 的可行性、BAT／CT 機制影響、每張工單成本估算"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: maintenance
 priority: P2
 sizing: M
 created_at: "2026-12-21T08:59:31+0800"
+started_at: "2026-12-21T09:00:51+0800"
+updated_at: "2026-12-21T09:00:51+0800"
 depends_on: []
 related:
   - "PLAN-078（DONE，D1028）；T1146（D972：互動式 claude 不在附送額度範圍）；D1036（U-257：A）"
@@ -36,7 +38,7 @@ memory_overrides:
 
 - **工單編號**：T1164
 - **類型**：research
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：PLAN-078 後續（D1036，U-257：A）
 - **建立時間**：2026-12-21 08:59 (UTC+8)
