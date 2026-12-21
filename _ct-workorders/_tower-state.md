@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T08:58:41+08:00"
+updated_at: "2026-12-21T09:00:16+08:00"
 
 
 
@@ -38,16 +38,17 @@ updated_at: "2026-12-21T08:58:41+08:00"
 
 
 
-session: "2026-12-21 08:56 第一百七十三 session 開工（CT 6.11.0，BAT 0.8.4-pre.5）；熱區無進行中工單"
+session: "2026-12-21 09:00 第一百七十三 session（CT 6.11.0，BAT 0.8.4-pre.5）：U-257：A → 研究單 T1164（API 額度 Worker）派工"
 
 next_ids:
-  workorder: "T1164"
-  decision: "D1036"
+  workorder: "T1165"
+  decision: "D1037"
   bug: "BUG-286"
   plan: "PLAN-079"
   user: "U-258"
   action: "A-59"
 todo:
+  - "T1164 研究（API 額度 Worker：claude -p／SDK 跑 ct-exec 可行性、BAT／CT 機制影響、每張工單成本；U-257：A，D1036）：派工中，不改產品"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
   - "PLAN-078 DONE（D1028，D966～D1028）：W0～W6、API 預整理都在 main，`v0.8.4-pre.2`～`pre.4` 已發佈，bat-batch 真送 10 / 10（`.bat-batches/20261220-184149/`，gitignore）。①② 已開 T1163（D1029；② 更正：指南第 163 / 169 行本來就分 bash / PowerShell，改為補排錯提示）；低優先候選：③ `tools/api-prep` `.meta.json` `input_tokens` 只記非快取、`summarize` 本機輸出保留檔名、BAT 批次畫面入口"
   - "PLAN-067 第 4 次週清查 T1138 DONE（D942，下次 12-25）：BUG-271 CLOSED；後續單 U-227：A～D 已全部完成並隨 `v0.8.4-pre.1` 發佈（T1141 / T1142 / T1143，D954～D960）；日誌降噪（helper auth / Thumbnail render 佔 89%）與 recovery ERROR 降級列低優先候選；renderer 記憶體隨分頁數成長再觀察；`BAT-mem-sampling` 排程已移除、目錄依 U-228：A 已刪"
@@ -71,18 +72,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-257"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "Worker 改用 API 額度（派工後不需對話）要不要做：先研究可行性與成本，或手動試一張，或維持扣訂閱"
-    options:
-      - "A 開研究工單評估「API 額度 Worker」：claude -p／SDK 跑 ct-exec、hooks／提問／通知／回收是否照常、每張工單成本估算，不改產品（推薦）"
-      - "B 你先手動試一張小工單：在「終端（API 額度）」分頁以 claude -p 跑 ct-exec（塔台通知與分頁回收不會自動接上）"
-      - "C 不做，Worker 維持扣訂閱"
-    recommended: "A"
-    created_at: "2026-12-21T08:58:41+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -108,6 +97,8 @@ reminders:
 ### 第一百七十三 session 開工（2026-12-21 08:56 (UTC+8)）
 - CT v6.11.0、BAT `0.8.4-pre.5`；塔台 session `b94d0b00-b2d3-49b6-bced-ee0af3b2df9a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超
 - 熱區 T 559 / BUG 149 / PLAN 43 / EXP 1；無非終態工單；`main` = `origin/main` `afd7d556`；PLAN-067 上次清查 12-18（未滿 7 天）
+- 08:58 使用者問 Worker 派工後不需對話能否扣 API 額度 → 說明現行 Worker 是互動式 claude（不在附送額度範圍，PLAN-078 原則 1 刻意排除）→ U-257
+- 09:00 U-257：A（D1036）→ 研究單 T1164；編號起始 T1165 / D1037 / U-258
 
 ---
 
