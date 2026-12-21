@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T01:33:52+08:00"
+updated_at: "2026-12-21T08:56:33+08:00"
 
 
 
@@ -38,7 +38,7 @@ updated_at: "2026-12-21T01:33:52+08:00"
 
 
 
-session: "2026-12-21 01:33 第一百七十二 session 收工（CT 6.11.0，BAT 0.8.4-pre.5）：`v0.8.4-pre.4` / `pre.5` 發佈完成（D1025 / D1033）、PLAN-078 DONE（D1028）、BUG-285 CLOSED（T1163，A-58 真送驗收，D1035）；已 push"
+session: "2026-12-21 08:56 第一百七十三 session 開工（CT 6.11.0，BAT 0.8.4-pre.5）；熱區無進行中工單"
 
 next_ids:
   workorder: "T1164"
@@ -91,7 +91,15 @@ reminders:
 
 ---
 
-## 🛏 本 Session 收工快照 (第一百七十二 session, 2026-12-20 18:18 - 2026-12-21 01:33)
+## 🔆 本 Session（第一百七十三 session，進行中）
+
+### 第一百七十三 session 開工（2026-12-21 08:56 (UTC+8)）
+- CT v6.11.0、BAT `0.8.4-pre.5`；塔台 session `b94d0b00-b2d3-49b6-bced-ee0af3b2df9a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超
+- 熱區 T 559 / BUG 149 / PLAN 43 / EXP 1；無非終態工單；`main` = `origin/main` `afd7d556`；PLAN-067 上次清查 12-18（未滿 7 天）
+
+---
+
+## 🛏 前 Session 收工快照 (第一百七十二 session, 2026-12-20 18:18 - 2026-12-21 01:33)
 
 ### 主軸：`v0.8.4-pre.4` / `pre.5` 發佈、PLAN-078 結案、BUG-285 bat-batch 估計修正與驗收
 
@@ -126,7 +134,7 @@ reminders:
 
 ---
 
-## 🛏 前 Session 收工快照 (第一百七十一 session, 2026-12-20 13:17 - 18:16；第一百七十 session 只開工)
+## 🛏 前前 Session 收工快照 (第一百七十一 session, 2026-12-20 13:17 - 18:16；第一百七十 session 只開工)
 
 ### 主軸：PLAN-078 訂閱 / API 額度分流（W0～W6、API 預整理）、`v0.8.4-pre.2` / `pre.3` 發佈、`pre.4` 發佈中
 
