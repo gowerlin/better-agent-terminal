@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0-pre.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T12:06:22+08:00"
-session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0-pre.2，BAT 0.8.4-pre.6）：等 CT P4 全部跑完再派 W5 T1168"
+updated_at: "2026-12-21T13:01:30+08:00"
+session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0-pre.2，BAT 0.8.4-pre.6）：CT P4 全部 PASS，T1168 執行中"
 next_ids:
   workorder: "T1169"
   decision: "D1052"
@@ -104,6 +104,7 @@ reminders:
 - 12:41 CT P4-5b（CT T0688，CT D1271）：使用者把預算調到 3.3 後，CT 仍以讀 whoami 時的判斷派 `--credit api`（上限 3.92），BAT exit 0、照常建分頁 → 回覆 (a) 設計如此：契約 C-3（D1045）沒有剩餘不足的拒絕原因，剩餘由 CT 判斷，最後防線是 `--max-budget-usd` 與 Console 月上限；請 CT P3 寫明 whoami 到派工之間的空窗；BAT 不改契約。apiCost 跑完由 CT 轉來對帳
 - 12:4x CT P4-5b PASS（CT D1272）：T0688 apiCost 0.765272、final、20 輪、reason ok → 對帳一致：帳本 T0688 0.7653（12:41:34），本期已用 3.1928（校正 0.68＋T0681 0.6537＋T0684 0.2794＋T0685 0.8144＋T0688 0.7653），whoami 預算 3.3 → 剩餘 0（2.64 − 3.1928，下限 0）；預算調回 200 後應為 156.8072。S4（P4-6 auth-token＋收尾）在下一個 CT session，P4 全部結束再通知 → 派 T1168
 - 13:0x CT P4-6（auth-token）改兩半（CT U-93：A，D1274）：CT 端以替身 helper 驗處置（T0689 / T0690，不花額度）；BAT 端交 T1168 → 工單加 B-9（P4-5b 紀錄）、B-10（跑 auth-token 相關單元測試＋唯讀查 `creditSpawnRefusal` 是否涵蓋工作區 / 全域環境變數）；B-8 範圍改 P4-5 / 8
+- 13:01 CT 通知 P4 全部結束、全部 PASS（開關保持開，CT U-94：A，D1277；API 合計 2.5128，本期已用 3.1928；使用者 12-22 起 Console 對帳 CT A-33）：情境工單 T0681～T0690 → 派 T1168（verification，不適合 API → 訂閱；`--mode yolo --no-interactive --agent default` exit 0、`started:`，claude-cli，分頁 `e50cf0ec…`）；B-10 結論出來轉 CT
 
 ---
 
