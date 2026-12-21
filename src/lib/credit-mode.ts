@@ -110,6 +110,125 @@ export function creditModeProxyRefusal(channel: string, args: readonly unknown[]
   return { ok: false, created: false, code: API_MODE_LOCAL_ONLY }
 }
 
+// ── API credit Worker dispatch (PLAN-079 W1 / T1165, main + helper contract) ──
+
+/**
+ * PLAN-079 W1 / T1165: a Tower's helper dispatch `bat-terminal.mjs … --skill ct-exec --workorder <ID> --credit api
+ * [--max-budget-usd <n>] [--model <id>]` → an API credit Worker tab (`creditMode: 'api'`, the W2 env path) whose claude
+ * runs `-p` (`creditWorkerPrintArgs`). The one exception to PLAN-078 principle 1: only an explicit `--credit api`
+ * dispatch; 🔴 without it the request, the command, the env and the helper output are unchanged.
+ * Contract K-1…K-7 (T1165, sent to CT): docs/agent-guide/api-credit-mode.md「API 額度 Worker 派工（PLAN-079 W1）」.
+ */
+export const CREDIT_UNAVAILABLE = 'CREDIT_UNAVAILABLE' as const
+/** K-2: the helper's exit code of a refused API credit Worker (scripts/bat-terminal.mjs keeps a copy). */
+export const CREDIT_UNAVAILABLE_EXIT = 14
+/** K-2: why an API credit Worker was refused (stderr `credit: CREDIT_UNAVAILABLE <reason>`). */
+export type CreditWorkerRefusalReason = 'no-key' | 'auth-token' | 'remote' | 'not-claude' | 'not-ct-exec'
+export const CREDIT_WORKER_REFUSAL_REASONS: readonly CreditWorkerRefusalReason[] = ['no-key', 'auth-token', 'remote', 'not-claude', 'not-ct-exec']
+
+/** K-1: `--max-budget-usd` range and default (USD). */
+export const CREDIT_WORKER_MAX_BUDGET_MIN_USD = 0.01
+export const CREDIT_WORKER_MAX_BUDGET_MAX_USD = 100
+export const CREDIT_WORKER_DEFAULT_MAX_BUDGET_USD = 5
+/** K-1: `--model` — the same id rule as `codexModelLaunchArg` (src/lib/codex-model-args.ts `CODEX_MODEL_ID_*`). */
+export const CREDIT_WORKER_MODEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/
+export const CREDIT_WORKER_MODEL_MAX_LENGTH = 128
+
+/** K-4: the env main adds to an API credit Worker (a caller's own `CT_RUN_MODE` is dropped). */
+export const CT_RUN_MODE_ENV = 'CT_RUN_MODE'
+export const CT_RUN_MODE_PRINT = 'print'
+
+/** What main runs an API credit Worker with (never a key). */
+export interface CreditWorkerSpec {
+  maxBudgetUsd: number
+  model?: string
+}
+
+/** A refused API credit Worker (the create-agent-command answer; nothing created). */
+export interface CreditWorkerRefusal {
+  ok: false
+  code: typeof CREDIT_UNAVAILABLE
+  reason: CreditWorkerRefusalReason
+  /** English, one line; bat-terminal.mjs prints it. */
+  error: string
+}
+
+export function creditWorkerRefusal(reason: CreditWorkerRefusalReason): CreditWorkerRefusal {
+  const why: Record<CreditWorkerRefusalReason, string> = {
+    'no-key': 'no usable API credit key is stored in BAT (Settings → Advanced)',
+    'auth-token': 'the Worker would inherit a non-empty ANTHROPIC_AUTH_TOKEN (claude would use it instead of the key)',
+    remote: 'API credit Workers are local only (not a remote profile, not a headless bat-server)',
+    'not-claude': 'the agent is not claude-cli',
+    'not-ct-exec': 'only --skill ct-exec --workorder <ID> (not ct-done, --prompt or a raw command)',
+  }
+  return { ok: false, code: CREDIT_UNAVAILABLE, reason, error: `API credit Worker not created: ${why[reason]}. Nothing was created (not dispatched on the subscription instead).` }
+}
+
+/** K-2: the W2 refusal code of an API credit tab → the API credit Worker reason. */
+export function creditWorkerReasonOf(code: CreditModeRefusalCode): CreditWorkerRefusalReason {
+  if (code === API_KEY_UNAVAILABLE) return 'no-key'
+  if (code === AUTH_TOKEN_INHERITED) return 'auth-token'
+  return 'remote'
+}
+
+export function isCreditWorkerModel(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= CREDIT_WORKER_MODEL_MAX_LENGTH && CREDIT_WORKER_MODEL_PATTERN.test(value)
+}
+
+export function isCreditWorkerBudget(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+    && value >= CREDIT_WORKER_MAX_BUDGET_MIN_USD && value <= CREDIT_WORKER_MAX_BUDGET_MAX_USD
+}
+
+/**
+ * K-1: the API credit Worker fields of a `terminal:create-agent-command` payload (`credit`, `maxBudgetUsd`, `model`).
+ * `requested: false` = none of them is there (🔴 the dispatch is then exactly as before). A field without
+ * `credit: 'api'`, another `credit` value or a value out of range → `ok: false` (a usage error, nothing created).
+ */
+export function parseCreditWorkerRequest(payload: unknown):
+  | { requested: false }
+  | { requested: true; ok: true; spec: CreditWorkerSpec }
+  | { requested: true; ok: false; error: string } {
+  const p = payload && typeof payload === 'object' ? payload as Record<string, unknown> : {}
+  const has = (key: string) => Object.prototype.hasOwnProperty.call(p, key) && p[key] !== undefined && p[key] !== null
+  if (!has('credit') && !has('maxBudgetUsd') && !has('model')) return { requested: false }
+  if (!has('credit')) return { requested: true, ok: false, error: '--max-budget-usd / --model need --credit api' }
+  if (p.credit !== 'api') return { requested: true, ok: false, error: `invalid credit '${String(p.credit)}' (expected: api)` }
+  const maxBudgetUsd = has('maxBudgetUsd') ? p.maxBudgetUsd : CREDIT_WORKER_DEFAULT_MAX_BUDGET_USD
+  if (!isCreditWorkerBudget(maxBudgetUsd)) {
+    return { requested: true, ok: false, error: `invalid maxBudgetUsd (expected a number ${CREDIT_WORKER_MAX_BUDGET_MIN_USD}-${CREDIT_WORKER_MAX_BUDGET_MAX_USD})` }
+  }
+  if (has('model') && !isCreditWorkerModel(p.model)) return { requested: true, ok: false, error: 'invalid model id' }
+  return { requested: true, ok: true, spec: { maxBudgetUsd, ...(has('model') ? { model: p.model as string } : {}) } }
+}
+
+/** A budget as the command and the helper print it (`5`, `0.5`, `12.25`). */
+export function formatCreditWorkerBudget(usd: number): string {
+  return String(Number(usd.toFixed(6)))
+}
+
+/**
+ * K-5: what the claude dispatch command gets before its prompt (after BAT's args and the custom args): `-p` + stream
+ * JSON + the budget [+ the model]. 🔴 Only the API credit Worker branch of `createAgentPromptCommandBuilder` uses it;
+ * never in `agentCustomArgs` or any shared setting. The budget is a number and the model matches
+ * `CREDIT_WORKER_MODEL_PATTERN`, so neither needs quoting in any shell.
+ */
+export function creditWorkerPrintArgs(spec: CreditWorkerSpec): string {
+  const model = spec.model && isCreditWorkerModel(spec.model) ? ` --model ${spec.model}` : ''
+  return `-p --output-format stream-json --verbose --max-budget-usd ${formatCreditWorkerBudget(spec.maxBudgetUsd)}${model}`
+}
+
+/** K-6: the stdout line after `agent:` (scripts/bat-terminal.mjs prints the same text). */
+export function creditWorkerStdoutLine(spec: CreditWorkerSpec): string {
+  return `  credit: api (max-budget-usd ${formatCreditWorkerBudget(spec.maxBudgetUsd)}${spec.model ? `, model ${spec.model}` : ''})`
+}
+
+/** K-4: an API credit Worker's custom env — the caller's `CT_RUN_MODE` dropped, `CT_RUN_MODE=print` added. */
+export function creditWorkerCustomEnv(customEnv: Record<string, string> | undefined): Record<string, string> {
+  const kept = Object.fromEntries(Object.entries(customEnv ?? {}).filter(([key]) => key.toUpperCase() !== CT_RUN_MODE_ENV))
+  return { ...kept, [CT_RUN_MODE_ENV]: CT_RUN_MODE_PRINT }
+}
+
 // ── claude's custom API key prompt (renderer, read only) ──────────────────
 
 /**

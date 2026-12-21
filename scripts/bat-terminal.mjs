@@ -95,6 +95,7 @@ if (process.platform === 'win32') {
 const HELP_TEXT = `Usage: bat-terminal.mjs [options] <command> [args...]
        bat-terminal.mjs [options] --prompt <text>
        bat-terminal.mjs [options] --skill <name> --workorder <T####> [--isolation worktree] [--wait-started <ms>]
+       bat-terminal.mjs [options] --skill ct-exec --workorder <T####> --credit api [--max-budget-usd <n>] [--model <id>]
        bat-terminal.mjs --close-worker <T####> --notify-id <id> [--delay-ms <n>] [--worktree keep|remove|archive]
        bat-terminal.mjs --set-role tower [--mode yolo|ask|off|on] [--terminal-id <id>] [--agent <id>]
        bat-terminal.mjs --worktree-status [<T####> --notify-id <id>]
@@ -148,6 +149,23 @@ Options:
                          Without it nothing changes (no wait, no "started:" line). A BAT whose
                          helper does not know it exits 1 with "Unknown option '--wait-started'"
                          and creates no terminal.
+  --credit api           PLAN-079 W1: a Tower's --skill ct-exec --workorder <ID> only. The Worker tab
+                         is an API credit tab (the key stored in BAT goes into its env only, badge
+                         "API", title + " · API"; CT_RUN_MODE=print) and its claude runs with -p
+                         --output-format stream-json --verbose --max-budget-usd <n> [--model <id>]
+                         (back to the shell prompt when done; the tab stays). Works with
+                         --isolation, --wait-started, --mode, --no-interactive. stdout gets
+                         "  credit: api (max-budget-usd <n>[, model <id>])" after the agent line.
+                         Exit 14 (stderr "credit: CREDIT_UNAVAILABLE <reason>"): no-key, auth-token
+                         (an ANTHROPIC_AUTH_TOKEN would be inherited), remote (not this machine's
+                         BAT), not-claude (the agent is not claude-cli), not-ct-exec (ct-done,
+                         --prompt or a raw <command>); nothing is created, never on the
+                         subscription instead. A helper that does not know it exits 1 with
+                         "Unknown option '--credit'".
+  --max-budget-usd <n>   With --credit api: claude's spending cap for this Worker, USD 0.01-100
+                         (default 5; claude may go over by about one turn).
+  --model <id>           With --credit api: the claude model (default: the workspace's claude
+                         settings).
   --help, -h             Show this help message
   --version              Show version
 
@@ -275,6 +293,7 @@ Examples:
   node scripts/bat-terminal.mjs --close-worker T0001 --notify-id "$BAT_TERMINAL_ID" --delay-ms 10000
   node scripts/bat-terminal.mjs --notify-id <id> --workspace <uuid> --skill ct-exec --workorder T0001 --isolation worktree
   node scripts/bat-terminal.mjs --close-worker T0001 --notify-id "$BAT_TERMINAL_ID" --worktree remove
+  node scripts/bat-terminal.mjs --notify-id <id> --workspace <uuid> --mode yolo --skill ct-exec --workorder T0001 --credit api --max-budget-usd 3
   node scripts/bat-terminal.mjs --set-role tower --agent claude
   node scripts/bat-terminal.mjs --set-role tower --mode yolo
   node scripts/bat-terminal.mjs --set-role tower --bat-contract 2 --mode yolo
@@ -294,7 +313,19 @@ Examples:
 //   - src/utils/control-tower-launch.ts  buildControlTowerWorkOrderCommand()
 const WORKORDER_ID_PATTERN = /^(?:[A-Z]{2,4}-)?T\d+$/
 
-const KNOWN_FLAGS = ['--cwd', '--notify-id', '--workspace', '--agent', '--prompt', '--skill', '--workorder', '--mode', '--interactive', '--no-interactive', '--close-worker', '--delay-ms', '--set-role', '--terminal-id', '--bat-contract', '--isolation', '--worktree', '--worktree-status', '--wait-started', '--answer', '--choice', '--new-conversation', '--now', '--countdown', '--help', '-h', '--version']
+const KNOWN_FLAGS = ['--cwd', '--notify-id', '--workspace', '--agent', '--prompt', '--skill', '--workorder', '--mode', '--interactive', '--no-interactive', '--close-worker', '--delay-ms', '--set-role', '--terminal-id', '--bat-contract', '--isolation', '--worktree', '--worktree-status', '--wait-started', '--answer', '--choice', '--new-conversation', '--now', '--countdown', '--credit', '--max-budget-usd', '--model', '--help', '-h', '--version']
+
+// PLAN-079 W1 / T1165 (K-1 / K-2, a contract with CT): `--credit api [--max-budget-usd <n>] [--model <id>]`.
+// ⚠️ Sibling copies of src/lib/credit-mode.ts (CREDIT_UNAVAILABLE_EXIT, CREDIT_WORKER_*): no module path is shared
+// between this helper and main.
+const CREDIT_UNAVAILABLE_EXIT = 14
+const CREDIT_MODES = ['api']
+const CREDIT_MAX_BUDGET_MIN_USD = 0.01
+const CREDIT_MAX_BUDGET_MAX_USD = 100
+const CREDIT_MODEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/
+const CREDIT_MODEL_MAX_LENGTH = 128
+// the key is read (safeStorage) after a possible 2 s Recovery hold: more than the plain 3 s
+const CREDIT_INVOKE_TIMEOUT_MS = 10_000
 
 // PLAN-041 / T0535: `--close-worker` exit codes (contract shared with CT, PLAN-041「介面契約」).
 const CLOSE_WORKER_EXIT = { NOT_FOUND: 3, NOT_OWNER: 4, AMBIGUOUS: 5, BUSY: 6 }
@@ -416,6 +447,10 @@ let choice = null
 let newConversation = false
 let newConversationNow = false
 let newConversationCountdown = null
+// PLAN-079 W1 / T1165: --credit api [--max-budget-usd <n>] [--model <id>] (null = not given)
+let credit = null
+let maxBudgetUsd = null
+let creditModel = null
 
 let i = 0
 while (i < rawArgs.length) {
@@ -663,6 +698,51 @@ while (i < rawArgs.length) {
       console.error(`[bat-terminal] --wait-started ${value}: waiting at most ${WAIT_STARTED_MAX_MS} ms.`)
       waitStartedMs = WAIT_STARTED_MAX_MS
     }
+    i += 2
+    continue
+  }
+
+  // PLAN-079 W1 / T1165 (K-1): an API credit Worker (creating modes only: a create flag)
+  if (arg === '--credit') {
+    createFlags.push(arg)
+    const value = rawArgs[i + 1]
+    if (!value) { printUsageError(`--credit requires a value (${CREDIT_MODES.join('|')})`); process.exit(1) }
+    const normalized = value.trim().toLowerCase()
+    if (!CREDIT_MODES.includes(normalized)) {
+      console.error(`Error: Invalid --credit value: '${value}' (expected one of: ${CREDIT_MODES.join(', ')})`)
+      logEvent('bat-terminal', 'exit', { code: 1, reason: 'invalid-credit' })
+      process.exit(1)
+    }
+    credit = normalized
+    i += 2
+    continue
+  }
+
+  if (arg === '--max-budget-usd') {
+    createFlags.push(arg)
+    const value = rawArgs[i + 1]
+    if (!value) { printUsageError('--max-budget-usd requires a number of USD'); process.exit(1) }
+    const usd = /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value.trim()) : NaN
+    if (!Number.isFinite(usd) || usd < CREDIT_MAX_BUDGET_MIN_USD || usd > CREDIT_MAX_BUDGET_MAX_USD) {
+      console.error(`Error: Invalid --max-budget-usd value: '${value}' (expected a number ${CREDIT_MAX_BUDGET_MIN_USD}-${CREDIT_MAX_BUDGET_MAX_USD}, e.g. 5)`)
+      logEvent('bat-terminal', 'exit', { code: 1, reason: 'invalid-max-budget-usd' })
+      process.exit(1)
+    }
+    maxBudgetUsd = usd
+    i += 2
+    continue
+  }
+
+  if (arg === '--model') {
+    createFlags.push(arg)
+    const value = rawArgs[i + 1]
+    if (!value) { printUsageError('--model requires a model id'); process.exit(1) }
+    if (value.length > CREDIT_MODEL_MAX_LENGTH || !CREDIT_MODEL_PATTERN.test(value)) {
+      console.error(`Error: Invalid --model value: '${value}' (expected a model id: letters, digits, . _ : -; at most ${CREDIT_MODEL_MAX_LENGTH} characters)`)
+      logEvent('bat-terminal', 'exit', { code: 1, reason: 'invalid-model' })
+      process.exit(1)
+    }
+    creditModel = value
     i += 2
     continue
   }
@@ -940,6 +1020,20 @@ if (isolation && !hasSkillMode) {
   process.exit(1)
 }
 
+// PLAN-079 W1 / T1165 (K-1 / K-2): --max-budget-usd / --model need --credit api; an API credit Worker is a
+// `--skill ct-exec` dispatch only (BAT refuses the rest too; raw command mode cannot even carry it)
+if ((maxBudgetUsd !== null || creditModel !== null) && !credit) {
+  printUsageError(`${maxBudgetUsd !== null ? '--max-budget-usd' : '--model'} is only valid with --credit api`)
+  logEvent('bat-terminal', 'exit', { code: 1, reason: 'credit-option-without-credit' })
+  process.exit(1)
+}
+if (credit && !closeWorker && !setRole && !worktreeStatus && !answer && !newConversation && !(hasSkillMode && skill === 'ct-exec')) {
+  console.error('Error: --credit api needs --skill ct-exec --workorder <ID> (not ct-done, --prompt or a raw <command>); nothing was created.')
+  console.error('credit: CREDIT_UNAVAILABLE not-ct-exec')
+  logEvent('bat-terminal', 'exit', { code: CREDIT_UNAVAILABLE_EXIT, reason: 'credit-unavailable', credit: 'api', creditReason: 'not-ct-exec' })
+  process.exit(CREDIT_UNAVAILABLE_EXIT)
+}
+
 // T0600: the Tower may only query its own Workers (the new tab's tower = --notify-id)
 if (waitStartedMs !== null && !closeWorker && !setRole && !worktreeStatus && !answer && !newConversation && !notifyId) {
   printUsageError('--wait-started requires --notify-id <the Tower terminal ID> (the Tower may only query its own Workers)')
@@ -972,6 +1066,8 @@ logEvent('bat-terminal', 'parsed', {
   ...(setRole ? { setRole, roleTerminalId, roleMode, agentHint: agentGiven ? agent : null } : {}),
   ...(worktreeStatus ? { worktreeStatus: worktreeStatusWorkorder ?? 'self' } : {}),
   ...(waitStartedMs !== null ? { waitStartedMs } : {}),
+  // T1165: the flag, the budget and the model id only (BAT holds the key; the helper never sees it)
+  ...(credit ? { credit, maxBudgetUsd, model: creditModel } : {}),
   // T0608: the id and the choice only (the answer text is on stdin, never logged)
   ...(answer ? { answer, choice } : {}),
   // T1053: the options only (the request carries no text)
@@ -1419,6 +1515,12 @@ async function main() {
   invokePayload.reportLanding = true
   // PLAN-047 W1 / T0583: BAT creates (or reuses) the worktree before the terminal
   if (isolation) invokePayload.isolation = isolation
+  // PLAN-079 W1 / T1165 (K-1): an API credit Worker (BAT applies the default budget when none is given)
+  if (credit) {
+    invokePayload.credit = credit
+    if (maxBudgetUsd !== null) invokePayload.maxBudgetUsd = maxBudgetUsd
+    if (creditModel !== null) invokePayload.model = creditModel
+  }
   // T0180/BUG-041 Phase 2.2: Inject CT_MODE / CT_INTERACTIVE env when explicitly specified.
   // Unset values are NOT injected (strict stateless — Worker falls back to workorder rules).
   if (mode) {
@@ -1446,6 +1548,7 @@ async function main() {
     command,
     customEnv: invokePayload.customEnv ?? null,
     ...(isolation ? { isolation } : {}),
+    ...(credit ? { credit, maxBudgetUsd, model: creditModel } : {}),
   })
 
   const invokeId = makeId()
@@ -1457,7 +1560,7 @@ async function main() {
   }))
 
   // T0200/BUG-046: See matching defensive wrap on auth await above.
-  const invokeTimeoutMs = isolation ? ISOLATED_INVOKE_TIMEOUT_MS : 3000
+  const invokeTimeoutMs = isolation ? ISOLATED_INVOKE_TIMEOUT_MS : credit ? CREDIT_INVOKE_TIMEOUT_MS : 3000
   logEvent('bat-terminal', 'await-invoke-response', { timeoutMs: invokeTimeoutMs })
   let invokeResp
   try {
@@ -1510,6 +1613,15 @@ async function main() {
       ws.close()
       process.exit(WORKTREE_FAILED_EXIT)
     }
+    // PLAN-079 W1 / T1165 (K-2): an API credit Worker refused — its own exit code, the reason on stderr
+    if (code === 'CREDIT_UNAVAILABLE') {
+      const reason = typeof invokeResult.reason === 'string' && /^[a-z-]+$/.test(invokeResult.reason) ? invokeResult.reason : 'unknown'
+      console.error(`credit: CREDIT_UNAVAILABLE ${reason}`)
+      logEvent('bat-terminal', 'terminal-created', { result: 'refused', code, credit: 'api', creditReason: reason, ...responseDiag })
+      logEvent('bat-terminal', 'exit', { code: CREDIT_UNAVAILABLE_EXIT, reason: 'credit-unavailable', creditReason: reason })
+      ws.close()
+      process.exit(CREDIT_UNAVAILABLE_EXIT)
+    }
     // BUG-132 (T0527): yolo dispatch from a cwd that belongs to another workspace.
     if (code === 'DISPATCH_CWD_OTHER_WORKSPACE' && invokeResult.cwdWorkspace && invokeResult.landingWorkspace) {
       console.error(`  cwd workspace:     ${describeNamed(invokeResult.cwdWorkspace)}`)
@@ -1543,6 +1655,16 @@ async function main() {
   console.log(`✓ Terminal created: ${terminalId}`)
   const landing = describeLanding(invokeResult)
   for (const line of landing.lines) console.log(line)
+  // PLAN-079 W1 / T1165 (K-6): what BAT runs the API credit Worker with, after the agent line
+  const creditReport = credit && invokeResult && typeof invokeResult === 'object' && invokeResult.credit && typeof invokeResult.credit === 'object'
+    ? invokeResult.credit
+    : null
+  if (creditReport && typeof creditReport.maxBudgetUsd === 'number') {
+    const model = typeof creditReport.model === 'string' && CREDIT_MODEL_PATTERN.test(creditReport.model) ? `, model ${creditReport.model}` : ''
+    console.log(`  credit: api (max-budget-usd ${String(Number(creditReport.maxBudgetUsd.toFixed(6)))}${model})`)
+  } else if (credit) {
+    console.error('[bat-terminal] --credit api: this BAT did not report an API credit Worker (BAT older than PLAN-079 W1?).')
+  }
   // PLAN-047 W1 / T0583: the Worker's worktree
   const worktree = invokeResult && typeof invokeResult === 'object' && invokeResult.worktree && typeof invokeResult.worktree === 'object'
     ? invokeResult.worktree
@@ -1561,6 +1683,7 @@ async function main() {
     terminalId,
     ...(landing.workspace ? { landing: landing.workspace } : {}),
     ...(landing.agent ? { agent: landing.agent } : {}),
+    ...(credit ? { credit: 'api', maxBudgetUsd: creditReport?.maxBudgetUsd ?? null, model: creditReport?.model ?? null } : {}),
     ...(isolation ? {
       isolation,
       worktree: worktree?.path ?? null,

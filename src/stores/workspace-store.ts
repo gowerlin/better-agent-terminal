@@ -1,4 +1,4 @@
-import { creditModeCreateFields, normalizeCreditMode, type CreditMode } from '../lib/credit-mode'
+import { apiCreditTerminalTitle, creditModeCreateFields, normalizeCreditMode, type CreditMode } from '../lib/credit-mode'
 import { v4 as uuidv4 } from 'uuid'
 import type { Workspace, TerminalInstance, AppState, CtWorktreeInfo } from '../types'
 import { AgentPresetId, getAgentPreset } from '../types/agent-presets'
@@ -580,7 +580,7 @@ class WorkspaceStore {
    *  T0553: the title is `<agent> · Worker · <workorder>` for a Worker, else the agent or the
    *  command's file name (`externalTerminalTitle`); a tab a remote server created is marked
    *  `remoteOrigin` (thumbnail badge) instead of the old `Remote:` title prefix. */
-  addExternalTerminal(info: { id: string; cwd: string; command?: string; agent?: string; agentName?: string; workspaceId?: string; towerTerminalId?: string; workorder?: string; ctWorktree?: CtWorktreeInfo; workspaceResolved?: boolean; remote?: boolean; dispatchedByHelper?: boolean; ptyAgentPreset?: string }): TerminalInstance | null {
+  addExternalTerminal(info: { id: string; cwd: string; command?: string; agent?: string; agentName?: string; workspaceId?: string; towerTerminalId?: string; workorder?: string; ctWorktree?: CtWorktreeInfo; workspaceResolved?: boolean; remote?: boolean; dispatchedByHelper?: boolean; ptyAgentPreset?: string; creditMode?: unknown }): TerminalInstance | null {
     // Avoid duplicates — PTY already tracked
     if (this.state.terminals.some(t => t.id === info.id)) return null
 
@@ -626,7 +626,11 @@ class WorkspaceStore {
     }
     if (!workspace) return null
 
-    const title = externalTerminalTitle({ ...info, ...workerOwnership(info) })
+    // PLAN-079 W1 / T1165 (K-4): a local API credit Worker (main's flag; a remote server's event never carries one) —
+    // the Worker title + ` · API`, the flag saved with the tab (⏻ / BAT reopen keep API mode)
+    const credit = info.remote ? {} : creditModeCreateFields(info)
+    const baseTitle = externalTerminalTitle({ ...info, ...workerOwnership(info) })
+    const title = credit.creditMode ? apiCreditTerminalTitle(baseTitle) : baseTitle
     const terminal: TerminalInstance = {
       id: info.id,
       workspaceId: workspace.id,
@@ -639,6 +643,7 @@ class WorkspaceStore {
       ...(info.remote ? { remoteOrigin: true } : {}),
       // T1017: the PTY's agy preset, for the thumbnail preview only — not `agentPreset`, not saved
       ...(typeof info.ptyAgentPreset === 'string' && info.ptyAgentPreset ? { previewAgentPreset: info.ptyAgentPreset } : {}),
+      ...credit, // T1165
       scrollbackBuffer: [],
       lastActivityTime: Date.now()
     }

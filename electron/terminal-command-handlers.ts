@@ -19,6 +19,20 @@ import { buildAgyPromptCommand, type AgyPromptCommand, type AgyTrustDecision } f
 import { buildCodexPromptCommand, type CodexPromptCommand, type CodexTrustDecision } from '../src/lib/codex-dispatch-trust'
 import { createdExternallyPreviewPreset } from '../src/lib/terminal-screen-preview'
 import {
+  CREDIT_MODE_LOG_TAG,
+  creditWorkerCustomEnv,
+  creditWorkerPrintArgs,
+  creditWorkerReasonOf,
+  creditWorkerRefusal,
+  isCreditModeRefusalCode,
+  parseCreditWorkerRequest,
+  type CreditMode,
+  type CreditModeRefusalCode,
+  type CreditWorkerRefusal,
+  type CreditWorkerRefusalReason,
+  type CreditWorkerSpec,
+} from '../src/lib/credit-mode'
+import {
   passThroughDispatchWorkspace,
   type DispatchCwdCheck,
   type DispatchWorkspaceRequest,
@@ -78,7 +92,18 @@ interface TerminalPtyManager {
     agentPreset?: string
     /** BUG-245 / T1007: a restricted panel Worker (`terminal:panel-dispatch` only). */
     helperRole?: 'restricted'
-  }): boolean
+    /** PLAN-079 W1 / T1165: an API credit Worker (its key is the second argument, never part of the options). */
+    creditMode?: CreditMode
+  }, credit?: { ANTHROPIC_API_KEY: string } | null): boolean
+  /**
+   * PLAN-079 W1 / T1165: this host holds the API credit key (Electron main's PtyManager; headless: false / absent).
+   * Absent or false → an API credit Worker is refused `remote`.
+   */
+  holdsApiCreditKey?(): boolean
+  /** PLAN-078 W2 / T1153: the key for one spawn (null = none); 🔴 passed straight to `create` and dropped. */
+  resolveCreditEnv?(): Promise<{ ANTHROPIC_API_KEY: string } | null>
+  /** PLAN-078 W2 / T1153: why an API credit tab may not be spawned (no key / an inherited ANTHROPIC_AUTH_TOKEN), or null. */
+  creditSpawnRefusal?(credit: { ANTHROPIC_API_KEY: string } | null, customEnv: Record<string, string> | undefined): CreditModeRefusalCode | null
   /**
    * BUG-263 / T1068: PTY `id` was just created for a helper / panel dispatch — Electron keeps its launch
    * (preset + CT dispatch flags) for after BAT reopens (electron/worker-launch-persistence.ts).
@@ -132,6 +157,10 @@ interface TerminalAgentCommandOptions {
   reportLanding?: boolean
   /** PLAN-047 W1 / T0583: `'worktree'` (`--isolation worktree`, skill mode only). */
   isolation?: string
+  /** PLAN-079 W1 / T1165 (K-1): `'api'` (`--credit api`, a Tower's `--skill ct-exec` only; `parseCreditWorkerRequest`). */
+  credit?: string
+  maxBudgetUsd?: number
+  model?: string
 }
 
 /**
@@ -166,6 +195,8 @@ export interface TerminalCreatedReport {
     mainCheckout: string
     reused: boolean
   }
+  /** PLAN-079 W1 / T1165 (K-6): an API credit Worker — what it runs with (never a key). */
+  credit?: { mode: 'api' } & CreditWorkerSpec
 }
 
 /**
@@ -273,6 +304,8 @@ export interface BuiltAgentCommand {
    */
   codexTrust?: CodexTrustDecision
   codexCommandForCwd?: (cwd: string | null | undefined) => CodexPromptCommand
+  /** PLAN-079 W1 / T1165: an API credit Worker build whose agent is not claude-cli (`command` is empty: not launched). */
+  creditRefusal?: 'not-claude'
 }
 
 /**
@@ -662,7 +695,19 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
    * `commandForCwd` (PLAN-071 P3 / T0992, H-7): an isolated agy dispatch — its command is built again
    * for the prepared worktree cwd (agy trusts the exact cwd only), and the trust decision logged.
    */
-  const createWithCommand = async (_ctx: HandlerContext, opts: TerminalCommandOptions, resolved?: DispatchWorkspaceResolution, isolation?: DispatchIsolation, dispatchShell?: DispatchShell, agentPreset?: string, helperRole?: 'restricted', panelDispatch?: boolean) => {
+  /** PLAN-079 W1 / T1165 (K-2): a refused API credit Worker (logged with the reason only; nothing created). */
+  const creditWorkerRefused = (id: string, reason: CreditWorkerRefusalReason): CreditWorkerRefusal => {
+    deps.logger.warn(`[agent-command] credit worker id=${id} ${CREDIT_MODE_LOG_TAG} refused: ${reason}`)
+    deps.mirrorToBatScripts('ipc-result', { channel: 'terminal:create-agent-command', terminalId: id, result: false, reason: 'CREDIT_UNAVAILABLE', credit: 'api', creditReason: reason })
+    return creditWorkerRefusal(reason)
+  }
+
+  /**
+   * `creditWorker` (PLAN-079 W1 / T1165): an API credit Worker from create-agent-command only — never from the
+   * create-with-command payload. The key is asked for after the Recovery hold and before the worktree (a refusal
+   * leaves nothing), passed straight to `ptyManager.create` and dropped.
+   */
+  const createWithCommand = async (_ctx: HandlerContext, opts: TerminalCommandOptions, resolved?: DispatchWorkspaceResolution, isolation?: DispatchIsolation, dispatchShell?: DispatchShell, agentPreset?: string, helperRole?: 'restricted', panelDispatch?: boolean, creditWorker?: CreditWorkerSpec) => {
     const ptyManager = deps.getPtyManager()
     let reusedExisting = ptyManager ? ptyManager.isAlive(opts.id) : false
     const customEnv = deps.pickWhitelistedEnv(opts.customEnv)
@@ -737,6 +782,21 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       deps.logger.log(`[BUG-146] terminal:create-with-command id=${opts.id} released: reused=${reusedExisting}`)
     }
 
+    // PLAN-079 W1 / T1165 (K-2): an API credit Worker — the key now (after the hold, before the worktree), refused
+    // without one or with an inherited ANTHROPIC_AUTH_TOKEN (W2's `creditSpawnRefusal`); never created as a plain tab
+    let credit: { ANTHROPIC_API_KEY: string } | null = null
+    if (creditWorker) {
+      if (ptyManager.holdsApiCreditKey?.() !== true || !ptyManager.resolveCreditEnv || !ptyManager.creditSpawnRefusal) {
+        return creditWorkerRefused(opts.id, 'remote')
+      }
+      credit = await ptyManager.resolveCreditEnv()
+      const refusal = ptyManager.creditSpawnRefusal(credit, opts.customEnv)
+      if (refusal) {
+        credit = null
+        return creditWorkerRefused(opts.id, creditWorkerReasonOf(refusal))
+      }
+    }
+
     // PLAN-047 W1 / T0583: `--isolation worktree` — the Worker runs in its own worktree (created or
     // reused here, after the Recovery hold and before the PTY); BAT adds CT_HOME / CT_WORKTREE*.
     let cwd = opts.cwd
@@ -792,10 +852,12 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       spawn: shellBasename(shell.spawn),
     })
 
-    const created = ptyManager.create({
+    // PLAN-079 W1 / T1165 (K-4): `CT_RUN_MODE=print` from main (a caller's own value dropped)
+    if (creditWorker) customEnvForPty = creditWorkerCustomEnv(customEnvForPty)
+    const createOptions = {
       id: opts.id,
       cwd,
-      type: 'terminal',
+      type: 'terminal' as const,
       shell: shell.spawn,
       customEnv: customEnvForPty,
       workspaceId: landing.workspaceId,
@@ -805,7 +867,24 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       ...(agentPreset ? { agentPreset } : {}),
       // BUG-245 / T1007: a restricted panel Worker (`terminal:panel-dispatch` only)
       ...(helperRole ? { helperRole } : {}),
-    })
+    }
+    let created: boolean
+    if (creditWorker) {
+      // T1165 (K-4): the W2 API credit tab path (`buildPtyEnv` puts the key into this PTY's env only)
+      try {
+        created = ptyManager.create({ ...createOptions, creditMode: 'api' }, credit)
+      } catch (error) {
+        const code = (error as { code?: unknown } | null)?.code
+        if (!isCreditModeRefusalCode(code)) throw error
+        return creditWorkerRefused(opts.id, creditWorkerReasonOf(code))
+      } finally {
+        credit = null
+      }
+      deps.logger.log(`[agent-command] credit worker id=${opts.id} ${CREDIT_MODE_LOG_TAG} created=${created} maxBudgetUsd=${creditWorker.maxBudgetUsd} model=${creditWorker.model ?? 'workspace'}`)
+      deps.mirrorToBatScripts('credit-worker', { channel: 'terminal:create-agent-command', terminalId: opts.id, credit: 'api', created, maxBudgetUsd: creditWorker.maxBudgetUsd, model: creditWorker.model ?? null })
+    } else {
+      created = ptyManager.create(createOptions)
+    }
     // BUG-263 / T1068: a Worker BAT dispatched — a helper's (`--mode` → `CT_MODE`) or the panel's (`CT_MODE` =
     // the bound Tower's declared mode). Not a window's create-with-command (its env is the request's), not a
     // reused running id. Electron keeps the launch for after BAT reopens; headless keeps nothing.
@@ -847,6 +926,8 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
         // T1017 (BUG-247 follow-up): the agy preset recorded on the PTY, so the tab's thumbnail reads
         // its xterm screen (renderer `previewAgentPreset`, never saved); other presets: not sent
         ...(previewPreset ? { ptyAgentPreset: previewPreset } : {}),
+        // PLAN-079 W1 / T1165 (K-4): an API credit Worker — the flag only (badge, ` · API`, saved with the tab)
+        ...(creditWorker ? { creditMode: 'api' as const } : {}),
       }
       if (deps.emit) {
         deps.emit('terminal:created-externally', payload)
@@ -899,6 +980,8 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
             reused: worktree.reused,
           },
         } : {}),
+        // T1165 (K-6)
+        ...(creditWorker ? { credit: { mode: 'api' as const, ...creditWorker } } : {}),
       }
       return report
     }
@@ -909,6 +992,12 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     const isolation = opts && typeof opts === 'object' ? (opts as { isolation?: unknown }).isolation : undefined
     if (isolation !== undefined && isolation !== null) {
       return worktreeFailed('terminal:create-with-command', String((opts as { id?: unknown }).id ?? 'n/a'), '--isolation worktree needs --skill and --workorder (raw command mode is not isolated)')
+    }
+    // PLAN-079 W1 / T1165 (K-2 / K-3): an API credit Worker is a `--skill ct-exec` dispatch only (and the payload's
+    // `creditMode` is never taken here: a window's API tab is `pty:create`)
+    const rawCredit = opts && typeof opts === 'object' ? opts as Record<string, unknown> : {}
+    if (parseCreditWorkerRequest(rawCredit).requested || (rawCredit.creditMode !== undefined && rawCredit.creditMode !== null)) {
+      return creditWorkerRefused(String(rawCredit.id ?? 'n/a'), 'not-ct-exec')
     }
     // BUG-242 / T1003: the panel's one-click agy dispatch records its preset (never a helper's payload)
     const panelPreset = panelDispatchAgentPreset(ctx, opts)
@@ -943,6 +1032,24 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       isolation = { workorder }
     }
 
+    // PLAN-079 W1 / T1165 (K-1…K-3): `--credit api` — a declared Tower's (tower capability) `--skill ct-exec` only,
+    // on the host that holds the key. 🔴 Absent: nothing below changes (`creditWorker` stays undefined).
+    let creditWorker: CreditWorkerSpec | undefined
+    const creditRequest = parseCreditWorkerRequest(opts)
+    if (creditRequest.requested) {
+      if (!creditRequest.ok) {
+        deps.logger.warn(`[agent-command] credit worker id=${opts.id} invalid: ${creditRequest.error}`)
+        return { ok: false, code: 'INVALID_ARGS', error: creditRequest.error }
+      }
+      if (_ctx.helper?.role !== 'tower') {
+        deps.logger.warn(`[agent-command] credit worker id=${opts.id} refused: not a tower capability (${_ctx.helper?.role ?? 'no helper'})`)
+        return { ok: false, code: 'FORBIDDEN', error: '--credit api is for a Tower (tower capability) only' }
+      }
+      if (!hasSkillPayload || opts.skill !== 'ct-exec') return creditWorkerRefused(opts.id, 'not-ct-exec')
+      if (deps.getPtyManager()?.holdsApiCreditKey?.() !== true) return creditWorkerRefused(opts.id, 'remote')
+      creditWorker = creditRequest.spec
+    }
+
     // T0527: `--agent codex` → codex-cli; an id the registry does not know is refused with the
     // known ids (it used to fail later as a bare `false`).
     const agentCheck = unknownAgent(opts)
@@ -968,8 +1075,10 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
       terminalId: opts.id, // T0590
       ...(opts.customEnv ? { customEnv: opts.customEnv } : {}), // T0710: the tab's CODEX_HOME
       ...(typeof opts.cwd === 'string' ? { cwd: opts.cwd } : {}), // T0992: agy's trust arg
+      ...(creditWorker ? { creditWorker } : {}), // T1165 (K-5): `-p …` (claude-cli only)
     })
     if (!resolved) return false
+    if (creditWorker && resolved.creditRefusal) return creditWorkerRefused(opts.id, resolved.creditRefusal)
 
     const unavailable = await deps.checkAgentAvailable?.(resolved.agentId) ?? null
     if (unavailable) {
@@ -1040,9 +1149,12 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
     } else if (resolved.codexTrust) {
       logCodexTrust(opts.id, resolved.codexTrust, opts.cwd)
     }
-    const result = deps.invokeHandler && !isolation
+    // T1165: an API credit Worker never goes through the create-with-command channel either (it refuses `credit`)
+    const result = deps.invokeHandler && !isolation && !creditWorker
       ? await deps.invokeHandler('terminal:create-with-command', [commandOptions], _ctx.windowId)
-      : await createWithCommand(_ctx, commandOptions, landing, isolation, dispatchShell, resolved.agentId)
+      : creditWorker
+        ? await createWithCommand(_ctx, commandOptions, landing, isolation, dispatchShell, resolved.agentId, undefined, undefined, creditWorker)
+        : await createWithCommand(_ctx, commandOptions, landing, isolation, dispatchShell, resolved.agentId)
     if (result && typeof result === 'object' && (result as { ok?: unknown }).ok === true) {
       const report = result as TerminalCreatedReport
       // Through invokeHandler the second resolution saw the already-resolved id: keep the first.
@@ -1227,6 +1339,13 @@ export interface AgentPromptCommandOptions {
    * the workspace / Settings lookup is skipped. Absent (helper dispatch) → resolved here as before.
    */
   agentArgs?: string
+  /**
+   * PLAN-079 W1 / T1165 (K-5): an API credit Worker (`--credit api`, create-agent-command only) — the claude-cli
+   * dispatch command + `creditWorkerPrintArgs` (`-p --output-format stream-json --verbose --max-budget-usd <n>
+   * [--model <id>]`) before the prompt. Another agent → `creditRefusal: 'not-claude'` (no command). 🔴 Absent: the
+   * command is exactly as before.
+   */
+  creditWorker?: CreditWorkerSpec
 }
 
 /** Settings fields `buildAgentPromptCommand` reads. */
@@ -1396,6 +1515,12 @@ export function createAgentPromptCommandBuilder(deps: AgentPromptCommandDeps): (
       : resolveEffectiveAgentArgs(workspace, settings, [agentId, requestedAgent])
     const extraArgs = effectiveArgs.args
 
+    // PLAN-079 W1 / T1165 (K-2): an API credit Worker runs claude-cli only — refused before anything is built
+    // (no BAT MCP / hooks records for a tab that will not exist)
+    if (opts.creditWorker && agentId !== 'claude-cli') {
+      return { command: '', agentId, prompt: '', prefixNormalized: false, agentSource, argsSource: effectiveArgs.source, creditRefusal: 'not-claude' }
+    }
+
     await deps.ensureElevationApplied()
     let baseCommand = buildLaunchCommand(agentId, extraArgs)
 
@@ -1555,8 +1680,11 @@ export function createAgentPromptCommandBuilder(deps: AgentPromptCommandDeps): (
         codexCommandForCwd,
       }
     }
+    // PLAN-079 W1 / T1165 (K-5): the API credit Worker's `-p …` — only here, only with `creditWorker` (claude-cli,
+    // checked above); after BAT's args and the custom args, before the prompt
+    const printArgs = opts.creditWorker && !opts.resume ? ` ${creditWorkerPrintArgs(opts.creditWorker)}` : ''
     return {
-      command: `${commandWithArgs} ${quoteArgForShell(normalized.prompt, opts.shellFamily ?? 'posix')}`,
+      command: `${commandWithArgs}${printArgs} ${quoteArgForShell(normalized.prompt, opts.shellFamily ?? 'posix')}`,
       agentId,
       prompt: normalized.prompt,
       prefixNormalized: normalized.normalized,
