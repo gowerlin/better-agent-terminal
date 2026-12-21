@@ -101,6 +101,7 @@ reminders:
 - CT v6.12.0-pre.2（使用者層，CT T0680）、BAT `0.8.4-pre.6`；塔台 session `a9489140-ebd6-4233-9909-adef7b227586`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超
 - `apiCreditWorker`：`enabled: true`、`keyStored: true`、剩餘估計 158.3869 / 預算 200（帳單日 2027-01-05）；本專案 `api_credit_worker` 未設定（= 預設 auto）
 - 熱區 T 564 / BUG 149 / PLAN 44 / EXP 1；非終態工單只有 T1168（PENDING，等 CT P4 全部跑完再派）；`main` 領先 `origin/main` 9 個塔台 commit（未 push）；PLAN-067 上次 12-18（未滿 7 天）；frontmatter 清掉 33 行空白、`ct_version` 改 6.12.0-pre.2
+- 12:41 CT P4-5b（CT T0688，CT D1271）：使用者把預算調到 3.3 後，CT 仍以讀 whoami 時的判斷派 `--credit api`（上限 3.92），BAT exit 0、照常建分頁 → 回覆 (a) 設計如此：契約 C-3（D1045）沒有剩餘不足的拒絕原因，剩餘由 CT 判斷，最後防線是 `--max-budget-usd` 與 Console 月上限；請 CT P3 寫明 whoami 到派工之間的空窗；BAT 不改契約。apiCost 跑完由 CT 轉來對帳
 
 ---
 
