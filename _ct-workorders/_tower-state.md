@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0-pre.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T13:16:00+08:00"
-session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0-pre.2，BAT 0.8.4-pre.6）：發 v0.8.4 正式版中（tests.yml → tag → release.yml，文件 T1169）"
+updated_at: "2026-12-21T13:48:30+08:00"
+session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0-pre.2，BAT 0.8.4）：v0.8.4 正式版已發佈（D1054）；PLAN-079 等 CT 6.12.0 正式版"
 next_ids:
   workorder: "T1170"
-  decision: "D1054"
+  decision: "D1055"
   bug: "BUG-286"
   plan: "PLAN-080"
   user: "U-263"
@@ -39,7 +39,7 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板）；PLAN-043 Phase 3（從零安裝＋重開機接續，W5～W8，需驗收 VM，要做時另開 PLAN，D779）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+  - "版號線：`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -109,6 +109,7 @@ reminders:
 - 13:15 使用者「若整合測試無誤 BAT 發 v0.8.4 正式版」（D1053）：產品程式 = `v0.8.4-pre.6`、安裝路徑未改（不需 W6 / NSIS）；掃描 222 行 0 命中 → push `main` `2d233193` → `tests.yml` run `50733747206`（等）；開 T1169（docs，API 額度 Worker，上限 8）；tests 綠才打 `v0.8.4` tag；編號起始 T1170 / D1054
 - 13:2x T1169 收單 DONE：`5ac673ee`（CHANGELOG `[0.8.4]`、release-note、`api-credit-mode.md` 已知限制補 4 條、`npm version 0.8.4`、草稿 `_release-notes-v0.8.4.md`；README 無需更新；去識別 0 命中）；API 額度 Worker apiCost final USD 2.4107832／35 輪（上限 8）→ `api_cost_usd` 已寫；`--close-worker T1169 --delay-ms 10000` exit 0；收單快照略過。等 `tests.yml` 結束
 - 13:22 `tests.yml` run `50733747206` success（`2d233193`）→ 打 annotated tag `v0.8.4`（`2d233193`）並 push → `release.yml` run `50734730636` 進行中
+- 13:48 `v0.8.4` 正式版發佈完成（D1054）：release run 全綠、Latest（13:46）、`gh release edit` 更版重點（已確認）、掃描 2 個已知誤判 → push `49526bd9`、Pages run `50737821758` 綠、link-check 1855 / 0 錯、首頁 0.8.4；NSIS 不需要；已通知 CT；編號起始 D1055
 
 ---
 

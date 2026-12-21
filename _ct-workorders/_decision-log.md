@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 13:15 (UTC+8)（第一百七十四 session D1053：發 v0.8.4）
+> 最後更新：2026-12-21 13:48 (UTC+8)（第一百七十四 session D1054：v0.8.4 已發佈）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1054 | 2026-12-21 | `v0.8.4` 正式版已發佈（release run `50734730636` 全綠、Latest 13:46、Pages 綠、首頁 0.8.4；NSIS 不需要） | T1169 |
 | D1053 | 2026-12-21 | 整合測試（`tests.yml` on `main`）通過就在 `2d233193` 打 `v0.8.4` 發正式版；文件工單 T1169（API 額度 Worker，上限 8）；不需 W6 / NSIS | T1169 |
 | D1052 | 2026-12-21 | T1168（W5 BAT 端驗收）DONE，B-1～B-10 全 PASS；B-10：工作區／全域環境變數不進 helper 派的 API Worker，不是漏判；PLAN-079 等 CT 6.12.0 正式版 | T1168 / PLAN-079 |
 | D1051 | 2026-12-21 | CT P4 開始（使用者已開開關）→ 開 W5 T1168：BAT 端唯讀查證 B-1～B-8，CT 跑完後再派 | T1168 / PLAN-079 |
@@ -1031,6 +1032,19 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1054 2026-12-21 13:48 — `v0.8.4` 正式版已發佈
+
+- **整合測試**：`tests.yml` run `50733747206`（`main` `2d233193`）success（13:22）→ annotated tag `v0.8.4` = `2d233193`。
+- **CI**：release run `50734730636` 全綠（prepare、typecheck、tests、server-bundle ×3＋manifest、三平台 build、release；choco skipped）。
+- **Release**：`v0.8.4` 非 prerelease、GitHub Latest（2026-12-21T05:46:02Z = 13:46 台灣），4 個安裝檔（`.exe` / win `.zip` / `.dmg` / `.AppImage`）；`server-bundle-v0.8.4` 同時發佈。
+- **更版重點**：T1169 草稿 `_ct-workorders/_release-notes-v0.8.4.md` → `gh release edit --notes-file`，已確認不是自動內容；CHANGELOG `[0.8.4] — 2026-12-21` 與 `publishedAt` 日期一致；release-note、`npm version 0.8.4`（`5ac673ee`）；README 無需更新。
+- **push**：去識別＋金鑰掃描 278 行，2 個命中都是 T1169 回報區列出的樣式名稱（已知誤判）→ push `2d233193..49526bd9`。
+- **網站**：Pages run `50737821758` build / link-check（1855 / 0 錯）/ deploy 全綠，首頁下載區 0.8.4。
+- **NSIS**：重裝驗收不需要（未改安裝程式路徑，D1053），直接以 `.exe` 安裝即可。
+- **通知**：已以跨 session 訊息告知 CT 塔台（`BMad-Guide · Tower`）；PLAN-079 等 CT 6.12.0 正式版後改 README 對照表再結案。
 
 ---
 
