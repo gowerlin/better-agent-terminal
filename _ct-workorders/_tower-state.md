@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0-pre.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T13:06:12+08:00"
-session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0-pre.2，BAT 0.8.4-pre.6）：CT P4 全 PASS、T1168 DONE（D1052），PLAN-079 等 CT 6.12.0 正式版"
+updated_at: "2026-12-21T13:16:00+08:00"
+session: "2026-12-21 12:05 第一百七十四 session（CT 6.12.0-pre.2，BAT 0.8.4-pre.6）：發 v0.8.4 正式版中（tests.yml → tag → release.yml，文件 T1169）"
 next_ids:
-  workorder: "T1169"
-  decision: "D1053"
+  workorder: "T1170"
+  decision: "D1054"
   bug: "BUG-286"
   plan: "PLAN-080"
   user: "U-263"
@@ -106,6 +106,7 @@ reminders:
 - 13:0x CT P4-6（auth-token）改兩半（CT U-93：A，D1274）：CT 端以替身 helper 驗處置（T0689 / T0690，不花額度）；BAT 端交 T1168 → 工單加 B-9（P4-5b 紀錄）、B-10（跑 auth-token 相關單元測試＋唯讀查 `creditSpawnRefusal` 是否涵蓋工作區 / 全域環境變數）；B-8 範圍改 P4-5 / 8
 - 13:01 CT 通知 P4 全部結束、全部 PASS（開關保持開，CT U-94：A，D1277；API 合計 2.5128，本期已用 3.1928；使用者 12-22 起 Console 對帳 CT A-33）：情境工單 T0681～T0690 → 派 T1168（verification，不適合 API → 訂閱；`--mode yolo --no-interactive --agent default` exit 0、`started:`，claude-cli，分頁 `e50cf0ec…`）；B-10 結論出來轉 CT
 - 13:06 T1168 收單 DONE（D1052）：`4b6e00b7` 只改工單檔；`session_ids` 已有；`--close-worker T1168 --delay-ms 10000` exit 0；收單快照略過。B-1～B-10 全 PASS、不開 BUG；B-10：auth-token 測試 100／100＋helper 35／35，`creditSpawnRefusal` 查 host env＋分頁實際 `customEnv`；工作區／全域環境變數不進 helper 派的 API Worker（只在那裡設不會 exit 14，也不會進分頁）→ 非漏判。PLAN-079 W5 完成、等 CT 6.12.0 正式版；B-10 結論已轉 CT；編號起始 D1053
+- 13:15 使用者「若整合測試無誤 BAT 發 v0.8.4 正式版」（D1053）：產品程式 = `v0.8.4-pre.6`、安裝路徑未改（不需 W6 / NSIS）；掃描 222 行 0 命中 → push `main` `2d233193` → `tests.yml` run `50733747206`（等）；開 T1169（docs，API 額度 Worker，上限 8）；tests 綠才打 `v0.8.4` tag；編號起始 T1170 / D1054
 
 ---
 

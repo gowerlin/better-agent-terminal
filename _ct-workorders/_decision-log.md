@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 13:06 (UTC+8)（第一百七十四 session D1052：T1168 DONE）
+> 最後更新：2026-12-21 13:15 (UTC+8)（第一百七十四 session D1053：發 v0.8.4）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1053 | 2026-12-21 | 整合測試（`tests.yml` on `main`）通過就在 `2d233193` 打 `v0.8.4` 發正式版；文件工單 T1169（API 額度 Worker，上限 8）；不需 W6 / NSIS | T1169 |
 | D1052 | 2026-12-21 | T1168（W5 BAT 端驗收）DONE，B-1～B-10 全 PASS；B-10：工作區／全域環境變數不進 helper 派的 API Worker，不是漏判；PLAN-079 等 CT 6.12.0 正式版 | T1168 / PLAN-079 |
 | D1051 | 2026-12-21 | CT P4 開始（使用者已開開關）→ 開 W5 T1168：BAT 端唯讀查證 B-1～B-8，CT 跑完後再派 | T1168 / PLAN-079 |
 | D1050 | 2026-12-21 | A-59 完成（查證）：預算 200、帳單日 5 日、剩餘估計 160、key 已存、開關停用；D1049 的空值是當時尚未存入，不開 BUG；W5 等 CT P4 新 session 開開關後開 | PLAN-079 |
@@ -1030,6 +1031,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1053 2026-12-21 13:15 — 整合測試通過就發 `v0.8.4` 正式版
+
+- 使用者原文：「若整合測試無誤 BAT 發 v0.8.4 正式版」。
+- 現況：`main` `2d233193` 的產品程式與 `v0.8.4-pre.6` 相同（之後只有 CHANGELOG / README / release-note 與塔台檔），`pre.6` release run `50717938872` typecheck / tests / 三平台 build 全綠。安裝路徑（`build/installer.nsh`、`installer-quit-request.ts`、`upgrade-interruption.ts`、`pty-holder.*`、`session-end-record.ts`、`win-stdio-inherit.ts`）自 `v0.8.3` 沒改（`package.json` 只多 helper 檔名）→ 不重跑 W6、不需 NSIS 完整重裝驗收（D331 / D930 判準）。
+- 塔台裁定流程：push 前去識別＋金鑰掃描（222 行 0 命中）→ push `main` `2d233193` → 整合測試 = `tests.yml`（unit＋legacy）於 `main` run `50733747206`，通過才在 `2d233193` 打 `v0.8.4` tag 觸發 `release.yml`（其內 typecheck / tests 關卡再跑一次）→ 同時派文件工單 T1169（更版重點草稿、CHANGELOG `[0.8.4]`、release-note、README、`npm version 0.8.4`、`api-credit-mode.md` 已知限制補 P4 實測）→ CI 綠後 `gh release edit --notes-file`、確認非自動內容 → 文件 commit / push → Pages → 通知 CT。tests 失敗 → 不打 tag、回報使用者。
+- T1169 依 CT 判斷表派 API 額度 Worker（docs、非互動、無 Workflow；剩 USD 156.8072）；塔台個別覆寫 `api_max_budget_usd` 8（P90 3.92 的兩倍，本單要讀 6 個預覽版的 CHANGELOG，避免軟上限中斷拖慢發版）。
 
 ---
 
