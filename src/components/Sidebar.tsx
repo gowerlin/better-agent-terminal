@@ -577,9 +577,25 @@ export function Sidebar({
                 const s = settingsStore.getSettings()
                 const editorType = s.vscodeEditorType || 'code'
                 const customPath = editorType === 'code-insiders' ? s.vscodeInsidersPath : s.vscodePath
-                const result = await window.electronAPI.shell.openInEditor(ws.folderPath, editorType, customPath)
-                if (result && !result.success && result.error?.type === 'ENOENT') {
-                  alert(t('sidebar.vscodeNotFound', { executable: result.error.executable }))
+                // T1171 / BUG-286: every failure is shown (EXEC_ERROR used to be silent), and a
+                // rejected IPC call too.
+                try {
+                  const result = await window.electronAPI.shell.openInEditor(ws.folderPath, editorType, customPath)
+                  if (result && !result.success) {
+                    if (result.error?.type === 'ENOENT') {
+                      alert(t('sidebar.vscodeNotFound', { executable: result.error.executable }))
+                    } else {
+                      alert(t('sidebar.vscodeOpenFailed', {
+                        executable: result.error?.executable ?? '',
+                        message: result.error?.message ?? '',
+                      }))
+                    }
+                  }
+                } catch (err) {
+                  alert(t('sidebar.vscodeOpenFailed', {
+                    executable: customPath || editorType,
+                    message: err instanceof Error ? err.message : String(err),
+                  }))
                 }
               }
               setContextMenu(null)

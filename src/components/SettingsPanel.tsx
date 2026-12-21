@@ -528,9 +528,9 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
                 value={settings.vscodePath || ''}
                 onChange={e => settingsStore.setVscodePath(e.target.value)}
                 onBlur={e => { const v = e.target.value.trim().replace(/^["']+|["']+$/g, ''); if (v !== e.target.value) settingsStore.setVscodePath(v) }}
-                placeholder={platform === 'win32' ? 'C:\\Program Files\\Microsoft VS Code\\bin\\code.cmd' : '/usr/local/bin/code'}
+                placeholder={platform === 'win32' ? 'C:\\Program Files\\Microsoft VS Code\\Code.exe' : '/usr/local/bin/code'}
               />
-              <p className="settings-hint">{t('settings.vscodePathHint')}</p>
+              <p className="settings-hint">{t(platform === 'win32' ? 'settings.vscodePathHintWin' : 'settings.vscodePathHint')}</p>
             </div>
 
             <div className="settings-group">
@@ -540,9 +540,9 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
                 value={settings.vscodeInsidersPath || ''}
                 onChange={e => settingsStore.setVscodeInsidersPath(e.target.value)}
                 onBlur={e => { const v = e.target.value.trim().replace(/^["']+|["']+$/g, ''); if (v !== e.target.value) settingsStore.setVscodeInsidersPath(v) }}
-                placeholder={platform === 'win32' ? 'C:\\Users\\{User}\\AppData\\Local\\Programs\\Microsoft VS Code Insiders\\bin\\code-insiders.cmd' : '/usr/local/bin/code-insiders'}
+                placeholder={platform === 'win32' ? 'C:\\Program Files\\Microsoft VS Code Insiders\\Code - Insiders.exe' : '/usr/local/bin/code-insiders'}
               />
-              <p className="settings-hint">{t('settings.vscodeInsidersPathHint')}</p>
+              <p className="settings-hint">{t(platform === 'win32' ? 'settings.vscodeInsidersPathHintWin' : 'settings.vscodeInsidersPathHint')}</p>
             </div>
 
             <div className="settings-group">
