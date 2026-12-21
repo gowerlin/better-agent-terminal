@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 11:29 (UTC+8)（第一百七十三 session D1049：A-59 查證，預算未存）
+> 最後更新：2026-12-21 11:32 (UTC+8)（第一百七十三 session D1050：A-59 完成）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1050 | 2026-12-21 | A-59 完成（查證）：預算 200、帳單日 5 日、剩餘估計 160、key 已存、開關停用；D1049 的空值是當時尚未存入，不開 BUG；W5 等 CT P4 新 session 開開關後開 | PLAN-079 |
 | D1049 | 2026-12-21 | A-59 回覆「完成」：pre.6 已裝、key 已存、開關停用 ✅，但 `bat_whoami` 的 `budgetUsd` / `periodEndsAt` 是 null、settings.json 無對應鍵 → 預算與帳單日沒存進去，A-59 保留 | PLAN-079 |
 | D1048 | 2026-12-21 | `v0.8.4-pre.6` 發佈完成（PLAN-079 W1～W3）：CI 綠、更版重點、三文件 `4061a6ad`、Pages / link-check 綠、首頁 pre.6；通知 CT 版號；開 A-59，W5 與 CT P4 一起等 CT 6.12.0 | PLAN-079 |
 | D1047 | 2026-12-21 | U-262：A：T1167（PLAN-079 W3）直接合併進 main `b896da41`、分支已刪；掃描 0 → push，發 `0.8.4-pre.6`（PLAN-079 W1～W3） | T1167 / PLAN-079 |
@@ -1027,6 +1028,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1050 2026-12-21 11:32 — A-59 完成
+
+- CT 塔台轉述使用者已填預算 200 與帳單日（CT D1252～D1255）。塔台以 `bat_whoami` 查證：`apiCreditWorker` = `{ supported: true, version: 1, enabled: false, keyStored: true, remainingUsdEstimate: 160, budgetUsd: 200, periodEndsAt: "2027-01-05T00:00:00+08:00", estimate: true }`；160 = 200 ×（1 − 20%）− 0，與 W3 公式相符。A-59 三項都成立 → 移除。
+- D1049 的 `null` 是當時設定尚未存入（現在讀得到），不是存檔問題，不開 BUG。
+- 下一步：CT P4 在下一個 CT 塔台 session 跑（新 session 才載入 6.12.0-pre.2），第一步請使用者打開開關、以 `enabled: true` 確認後通知 BAT 開 W5；CT P4-1～4、P4-7 必做，P4-5／6／8 選做。
 
 ---
 
