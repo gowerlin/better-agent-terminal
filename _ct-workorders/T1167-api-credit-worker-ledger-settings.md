@@ -9,6 +9,7 @@ repo: better-agent-terminal
 priority: P2
 sizing: M
 isolation: worktree
+tower_question: open
 created_at: "2026-12-21T10:31:24+0800"
 started_at: "2026-12-21T10:33:00+0800"
 updated_at: "2026-12-21T10:33:00+0800"
@@ -114,4 +115,13 @@ W1（`--credit api` 派工）、W2（包裝程式、`apiCost`、close 延後）�
 
 ## 回報區
 
-（Worker 填寫）
+### 待塔台決策
+
+#### Q-1：`electron/handlers/terminal.ts` 不在 `affects_files`，可否加 3 行轉接 `recordApiCreditSpend`？
+- **提問時間**：2026-12-21 10:53 (UTC+8)
+- **問題**：帳本入帳（`terminal:report-api-cost` 的 worker 花費、bat-batch 的 `terminal:report-api-credit-spend`）在 `registerTerminalCommandHandlers`（`electron/terminal-command-handlers.ts`，在範圍內）；main.ts 只能經 `registerTerminalHandlers`（`electron/handlers/terminal.ts`）把 dep 傳進去。需要在 `TerminalHandlerDeps` 加一個選用欄位、呼叫處多一行 spread（共 3 行，headless 不傳 → 行為不變）。
+- **選項**：A 接受這 3 行轉接（把該檔加進範圍）／B 不改該檔，main.ts 改用自己註冊 spend channel＋包一層 PtyManager 的 `setApiCost` 來入帳（較繞、headless 不註冊這個 channel）／其他
+- **Worker 建議**：A。改動只是轉接、沒有邏輯；B 會讓同一個 channel 在本機與 headless 由不同模組註冊，違反「本機與 headless 共用」慣例。
+- **影響範圍**：只影響 Electron 主行程的入帳接線；不影響派工、whoami、Settings。
+- **阻塞**：不阻塞其他步驟（已照 A 實作並在驗證中；選 B 時改寫 main.ts 接線）
+
