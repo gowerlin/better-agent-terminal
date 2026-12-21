@@ -126,6 +126,7 @@ reminders:
 - 09:44 U-260：A（D1043）→ `git branch -d ct/T1165 ct-merge/T1165`；開 W2 T1166（worktree）；CT 回訊：追記 #2 收到、契約定稿、pre.2 開成 CT T0679（等 pre.1 T0678 完成後派），pre.1 / pre.2 打包後通知；編號起始 T1167 / D1044
 - 09:59 CT 回訊：6.12.0-pre.1 已打包（未安裝，ct-exec `CT_RUN_MODE=print`，條文 ct-exec/SKILL.md 77～111）、pre.2 09:58 開工（CT D1245）、`*insights sessions` 已納入 worktree（91 → 282 張）→ T1166〈塔台補充（執行中 #1）〉：CT 5 項實測、上限 ≤ 12 次、塔台採納加 `--permission-prompts none`；已傳訊 Worker 重讀
 - 10:16 T1166 收單 DONE（D1044）：產品 `d2719151`（31 檔）；worktree-status ahead 1 / behind 4（main 只多塔台檔）、dirty 0、衝突 0；範圍外 4 個 channel 清單測試（`electron/remote/__tests__/`）由塔台補進 `affects_files` 後範圍外 0；`--close-worker --worktree keep` exit 0；Q-3 實測結果與重複通知問題已轉 CT；→ U-261；編號起始 D1045 / U-262
+- 10:17 CT 回訊：W2 實測已併進 CT pre.2（CT T0679 補充 #1，CT D1246）；重複通知分工同意並加條件 → 工單「找不到／同號多張」時：claude 正常結束 → 包裝程式不代送（由 CT print ⑤ 的 Worker 單方送）；claude 中途出錯（`key-source-mismatch`、`claude-error`、`credit-exhausted`、`budget-reached`、`max-turns`）→ 包裝程式照樣代送（重複無害、CT 只處理一次）；W3 一起改（HANDOVER 追記 #3、PLAN-079 W3 列）；CT 處置表加 `key-source-mismatch` / `claude-error`；CT P4 前先把 6.12.0 裝到使用者層
 
 ---
 

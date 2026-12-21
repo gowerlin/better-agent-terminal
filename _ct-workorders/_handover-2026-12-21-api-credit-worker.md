@@ -66,6 +66,11 @@ CT 正式答覆：BMad-Guide `_ct-workorders/_reply-2026-12-21-api-credit-worker
 - **C-4、C-8、C-9**：照 CT 回覆。CT 設定鍵 `api_credit_worker: auto|ask|off`（預設 `auto` = 跟 BAT 開關）；中途用完由 CT 塔台自動改派訂閱一次，BAT 不退回。
 - W2 另驗（CT Q-3）：`-p` 下 AskUserQuestion 的行為與是否加 `--permission-prompts none`、`CT_RUN_MODE` 是否傳到 Bash 子程序、隔離派工時讀 `$CT_HOME`。
 
+## 4-3. 追記 #3（2026-12-21 10:17，CT 同意並加條件，CT D1246）
+
+- **C-5 ② 修正（BAT W3 實作）**：工單「找不到／同號多張」時：claude 正常結束 → 包裝程式不代送（由 CT print ⑤ 的 Worker 單方送）；claude 中途出錯（`key-source-mismatch`、`claude-error`、`credit-exhausted`、`budget-reached`、`max-turns`）→ 包裝程式照樣代送（重複無害、CT 只處理一次）。其他情況照 C-5 ②。
+- CT 端：處置表加 `key-source-mismatch`（改派訂閱一次＋請使用者檢查環境裡的其他 Anthropic 認證）、`claude-error`（比照 `incomplete`）；背景上限寫成「不可依賴，CT 仍不啟動背景工作」。
+
 ## 5. 時程
 
 BAT W1（T1165，派工 `--credit api`）→ W2（包裝程式）→ W3（記帳＋`bat_whoami.apiCreditWorker`）依序；W3 出版前 CT 不會看到 C-1 的鍵，所以 CT 可以晚於 BAT 出版。W5 由使用者以真 key 驗收。
