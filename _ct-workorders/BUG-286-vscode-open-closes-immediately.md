@@ -3,11 +3,13 @@ schema_version: 1
 schema_kind: bug
 id: BUG-286
 title: "從 BAT 工作區以 VS Code 開啟資料夾，約 10 秒後 VS Code 被關閉（`execFile` 10 秒逾時；當下沒開著 VS Code 時任何資料夾都會，使用者在專案C 遇到）"
-status: FIXED
+status: CLOSED
+closed_reason: verified
 severity: medium
 reproducibility: "每次：Windows 上點擊當下沒有同一版 VS Code 開著時，任何資料夾都會（T1170 實驗 A／B）"
 created_at: "2026-12-21T14:30:36+08:00"
-updated_at: "2026-12-21T14:51:48+08:00"
+updated_at: "2026-12-21T15:22:14+08:00"
+closed_at: "2026-12-21T15:22:14+08:00"
 impact:
   - open-in-vscode
 links:
@@ -20,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（無法從 BAT 開 VS Code；手動開 VS Code 可繞過） |
 | 可重現 | 每次：Windows、點擊當下沒有同一版 VS Code 開著（任何資料夾；T1170 實驗 A／B） |
-| **狀態** | ✅ FIXED（T1171 進 main `167b51e5`，隨 `0.8.5-pre.1` 發佈；BAT 內實機驗收待做） |
+| **狀態** | 🚫 CLOSED（T1171 進 main `167b51e5`，隨 `v0.8.5-pre.1` 發佈；使用者實機驗收通過，A-60，D1065） |
 | 回報者 | 使用者 |
 
 ## 現象
@@ -45,3 +47,4 @@ links:
 - U-265：A、U-266：A（D1059 / D1060）→ 修正工單 T1171（worktree）。
 - T1171 FIXED（D1061，`8fea7ce9`）：spawn `detached`＋`unref`、不殺程序；Windows 留空／`.cmd` 換 GUI 主程式；失敗都提示；實機 6 組 30 秒視窗都在。驗收：發版後在 BAT 側欄右鍵「以 VS Code 開啟」，沒開著 VS Code 時開專案C 與其他資料夾，30 秒後仍在。
 - 2026-12-21 14:55 合併進 main `167b51e5`（D1062）；發 `0.8.5-pre.1`（D1063）。
+- 2026-12-21 15:22 A-60：完成（D1065）：塔台查證本機 BAT `0.8.5-pre.1`，debug log `debug-20261221-152034.log` 兩次 `[open-in-editor] spawned …Code - Insiders.exe`（15:20:47 / 15:20:55），無 `Failed to open` → CLOSED。

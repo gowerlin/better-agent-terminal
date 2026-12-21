@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 15:16 (UTC+8)（第一百七十四 session D1064：v0.8.5-pre.1）
+> 最後更新：2026-12-21 15:22 (UTC+8)（第一百七十四 session D1065：BUG-286 CLOSED）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1065 | 2026-12-21 | A-60 完成：`v0.8.5-pre.1` 實機驗收通過 → BUG-286 CLOSED；U-269 刪分支 | BUG-286 |
 | D1064 | 2026-12-21 | `v0.8.5-pre.1` 已發佈（BUG-286；CI 全綠、更版重點、文件、Pages）；A-60 實機驗收 | BUG-286 |
 | D1063 | 2026-12-21 | U-268：A → 發 `0.8.5-pre.1`（新預覽版號線，BUG-286） | BUG-286 |
 | D1062 | 2026-12-21 | U-267：A → T1171 模式 ① 直接合併，main `167b51e5` | T1171 |
@@ -1042,6 +1043,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1065 2026-12-21 15:22 — A-60 完成：BUG-286 CLOSED
+
+- 使用者回答「A-60：完成」。塔台查證：`C:\Program Files\BetterAgentTerminal\resources\package.json` 版本 `0.8.5-pre.1`；`debug-20261221-152034.log` 有兩次 `[open-in-editor] spawned C:\Program Files\Microsoft VS Code Insiders\Code - Insiders.exe`（07:20:47Z / 07:20:55Z），沒有 `Failed to open`。
+- 塔台裁定：BUG-286 → CLOSED（`closed_reason: verified`）；`_bug-tracker.md` 同步；問 U-269 刪除已合併分支 `ct/T1171`、`ct-merge/T1171`。
 
 ---
 

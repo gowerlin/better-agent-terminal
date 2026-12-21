@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0-pre.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-21T15:16:30+08:00"
-session: "2026-12-21 15:16 第一百七十四 session（收工後續）：`v0.8.5-pre.1` 已發佈（D1064，BUG-286）→ A-60 實機驗收"
+updated_at: "2026-12-21T15:22:14+08:00"
+session: "2026-12-21 15:22 第一百七十四 session（收工後續）：BUG-286 CLOSED（A-60，D1065）；U-269 刪分支待答"
 next_ids:
   workorder: "T1172"
-  decision: "D1065"
+  decision: "D1066"
   bug: "BUG-287"
   plan: "PLAN-080"
-  user: "U-269"
+  user: "U-270"
   action: "A-61"
 todo:
-  - "BUG-286 FIXED：T1171 進 main `167b51e5`（U-267：A，D1062），隨 `0.8.5-pre.1` 發佈（U-268：A，D1063）→ 使用者在 BAT 側欄右鍵「以 VS Code 開啟」實機驗收（沒開著 VS Code 時，30 秒後視窗仍在）後 CLOSED。分支 `ct/T1171`、`ct-merge/T1171` 保留待同意刪除"
+  - "BUG-286 CLOSED（A-60，D1065）：`v0.8.5-pre.1` 實機驗收通過；分支 `ct/T1171`、`ct-merge/T1171` 等 U-269"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
   - "T1163 DONE、已進 main `880f5053`（U-256：A，D1031；分支與 worktree 已清）；BUG-285 CLOSED（`v0.8.4-pre.5` 真送 12 筆：輸入 77,249 ≤ 估計 96,919、USD 0.00888 ≤ 最壞 0.011，D1035）。候選（未開單）：dry-run 一般估計假設每筆輸出 800 token（兩次實測平均 1,818 / 1,674）"
@@ -40,12 +40,15 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-user_actions:
-  - id: "A-60"
-    title: "裝 0.8.5-pre.1 後驗收 BUG-286：沒開著 VS Code 時從 BAT 側欄右鍵「以 VS Code 開啟」，30 秒後視窗仍在"
-    ref: "BUG-286"
-    kind: "verify"
-    created_at: "2026-12-21T15:16:30+08:00"
+awaiting_user:
+  - id: "U-269"
+    workorder: "T1171"
+    kind: "decision"
+    source: "tower-question"
+    summary: "BUG-286 已結案，刪除已合併的分支 `ct/T1171`、`ct-merge/T1171`（`git branch -d`）"
+    options: ["A 刪除（推薦）", "B 保留"]
+    recommended: "A"
+    created_at: "2026-12-21T15:22:14+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -132,6 +135,7 @@ reminders:
 - 14:51 T1171 收單 FIXED（D1061）：產品 `8fea7ce9`（8 檔，`ct/T1171`）、工單 `fc68656e` / `578bd736`；worktree-status ahead 1 / behind 3（main 只多塔台檔）、dirty 0、範圍外 0、衝突 0；掃描 529 行 0 命中；`--close-worker --worktree keep` exit 0；收單快照略過。typecheck 0 / 0、test:unit 12,241 passed、vite build OK；實機 6 / 6 視窗 30 秒仍在。偏離接受：spawn 不帶 `windowsHide`（帶了會隱藏 VS Code 視窗，E0）。→ U-267 合併、U-268 發版
 - 14:55 U-267：A、U-268：A（D1062 / D1063）→ 模式 ① 直接合併：整合 worktree `ct-merge/T1171` `--no-ff` → `167b51e5`（parent1 `531609a5` = base_main_sha、parent2 `8fea7ce9` = validated_sha，產品樹 = head；main 只在 `_ct-workorders/` 前進）→ `main` ff；整合 worktree detach、T1171 worktree remove；分支保留；接著發 `0.8.5-pre.1`
 - 15:16 `v0.8.5-pre.1` 發佈完成（D1064）：pre-release run `50746645856` 全綠（發佈 15:13）→ `gh release edit` 更版重點（已確認）→ CHANGELOG / release-note / `npm version 0.8.5-pre.1` `8fae1aa5`（掃描 0；README 無需更新）→ push → Pages run `50749649523` 綠、link-check 1859 / 0 錯、首頁 0.8.5-pre.1；NSIS 不需要；開 A-60（BUG-286 實機驗收）；編號起始 D1065 / A-61
+- 15:22 A-60：完成（D1065）：查證本機 BAT `0.8.5-pre.1`、debug log 兩次 `[open-in-editor] spawned …Code - Insiders.exe`（15:20:47 / 15:20:55）、無 `Failed to open` → BUG-286 CLOSED；→ U-269 刪分支
 
 ### 本輪戰績
 - 工單 6（T1164 研究、T1165～T1167 W1～W3、T1168 W5 驗收、T1169 正式版文件（API 額度 Worker，USD 2.41），全部 DONE）；PLAN-079 新開並 DONE；決策 D1036～D1055；發版 2（`v0.8.4-pre.6`、`v0.8.4` 正式版）；HANDOVER 1（CT ACKNOWLEDGED）
