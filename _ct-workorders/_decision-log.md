@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-22 12:02 (UTC+8)（第一百七十六 session D1073：修 `CT_RUN_MODE` 測試繼承）
+> 最後更新：2026-12-22 12:27 (UTC+8)（第一百七十六 session D1074：`v0.8.5-pre.2` 發佈、收工）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1074 | 2026-12-22 | `v0.8.5-pre.2` 發佈完成（Claude 5.6、codex 0.179.0）；開 A-61；收工 | T1172, T1173, T1174 |
 | D1073 | 2026-12-22 | 塔台直接修 `api-credit-worker-dispatch.test.ts` 的 `CT_RUN_MODE` 繼承（`72ee286e`） | T1174 |
 | D1072 | 2026-12-22 | T1174 收單 DONE（API 額度 Worker USD 3.31）；開始發 `0.8.5-pre.2` | T1174 |
 | D1071 | 2026-12-22 | U-271～U-273：A → T1173 合併 main `d080eb09`；T1174 預設 Codex 模型 gpt-6.3-astra＋文件（API 額度 Worker）；之後發 `0.8.5-pre.2` | T1173, T1174 |
@@ -1051,6 +1052,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1074 2026-12-22 12:27 — `v0.8.5-pre.2` 發佈完成；開 A-61；收工
+
+- pre-release run `50968151922`（`cf69d5b9`）全綠：typecheck、unit tests、三平台 build、三個 server-bundle、release；發佈 12:22；四個安裝檔與 pre.1 相同；`server-bundle-v0.8.5-pre.2` 已發。
+- `gh release edit` 更版重點（新增 / 更新 / 已知事項 / 歡迎協助測試，已確認不是自動產生的內容）→ `CHANGELOG.md`（`[0.8.5-pre.2]`＋`[Unreleased]` 記 `72ee286e`）、`release-note.md`、`npm version 0.8.5-pre.2` `9e463ee6`；README 沒有寫到這些版號與模型，不需更新；push 前掃描 0 命中 → push；Pages run `50971905965` 綠、link-check 1865 / 0 錯、首頁 0.8.5-pre.2。NSIS 重裝驗收不需要（沒改安裝程式路徑）。
+- 開 A-61：裝 `0.8.5-pre.2` 後，Claude 面板選 Opus 5.6 送一則訊息；Codex 面板（Settings 留空）開新對話，確認 `gpt-6.3-astra`、回覆正常、推理等級有 `persistent`。
+- 使用者「發佈完成後收工 push」→ 收尾清單；Session 172 快照封存到 `2026-Q4-d.md`（INDEX 190）。
 
 ---
 
