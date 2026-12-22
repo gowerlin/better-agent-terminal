@@ -7,7 +7,7 @@ import type { ClaudeMessage, ClaudeToolCall, ClaudeSessionState } from '../src/t
 import type { SessionSummary } from './claude-agent-manager'
 import { CODEX_EFFORT_LEVELS, type CodexEffortLevel } from '../src/types'
 import { codexTransientNoticeKind } from '../src/lib/codex-error-classify'
-import { BAT_DEFAULT_CODEX_MODEL } from '../src/lib/codex-model-args'
+import { BAT_DEFAULT_CODEX_MODEL, codexAccountCatalog, codexPanelModelChoice } from '../src/lib/codex-model-args'
 import { prepareImageForApi } from './image-utils'
 import { logger } from './logger'
 import { broadcastHub } from './remote/broadcast-hub'
@@ -825,7 +825,9 @@ export class CodexAgentManager {
     }
 
     const codexPath = codexBinary.binary
-    const effectiveModel = options.model || DEFAULT_CODEX_MODEL
+    // T1176 (BUG-287): no model passed → the account catalog's first model (codex's models_cache.json, the same list
+    // as getSupportedModels), DEFAULT_CODEX_MODEL without one. The Codex panel always passes its model.
+    const effectiveModel = options.model || await this.defaultModelForNewSession(stag)
     logger.log(`${stag} Starting session cwd=${options.cwd} model=${effectiveModel} codex=${codexPath}`)
 
     const sandboxMode = options.codexSandboxMode || 'workspace-write'
@@ -1513,6 +1515,13 @@ export class CodexAgentManager {
   getSessionMeta(sessionId: string): Record<string, unknown> | null {
     const session = this.sessions.get(sessionId)
     return session ? { ...session.metadata } : null
+  }
+
+  /** T1176: a new session's model when none is given: the account catalog's first model, else DEFAULT_CODEX_MODEL. */
+  private async defaultModelForNewSession(stag: string): Promise<string> {
+    const choice = codexPanelModelChoice(undefined, undefined, { catalog: codexAccountCatalog(await this.getSupportedModels('')) })
+    logger.log(`${stag} no model given: ${choice.model} (${choice.source})`)
+    return choice.source === 'catalog' ? choice.model : DEFAULT_CODEX_MODEL
   }
 
   async getSupportedModels(_sessionId: string): Promise<Array<CodexModelInfo & { source: 'cache' | 'builtin' }>> {

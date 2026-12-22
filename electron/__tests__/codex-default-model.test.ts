@@ -185,6 +185,16 @@ describe('source guards (T1060)', () => {
     expect(view.match(/\{ resume: true \}/g)).toHaveLength(1)
   })
 
+  it('T1176: the account catalog never reaches a Codex CLI tab or a dispatch command (empty setting → no -m, as before)', () => {
+    for (const file of ['src/lib/bat-mcp-launch.ts', 'electron/terminal-command-handlers.ts', 'src/lib/codex-model-args.ts']) {
+      const source = read(file)
+      // codexModelLaunchArg takes only the setting: no catalog / panel lookup feeds `-m`
+      expect(source, file).not.toMatch(/codexModelLaunchArg\([^)]*(catalog|codexPanelModel|getSupportedModels)/)
+    }
+    expect(read('src/lib/bat-mcp-launch.ts')).not.toMatch(/codexAccountCatalog|getSupportedModels/)
+    expect(read('electron/terminal-command-handlers.ts')).not.toMatch(/codexAccountCatalog|getSupportedModels|loadCodexModels/)
+  })
+
   it('codex-model-args imports neither electron nor the DOM', () => {
     const source = read('src/lib/codex-model-args.ts')
     expect(source).not.toMatch(/from 'electron'|window\.|document\./)
