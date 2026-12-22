@@ -22,11 +22,12 @@
  * DOM import (main, headless and renderer share it).
  *
  * T1061 (T1059 W2, D708): the Codex panel (Codex Agent SDK) takes the same setting for a **new** session.
- *   - `BAT_DEFAULT_CODEX_MODEL` is BAT's own fallback (`gpt-5.5`), the only `'gpt-5.5'` default literal:
+ *   - `BAT_DEFAULT_CODEX_MODEL` is BAT's own fallback (`gpt-6.3-astra` since T1174; `gpt-5.5` before), the only
+ *     quoted default literal of that id (a model list entry with the same id is not a default):
  *     `DEFAULT_CODEX_MODEL` in electron/codex-agent-manager.ts is this constant (the main-process fallback stays).
  *   - `codexPanelModel` is the panel's model, both the UI's first value and the `startSession` model:
  *     the tab's saved `model` → the setting (new session only) → `BAT_DEFAULT_CODEX_MODEL`. A resumed session
- *     (`resumeSession`) never takes the setting (D708 decision 3). 🔴 Empty setting → `gpt-5.5`, as before T1061.
+ *     (`resumeSession`) never takes the setting (D708 decision 3). 🔴 Empty setting → `BAT_DEFAULT_CODEX_MODEL`.
  *   - `codexPanelStartEffort`: a new session whose model does not support the starting effort is corrected once
  *     (`codexEffortForModel`, T0373) when the model list arrives, saved effort or not (T1061 Q-1 A: `addTerminal`
  *     always stores `effortLevel: 'high'`, so "no saved effort" never holds; same as `autoCorrectCodexEffort` on a
@@ -120,8 +121,12 @@ export function codexModelLogLine(where: string, result: CodexModelLaunchArg): s
   return `[agent-command] codex model ${where} decision=${result.decision}${result.model ? ` model=${result.model}` : ''}`
 }
 
-/** BAT's fallback Codex model (Codex panel, main-process `DEFAULT_CODEX_MODEL`): used when nothing else chooses one. */
-export const BAT_DEFAULT_CODEX_MODEL = 'gpt-5.5'
+/**
+ * BAT's fallback Codex model (Codex panel, main-process `DEFAULT_CODEX_MODEL`): used when nothing else chooses one.
+ * T1174 (U-272 A): `gpt-6.3-astra`, the embedded codex 0.179.0 catalog's own default (priority 1); `gpt-5.5` is
+ * Legacy there. Codex CLI tabs and dispatch never use it (empty setting → no `-m`).
+ */
+export const BAT_DEFAULT_CODEX_MODEL = 'gpt-6.3-astra'
 
 /**
  * The Codex panel's model (T1061): the UI's first value and the model `startSession` gets.

@@ -32,7 +32,7 @@ describe('CodexDefaultModelField', () => {
   it('saves a model id (trimmed, case kept); clearing → undefined', () => {
     render(<CodexDefaultModelField value={undefined} />)
     const input = screen.getByLabelText('Codex default model') as HTMLInputElement
-    expect(input.placeholder).toBe('e.g. gpt-5.5')
+    expect(input.placeholder).toBe('e.g. gpt-6.3-astra')
     fireEvent.change(input, { target: { value: ' GPT-5.4 ' } })
     expect(settingsStore.getSettings().codexDefaultModel).toBe('GPT-5.4')
     expect(screen.queryByRole('alert')).toBeNull()

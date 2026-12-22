@@ -211,6 +211,16 @@ describe('codex 0.179.0 catalog (T1173)', () => {
       }
     })
 
+    it('T1174: the BAT default note sits on gpt-6.3-astra (= BAT_DEFAULT_CODEX_MODEL) only; gpt-5.5 keeps the catalog text', async () => {
+      const { BAT_DEFAULT_CODEX_MODEL } = await import('../../src/lib/codex-model-args')
+      const models = await builtin()
+      const noted = models.filter(m => /BAT default/.test(m.description ?? ''))
+      expect(noted.map(m => m.value)).toEqual([BAT_DEFAULT_CODEX_MODEL])
+      expect(BAT_DEFAULT_CODEX_MODEL).toBe('gpt-6.3-astra')
+      expect(models.find(m => m.value === 'gpt-5.5')?.description).toBe('Legacy coding model.')
+      expect(models.some(m => /ChatGPT login/.test(m.description ?? ''))).toBe(false)
+    })
+
     it('every built-in effort is a BAT Codex effort level (persistent included)', async () => {
       const { CODEX_EFFORT_LEVELS } = await import('../../src/types')
       expect(CODEX_EFFORT_LEVELS).toContain('persistent')

@@ -1,8 +1,8 @@
 /**
  * T1061 (T1059 W2, D708): the Codex panel's model and its one effort correction (src/lib/codex-model-args.ts).
- *   - codexPanelModel: saved model → setting (new session only) → BAT_DEFAULT_CODEX_MODEL ('gpt-5.5')
+ *   - codexPanelModel: saved model → setting (new session only) → BAT_DEFAULT_CODEX_MODEL ('gpt-6.3-astra' since T1174)
  *   - codexPanelStartEffort: new session → codexEffortForModel, saved effort or not (Q-1 A); resume → none
- *   - the 'gpt-5.5' default literal lives only in codex-model-args.ts (source guard)
+ *   - the 'gpt-6.3-astra' default literal lives only in codex-model-args.ts (source guard; T1061 guarded 'gpt-5.5')
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -18,10 +18,10 @@ const root = resolve(__dirname, '../../..')
 const read = (rel: string) => readFileSync(resolve(root, rel), 'utf8')
 
 describe('codexPanelModel (T1061)', () => {
-  it('empty / missing / invalid setting → gpt-5.5, as before T1061', () => {
-    expect(BAT_DEFAULT_CODEX_MODEL).toBe('gpt-5.5')
+  it('empty / missing / invalid setting → BAT fallback gpt-6.3-astra (T1174; gpt-5.5 before)', () => {
+    expect(BAT_DEFAULT_CODEX_MODEL).toBe('gpt-6.3-astra')
     for (const setting of [undefined, null, '', '   ', 'bad model', 'a/b', 42, 'x'.repeat(129)]) {
-      expect(codexPanelModel(undefined, setting), String(setting)).toBe('gpt-5.5')
+      expect(codexPanelModel(undefined, setting), String(setting)).toBe('gpt-6.3-astra')
     }
   })
 
@@ -38,12 +38,14 @@ describe('codexPanelModel (T1061)', () => {
 
   it('a resume never takes the setting: saved model, else BAT fallback', () => {
     expect(codexPanelModel('gpt-5.3-codex', 'gpt-5.4', { resume: true })).toBe('gpt-5.3-codex')
-    expect(codexPanelModel(undefined, 'gpt-5.4', { resume: true })).toBe('gpt-5.5')
+    expect(codexPanelModel(undefined, 'gpt-5.4', { resume: true })).toBe('gpt-6.3-astra')
   })
 })
 
 describe('codexPanelStartEffort (T1061)', () => {
   const luna = { efforts: ['low', 'medium'], defaultEffort: 'medium' }
+  // codex 0.179.0 bundled catalog entry of gpt-6.3-astra (T1173)
+  const astra = { efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'], defaultEffort: 'low' }
 
   it('new session, effort not supported → corrected (codexEffortForModel)', () => {
     expect(codexPanelStartEffort({ resume: false, model: luna, effort: 'high' })).toBe('medium')
@@ -55,8 +57,16 @@ describe('codexPanelStartEffort (T1061)', () => {
     expect(codexPanelStartEffort({ resume: false, model: luna, effort: 'low' })).toBeUndefined()
     expect(codexPanelStartEffort({ resume: false, model: {}, effort: 'high' })).toBeUndefined()
     expect(codexPanelStartEffort({ resume: false, model: undefined, effort: 'high' })).toBeUndefined()
-    // empty setting (gpt-5.5) + the tab's 'high': zero change
+    // empty setting (gpt-6.3-astra since T1174) + the tab's 'high': zero change
+    expect(codexPanelStartEffort({ resume: false, model: astra, effort: 'high' })).toBeUndefined()
+    // the gpt-5.5 entry (the fallback before T1174) + 'high': zero change
     expect(codexPanelStartEffort({ resume: false, model: { efforts: ['low', 'medium', 'high', 'xhigh'] }, effort: 'high' })).toBeUndefined()
+  })
+
+  it('T1174: the gpt-6.3-astra fallback corrects an effort it does not list to its defaultEffort (low), once', () => {
+    expect(codexPanelStartEffort({ resume: false, model: astra, effort: 'minimal' })).toBe('low')
+    expect(codexPanelStartEffort({ resume: false, model: astra, effort: 'persistent' })).toBeUndefined()
+    expect(codexPanelStartEffort({ resume: true, model: astra, effort: 'minimal' })).toBeUndefined()
   })
 
   it('no change: resume', () => {
@@ -95,19 +105,30 @@ describe('Settings hint mentions the Codex panel (T1061)', () => {
   })
 })
 
-describe('one gpt-5.5 default constant (T1061 source guard)', () => {
+describe('one default constant (T1061 source guard; guards gpt-6.3-astra since T1174)', () => {
   it("main-process DEFAULT_CODEX_MODEL is the shared constant (source only: the manager pulls in electron modules)", () => {
     const manager = read('electron/codex-agent-manager.ts')
     expect(manager).toMatch(/export const DEFAULT_CODEX_MODEL = BAT_DEFAULT_CODEX_MODEL\n/)
     expect(manager).toMatch(/import \{ BAT_DEFAULT_CODEX_MODEL \} from '\.\.\/src\/lib\/codex-model-args'/)
-    expect(manager).not.toMatch(/DEFAULT_CODEX_MODEL = 'gpt-5\.5'/)
-    // the one quoted 'gpt-5.5' left in the manager is the built-in model list entry (CODEX_MODELS), not a default
+    expect(manager).not.toMatch(/DEFAULT_CODEX_MODEL = 'gpt-/)
+    // the one quoted 'gpt-6.3-astra' / 'gpt-5.5' each left in the manager is a built-in model list entry (CODEX_MODELS),
+    // not a default
+    expect(manager.match(/'gpt-6\.3-astra'/g)?.length).toBe(1)
     expect(manager.match(/'gpt-5\.5'/g)?.length).toBe(1)
+  })
+
+  it("codex-model-args.ts has exactly one quoted 'gpt-6.3-astra': BAT_DEFAULT_CODEX_MODEL (T1174)", () => {
+    const args = read('src/lib/codex-model-args.ts')
+    expect(args).toMatch(/export const BAT_DEFAULT_CODEX_MODEL = 'gpt-6\.3-astra'\n/)
+    // quoted string literals only (comments name the model in backticks)
+    expect(args.match(/['"]gpt-6\.3-astra['"]/g)?.length).toBe(1)
+    expect(args).not.toMatch(/['"]gpt-5\.5['"]/)
   })
 
   it("the Codex panel has no 'gpt-5.5' literal and decides its model with codexPanelModel twice (UI + startSession)", () => {
     const panel = read('src/components/CodexAgentPanel.tsx')
     expect(panel).not.toMatch(/['"`]gpt-5\.5['"`]/)
+    expect(panel).not.toMatch(/['"`]gpt-6\.3-astra['"`]/)
     expect(panel.match(/codexPanelModel\(/g)?.length).toBe(2)
     expect(panel).not.toMatch(/function codexEffortForModel/)
   })

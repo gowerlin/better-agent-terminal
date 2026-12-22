@@ -178,7 +178,9 @@ async function findCodexBinary(stag: string): Promise<CodexBinaryChoice | undefi
   return { binary: selected.path, pathDirs: selected.pathDirs, version: selected.version, source: selected.source }
 }
 
-// gpt-5.5 currently requires ChatGPT login (not available via API key auth).
+// T1174: BAT's default is `gpt-6.3-astra`, the embedded codex 0.179.0 catalog's default (priority 1). The catalog
+// marks it `supported_in_api: true` (as it does `gpt-5.5`; the old "gpt-5.5 needs ChatGPT login" note no longer matches
+// the catalog). Catalog flags only, not tested with API key auth here.
 // T1061: the literal lives once, in src/lib/codex-model-args.ts (the Codex panel shares it); still the fallback here.
 export const DEFAULT_CODEX_MODEL = BAT_DEFAULT_CODEX_MODEL
 
@@ -190,7 +192,7 @@ export const DEFAULT_CODEX_MODEL = BAT_DEFAULT_CODEX_MODEL
 // who pinned them. `gpt-5.4` and `o3` were dropped: ChatGPT accounts get "not supported when using Codex
 // with a ChatGPT account" (T0366).
 const CODEX_MODELS: CodexModelInfo[] = [
-  { value: 'gpt-6.3-astra', displayName: 'GPT-6.3-Astra', description: 'Our most capable and intuitive model.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'], defaultEffort: 'low' },
+  { value: 'gpt-6.3-astra', displayName: 'GPT-6.3-Astra', description: 'Our most capable and intuitive model · BAT default', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'], defaultEffort: 'low' },
   { value: 'gpt-6.2-sol', displayName: 'GPT-6.2-Sol', description: 'Fast, go-to model for coding and everyday work.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' },
   { value: 'gpt-6.2-astra', displayName: 'GPT-6.2-Astra', description: 'Previous generation model for complex coding and professional work.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' },
   { value: 'gpt-6.1-terra', displayName: 'GPT-6.1 Terra', description: 'Efficient model that excels at visual understanding and computer use.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' },
@@ -201,7 +203,7 @@ const CODEX_MODELS: CodexModelInfo[] = [
   { value: 'gpt-5.6-sol', displayName: 'GPT-5.6-Sol', description: 'Legacy model for coding and everyday work.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' },
   { value: 'gpt-5.6-terra', displayName: 'GPT-5.6-Terra', description: 'Legacy balanced model for agentic coding.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'medium' },
   { value: 'gpt-5.6-luna', displayName: 'GPT-5.6-Luna', description: 'Legacy fast model for simpler tasks.', efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'medium' },
-  { value: 'gpt-5.5', displayName: 'GPT-5.5', description: 'Legacy coding model · BAT default (ChatGPT login)', efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'medium' },
+  { value: 'gpt-5.5', displayName: 'GPT-5.5', description: 'Legacy coding model.', efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'medium' },
   { value: 'gpt-5.4-mini', displayName: 'GPT-5.4 Mini', description: 'Fast GPT-5.4' },
   { value: 'gpt-5.3-codex', displayName: 'GPT-5.3 Codex', description: 'GPT-5.3 · codex variant' },
   { value: 'gpt-5.3-codex-spark', displayName: 'GPT-5.3 Codex Spark', description: 'GPT-5.3 · lightweight codex' },

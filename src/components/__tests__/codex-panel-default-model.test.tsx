@@ -1,12 +1,12 @@
 /**
  * T1061 (T1059 W2, D708): the Codex panel takes Settings "Codex default model" for a new session.
- *   - empty setting → startSession model gpt-5.5 (as before T1061)
+ *   - empty setting → startSession model gpt-6.3-astra (BAT_DEFAULT_CODEX_MODEL since T1174; gpt-5.5 before)
  *   - a setting → startSession and the model button use it
  *   - the tab's saved model wins
  *   - a resume (saved SDK session) calls resumeSession with the saved model, never the setting
  *   - a new session whose model does not support the effort: setEffort once, after the start IPC, saved effort or
  *     not (T1061 Q-1 A: addTerminal always stores effortLevel 'high'); supported effort or a resume: no setEffort
- *   - empty setting (gpt-5.5) + 'high': zero change
+ *   - empty setting (gpt-6.3-astra) + 'high': zero change; + an effort it does not list: corrected once to its default
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, cleanup, render, waitFor } from '@testing-library/react'
@@ -39,6 +39,7 @@ function permissiveApi(overrides: Record<string, Record<string, unknown>>): unkn
 }
 
 const MODELS = [
+  { value: 'gpt-6.3-astra', displayName: 'GPT-6.3-Astra', description: '', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'], defaultEffort: 'low' },
   { value: 'gpt-6-luna', displayName: 'GPT-6-Luna', description: '', efforts: ['low', 'medium'], defaultEffort: 'medium' },
   { value: 'gpt-5.5', displayName: 'GPT-5.5', description: '', efforts: ['low', 'medium', 'high', 'xhigh'] },
   { value: 'gpt-5.4', displayName: 'GPT-5.4', description: '', efforts: ['low', 'medium', 'high'] },
@@ -103,13 +104,13 @@ const effortSelect = (container: HTMLElement) =>
 const modelButton = (container: HTMLElement) => container.querySelector('[title^="Model: "]')?.getAttribute('title')
 
 describe('CodexAgentPanel new session model (T1061)', () => {
-  test('empty setting → startSession with gpt-5.5, as before', async () => {
+  test('empty setting → startSession with the BAT fallback gpt-6.3-astra (T1174)', async () => {
     const sid = codexTab()
     const { container } = render(<CodexAgentPanel sessionId={sid} cwd="/repo" isActive={true} />)
     await settle()
     expect(startSession).toHaveBeenCalledTimes(1)
-    expect(startSession.mock.calls[0][1].model).toBe('gpt-5.5')
-    expect(modelButton(container)).toMatch(/^Model: gpt-5\.5 /)
+    expect(startSession.mock.calls[0][1].model).toBe('gpt-6.3-astra')
+    expect(modelButton(container)).toMatch(/^Model: gpt-6\.3-astra /)
     expect(resumeSession).not.toHaveBeenCalled()
   })
 
@@ -142,13 +143,13 @@ describe('CodexAgentPanel new session model (T1061)', () => {
     expect(modelButton(container)).toMatch(/^Model: gpt-5\.3-codex /)
   })
 
-  test('a resume without a saved model passes no model (main keeps the session model); UI shows gpt-5.5, not the setting', async () => {
+  test('a resume without a saved model passes no model (main keeps the session model); UI shows the BAT fallback, not the setting', async () => {
     settingsStore.setCodexDefaultModel('gpt-5.4')
     const sid = codexTab({ sdkSessionId: 'thread-2' })
     const { container } = render(<CodexAgentPanel sessionId={sid} cwd="/repo" isActive={true} />)
     await settle()
     expect(resumeSession.mock.calls[0][3]).toBeUndefined()
-    expect(modelButton(container)).toMatch(/^Model: gpt-5\.5 /)
+    expect(modelButton(container)).toMatch(/^Model: gpt-6\.3-astra /)
   })
 })
 
@@ -182,11 +183,11 @@ describe('CodexAgentPanel new session effort correction (T1061)', () => {
     expect(setEffort.mock.calls[0][1]).toBe('medium')
   })
 
-  test('empty setting (gpt-5.5) + high: zero change', async () => {
+  test('empty setting (gpt-6.3-astra) + high: zero change', async () => {
     const sid = codexTab()
     const { container } = render(<CodexAgentPanel sessionId={sid} cwd="/repo" isActive={true} />)
     await settle()
-    expect(startSession.mock.calls[0][1]).toMatchObject({ model: 'gpt-5.5', effort: 'high' })
+    expect(startSession.mock.calls[0][1]).toMatchObject({ model: 'gpt-6.3-astra', effort: 'high' })
     await act(async () => { resolveStart() })
     await settle()
     expect(setEffort).not.toHaveBeenCalled()

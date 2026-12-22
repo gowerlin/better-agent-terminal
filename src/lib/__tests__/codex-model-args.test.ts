@@ -60,6 +60,8 @@ describe('userArgsSetCodexModel', () => {
 describe('codexModelLaunchArg', () => {
   it('empty → none; invalid → skipped(invalid); resume → skipped(resume); user args → skipped(…)', () => {
     expect(codexModelLaunchArg(undefined, '', 'posix')).toEqual({ arg: null, decision: 'none' })
+    // T1174: BAT_DEFAULT_CODEX_MODEL is the Codex panel's fallback only; an empty setting never adds -m to a command
+    for (const v of [undefined, null, '', '  ']) expect(codexModelLaunchArg(v, '', 'posix').arg, String(v)).toBeNull()
     expect(codexModelLaunchArg('', '-m o3', 'posix')).toEqual({ arg: null, decision: 'none' })
     expect(codexModelLaunchArg('a b', '', 'posix')).toEqual({ arg: null, decision: 'skipped(invalid)' })
     expect(codexModelLaunchArg('gpt-5.4', '', 'posix', { resume: true })).toEqual({ arg: null, decision: 'skipped(resume)', model: 'gpt-5.4' })
