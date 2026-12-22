@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-22 11:48 (UTC+8)（第一百七十六 session D1070：T1173 收單、U-271～U-273）
+> 最後更新：2026-12-22 11:53 (UTC+8)（第一百七十六 session D1071：T1173 合併、派 T1174）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1071 | 2026-12-22 | U-271～U-273：A → T1173 合併 main `d080eb09`；T1174 預設 Codex 模型 gpt-6.3-astra＋文件（API 額度 Worker）；之後發 `0.8.5-pre.2` | T1173, T1174 |
 | D1070 | 2026-12-22 | T1173 收單 DONE（內嵌 codex 0.179.0、新模型 gpt-6.3-astra），問 U-271 合併 / U-272 預設模型 / U-273 文件與發版 | T1173 |
 | D1069 | 2026-12-22 | U-270：A → T1172 直接合併進 main `9813b588`、刪分支與 worktree、派 T1173 | T1172, T1173 |
 | D1068 | 2026-12-22 | T1172 收單 DONE（Claude 5.6、CLI 2.1.354 / SDK 0.3.354），價格轉 CT，U-270 合併 | T1172 |
@@ -1048,6 +1049,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1071 2026-12-22 11:53 — U-271：A、U-272：A、U-273：A → T1173 合併；T1174（預設 Codex 模型＋文件）派 API 額度 Worker；之後發 `0.8.5-pre.2`
+
+- U-271：A：模式 ①，整合 worktree `ct-merge/T1173` 以 `--no-ff` 合併成 `d080eb09`（parent1 是當時的 main `6f91cf54`，parent2 是 validated_sha `38d0cd64`；扣掉 `_ct-workorders/` 後產品樹完全相同），main 快轉；worktree 已移除，`ct/T1173`、`ct-merge/T1173` 已刪。
+- U-272：A：`BAT_DEFAULT_CODEX_MODEL` 改成 `gpt-6.3-astra`。U-273：A：同一張 T1174 一併更新 `blocked-state.md`、`worker-launch-confirmation.md`（codex 0.179 信任畫面會送 `id=startup/…` 子紀錄，BAT 刻意忽略）與 `codex-bundled-path.ts` 註解。
+- T1174 判斷為 API 額度 Worker：類型 implementation、`sizing: S`、不需要實機、沒有 Workflow；`bat_whoami` enabled、keyStored、剩餘 148.1218 ≥ 本單上限 14.97（implementation 14.97 × Opus 係數 1）。不隔離，直接在 main checkout 做（先 `npm ci`）。
+- 發版後開 A-n，請使用者在 Codex 面板以 gpt-6.3-astra 實際對話一次（Worker 沒實測 API key / 方案限制）。
 
 ---
 
