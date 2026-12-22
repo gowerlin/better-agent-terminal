@@ -305,8 +305,10 @@ export const EFFORT_LEVELS = ['low', 'medium', 'high', 'max', 'xhigh'] as const;
 export type EffortLevel = typeof EFFORT_LEVELS[number];
 
 // Codex reasoning effort. `max` is served for current models; `ultra` appears in models_cache.json
-// (gpt-5.6-terra). SDK `persistent` is omitted: no cached model lists it (T0370).
-export const CODEX_EFFORT_LEVELS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra'] as const;
+// (gpt-5.6-terra). `persistent` ("Keep working on long-running tasks") was omitted until a model listed it
+// (T0370); codex 0.178.0+ lists it for gpt-6.3-astra (bundled catalog, `ReasoningEffort::Persistent`), so it
+// is kept last (T1173). Order = the codex picker's order; `codexEffortForModel` ranks by it.
+export const CODEX_EFFORT_LEVELS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'] as const;
 export type CodexEffortLevel = typeof CODEX_EFFORT_LEVELS[number];
 
 const isWindows = typeof navigator !== 'undefined' && navigator.userAgent.includes('Windows');

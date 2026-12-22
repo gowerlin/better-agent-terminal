@@ -182,14 +182,26 @@ async function findCodexBinary(stag: string): Promise<CodexBinaryChoice | undefi
 // T1061: the literal lives once, in src/lib/codex-model-args.ts (the Codex panel shares it); still the fallback here.
 export const DEFAULT_CODEX_MODEL = BAT_DEFAULT_CODEX_MODEL
 
-// Fallback when `~/.codex/models_cache.json` is unavailable (see codex-models.ts). The first four
-// mirror the visible entries of a Codex 0.159 cache, in its priority order (T0370). `gpt-5.4` and
-// `o3` were dropped: ChatGPT accounts get "not supported when using Codex with a ChatGPT account" (T0366).
+// Fallback when `~/.codex/models_cache.json` is unavailable (see codex-models.ts). The first twelve
+// mirror the visible entries of the catalog bundled with the embedded Codex 0.179.0
+// (`codex debug models --bundled`, = upstream `codex-rs/models-manager/models.json` at rust-v0.179.0),
+// in its priority order, with its display names, descriptions and reasoning levels (T0370, T1173;
+// `gpt-6.3-astra` is new in 0.178.0, #67276). The entries after `gpt-5.5` are older ones kept for users
+// who pinned them. `gpt-5.4` and `o3` were dropped: ChatGPT accounts get "not supported when using Codex
+// with a ChatGPT account" (T0366).
 const CODEX_MODELS: CodexModelInfo[] = [
-  { value: 'gpt-6-luna', displayName: 'GPT-6-Luna', description: 'Fast and affordable model for easier tasks.', efforts: ['low', 'medium', 'high', 'xhigh', 'max'] },
-  { value: 'gpt-5.6-terra', displayName: 'GPT-5.6-Terra', description: 'Older balanced model for straightforward work.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'] },
-  { value: 'gpt-5.6-luna', displayName: 'GPT-5.6-Luna', description: 'Older fast and efficient model.', efforts: ['low', 'medium', 'high', 'xhigh', 'max'] },
-  { value: 'gpt-5.5', displayName: 'GPT-5.5', description: 'Legacy coding model · BAT default (ChatGPT login)', efforts: ['low', 'medium', 'high', 'xhigh'] },
+  { value: 'gpt-6.3-astra', displayName: 'GPT-6.3-Astra', description: 'Our most capable and intuitive model.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'], defaultEffort: 'low' },
+  { value: 'gpt-6.2-sol', displayName: 'GPT-6.2-Sol', description: 'Fast, go-to model for coding and everyday work.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' },
+  { value: 'gpt-6.2-astra', displayName: 'GPT-6.2-Astra', description: 'Previous generation model for complex coding and professional work.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' },
+  { value: 'gpt-6.1-terra', displayName: 'GPT-6.1 Terra', description: 'Efficient model that excels at visual understanding and computer use.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' },
+  { value: 'gpt-6.1-sol', displayName: 'GPT-6.1-Sol', description: 'Previous generation model for coding and everyday work.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' },
+  { value: 'gpt-6-astra', displayName: 'GPT-6-Astra', description: 'Previous generation model for complex coding and professional work.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' },
+  { value: 'gpt-6-sol', displayName: 'GPT-6-Sol', description: 'Legacy model for coding and everyday work.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'medium' },
+  { value: 'gpt-6-luna', displayName: 'GPT-6-Luna', description: 'Fast and affordable model for easier tasks.', efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'medium' },
+  { value: 'gpt-5.6-sol', displayName: 'GPT-5.6-Sol', description: 'Legacy model for coding and everyday work.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' },
+  { value: 'gpt-5.6-terra', displayName: 'GPT-5.6-Terra', description: 'Legacy balanced model for agentic coding.', efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'medium' },
+  { value: 'gpt-5.6-luna', displayName: 'GPT-5.6-Luna', description: 'Legacy fast model for simpler tasks.', efforts: ['low', 'medium', 'high', 'xhigh', 'max'], defaultEffort: 'medium' },
+  { value: 'gpt-5.5', displayName: 'GPT-5.5', description: 'Legacy coding model · BAT default (ChatGPT login)', efforts: ['low', 'medium', 'high', 'xhigh'], defaultEffort: 'medium' },
   { value: 'gpt-5.4-mini', displayName: 'GPT-5.4 Mini', description: 'Fast GPT-5.4' },
   { value: 'gpt-5.3-codex', displayName: 'GPT-5.3 Codex', description: 'GPT-5.3 · codex variant' },
   { value: 'gpt-5.3-codex-spark', displayName: 'GPT-5.3 Codex Spark', description: 'GPT-5.3 · lightweight codex' },
@@ -288,7 +300,7 @@ function annotateCodexError(message: string): string {
   // bundled codex CLI is older than the model the user selected — upgrading
   // the CLI (or our SDK bundle) typically fixes it.
   if (/The model `[^`]+` does not exist or you do not have access to it/i.test(message)) {
-    return `${message}\n\nHint: try upgrading codex CLI (npm i -g @openai/codex) — new models like gpt-5.5 need a recent CLI.`
+    return `${message}\n\nHint: try upgrading codex CLI (npm i -g @openai/codex) — new models like gpt-6.3-astra need a recent CLI.`
   }
   return message
 }

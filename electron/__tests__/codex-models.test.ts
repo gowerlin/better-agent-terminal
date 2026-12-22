@@ -136,3 +136,87 @@ describe('getCodexHome', () => {
     expect(getCodexHome()).toBe(path.join(os.homedir(), '.codex'))
   })
 })
+
+// T1173: the visible entries of the catalog bundled with codex 0.179.0 (`codex debug models --bundled` =
+// upstream codex-rs/models-manager/models.json at rust-v0.179.0), in priority order. `gpt-6.3-astra` (new in
+// 0.178.0, #67276) is the first and the only one listing `persistent`.
+const CATALOG_0179_VISIBLE: Array<[slug: string, displayName: string, defaultEffort: string, efforts: string[]]> = [
+  ['gpt-6.3-astra', 'GPT-6.3-Astra', 'low', ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent']],
+  ['gpt-6.2-sol', 'GPT-6.2-Sol', 'low', ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']],
+  ['gpt-6.2-astra', 'GPT-6.2-Astra', 'low', ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']],
+  ['gpt-6.1-terra', 'GPT-6.1 Terra', 'low', ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']],
+  ['gpt-6.1-sol', 'GPT-6.1-Sol', 'low', ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']],
+  ['gpt-6-astra', 'GPT-6-Astra', 'low', ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']],
+  ['gpt-6-sol', 'GPT-6-Sol', 'medium', ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']],
+  ['gpt-6-luna', 'GPT-6-Luna', 'medium', ['low', 'medium', 'high', 'xhigh', 'max']],
+  ['gpt-5.6-sol', 'GPT-5.6-Sol', 'low', ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']],
+  ['gpt-5.6-terra', 'GPT-5.6-Terra', 'medium', ['low', 'medium', 'high', 'xhigh', 'max', 'ultra']],
+  ['gpt-5.6-luna', 'GPT-5.6-Luna', 'medium', ['low', 'medium', 'high', 'xhigh', 'max']],
+  ['gpt-5.5', 'GPT-5.5', 'medium', ['low', 'medium', 'high', 'xhigh']],
+]
+
+/** Older entries BAT keeps after the mirrored ones (users may have pinned them). */
+const KEPT_OLDER_MODELS = ['gpt-5.4-mini', 'gpt-5.3-codex', 'gpt-5.3-codex-spark', 'codex-mini-latest', 'o4-mini', 'gpt-4.1']
+
+describe('codex 0.179.0 catalog (T1173)', () => {
+  it('parses a 0.179.0-shaped cache: hidden Daybreak / auto-review dropped, persistent kept', () => {
+    const cache = {
+      client_version: '0.179.0',
+      models: [
+        // cache order differs from priority order on purpose
+        { slug: 'gpt-daybreak-blue-latest', display_name: 'Daybreak Blue', description: 'x', default_reasoning_level: 'low', supported_reasoning_levels: levels('low', 'medium'), visibility: 'hide', priority: 12 },
+        ...CATALOG_0179_VISIBLE.map(([slug, displayName, defaultEffort, efforts], i) => ({
+          slug, display_name: displayName, description: `${slug} desc`, default_reasoning_level: defaultEffort,
+          supported_reasoning_levels: levels(...efforts), visibility: 'list', supported_in_api: true, priority: i < 11 ? i + 1 : 14,
+        })).reverse(),
+        { slug: 'codex-auto-review', display_name: 'Codex Auto Review', description: 'x', default_reasoning_level: 'medium', supported_reasoning_levels: levels('low'), visibility: 'hide', priority: 43 },
+      ],
+    }
+    const parsed = parseCodexModelsCache(cache)
+    expect(parsed?.map(m => m.value)).toEqual(CATALOG_0179_VISIBLE.map(([slug]) => slug))
+    expect(parsed?.[0]).toEqual({
+      value: 'gpt-6.3-astra', displayName: 'GPT-6.3-Astra', description: 'gpt-6.3-astra desc',
+      efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'], defaultEffort: 'low',
+    })
+  })
+
+  describe('built-in fallback list (CodexAgentManager.getSupportedModels without a cache)', () => {
+    const original = process.env.CODEX_HOME
+    let home = ''
+
+    afterEach(async () => {
+      if (original === undefined) delete process.env.CODEX_HOME
+      else process.env.CODEX_HOME = original
+      if (home) await fs.rm(home, { recursive: true, force: true })
+      home = ''
+    })
+
+    const builtin = async () => {
+      home = await fs.mkdtemp(path.join(os.tmpdir(), 'bat-codex-models-builtin-'))
+      process.env.CODEX_HOME = home // empty: no models_cache.json, never the user's ~/.codex
+      const { CodexAgentManager } = await import('../codex-agent-manager')
+      return new CodexAgentManager(() => []).getSupportedModels('t1173')
+    }
+
+    it('mirrors the 0.179.0 visible entries in priority order, then keeps the older entries', async () => {
+      const models = await builtin()
+      expect(models.every(m => m.source === 'builtin')).toBe(true)
+      expect(models.map(m => m.value)).toEqual([...CATALOG_0179_VISIBLE.map(([slug]) => slug), ...KEPT_OLDER_MODELS])
+      for (const [slug, displayName, defaultEffort, efforts] of CATALOG_0179_VISIBLE) {
+        const m = models.find(x => x.value === slug)
+        expect(m?.displayName, slug).toBe(displayName)
+        expect(m?.efforts, slug).toEqual(efforts)
+        expect(m?.defaultEffort, slug).toBe(defaultEffort)
+        expect(m?.description, slug).toBeTruthy()
+      }
+    })
+
+    it('every built-in effort is a BAT Codex effort level (persistent included)', async () => {
+      const { CODEX_EFFORT_LEVELS } = await import('../../src/types')
+      expect(CODEX_EFFORT_LEVELS).toContain('persistent')
+      for (const m of await builtin()) {
+        for (const effort of m.efforts ?? []) expect(CODEX_EFFORT_LEVELS as readonly string[], `${m.value} ${effort}`).toContain(effort)
+      }
+    })
+  })
+})
