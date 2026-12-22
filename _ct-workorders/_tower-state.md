@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-22T12:00:04+08:00"
+updated_at: "2026-12-22T12:02:10+08:00"
 session: "2026-12-22 10:45 第一百七十六 session（CT 6.12.0，BAT 0.8.5-pre.1；175 只開工未收工）：Claude 5.6 / Codex 新模型 → T1172～T1174 全部在 main（D1069 / D1071 / D1072），發 `0.8.5-pre.2` 中"
 next_ids:
   workorder: "T1175"
-  decision: "D1073"
+  decision: "D1074"
   bug: "BUG-287"
   plan: "PLAN-080"
   user: "U-274"
   action: "A-61"
 todo:
-  - "D1067 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172 已合併 main `9813b588`（D1069）、T1173 已合併 main `d080eb09`（U-271：A，D1071），分支與 worktree 都已刪；U-272 / U-273：A → T1174 DONE（API 額度 Worker USD 3.31，main `f6fc691b`，D1072）；發 `0.8.5-pre.2` 中；候選：`api-credit-worker-dispatch.test.ts` 在 API Worker 分頁內會繼承 `CT_RUN_MODE`（`beforeEach` 清掉）；發版後請使用者在 Codex 面板以 gpt-6.3-astra 實際對話一次（開 A-n）；觀察：codex `-c` 已標 deprecated，之後每次升版核對 `legacy_fields.rs`；候選：用 `startup/trust` OSC 子紀錄偵測 codex 信任畫面；CT 塔台已受理（CT D1285，研究單 CT T0693 11:22 派工：官方價格、本機 session 的 model 字串、API Worker 係數／預算表；CT 另缺 Sonnet 任何版本與 `claude-fable-5-2`），兩邊價格已比對一致（CT D1287；BAT D1068），CT 會出 6.12.1 PATCH（只更新 `pricing.json`，發布時間由使用者決定，發布後通知 BAT；BAT 不需動作）；T1173 收單後問使用者是否換 `BAT_DEFAULT_CODEX_MODEL`"
+  - "D1067 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172 已合併 main `9813b588`（D1069）、T1173 已合併 main `d080eb09`（U-271：A，D1071），分支與 worktree 都已刪；U-272 / U-273：A → T1174 DONE（API 額度 Worker USD 3.31，main `f6fc691b`，D1072）；發 `0.8.5-pre.2` 中（CI run `50968151922`，`cf69d5b9`）；`api-credit-worker-dispatch.test.ts` 的 `CT_RUN_MODE` 繼承已由塔台直接修（`72ee286e`，D1073，尚未 push）；發版後請使用者在 Codex 面板以 gpt-6.3-astra 實際對話一次（開 A-n）；觀察：codex `-c` 已標 deprecated，之後每次升版核對 `legacy_fields.rs`；候選：用 `startup/trust` OSC 子紀錄偵測 codex 信任畫面；CT 塔台已受理（CT D1285，研究單 CT T0693 11:22 派工：官方價格、本機 session 的 model 字串、API Worker 係數／預算表；CT 另缺 Sonnet 任何版本與 `claude-fable-5-2`），兩邊價格已比對一致（CT D1287；BAT D1068），CT 會出 6.12.1 PATCH（只更新 `pricing.json`，發布時間由使用者決定，發布後通知 BAT；BAT 不需動作）；T1173 收單後問使用者是否換 `BAT_DEFAULT_CODEX_MODEL`"
   - "BUG-286 CLOSED（A-60，D1065）：`v0.8.5-pre.1` 實機驗收通過；`ct/T1171`、`ct-merge/T1171` 已刪（U-269：A，D1066）"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
