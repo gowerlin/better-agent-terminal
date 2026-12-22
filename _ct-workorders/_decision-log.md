@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-22 15:11 (UTC+8)（第一百七十六 session D1082：T1177 PASS、BUG-287 CLOSED）
+> 最後更新：2026-12-22 15:28 (UTC+8)（第一百七十六 session D1083：*archive 641 張）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1083 | 2026-12-22 | *archive：641 張已結單據移到 `_archive/`，索引重建 | — |
 | D1082 | 2026-12-22 | T1177 收單 DONE（全 PASS）→ BUG-287 CLOSED | T1177 / BUG-287 |
 | D1081 | 2026-12-22 | A-62：完成（已安裝 `0.8.5-pre.3`）；開 T1177 自動化驗收 | T1177 / BUG-287 |
 | D1080 | 2026-12-22 | `v0.8.5-pre.3` 發佈完成（BUG-287）；開 A-62（安裝後自動化驗收） | BUG-287 |
@@ -1060,6 +1061,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1083 2026-12-22 15:28 — *archive：641 張已結單據移到冷區
+
+- `archive_days: 2`；熱區 770 張中最終態且完成滿 2 天的 745 張，豁免 104 張：被未結單據引用（BUG-269 / 273 / 282 FIXED／OPEN、PLAN-015 / 051 / 060 IDEA、PLAN-067 IN_PROGRESS、狀態空白的 EXP-WFMINE-001）、起手式（Quick Recovery）、frontmatter `todo` 提到的（保留分支的 T0885 / T0886 / T1136 / T1137 等）；延後 BUG 0；PARTIAL 0；產品程式以檔名讀取 0。
+- `git mv`：工單 485（含 CP-T0362）→ `_archive/workorders/`、BUG 131 → `_archive/bugs/`、PLAN 25 → `_archive/plans/`。熱區剩 T 89 / BUG 20 / PLAN 19 / EXP 1。
+- 索引：`_bug-tracker.md`、`_backlog.md` 移除已歸檔單據的列、以剩下的檔重算統計（BUG Open 1 / Fixed 2 / Closed 17；PLAN IDEA 3 / IN_PROGRESS 1 / DONE 14 / DROPPED 1；`_backlog.md` 原本統計列 Done 38 / In Progress 1 與 frontmatter 不一致，一併改正）。PLAN-014 連到 T0152 / T0153 的舊連結本來就在冷區，未改。
 
 ---
 

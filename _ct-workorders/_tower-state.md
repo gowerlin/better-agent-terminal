@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-22T15:11:27+08:00"
+updated_at: "2026-12-22T15:28:03+08:00"
 session: "2026-12-22 12:28 第一百七十六 session 收工（CT 6.12.0，BAT 0.8.5-pre.2）：Claude 5.6 / Codex 新模型 T1172～T1174 → `v0.8.5-pre.2` 已發佈（D1074）；A-61 待你驗收；起手見起手式「第一百七十七 session 起手」"
 next_ids:
   workorder: "T1178"
-  decision: "D1083"
+  decision: "D1084"
   bug: "BUG-288"
   plan: "PLAN-080"
   user: "U-275"
@@ -90,7 +90,7 @@ reminders:
 - 流程：兩張同改 `package.json` / lock / CLAUDE.md 的 worktree 工單改為依序派（避免 lock 衝突與合併模式 ③）；API 額度 Worker 第二次在本專案實作單使用（S 級，USD 3.31）
 
 ### 編號起始（下 session）
-- **T1178** / **BUG-288** / **PLAN-080** / **D1083** / **U-275** / **A-63**
+- **T1178** / **BUG-288** / **PLAN-080** / **D1084** / **U-275** / **A-63**
 
 ---
 
@@ -208,14 +208,14 @@ reminders:
 - 時間戳一律取系統時間（R-G001）；frontmatter 檢查與 commit 串接時以 `PASS` 判斷再 commit（L186）
 
 ### 快速連結
-- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 146 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 38 / DROPPED 2）
+- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 17 / WONTFIX 0）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 14 / DROPPED 1）
 - Decision Log → [_decision-log.md](_decision-log.md)（最大 D1080；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
 - PLAN-068 網頁版使用說明 → https://claude.ai/artifact/8mepgGP16ghS3m9hsu2Wst（私人）
 - 網站 → https://gowerlin.github.io/better-agent-terminal/
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（190 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1178** / **BUG-288** / **PLAN-080** / **D1083** / **U-275** / **A-63** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1178** / **BUG-288** / **PLAN-080** / **D1084** / **U-275** / **A-63** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
@@ -229,10 +229,10 @@ reminders:
 | **目前版號** | `main` `package.json` **0.8.5-pre.3**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.5-pre.N`（下一版 pre.4，發前確認） |
 | **最新 release** | `v0.8.5-pre.3`（2026-12-22 13:26，D1080，prerelease，BUG-287）；`v0.8.5-pre.2`（12:22，D1074）；`v0.8.4` 正式版（2026-12-21 13:46，D1054，Latest） |
 | **目前主軸** | 無進行中主軸；PLAN-067 週清查 12-25 |
-| **工單最大編號** | **T1176** DONE（BUG-287 修正，main `5c4cac39`）；熱區全部終態 |
-| **BUG 最大編號** | **BUG-287** FIXED（D1079，等安裝版驗收）；熱區 Open 1（273）/ Fixing 0 / Fixed 3（269 / 282 / 287）/ Closed 146 / WONTFIX 1 |
+| **工單最大編號** | **T1177** DONE（`0.8.5-pre.3` 安裝版驗收 PASS，D1082）；熱區全部終態 |
+| **BUG 最大編號** | **BUG-287** CLOSED（D1082）；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 17 / WONTFIX 0 |
 | **PLAN 最大編號** | **PLAN-079** DONE（API 額度 Worker，D1055）；IN_PROGRESS 1（PLAN-067 常設）；IDEA 3；DONE 38 |
-| **決策最大編號** | **D1082**（T1177 PASS、BUG-287 CLOSED） |
+| **決策最大編號** | **D1083**（*archive 641 張） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.12.0**（第一百七十四 session 起；12-21 13:46 正式版） |
 | **unit test 基線** | `main`：**12,255 passed / 694 files**（T1173 `38d0cd64`；T1174 同全套、只有 `CT_RUN_MODE` 繼承 1 檔，已修 `72ee286e`）；typecheck 0 / 0 |
@@ -296,6 +296,8 @@ reminders:
 
 ## 🗂️ 歸檔索引
 
+- 2026-12-22 15:28 *archive（D1083）：工單 485 → `_archive/workorders/`、BUG 131 → `_archive/bugs/`、PLAN 25 → `_archive/plans/`；豁免 104 張（被未結單據、EXP-WFMINE-001、起手式或 frontmatter `todo` 引用）。
+
 歷史 Checkpoint（2026-04-11 至 2026-04-12）：
 → [_archive/checkpoint-2026-04.md](_archive/checkpoint-2026-04.md)（2016 行，完整保留）
 
@@ -319,7 +321,7 @@ reminders:
 | 最新 CI / release | ✅ | Pre-Release `45244996161` success → `v0.8.0-pre.1`（2026-11-24 03:24 (UTC+8)） |
 | GitHub open issues | 0 | |
 | Control Tower skills | ✅ v6.0.0 | 正式版（前次 session 為 v6.0.0-rc.1） |
-| 熱區單據 | **T:286 / BUG:79 / PLAN:31 / EXP:1** | BUG：FIXED 0 / CLOSED 78 / WONTFIX 1（BUG-215 於 03:41 CLOSED）（與 `_bug-tracker.md` 一致）；PLAN：IN_PROGRESS 7（含 PLAN-066） |
+| 熱區單據 | **T:89 / BUG:20 / PLAN:19 / EXP:1**（2026-12-22 *archive 後，D1083） | BUG：OPEN 1 / FIXED 2 / CLOSED 17（與 `_bug-tracker.md` 一致）；PLAN：IDEA 3 / IN_PROGRESS 1 / DONE 14 / DROPPED 1 |
 | 非終態工單 | 無 | |
 | 最大編號 | **T0890 / BUG-215 / PLAN-066 / D315** | 下張：T0891 / BUG-216 / PLAN-067 / D316 |
 | unit test / typecheck | 未重跑 | 最近：8355 passed / 456 files、typecheck 0 / 0（T0869 @ `6269139c`） |
