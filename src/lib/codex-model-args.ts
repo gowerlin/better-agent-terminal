@@ -26,8 +26,10 @@
  *     quoted default literal of that id (a model list entry with the same id is not a default):
  *     `DEFAULT_CODEX_MODEL` in electron/codex-agent-manager.ts is this constant (the main-process fallback stays).
  *   - `codexPanelModel` is the panel's model, both the UI's first value and the `startSession` model:
- *     the tab's saved `model` → the setting (new session only) → `BAT_DEFAULT_CODEX_MODEL`. A resumed session
- *     (`resumeSession`) never takes the setting (D708 decision 3). 🔴 Empty setting → `BAT_DEFAULT_CODEX_MODEL`.
+ *     the tab's saved `model` → the setting (new session only) → the account catalog's first model (T1176 / BUG-287:
+ *     codex's `models_cache.json`, `codexAccountCatalog`; new session only) → `BAT_DEFAULT_CODEX_MODEL`. A resumed
+ *     session (`resumeSession`) never takes the setting or the catalog (D708 decision 3). 🔴 Empty setting and no
+ *     cache → `BAT_DEFAULT_CODEX_MODEL`. `codexModelMissingFromCatalog`: the panel's hint (display only).
  *   - `codexPanelStartEffort`: a new session whose model does not support the starting effort is corrected once
  *     (`codexEffortForModel`, T0373) when the model list arrives, saved effort or not (T1061 Q-1 A: `addTerminal`
  *     always stores `effortLevel: 'high'`, so "no saved effort" never holds; same as `autoCorrectCodexEffort` on a
@@ -128,18 +130,69 @@ export function codexModelLogLine(where: string, result: CodexModelLaunchArg): s
  */
 export const BAT_DEFAULT_CODEX_MODEL = 'gpt-6.3-astra'
 
+/** A model list entry as `getSupportedModels` returns it (`source: 'cache'` = codex's `models_cache.json`). */
+export interface CodexListedModel {
+  value: string
+  source?: string
+}
+
 /**
- * The Codex panel's model (T1061): the UI's first value and the model `startSession` gets.
- *   saved `model` of the tab → the setting (`normalizeCodexModelSetting`, new session only) → `BAT_DEFAULT_CODEX_MODEL`.
- * `resume: true` (the tab has a saved SDK session) → the setting is never used.
+ * T1176 (BUG-287): the account catalog — the model ids of codex's `models_cache.json` in the codex home, as
+ * `getSupportedModels` returns them (`source: 'cache'`: parsed by `parseCodexModelsCache`, visible entries only, in
+ * priority order; electron/codex-models.ts). null when the list is BAT's built-in one (no cache, an unreadable cache,
+ * no visible entry), empty, or not known yet. No second parser: this only reads what that one produced.
  */
-export function codexPanelModel(savedModel: string | null | undefined, setting: unknown, opts?: { resume?: boolean }): string {
-  if (typeof savedModel === 'string' && savedModel) return savedModel
+export function codexAccountCatalog(models: readonly CodexListedModel[] | null | undefined): string[] | null {
+  if (!Array.isArray(models)) return null
+  const ids: string[] = []
+  for (const m of models) {
+    if (m && m.source === 'cache' && typeof m.value === 'string' && m.value && !ids.includes(m.value)) ids.push(m.value)
+  }
+  return ids.length > 0 ? ids : null
+}
+
+/** Where the Codex panel's model came from. */
+export type CodexPanelModelSource = 'saved' | 'setting' | 'catalog' | 'builtin'
+
+/**
+ * The Codex panel's model (T1061, T1176): the UI's first value and the model `startSession` gets.
+ *   saved `model` of the tab → the setting (`normalizeCodexModelSetting`, new session only) → the account catalog's
+ *   first model (`catalog`, `codexAccountCatalog`; new session only) → `BAT_DEFAULT_CODEX_MODEL`.
+ * `resume: true` (the tab has a saved SDK session) → neither the setting nor the catalog is used (D708 decision 3).
+ * `source: 'builtin'` on a new session = "no saved model, no setting": the panel then asks for the catalog first.
+ */
+export function codexPanelModelChoice(
+  savedModel: string | null | undefined,
+  setting: unknown,
+  opts?: { resume?: boolean; catalog?: readonly string[] | null },
+): { model: string; source: CodexPanelModelSource } {
+  if (typeof savedModel === 'string' && savedModel) return { model: savedModel, source: 'saved' }
   if (!opts?.resume) {
     const normalized = normalizeCodexModelSetting(setting)
-    if (normalized.kind === 'valid') return normalized.model
+    if (normalized.kind === 'valid') return { model: normalized.model, source: 'setting' }
+    const first = opts?.catalog?.[0]
+    if (typeof first === 'string' && first) return { model: first, source: 'catalog' }
   }
-  return BAT_DEFAULT_CODEX_MODEL
+  return { model: BAT_DEFAULT_CODEX_MODEL, source: 'builtin' }
+}
+
+/** `codexPanelModelChoice(...).model`. */
+export function codexPanelModel(
+  savedModel: string | null | undefined,
+  setting: unknown,
+  opts?: { resume?: boolean; catalog?: readonly string[] | null },
+): string {
+  return codexPanelModelChoice(savedModel, setting, opts).model
+}
+
+/**
+ * T1176: whether the panel shows "this account's model list has no <model>": the catalog is known (a cache list) and
+ * the model is not in it. No catalog (BAT's built-in list, or not loaded yet) or no model → false. Display only: the
+ * panel never changes the model or blocks sending because of it.
+ */
+export function codexModelMissingFromCatalog(model: string | null | undefined, catalog: readonly string[] | null | undefined): boolean {
+  if (!model || !catalog || catalog.length === 0) return false
+  return !catalog.includes(model)
 }
 
 /** What `codexEffortForModel` reads of a model list entry. */

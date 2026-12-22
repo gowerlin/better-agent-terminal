@@ -1,10 +1,10 @@
-# Codex 預設模型（T1060 / T1061，T1059 W1 / W2，D708；BAT fallback 改值 T1174）
+# Codex 預設模型（T1060 / T1061，T1059 W1 / W2，D708；BAT fallback 改值 T1174；帳號目錄 T1176 / BUG-287）
 
 Settings › 預設模型 之後的「Codex 預設模型」（`AppSettings.codexDefaultModel`）。填值後，codex-cli 分頁與 codex 派工以 `codex -m <model>` 啟動（T1060），Codex 面板（Codex Agent SDK）的新對話以它開始（T1061，見〈Codex 面板（T1061）〉）；留空時一切照舊。設計依據：T1059 回報區〈2〉〈3〉〈4〉；決策 D708（T1059 決策 1～5 全採 A）。
 
 ## 必守規則
 
-- 🔴 **留空 = 現況逐字不變**：設定為空（或沒有這個鍵、或值無效）時，所有 codex 命令字串與 T1060 前完全相同；codex-cli 分頁與派工跟 Codex 自己的 `config.toml`（🔴 不帶 `-m`，BAT fallback 不進命令），Codex 面板用 BAT fallback `BAT_DEFAULT_CODEX_MODEL`（T1174 起 `gpt-6.3-astra`，之前 `gpt-5.5`，見〈BAT fallback 改值紀錄〉）。
+- 🔴 **留空 = 現況逐字不變**：設定為空（或沒有這個鍵、或值無效）時，所有 codex 命令字串與 T1060 前完全相同；codex-cli 分頁與派工跟 Codex 自己的 `config.toml`（🔴 不帶 `-m`，BAT fallback 不進命令），Codex 面板的新對話用帳號目錄（codex home 的 `models_cache.json`）第一個可見模型，沒有目錄時才用 BAT fallback `BAT_DEFAULT_CODEX_MODEL`（T1174 起 `gpt-6.3-astra`，之前 `gpt-5.5`，見〈帳號目錄（T1176 / BUG-287）〉〈BAT fallback 改值紀錄〉）。
 - 🔴 **自訂參數優先**：Agent 啟動參數（全域或工作區，PLAN-040）已指定模型時不加 `-m`。
 - 🔴 **resume 不帶**：codex `resume`（被中斷分頁的恢復 `resumeCodexCliTab`、main `terminal:resume-interrupted-agent`）不加 `-m`，續接的 session 保留自己的模型（使用者中途 `/model` 換過的也不會被拉回）。
 - 🔴 唯一實作 `codexModelLaunchArg`（`src/lib/codex-model-args.ts`，不 import electron / DOM）；只有兩個呼叫點：renderer `withBatMcpLaunchArgs`（`src/lib/bat-mcp-launch.ts`）內部與 `createAgentPromptCommandBuilder`（`electron/terminal-command-handlers.ts`）內部。不在 consumer 內聯、不改 `buildBatMcpLaunchArgs` / proxied channel `agent:bat-mcp-launch-args`。
@@ -36,16 +36,30 @@ Settings › 預設模型 之後的「Codex 預設模型」（`AppSettings.codex
 
 | 情況 | 面板的模型 |
 |---|---|
-| 新 session（分頁沒有 `sdkSessionId`，走 `startSession`） | 分頁存的 `model` → 設定（`normalizeCodexModelSetting` 為 `valid`）→ `BAT_DEFAULT_CODEX_MODEL`（T1174 起 `gpt-6.3-astra`） |
-| 續接（分頁有 `sdkSessionId`，走 `resumeSession`） | 照舊：`resumeSession` 收分頁存的 `model`（沒有就不帶，主行程沿用 session 的模型）；UI 初值是存的 `model` 或 `BAT_DEFAULT_CODEX_MODEL`，🔴 不套設定（D708 決策 3） |
+| 新 session（分頁沒有 `sdkSessionId`，走 `startSession`） | 分頁存的 `model` → 設定（`normalizeCodexModelSetting` 為 `valid`）→ 帳號目錄第一個模型（T1176）→ `BAT_DEFAULT_CODEX_MODEL`（T1174 起 `gpt-6.3-astra`） |
+| 續接（分頁有 `sdkSessionId`，走 `resumeSession`） | 照舊：`resumeSession` 收分頁存的 `model`（沒有就不帶，主行程沿用 session 的模型）；UI 初值是存的 `model` 或 `BAT_DEFAULT_CODEX_MODEL`，🔴 不套設定、也不套帳號目錄（D708 決策 3） |
 
-- 🔴 唯一實作 `codexPanelModel(savedModel, setting, { resume })`（`src/lib/codex-model-args.ts`）；`CodexAgentPanel.tsx` 恰好呼叫兩次：`currentModel` 的初值與 mount effect 送給 `startSession` 的 `model`（同一個函式，畫面與實際 session 不會分岔）。設定留空時新 session 是 `BAT_DEFAULT_CODEX_MODEL`（T1061 前面板送空字串、由主行程補 `DEFAULT_CODEX_MODEL`；T1061 起面板直接送這個常數，主行程結果相同）。
+- 🔴 唯一實作 `codexPanelModel(savedModel, setting, { resume, catalog })` / `codexPanelModelChoice`（同上，多回傳來源 `saved` / `setting` / `catalog` / `builtin`；`src/lib/codex-model-args.ts`）；`CodexAgentPanel.tsx` 的 `currentModel` 初值用 `codexPanelModel`、mount effect 用 `codexPanelModelChoice`（T1176 起各一次；T1061 時是 `codexPanelModel` 兩次）：`currentModel` 的初值與 mount effect 送給 `startSession` 的 `model`（同一個函式，畫面與實際 session 不會分岔）。設定留空時新 session 是 `BAT_DEFAULT_CODEX_MODEL`（T1061 前面板送空字串、由主行程補 `DEFAULT_CODEX_MODEL`；T1061 起面板直接送這個常數，主行程結果相同）。
 - 🔴 預設值的字面值（T1174 起 `'gpt-6.3-astra'`，T1061 時是 `'gpt-5.5'`）只有一個常數 `BAT_DEFAULT_CODEX_MODEL`（`src/lib/codex-model-args.ts`）；主行程 `DEFAULT_CODEX_MODEL`（`electron/codex-agent-manager.ts`）= 這個常數，`options.model || DEFAULT_CODEX_MODEL` 的 fallback 保留。內建模型清單 `CODEX_MODELS` 裡 `gpt-6.3-astra`、`gpt-5.5` 那兩筆是清單項目、不是預設值，維持字面值；清單上的 BAT 註記（`· BAT default`）跟著 fallback 在 `gpt-6.3-astra` 那一筆。
 - 設定只在面板 mount 時讀一次：已開著的面板不換模型；面板內換模型照舊走 `handleModelSelect`。
 - effort：新 session 的 effort 照舊（分頁 `agentParams.effortLevel` → 全域 `defaultEffort` → `high`）送給 `startSession`；模型清單預取（`getSupportedModels`）完成後，`codexPanelStartEffort` 以 `codexEffortForModel`（T0373，T1061 從面板移到 `codex-model-args.ts`）判斷一次：模型不支援目前 effort → 改成模型的 `defaultEffort`（或最接近 `medium` 的支援值）、存進分頁 `agentParams`、等 `startSession` 的 IPC 完成後 `setEffort`（主行程會加一則「Codex reasoning effort updated to …」系統訊息）。支援、模型沒列 effort、使用者在清單到之前已換模型（`autoCorrectCodexEffort` 已處理）、續接 → 不動。設定留空（`gpt-6.3-astra`，effort 列 `low`～`persistent`、`defaultEffort` `low`）＋ `high` → 零變化；分頁存的 effort 是它沒列的 `minimal` → 校正一次成 `low`。
 - 內建模型清單與 effort（T1173）：沒有 `models_cache.json` 時的內建清單 `CODEX_MODELS` 鏡像內嵌 codex 0.179.0 內建目錄（`codex debug models --bundled`）的 12 個可見模型（含顯示名稱、說明、effort、`defaultEffort`，第一個是 0.178.0 新增的 `gpt-6.3-astra`），之後保留較舊的項目。`CODEX_EFFORT_LEVELS` 最後多 `persistent`（只有 `gpt-6.3-astra` 列出）；其他模型選到 `persistent` 時照上面的規則校正成該模型的 `defaultEffort`。
 - 🔴 校正**不看**分頁有沒有存 effort（T1061 Q-1，塔台裁示 A）：T1059〈2-6〉「新 session 且沒有分頁存的 effort」的前提不成立——`workspaceStore.addTerminal` 一律寫入 `normalizeAgentParams(agentPreset)`，codex-agent 的 `effortLevel` 定義預設是 `high`（`src/types/agent-profiles.ts`），新分頁一開始就「存了」`high`，與使用者自選無法區分（面板初值因此幾乎不會走到全域 `defaultEffort`）。只在模型不支援時才改，與換模型時的 `autoCorrectCodexEffort` 一致。
 - 不做 Codex 獨立的 effort 設定（決策 5 A）。
+
+## 帳號目錄（T1176 / BUG-287）
+
+T1175 實測 `v0.8.5-pre.2`：設定留空時面板新對話用 `gpt-6.3-astra`，但 ChatGPT 登入帳號的目錄（`models_cache.json`）只列 `gpt-6-luna`、`gpt-5.6-luna`，送出被拒（`not supported when using Codex with a ChatGPT account`）；舊預設 `gpt-5.5` 也不在這個目錄。U-274：A（D1078）改成先看帳號目錄。
+
+- **順序**（只影響 Codex 面板**新對話**）：分頁存的 `model` → 設定 → **帳號目錄**的第一個模型 → `BAT_DEFAULT_CODEX_MODEL`。帳號目錄 = `getSupportedModels` 回 `source: 'cache'` 的清單（`electron/codex-models.ts` `loadCodexModels` / `parseCodexModelsCache`：codex home = `CODEX_HOME` 或 `~/.codex`；只留 `visibility` 為 `list`（或沒有這個欄位）的項目、依 `priority` 排序）。沒有 cache、JSON 壞掉、形狀不對、沒有可見項目 → 清單是內建的（`source: 'builtin'`）→ 用 `BAT_DEFAULT_CODEX_MODEL`。
+- 🔴 不另寫解析：`codexAccountCatalog(models)`（`src/lib/codex-model-args.ts`）只取 `getSupportedModels` 結果中 `source === 'cache'` 的 id（主行程選模型與面板的提示都用它）；不讀 `auth.json`、不送模型請求。
+- 面板（`CodexAgentPanel.tsx` mount effect）：`codexPanelModelChoice` 回 `builtin`（新 session、沒有存的 `model`、設定留空或無效）時，`startSession` **不帶 `model`**，由主行程決定；start 完成後以 `getSessionMeta` 讀回主行程選的模型，更新模型按鈕並做那一次 effort 校正（`codexPanelStartEffort`）。有存的 `model` 或有效設定時照 T1061 直接送該模型。
+  - 為什麼不在面板先讀清單：`claude:get-supported-models` 依 `sessionKinds` 路由（`electron/handlers/claude.ts`），session 開始前會落到 Claude manager、拿到 Claude 的模型清單（T1176 第一版 e2e 實測）。所以由主行程在 `doStartSession` 內直接呼叫 Codex manager 的 `getSupportedModels`。
+- 主行程：`startSession` 沒收到 `model` 時由 `defaultModelForNewSession`（`electron/codex-agent-manager.ts`）以同一個 `getSupportedModels` 清單決定：`codexPanelModelChoice(undefined, undefined, { catalog: codexAccountCatalog(list) })`，沒有目錄 → `DEFAULT_CODEX_MODEL`；日誌 `[codex:<id>] no model given: <model> (<catalog|builtin>)`。session 開始後 `claude:status` 帶回這個模型，面板照舊存進分頁的 `model`（與 T1061 起面板自己送的模型相同處理）。
+- **提示**：目前模型（不論來源：存的、設定、手動換的）不在帳號目錄時，輸入框上方顯示一行（`claude.codexModelNotInCatalog` 三語：「此帳號的模型清單沒有 <model>，送出可能失敗；請從清單選一個模型或到 Settings 改」，`data-codex-model-catalog-hint`）。🔴 只顯示：不自動換模型、不擋送出、不改設定與分頁存的 `model`；沒有 cache（內建清單）或清單還沒到時不顯示；面板等目錄決定模型的那段時間也不顯示（避免先閃一次 BAT fallback）。判斷唯一實作 `codexModelMissingFromCatalog`。
+- **選中標記**：Codex 模型清單中目前模型那一項多一個 `✓ 已選`（`claude.codexModelSelected`，`data-codex-model-selected`、`aria-current="true"`；原本的 `active` class 不變）。Claude 面板的清單不變。
+- Settings 提示 `settings.codexDefaultModelHint` 的「留空」改成「使用此帳號 Codex 模型清單（models_cache.json）的第一個模型（沒有清單時用 gpt-6.3-astra）」。
+- 🔴 不變：codex-cli 分頁與派工命令（設定留空照舊不帶 `-m`；`codexModelLaunchArg` 只在既有兩處、只收設定）；`resumeSession` 不套用；`'gpt-6.3-astra'` 字面值仍只在 `BAT_DEFAULT_CODEX_MODEL`；effort 照 `codexPanelStartEffort` 以選定模型校正一次。
 
 ## BAT fallback 改值紀錄
 
@@ -83,7 +97,8 @@ Settings › 預設模型 之後的「Codex 預設模型」（`AppSettings.codex
 
 - Codex 面板只有新對話採用設定（T1061）；續接的面板對話維持原模型，已開著的面板不因改設定而換模型。面板不讀 Agent 啟動參數（自訂參數優先只適用 CLI 分頁與派工）。
 - 面板 effort 校正那次 `setEffort` 會在新對話開頭留一則系統訊息「Codex reasoning effort updated to …」（與面板手動換 effort 相同）。
-- 續接且分頁沒存 `model` 時，模型按鈕的初值是 BAT fallback（T1174 起 `gpt-6.3-astra`），主行程沿用 session 原本的模型；收到 session 回報的模型後按鈕更新並存進分頁。
+- 續接且分頁沒存 `model` 時，模型按鈕的初值是 BAT fallback（T1174 起 `gpt-6.3-astra`），主行程沿用 session 原本的模型；收到 session 回報的模型後按鈕更新並存進分頁。有帳號目錄時，收到回報前這段時間可能短暫出現「此帳號的模型清單沒有 gpt-6.3-astra」提示（T1176）。
+- 帳號目錄只在面板 mount 時讀一次（T1176）：codex 之後更新了 `models_cache.json`，已開著的面板不重讀；新開面板才會用新的目錄。目錄是 codex CLI 自己寫的快取，BAT 只讀；帳號換了但 cache 沒更新時，BAT 看到的仍是舊目錄。
 - `agentAutoCommand` 的 `preset.command` fallback（IPC 失敗）與 raw command 模式不加 `-m`。
 - 連到共用 daemon 的 codex 分頁（見上節）上 `-m` 是否生效未實測。
 - 設定不會改變已經在跑的分頁；⏻ 重啟或新開才套用。
@@ -95,6 +110,8 @@ Settings › 預設模型 之後的「Codex 預設模型」（`AppSettings.codex
 - Source guard：`codexModelLaunchArg(` 在 `src/lib/bat-mcp-launch.ts` 恰 1 次、在 `electron/terminal-command-handlers.ts` 恰 1 次且在 `createAgentPromptCommandBuilder` 內、在 `check_for_update_on_startup` 之前；`WorkspaceView.tsx` 只有 `resumeCodexCliTab` 帶 `{ resume: true }`。`bat-mcp-launch.test.ts` 既有的 5 / 4 / 1 計數不變。
 - 實機（待驗收）：設非預設模型 → 開 codex-cli 分頁（狀態列看模型）、⏻ 重啟、派一張 codex Worker（`--wait-started` 仍 `started`）；清空設定後再開一次，確認回到 config 的模型。
 - 單元（T1174）：`electron/__tests__/codex-models.test.ts`（內建清單只有 `gpt-6.3-astra` 帶 `BAT default` 註記且等於 `BAT_DEFAULT_CODEX_MODEL`、`gpt-5.5` 回到目錄說明）；`codex-panel-model.test.ts` 的 `gpt-6.3-astra` effort 校正（`minimal` → `low`）。
+- 單元（T1176）：`codex-panel-model.test.ts`（`codexAccountCatalog`、`codexPanelModelChoice` 四層順序、無 cache / 無可見項目 / 讀失敗 → 內建、續接不套目錄、`codexModelMissingFromCatalog`、三語字串、source guard：設定留空時面板不帶 `model` 開始、mount effect 在 `startSession` 前不呼叫 `getSupportedModels(`、之後讀 `getSessionMeta`、不自己解析 cache、主行程只在沒收到 `model` 時用目錄）、`electron/__tests__/codex-models.test.ts`（暫存 `CODEX_HOME` 的 cache → `getSupportedModels` → 新對話模型 `gpt-6-luna`；壞 cache / 沒有 cache → `gpt-6.3-astra`；主行程 `defaultModelForNewSession`）、`electron/__tests__/codex-default-model.test.ts`（目錄不進 CLI 分頁與派工命令）、`codex-panel-default-model.test.tsx`（真面板：設定留空時 `startSession` 不帶 `model`、start 完成後以 `getSessionMeta` 顯示主行程選的模型並校正 effort 一次、沒有 meta 照舊顯示 fallback、內建清單不提示、設定 / 存的模型不在目錄 → 提示且不改、選中標記）。
+- e2e（T1176）：`e2e/t1175-acceptance-pre2-models.spec.ts` 的 C1 / C2 / D 依帳號目錄判斷預設（有 cache → 目錄第一個模型；沒有 → `gpt-6.3-astra`），C4 看提示，C1b～C3b（空的 `CODEX_HOME`）照舊 `gpt-6.3-astra`。
 - 實機（待驗收，T1061）：Codex 面板新開兩次（設定空 → `gpt-5.5`，T1174 起 → `gpt-6.3-astra`；有值 → 該模型，送一則訊息確認回覆正常）；還原一個已有對話的舊面板分頁（重開 BAT），確認模型不變；設定填只支援較低 effort 的模型時，新面板的 effort 選單變成模型支援的值。
 
 ## CLAUDE.md 原文（T1151 移出）

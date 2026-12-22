@@ -230,3 +230,65 @@ describe('codex 0.179.0 catalog (T1173)', () => {
     })
   })
 })
+
+describe('account catalog → new session model (T1176 / BUG-287)', () => {
+  const original = process.env.CODEX_HOME
+  let home = ''
+
+  afterEach(async () => {
+    if (original === undefined) delete process.env.CODEX_HOME
+    else process.env.CODEX_HOME = original
+    if (home) await fs.rm(home, { recursive: true, force: true })
+    home = ''
+  })
+
+  /** A temp CODEX_HOME (never the user's ~/.codex) with `content` as models_cache.json (null = no file). */
+  const managerWithCache = async (content: string | null) => {
+    home = await fs.mkdtemp(path.join(os.tmpdir(), 'bat-codex-models-t1176-'))
+    if (content !== null) await fs.writeFile(path.join(home, CODEX_MODELS_CACHE_FILE), content)
+    process.env.CODEX_HOME = home
+    const { CodexAgentManager } = await import('../codex-agent-manager')
+    return new CodexAgentManager(() => [])
+  }
+  const panelModel = async (models: Array<{ value: string; source?: string }>, setting: unknown = '') => {
+    const { codexAccountCatalog, codexPanelModel } = await import('../../src/lib/codex-model-args')
+    return codexPanelModel(undefined, setting, { catalog: codexAccountCatalog(models) })
+  }
+  const managerDefault = (m: unknown): Promise<string> =>
+    (m as { defaultModelForNewSession(stag: string): Promise<string> }).defaultModelForNewSession('[t1176]')
+
+  it('a ChatGPT-account cache (gpt-6-luna, gpt-5.6-luna; no gpt-6.3-astra) → gpt-6-luna, from getSupportedModels', async () => {
+    const cache = {
+      client_version: '0.179.0',
+      models: [
+        { slug: 'gpt-5.6-luna', display_name: 'GPT-5.6-Luna', description: 'x', visibility: 'list', priority: 9 },
+        { slug: 'codex-auto-review', display_name: 'Codex Auto Review', description: 'x', visibility: 'hide', priority: 1 },
+        { slug: 'gpt-6-luna', display_name: 'GPT-6-Luna', description: 'x', visibility: 'list', priority: 4 },
+      ],
+    }
+    const manager = await managerWithCache(JSON.stringify(cache))
+    const models = await manager.getSupportedModels('t1176')
+    expect(models.map(m => [m.value, m.source])).toEqual([['gpt-6-luna', 'cache'], ['gpt-5.6-luna', 'cache']])
+    expect(await panelModel(models)).toBe('gpt-6-luna')
+    expect(await panelModel(models, 'gpt-5.4')).toBe('gpt-5.4') // the setting still wins
+    expect(await managerDefault(manager)).toBe('gpt-6-luna')
+  })
+
+  it('the 0.179.0 fixture cache (gpt-6-luna priority 4 first visible) → gpt-6-luna', async () => {
+    const manager = await managerWithCache(JSON.stringify(CACHE))
+    expect(await panelModel(await manager.getSupportedModels('t1176'))).toBe('gpt-6-luna')
+  })
+
+  it('no cache / bad JSON / wrong shape / no visible entry → built-in list → BAT default gpt-6.3-astra', async () => {
+    const hiddenOnly = JSON.stringify({ models: [{ slug: 'codex-auto-review', visibility: 'hide', priority: 1 }] })
+    for (const content of [null, '{not json', JSON.stringify({ models: 'x' }), hiddenOnly]) {
+      const manager = await managerWithCache(content)
+      const models = await manager.getSupportedModels('t1176')
+      expect(models.every(m => m.source === 'builtin'), String(content)).toBe(true)
+      expect(await panelModel(models), String(content)).toBe('gpt-6.3-astra')
+      expect(await managerDefault(manager), String(content)).toBe('gpt-6.3-astra')
+      await fs.rm(home, { recursive: true, force: true })
+      home = ''
+    }
+  })
+})

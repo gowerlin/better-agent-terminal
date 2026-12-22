@@ -23,7 +23,7 @@ import { useIsRemoteWindow } from '../hooks/useIsRemoteWindow'
 import { CtToast, useCtToast } from './CtToast'
 import { buildSnippetContextPrompt, type SnippetForContext } from '../lib/snippet-context'
 import { getModelPricing, type ModelPricing } from '../lib/model-pricing'
-import { codexEffortForModel, codexPanelModel, codexPanelStartEffort } from '../lib/codex-model-args'
+import { codexAccountCatalog, codexEffortForModel, codexModelMissingFromCatalog, codexPanelModel, codexPanelModelChoice, codexPanelStartEffort } from '../lib/codex-model-args'
 import { ModalOverlay } from './common/ModalOverlay'
 
 interface SessionMeta {
@@ -197,6 +197,8 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
   const [_usageAccount, setUsageAccount] = useState(workspaceStore.usageAccount)
   const [rateLimits, setRateLimits] = useState<Record<string, { resetsAt: number; utilization: number | null; isUsingOverage: boolean }>>({})
   const [availableModels, setAvailableModels] = useState<ModelInfo[]>([])
+  // T1176: a new session waiting for the account catalog before it starts (the hint stays hidden meanwhile).
+  const [catalogModelPending, setCatalogModelPending] = useState(false)
   const [pendingPermission, setPendingPermission] = useState<PendingPermission | null>(null)
   const [planFileContent, setPlanFileContent] = useState<string | null>(null)
   const [permissionFocus, setPermissionFocus] = useState(0) // 0=Yes, 1=Yes always, 2=No, 3=custom text
@@ -1108,8 +1110,12 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
 
       // Restore saved model to UI, or use global default.
       // T1061: Codex = codexPanelModel (also the UI's first value); a resume passes savedModel to resumeSession below.
-      const effectiveModel = isCodexSession
-        ? codexPanelModel(savedModel, globalSettings.codexDefaultModel, { resume: !!savedSdkSessionId })
+      // T1176: `builtin` on a new session = no saved model, no setting → the account catalog decides (below).
+      const codexChoice = isCodexSession
+        ? codexPanelModelChoice(savedModel, globalSettings.codexDefaultModel, { resume: !!savedSdkSessionId })
+        : null
+      const effectiveModel = codexChoice
+        ? codexChoice.model
         : (savedModel || globalSettings.defaultModel)
       if (effectiveModel) setCurrentModel(effectiveModel)
 
@@ -1126,19 +1132,42 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
           useWorktree ? true : undefined, terminal?.worktreePath, terminal?.worktreeBranch, terminal?.agentPreset,
           codexSandboxMode, codexApprovalPolicy)
       } else {
-        dlog(`${stag} FRESH startSession model=${effectiveModel}`)
+        // T1176 (BUG-287): Codex with no saved model and no setting (`builtin`) → start WITHOUT a model: the main
+        // process takes the account catalog's first model (codex's models_cache.json, the list getSupportedModels
+        // returns; CodexAgentManager.defaultModelForNewSession), BAT_DEFAULT_CODEX_MODEL without one. The panel cannot
+        // ask for that list first: claude:get-supported-models is routed to the Codex manager only once the session is
+        // started. The chosen model comes back with the session meta (below, and onStatus).
+        const decideInMain = codexChoice?.source === 'builtin'
+        const startModel = decideInMain ? undefined : effectiveModel
+        dlog(`${stag} FRESH startSession model=${startModel ?? '(account catalog / BAT default, decided by main)'}`)
         const started = window.electronAPI.claude.startSession(sessionId, {
-          cwd, permissionMode, model: effectiveModel,
+          cwd, permissionMode, model: startModel,
           effort: effectiveEffort as EffortLevel,
           agentPreset: terminal?.agentPreset,
           ...(isCodexSession ? { codexSandboxMode, codexApprovalPolicy } : {}),
           ...(useWorktree ? { useWorktree: true, worktreePath: terminal?.worktreePath, worktreeBranch: terminal?.worktreeBranch } : {}),
           ...(globalSettings.autoCompactWindow ? { autoCompactWindow: globalSettings.autoCompactWindow } : {}),
         })
-        if (isCodexSession) {
-          // always a string for Codex (codexPanelModel); `?? ''` only satisfies the shared Claude branch's type
-          startEffortCheckRef.current = { model: effectiveModel ?? '', started: Promise.resolve(started).catch(() => undefined) }
+        const startedSafe = Promise.resolve(started).catch(() => undefined)
+        if (isCodexSession && !decideInMain) {
+          // always a string for Codex (codexPanelModelChoice); `?? ''` only satisfies the shared Claude branch's type
+          startEffortCheckRef.current = { model: effectiveModel ?? '', started: startedSafe }
           setStartEffortCheckTick(n => n + 1)
+        } else if (decideInMain) {
+          setCatalogModelPending(true)
+          void startedSafe
+            .then(() => window.electronAPI.claude.getSessionMeta(sessionId))
+            .catch(() => null)
+            .then(meta => {
+              const model = (meta as { model?: unknown } | null | undefined)?.model
+              if (typeof model === 'string' && model) {
+                dlog(`${stag} new session model ${model} (decided by main)`)
+                setCurrentModel(model)
+                startEffortCheckRef.current = { model, started: startedSafe }
+                setStartEffortCheckTick(n => n + 1)
+              }
+              setCatalogModelPending(false)
+            })
         }
       }
     }
@@ -2162,6 +2191,13 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
     if (!supported || supported.length === 0) return CODEX_EFFORT_LEVELS
     return CODEX_EFFORT_LEVELS.filter(level => supported.includes(level) || level === effortLevel)
   }, [availableModels, currentModel, effortLevel])
+
+  // T1176 (BUG-287): the current model (whatever chose it) is not in the account catalog (models_cache.json) → one
+  // hint line. Display only: no model change, sending is not blocked; BAT's built-in list (no cache) → no hint.
+  const showCatalogHint = useMemo(
+    () => isCodexSession && !catalogModelPending && codexModelMissingFromCatalog(currentModel, codexAccountCatalog(availableModels)),
+    [isCodexSession, catalogModelPending, currentModel, availableModels],
+  )
 
   const handleEffortChange = useCallback(async (e: React.ChangeEvent<HTMLSelectElement>) => {
     const next = e.target.value
@@ -3646,9 +3682,16 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
                     key={m.value}
                     className={`claude-resume-item${m.value === currentModel ? ' active' : ''}`}
                     onClick={() => handleModelSelect(m.value)}
+                    {...(isCodexSession ? { 'aria-current': m.value === currentModel ? 'true' as const : undefined } : {})}
                   >
                     <div className="claude-resume-item-header">
                       <span className="claude-resume-item-id">{m.displayName}</span>
+                      {/* T1176: the selected Codex model is marked */}
+                      {isCodexSession && m.value === currentModel && (
+                        <span className="codex-model-selected-mark" data-codex-model-selected="" style={{ marginLeft: 6 }}>
+                          {'\u2713'} {t('claude.codexModelSelected')}
+                        </span>
+                      )}
                     </div>
                     <div className="claude-resume-item-preview">{m.description}</div>
                   </div>
@@ -3932,6 +3975,16 @@ export function CodexAgentPanel({ sessionId, cwd, isActive, workspaceId, onClose
                 +
               </button>
             )}
+          </div>
+        )}
+        {showCatalogHint && (
+          <div
+            className="codex-model-catalog-hint"
+            role="status"
+            data-codex-model-catalog-hint=""
+            style={{ fontSize: 12, padding: '2px 8px', color: 'var(--warning-color, #d29922)' }}
+          >
+            {t('claude.codexModelNotInCatalog', { model: currentModel })}
           </div>
         )}
         <div className="claude-input-footer">

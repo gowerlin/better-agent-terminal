@@ -2,18 +2,24 @@
 //
 //   A  (test 1) the version under test: `app.getVersion()` equals `expectedInstalledVersion()` (T1122); nothing to
 //      compare against → logged, SKIP.
-//   C1 (test 1) Codex panel, Settings "Codex default model" empty → a new conversation's model button is `gpt-6.3-astra`.
-//   C2 (test 1) the model list: first entry GPT-6.3-Astra, `gpt-5.5` still listed, the active entry is gpt-6.3-astra.
-//      Test 1 uses the user's real codex home, so the list is the account's `models_cache.json` when there is one
-//      (T0370: BAT lists what codex's own picker lists); the result depends on that account.
-//   D  (test 1, real model, before C3 so it still runs on gpt-6.3-astra) gpt-6.3-astra answers one short message at
-//      effort `low`. Uses the user's own codex login where it is (the real home directory; auth.json is never opened,
+//   T1176 (BUG-287, U-274 A): the Codex panel's new-conversation default is the account catalog's first model
+//   (`models_cache.json` in the codex home, = getSupportedModels with `source: 'cache'`), `gpt-6.3-astra` only without one.
+//   C1 (test 1) Codex panel, Settings "Codex default model" empty → a new conversation's model button is that default
+//      (the account catalog's first model when the user's codex home has a cache; `gpt-6.3-astra` otherwise).
+//   C2 (test 1) the model list: with a cache, its first entry is the default and the only selected one (active +
+//      `✓` mark) and no "not in this account's list" hint; without one, the T1175 checks (GPT-6.3-Astra first,
+//      `gpt-5.5` listed, active gpt-6.3-astra). Test 1 uses the user's real codex home: the result depends on that account.
+//   D  (test 1, real model, before C3 so it still runs on the default) the default answers one short message at its
+//      lowest effort. Uses the user's own codex login where it is (the real home directory; auth.json is never opened,
 //      copied or printed). SKIP without BAT_E2E_REAL_MODEL=1.
-//   C3 (test 1) gpt-6.3-astra's effort menu has `persistent`; with `persistent` selected, switching to a model without
-//      it corrects the effort as `codexEffortForModel` says (the model's defaultEffort, else the level closest to medium).
+//   C3 (test 1) effort correction on a model switch: with the built-in list, `persistent` on gpt-6.3-astra then a model
+//      without it (T1175); with an account catalog, an effort of the default that another listed model lacks (or, when
+//      every listed model has the same levels, the highest one kept) → `codexEffortForModel`'s effort.
 //      The model change asks `dialog:confirm`; the isolated instance answers OK (`answerConfirmOk`).
+//   C4 (test 1) a tab whose saved model is not in the account catalog → the panel shows the one-line hint (display only,
+//      the model is not changed). SKIP without a cache. No message is sent.
 //   C1b–C3b (test 2) C1–C3 again with CODEX_HOME = an empty temp folder: no models_cache.json → BAT's own list
-//      (T1173 / T1174). Nothing is sent there (no login).
+//      (T1173 / T1174), default gpt-6.3-astra, no hint. Nothing is sent there (no login).
 //   B1 (test 3) Claude panel model list: Opus 5.6 (1M) / Sonnet 5.6 (1M), and Opus 5.5 (1M) / Sonnet 5.5 (1M) still there.
 //      Listing models sends no model request (T0729 `idleSdkPrompt`), so B1 runs without BAT_E2E_REAL_MODEL too.
 //   B2 (test 3, real model) select Opus 5.6, send one short message → a reply, no `claude_code_version_too_old` or other
@@ -51,6 +57,7 @@ const REAL = process.env.BAT_E2E_REAL_MODEL === '1'
 const RUN_TAG = 't1175'
 const WS = 'e2e-t1175-ws'
 const CODEX_TAB = 'e2e-t1175-codex'
+const CODEX_HINT_TAB = 'e2e-t1176-codex-hint'
 const CLAUDE_TAB = 'e2e-t1175-claude'
 const CODEX_DEFAULT = 'gpt-6.3-astra'
 const OPUS_56 = 'claude-opus-5-6'
@@ -96,6 +103,9 @@ function caseRecorder(log: Log) {
 const activePanel = (win: Page): Locator => win.locator('.workspace-container.active .terminal-wrapper.active .claude-agent-panel')
 const modelButton = (panel: Locator): Locator => panel.locator('.claude-status-btn[title^="Model: "]')
 const effortSelect = (panel: Locator): Locator => panel.locator('select.claude-effort-select:not([title^="Codex "])')
+const catalogHint = (panel: Locator): Locator => panel.locator('[data-codex-model-catalog-hint]')
+/** T1176: the new-conversation default for this list: the account catalog's first model, else BAT's own. */
+const expectedDefault = (models: AnyApi[]): string => (models[0]?.source === 'cache' ? models[0].value : CODEX_DEFAULT)
 
 async function shot(target: Page | Locator, name: string): Promise<string> {
   const file = path.join(shotsDir(), name)
@@ -242,27 +252,41 @@ type RunCase = (id: string, fn: () => Promise<void | 'SKIP'>) => Promise<void>
 
 /** C1 + C2 on a new Codex panel conversation; returns the model list the panel got. `suffix` names the variant. */
 async function codexPanelCases(suffix: string, win: Page, panel: Locator, settings: Record<string, unknown>, runCase: RunCase, ev: (l: string) => void): Promise<AnyApi[]> {
-  let models: AnyApi[] = []
+  // claude:get-supported-models reaches the Codex manager only once the session is started (routed by session kind):
+  // wait for the session, then list (reads models_cache.json only, no model request)
+  await expect.poll(async () => !!(await win.evaluate((sid) => (window as AnyApi).electronAPI.claude.getSessionMeta(sid), CODEX_TAB)), { timeout: 60_000 }).toBe(true)
+  const models: AnyApi[] = await win.evaluate((sid) => (window as AnyApi).electronAPI.claude.getSupportedModels(sid), CODEX_TAB)
+  const def = expectedDefault(models)
   await runCase(`C1${suffix}`, async () => {
     expect(settings.codexDefaultModel ?? '', 'Settings "Codex default model" is empty').toBe('')
-    await expect(modelButton(panel)).toHaveAttribute('title', `Model: ${CODEX_DEFAULT} (click to select)`, { timeout: 30_000 })
+    ev(`list source ${JSON.stringify([...new Set(models.map(m => m.source))])} → expected default ${def} (${models[0]?.source === 'cache' ? 'account catalog' : 'BAT default'})`)
+    await expect(modelButton(panel)).toHaveAttribute('title', `Model: ${def} (click to select)`, { timeout: 30_000 })
     ev(`model button: ${JSON.stringify((await modelButton(panel).textContent())?.trim())} title ${JSON.stringify(await modelButton(panel).getAttribute('title'))}`)
     const saved = await win.evaluate(async () => JSON.parse(await (window as AnyApi).electronAPI.workspace.load()))
     ev(`saved tab model: ${JSON.stringify(saved?.terminals?.find((t: AnyApi) => t.id === 'e2e-t1175-codex')?.model ?? null)}; effort ${await effortSelect(panel).inputValue()}`)
     ev(`screenshot ${await shot(panel, `c1${suffix}-codex-panel.png`)}`)
   })
   await runCase(`C2${suffix}`, async () => {
-    models = await win.evaluate((sid) => (window as AnyApi).electronAPI.claude.getSupportedModels(sid), CODEX_TAB)
     ev(`getSupportedModels: ${models.length} entries, source ${JSON.stringify([...new Set(models.map(m => m.source))])}, ids ${JSON.stringify(models.map(m => m.value))}`)
+    ev(`hint shown: ${await catalogHint(panel).count() > 0}`)
+    await expect(catalogHint(panel), 'no "not in this account\'s list" hint on the default').toHaveCount(0)
     const list = await openModelList(win, panel, 'Select a Codex model')
     try {
-      ev(`model list (UI, ${list.names.length}): ${JSON.stringify(list.names)}; active ${JSON.stringify(list.active)}`)
+      const marked = (await list.card.locator('.claude-resume-item:has([data-codex-model-selected]) .claude-resume-item-id').allTextContents()).map(t => t.trim())
+      const markText = (await list.card.locator('[data-codex-model-selected]').allTextContents()).map(t => t.trim())
+      ev(`model list (UI, ${list.names.length}): ${JSON.stringify(list.names)}; active ${JSON.stringify(list.active)}; selected mark ${JSON.stringify(marked)} ${JSON.stringify(markText)}`)
       ev(`screenshot ${await shot(list.card, `c2${suffix}-codex-model-list.png`)}`)
-      expect(models[0]?.value, 'first model id').toBe(CODEX_DEFAULT)
-      expect(list.names[0], 'first entry in the list').toBe('GPT-6.3-Astra')
-      expect(models.map(m => m.value), 'gpt-5.5 still listed').toContain('gpt-5.5')
-      expect(list.names).toContain(models.find(m => m.value === 'gpt-5.5')?.displayName)
-      expect(list.active).toEqual(['GPT-6.3-Astra'])
+      expect(models[0]?.value, 'first model id').toBe(def)
+      if (models[0]?.source === 'cache') {
+        expect(list.names[0], 'first entry in the list').toBe(String(models[0].displayName).trim())
+        expect(list.active).toEqual([String(models[0].displayName).trim()])
+      } else {
+        expect(list.names[0], 'first entry in the list').toBe('GPT-6.3-Astra')
+        expect(models.map(m => m.value), 'gpt-5.5 still listed').toContain('gpt-5.5')
+        expect(list.names).toContain(models.find(m => m.value === 'gpt-5.5')?.displayName)
+        expect(list.active).toEqual(['GPT-6.3-Astra'])
+      }
+      expect(marked, 'the selected mark sits on the default only').toEqual(list.active)
     } finally {
       await win.keyboard.press('Escape')
       await expect(list.card).toHaveCount(0)
@@ -271,26 +295,44 @@ async function codexPanelCases(suffix: string, win: Page, panel: Locator, settin
   return models
 }
 
-/** C3: `persistent` on gpt-6.3-astra, then a model without it → `codexEffortForModel`'s effort. */
+/**
+ * C3: an effort of the default model, then a switch to another listed model → `codexEffortForModel`'s effort.
+ * Built-in list: `persistent` on gpt-6.3-astra, then a model without it (T1175). Account catalog (T1176): an effort of
+ * the default that another listed model lacks; when every listed model has the default's levels, its highest one, kept.
+ */
 async function codexC3(suffix: string, app: ElectronApplication, win: Page, panel: Locator, models: AnyApi[], runCase: RunCase, ev: (l: string) => void): Promise<void> {
   await runCase(`C3${suffix}`, async () => {
-    await expect(modelButton(panel)).toHaveAttribute('title', `Model: ${CODEX_DEFAULT} (click to select)`, { timeout: 10_000 })
-    const astra = models.find(m => m.value === CODEX_DEFAULT)
-    ev(`${CODEX_DEFAULT} in the list: ${!!astra}; efforts ${JSON.stringify(astra?.efforts ?? null)} default ${JSON.stringify(astra?.defaultEffort ?? null)}${astra ? '' : ' (not listed → the menu shows every level, T0370)'}`)
+    const def = expectedDefault(models)
+    await expect(modelButton(panel)).toHaveAttribute('title', `Model: ${def} (click to select)`, { timeout: 10_000 })
+    const current = models.find(m => m.value === def)
+    ev(`${def} in the list: ${!!current}; efforts ${JSON.stringify(current?.efforts ?? null)} default ${JSON.stringify(current?.defaultEffort ?? null)}${current ? '' : ' (not listed → the menu shows every level, T0370)'}`)
     const options = async () => effortSelect(panel).locator('option').allTextContents()
     const before = await options()
-    ev(`effort menu on ${CODEX_DEFAULT}: ${JSON.stringify(before)}; value ${await effortSelect(panel).inputValue()}`)
-    expect(before).toContain('persistent')
-    await effortSelect(panel).selectOption('persistent')
-    await expect(effortSelect(panel)).toHaveValue('persistent')
-    ev(`screenshot ${await shot(panel, `c3${suffix}-codex-effort-persistent.png`)}`)
+    ev(`effort menu on ${def}: ${JSON.stringify(before)}; value ${await effortSelect(panel).inputValue()}`)
+    const catalog = models[0]?.source === 'cache'
+    const others = models.filter(m => m.value !== def && Array.isArray(m.efforts) && m.efforts.length > 0)
+    let effort = 'persistent'
+    let target: AnyApi
+    if (!catalog) {
+      expect(before).toContain('persistent')
+      target = others.find(m => m.value === 'gpt-6.2-sol' && !m.efforts.includes('persistent'))
+        ?? others.find(m => !m.efforts.includes('persistent'))
+    } else {
+      const levels: string[] = (current?.efforts ?? []).filter((e: string) => before.includes(e))
+      expect(levels.length, `${def} lists effort levels`).toBeGreaterThan(0)
+      const lacking = [...levels].reverse().find(e => others.some(m => !m.efforts.includes(e)))
+      effort = lacking ?? levels[levels.length - 1]
+      target = lacking ? others.find(m => !m.efforts.includes(lacking)) : others[0]
+      ev(`account catalog: effort ${effort} (${lacking ? 'another model lacks it → corrected' : 'every listed model has it → kept'})`)
+    }
+    await effortSelect(panel).selectOption(effort)
+    await expect(effortSelect(panel)).toHaveValue(effort)
+    ev(`screenshot ${await shot(panel, `c3${suffix}-codex-effort-${effort}.png`)}`)
 
-    const target = models.find(m => m.value === 'gpt-6.2-sol' && Array.isArray(m.efforts) && !m.efforts.includes('persistent'))
-      ?? models.find(m => Array.isArray(m.efforts) && m.efforts.length > 0 && !m.efforts.includes('persistent'))
-    expect(target, 'a listed model without `persistent`').toBeTruthy()
-    const want = codexEffortForModel(target, 'persistent')
+    expect(target, `another listed model with effort levels`).toBeTruthy()
+    const want = codexEffortForModel(target, effort) ?? effort
     ev(`switch to ${target.value} (efforts ${JSON.stringify(target.efforts)}, default ${JSON.stringify(target.defaultEffort ?? null)}) → codexEffortForModel = ${JSON.stringify(want)}`)
-    expect(want).toBeTruthy()
+    if (!catalog) expect(want).not.toBe('persistent')
     const list = await openModelList(win, panel, 'Select a Codex model')
     await list.card.locator('.claude-resume-item', { has: win.locator('.claude-resume-item-id', { hasText: new RegExp(`^${String(target.displayName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) }).click()
     await expect(modelButton(panel)).toHaveAttribute('title', `Model: ${target.value} (click to select)`, { timeout: 10_000 })
@@ -298,8 +340,27 @@ async function codexC3(suffix: string, app: ElectronApplication, win: Page, pane
     ev(`confirm dialogs answered OK: ${JSON.stringify(await confirmDialogs(app))}`)
     const after = await options()
     ev(`after the switch: effort ${await effortSelect(panel).inputValue()}; menu ${JSON.stringify(after)}`)
-    expect(after).not.toContain('persistent')
+    if (!catalog) expect(after).not.toContain('persistent')
     ev(`screenshot ${await shot(panel, `c3${suffix}-codex-effort-corrected.png`)}`)
+  })
+}
+
+/** C4 (T1176): a saved model that is not in the account catalog → the one-line hint; the model stays. No message sent. */
+async function codexC4(win: Page, folder: string, models: AnyApi[], runCase: RunCase, ev: (l: string) => void): Promise<void> {
+  await runCase('C4', async () => {
+    if (models[0]?.source !== 'cache') { ev('no models_cache.json in the codex home (built-in list): no hint by design'); return 'SKIP' }
+    const ids = models.map(m => m.value)
+    const missing = [CODEX_DEFAULT, 'gpt-5.5'].find(id => !ids.includes(id))
+    if (!missing) { ev(`the account catalog has both ${CODEX_DEFAULT} and gpt-5.5: no model id to test the hint with`); return 'SKIP' }
+    const panel = await seedTab(win, folder, { id: CODEX_HINT_TAB, agentPreset: 'codex-agent', title: 'T1176 Codex hint', model: missing })
+    await expect(modelButton(panel)).toHaveAttribute('title', `Model: ${missing} (click to select)`, { timeout: 30_000 })
+    await expect(catalogHint(panel)).toBeVisible({ timeout: 30_000 })
+    const text = ((await catalogHint(panel).textContent()) ?? '').trim()
+    ev(`saved model ${missing} (not in ${JSON.stringify(ids)}) → hint ${JSON.stringify(text)}`)
+    ev(`screenshot ${await shot(panel, 'c4-codex-catalog-hint.png')}`)
+    expect(text).toContain(missing)
+    await expect(modelButton(panel), 'the model is not changed').toHaveAttribute('title', `Model: ${missing} (click to select)`)
+    await expect(panel.locator('textarea.claude-input')).toBeEnabled()
   })
 }
 
@@ -334,7 +395,7 @@ test.afterAll(() => {
   for (const c of allCases) log(`${c.id}: ${c.verdict}${c.error ? ` — ${c.error}` : ''}`)
 })
 
-test('T1175 A + C + D: installed version, Codex panel default gpt-6.3-astra, `persistent`, effort correction (+ one real turn)', async () => {
+test('T1175 A + C + D: installed version, Codex panel default = account catalog (T1176), effort correction, hint (+ one real turn)', async () => {
   test.setTimeout(REAL ? 480_000 : 240_000)
   const log = testLogger('t1175')
   const { cases, ev, runCase } = caseRecorder(log)
@@ -364,10 +425,11 @@ test('T1175 A + C + D: installed version, Codex panel default gpt-6.3-astra, `pe
       const auth = fs.existsSync(path.join(codexHome(), 'auth.json'))
       ev(`codex login file present in the user's codex home (not opened): ${auth}`)
       if (!auth) { ev('Codex 真對話未跑：no codex login in the codex home'); return 'SKIP' }
-      await expect(modelButton(panel)).toHaveAttribute('title', `Model: ${CODEX_DEFAULT} (click to select)`, { timeout: 10_000 })
-      // the shortest turn: `low` (the bundled catalog's lowest level for gpt-6.3-astra)
+      const def = expectedDefault(models)
+      await expect(modelButton(panel)).toHaveAttribute('title', `Model: ${def} (click to select)`, { timeout: 10_000 })
+      // the shortest turn: `low` (the lowest level of the catalogs seen so far)
       if ((await effortSelect(panel).locator('option').allTextContents()).includes('low')) await effortSelect(panel).selectOption('low')
-      ev(`sending on ${CODEX_DEFAULT}, effort ${await effortSelect(panel).inputValue()}`)
+      ev(`sending on ${def} (${models[0]?.source === 'cache' ? 'account catalog' : 'BAT default'}), effort ${await effortSelect(panel).inputValue()}`)
       await installRecorder(win, CODEX_TAB)
       const r = await sendAndWait(win, panel)
       ev(`turn end ${JSON.stringify(r.turnEnd)}; result ${JSON.stringify(r.result)}; errors ${JSON.stringify(r.rec.errors)}; status ${JSON.stringify(r.rec.status)}; ${Math.round(r.ms / 1000)} s`)
@@ -380,6 +442,7 @@ test('T1175 A + C + D: installed version, Codex panel default gpt-6.3-astra, `pe
     })
 
     await codexC3('', app, win, panel, models, runCase, ev)
+    await codexC4(win, folder, models, runCase, ev)
   } finally {
     if (inst) await closeIsolated(inst, log)
   }
