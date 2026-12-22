@@ -43,6 +43,7 @@ Settings › 預設模型 之後的「Codex 預設模型」（`AppSettings.codex
 - 🔴 `'gpt-5.5'` 預設值只有一個常數 `BAT_DEFAULT_CODEX_MODEL`（`src/lib/codex-model-args.ts`）；主行程 `DEFAULT_CODEX_MODEL`（`electron/codex-agent-manager.ts`）= 這個常數，`options.model || DEFAULT_CODEX_MODEL` 的 fallback 保留。內建模型清單 `CODEX_MODELS` 裡 `gpt-5.5` 那一筆是清單項目、不是預設值，維持字面值。
 - 設定只在面板 mount 時讀一次：已開著的面板不換模型；面板內換模型照舊走 `handleModelSelect`。
 - effort：新 session 的 effort 照舊（分頁 `agentParams.effortLevel` → 全域 `defaultEffort` → `high`）送給 `startSession`；模型清單預取（`getSupportedModels`）完成後，`codexPanelStartEffort` 以 `codexEffortForModel`（T0373，T1061 從面板移到 `codex-model-args.ts`）判斷一次：模型不支援目前 effort → 改成模型的 `defaultEffort`（或最接近 `medium` 的支援值）、存進分頁 `agentParams`、等 `startSession` 的 IPC 完成後 `setEffort`（主行程會加一則「Codex reasoning effort updated to …」系統訊息）。支援、模型沒列 effort、使用者在清單到之前已換模型（`autoCorrectCodexEffort` 已處理）、續接 → 不動。設定留空（`gpt-5.5`）＋ `high` → 零變化。
+- 內建模型清單與 effort（T1173）：沒有 `models_cache.json` 時的內建清單 `CODEX_MODELS` 鏡像內嵌 codex 0.179.0 內建目錄（`codex debug models --bundled`）的 12 個可見模型（含顯示名稱、說明、effort、`defaultEffort`，第一個是 0.178.0 新增的 `gpt-6.3-astra`），之後保留較舊的項目。`CODEX_EFFORT_LEVELS` 最後多 `persistent`（只有 `gpt-6.3-astra` 列出）；其他模型選到 `persistent` 時照上面的規則校正成該模型的 `defaultEffort`。
 - 🔴 校正**不看**分頁有沒有存 effort（T1061 Q-1，塔台裁示 A）：T1059〈2-6〉「新 session 且沒有分頁存的 effort」的前提不成立——`workspaceStore.addTerminal` 一律寫入 `normalizeAgentParams(agentPreset)`，codex-agent 的 `effortLevel` 定義預設是 `high`（`src/types/agent-profiles.ts`），新分頁一開始就「存了」`high`，與使用者自選無法區分（面板初值因此幾乎不會走到全域 `defaultEffort`）。只在模型不支援時才改，與換模型時的 `autoCorrectCodexEffort` 一致。
 - 不做 Codex 獨立的 effort 設定（決策 5 A）。
 

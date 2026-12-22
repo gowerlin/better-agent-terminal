@@ -70,6 +70,18 @@ describe('classifyCodexError — case and wording variants', () => {
   it('omits detail when the model cannot be extracted', () => {
     expect(classifyCodexError('This model requires a newer version of Codex')).toEqual({ kind: 'cli-too-old' })
   })
+
+  // T1173: the model ids of the codex 0.179.0 catalog (`<family>-<major>[.<minor>]-<name>`, dots and hyphens).
+  it('extracts the codex 0.179.0 catalog ids (gpt-6.3-astra, gpt-6.1-terra, gpt-6-sol), quoted or bare', () => {
+    for (const model of ['gpt-6.3-astra', 'gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-sol', 'gpt-5.6-sol']) {
+      expect(classifyCodexError(`The '${model}' model requires a newer version of Codex. Please upgrade to the latest app or CLI and try again.`), model)
+        .toEqual({ kind: 'cli-too-old', detail: model })
+      expect(classifyCodexError(`The ${model} model requires a newer version of Codex.`), model)
+        .toEqual({ kind: 'cli-too-old', detail: model })
+      expect(classifyCodexError(`The “${model}” model requires a newer version of Codex.`), model)
+        .toEqual({ kind: 'cli-too-old', detail: model })
+    }
+  })
 })
 
 describe('classifyCodexError — unrelated and empty input', () => {

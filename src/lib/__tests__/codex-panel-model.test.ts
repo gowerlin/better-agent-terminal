@@ -71,6 +71,19 @@ describe('codexEffortForModel (T0373, moved to codex-model-args.ts by T1061)', (
     expect(codexEffortForModel({ efforts: ['minimal', 'xhigh', 'max'] }, 'medium')).toBe('minimal')
     expect(codexEffortForModel({ efforts: ['low', 'high'] }, 'low')).toBeUndefined()
   })
+
+  // T1173: codex 0.178.0+ lists `persistent` for gpt-6.3-astra (default `low`); the other models do not.
+  it('persistent: kept on gpt-6.3-astra, corrected to the default on a model without it', () => {
+    const astra = { efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra', 'persistent'], defaultEffort: 'low' }
+    const sol = { efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'], defaultEffort: 'low' }
+    expect(codexEffortForModel(astra, 'persistent')).toBeUndefined()
+    expect(codexEffortForModel(sol, 'persistent')).toBe('low')
+    expect(codexPanelStartEffort({ resume: false, model: astra, effort: 'high' })).toBeUndefined()
+    expect(codexPanelStartEffort({ resume: false, model: astra, effort: 'minimal' })).toBe('low')
+    // no default: persistent ranks last, so the level closest to medium still wins
+    expect(codexEffortForModel({ efforts: ['low', 'persistent'] }, 'minimal')).toBe('low')
+    expect(codexEffortForModel({ efforts: ['persistent'] }, 'high')).toBe('persistent')
+  })
 })
 
 describe('Settings hint mentions the Codex panel (T1061)', () => {
