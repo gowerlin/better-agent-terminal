@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1173
 title: "支援 Codex 新模型：內嵌 codex（`@openai/codex-sdk`）升到最新、Codex 面板模型清單與 effort、錯誤提示與測試"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-22T11:19:38+0800"
-updated_at: "2026-12-22T11:19:38+0800"
+started_at: "2026-12-22T11:37:40+0800"
+updated_at: "2026-12-22T11:37:40+0800"
 repo: better-agent-terminal
 priority: P1
 sizing: M
@@ -58,7 +59,7 @@ memory_overrides:
 
 - **工單編號**：T1173
 - **類型**：implementation
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P1
 - **建立時間**：2026-12-22 11:19 (UTC+8)
 - **派工時機**：T1172 合進 `main` 之後（同改 package.json / lock / CLAUDE.md）
