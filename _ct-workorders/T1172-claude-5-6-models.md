@@ -4,10 +4,13 @@ schema_kind: workorder
 id: T1172
 title: "支援 Claude Opus 5.6 / Sonnet 5.6：內嵌 claude CLI 與 Agent SDK 升到最新、模型清單、MODEL_LIMITS、計價、bat-batch／api-prep 與測試"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 started_at: "2026-12-22T11:20:36+0800"
 created_at: "2026-12-22T11:18:35+0800"
-updated_at: "2026-12-22T11:20:36+0800"
+updated_at: "2026-12-22T11:27:02+0800"
+completed_at: "2026-12-22T11:27:02+0800"
+session_ids:
+  - "b9272ca0-480c-4317-82b9-9bba6a6cb9d4"
 repo: better-agent-terminal
 priority: P1
 sizing: M
@@ -69,7 +72,7 @@ memory_overrides:
 
 - **工單編號**：T1172
 - **類型**：implementation
-- **狀態**：IN_PROGRESS
+- **狀態**：DONE
 - **優先級**：P1
 - **建立時間**：2026-12-22 11:18 (UTC+8)
 
@@ -98,4 +101,93 @@ Anthropic 推出 Claude Opus 5.6 與 Sonnet 5.6。服務端以 claude CLI 版本
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：DONE
+- **完成時間**：2026-12-22 11:26 (UTC+8)
+- **session_id**：b9272ca0-480c-4317-82b9-9bba6a6cb9d4
+
+### 結果摘要
+
+- 內嵌版本：`@anthropic-ai/claude-code` `^2.1.331` → **`^2.1.354`**（實裝 `2.1.354`）、`@anthropic-ai/claude-agent-sdk` `^0.3.331` → **`^0.3.354`**（實裝 `0.3.354`）；兩者各 8 個平台子套件在 lock 中一致升到同版號。`allowScripts` 未動（`@anthropic-ai/claude-code` 原本就已放行，沒有新的 install script 被擋；`npm install` 結尾只列預期中的 `electron-winstaller`）。lock 另一個差異：`claude-code` 的 `engines.node` 由 `>=22.0.0` 變成 `>=18.0.0`（上游套件中繼資料，不影響 BAT）。
+- 新 CLI 支援 5.6 的依據（實查，不耗 token）：以 SDK `query({ prompt: <idle AsyncIterable> }).supportedModels()` 查內嵌 `claude.exe` 2.1.354（與 BAT `getSupportedModels()` 同法，0 個模型請求）：`default` → `claude-opus-5-6`（Default (recommended)）、`opus` → `claude-opus-5-6`（Opus 5.6）、`sonnet` → `claude-sonnet-5-6`（Sonnet 5.6）、`fable` → `claude-fable-5-2`、`haiku` → `claude-haiku-5-5`；5.6 的 effort 為 low / medium / high / xhigh / max；`claude-opus-5-5` / `claude-sonnet-5-5` 仍列在清單。二進位字串也含 `claude-opus-5-6` / `claude-sonnet-5-6`。
+- 模型清單：`BAT_BUILTIN_MODELS` 新增 `claude-opus-5-6`（Opus 5.6 (1M)，排在 Opus 5.5 前）、`claude-sonnet-5-6`（Sonnet 5.6 (1M)，排在 Sonnet 5.5 前），沒有 `[1m]` 變體；`MODEL_LIMITS` 補 `opus-5-6` / `sonnet-5-6` = 1M / 128K。5.5 項目全保留。
+- 計價：`model-pricing.ts` 補 `opus-5-6` = `P(4, 20, 0.05x)`、`sonnet-5-6` = `P(2, 10, 0.05x)`，`getModelPricing` 的判斷排在 5.5 與 base model 之前；`scripts/_bat-batches.mjs` 單價表補 `opus-5-6` / `sonnet-5-6`（`tools/api-prep` 經 re-export 共用同一份，Batch 半價規則不變）。
+- 預設值：`tools/api-prep/lib/common.mjs` `DEFAULT_STRONG_MODEL` `claude-sonnet-5-5` → `claude-sonnet-5-6`（新 CLI 的 `sonnet` alias 已指向 5.6，依 memory_overrides 第 3 點）。`bat-batch` 與 api-prep 的一般預設 `claude-haiku-5-5` 不動（Haiku 沒有新版）；Codex 預設、使用者設定值不動。
+- 5.6 的 id／上限／價格與官方來源：
+
+  | 模型 | API id | context | 最大輸出 | input | output | cache read（倍率） | 5m write | 1h write |
+  |---|---|---|---|---|---|---|---|---|
+  | Claude Opus 5.6 | `claude-opus-5-6` | 1M | 128K | $4 | $20 | $0.20（0.05x） | $5 | $8 |
+  | Claude Sonnet 5.6 | `claude-sonnet-5-6` | 1M | 128K | $2 | $10 | $0.10（0.05x） | $2.50 | $4 |
+
+  來源：id／context／最大輸出 = 官方 Models overview（platform.claude.com/docs/en/about-claude/models/overview，2026-12-22 讀）；價格 = 官方 Pricing（platform.claude.com/docs/en/about-claude/pricing，2026-12-22 讀，含 Batch：Opus 5.6 $2 / $10、Sonnet 5.6 $1 / $5）；alias 解析 = 內嵌 CLI 2.1.354 實查。
+
+### 給 CT 塔台
+
+CT `ct-insights/scripts/pricing.json` 要用的 5.6 價格（USD／百萬 token；來源：官方 Pricing 頁，2026-12-22 讀）：
+
+| 模型 | input | output | cache_read | cache_write_5m | cache_write_1h |
+|---|---|---|---|---|---|
+| `claude-opus-5-6` | 4 | 20 | 0.20 | 5 | 8 |
+| `claude-sonnet-5-6` | 2 | 10 | 0.10 | 2.50 | 4 |
+
+（與 5.5 同價；cache read 為 0.05x，不是一般的 0.1x。若 CT 以 `includes` 比對，`opus-5-6` / `sonnet-5-6` 要排在 `opus-5` / `sonnet-5` 之前。）
+
+### 修改檔案
+
+- `package.json`、`package-lock.json`：兩個套件與 16 個平台子套件升版
+- `electron/claude-agent-manager.ts`：`BAT_BUILTIN_MODELS`、`MODEL_LIMITS`
+- `src/lib/model-pricing.ts`：`MODEL_PRICING`、`getModelPricing` 判斷順序
+- `scripts/_bat-batches.mjs`：單價表
+- `tools/api-prep/lib/common.mjs`：`DEFAULT_STRONG_MODEL`
+- 測試：`electron/__tests__/claude-model-limits-and-call-usage.test.ts`（5.6 → 1M / 128K）、`electron/__tests__/claude-supported-models-probe.test.ts`（新增：2.1.354 的 `opus` / `sonnet` alias 指向 5.6 builtin 時被略過、5.6 排在 5.5 前）、`electron/remote/__tests__/headless-claude.test.ts`（headless 清單含 5.6）、`src/lib/__tests__/model-pricing.test.ts`（5.6 價格、point release 不被 5.5 / base 遮蔽）、`src/lib/__tests__/model-pricing-cost.test.ts`（5.6 加進逐位元不變的模型清單）、`scripts/__tests__/bat-batch.test.mjs`（5.6 Batch 計價）、`tools/api-prep/__tests__/common.test.mjs`（`DEFAULT_STRONG_MODEL` 與 5.6 單價）、`tools/api-prep/__tests__/run.test.mjs`（release-notes / review 預設模型改 5.6）
+- 文件：`CLAUDE.md`「Claude Agent SDK / CLI」節版號行（只改這行，`T0891` 換成 `T1172`，字元數不變 = 99,945）、`docs/agent-guide/claude-agent-sdk-cli.md`（升版紀錄、模型清單、`MODEL_LIMITS`、計價、effort、版號）、`docs/agent-guide/api-credit-mode.md`（api-prep strong 預設、單價表列模型）
+
+`affects_files` 中未改的檔（理由：只拿 5.5 當範例 id，不是清單、對照表或預設值）：`claude-cache-history-last-call.test.ts`、`claude-panel-prereq-t0814.test.ts`、`claude-sdk03-task-tools.test.ts`、`api-credit-worker-dispatch.test.ts`、`api-credit-worker-wrapper.test.ts`、`path-aware-channels-coverage.test.ts`、`cache-history.test.ts`、`claude-error-classify.test.ts`、`workspace-store.retiredPreset.test.ts`、`bat-terminal-credit.test.mjs`、`summarize.test.mjs`。
+
+未改（刻意）：`electron/claude-agent-manager.ts` 的 system claude 版本警告（`requires >= 2.1.280 … such as Opus 5.5`）與 `HEALTHY_MIN`：5.6 的服務端最低 CLI 版本沒有官方來源，不猜；`api-credit-mode.md` 第 209 行「實測 Opus 5.5」是當時的實測紀錄，不改。`docs/api-prep-guide.md`（不在 `affects_files`）只把 `claude-sonnet-5-5` 當 `--model` 範例，不需改。
+
+### 驗證
+
+- `npm run typecheck` = 0、`npm run typecheck:electron` = 0
+- `npm run test:unit`（全套）：694 files passed / 2 skipped，12,245 tests passed / 49 skipped，exit 0
+- `npm run test:legacy`：33 files passed、472 tests passed，exit 0
+- `npx vite build`：exit 0
+- `node scripts/verify-native-modules.js`：worktree 第一次跑 exit 1（`native/win-stdio-inherit` 是 gitignore 的建置產物，新 worktree 沒有）；在 worktree 跑 `npm run build:native-win`（exit 0）後重跑 exit 0（2 個必要 native module、embedded claude: native、stdio addon 都在）
+- SDK 升版必跑：`electron/__tests__/claude-send-during-turn.test.ts` 通過（`sdk.mjs` 仍有 `cancelAsyncMessage`，`sdk.d.ts` 仍沒有）
+- SDK `query()` 選項（`systemPrompt` / `tools` / `settingSources` / `thinking` / `effort` / `toolConfig` / `agentProgressSummaries` / `promptSuggestions` / `plugins` / `canUseTool` / `resume` / `continue` / `pathToClaudeCodeExecutable` / `env` / `executable` / `forkSession` / `maxTurns`）在 0.3.354 `sdk.d.ts` 逐一存在；CLI 二進位仍含 `DISABLE_UPDATES` / `DISABLE_AUTOUPDATER` / `autoContinueAtUsageLimit` / `msg_lifecycle_v1` / `CLAUDE_CODE_ENABLE_TODO_TOOLS` / `disableAllHooks`
+- 範圍：`git diff --stat b1802356..40f2b6aa` = 17 檔，全在 `affects_files` 內
+- D176／金鑰：diff 中 `sk-ant-[A-Za-z0-9_-]{20,}` 命中 0、家目錄路徑命中 0；本回報區不含家目錄路徑、客戶名與金鑰
+- 未做：真實模型實測（不呼叫 API；以 alias 實查與字串證據代替）；e2e（`v072-pre6-claude-panel.spec.ts` 等）未跑，工單未列
+
+### 落點檢查
+
+- C-0：PASS（`repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal`）
+- C-1：PASS（工單在 `$CT_HOME/_ct-workorders/` 下）
+- C-3：PASS（`affects_files` 抽查的檔都存在）
+- C-2：不適用（工單沒有 `branch` 欄位）
+- 證據：`CT_HOME` 已設定、`CT_WORKTREE_BRANCH` = `ct/T1172`、`BAT_WORKSPACE_ID` = `cc0afc4a-57e9-4f41-b2ed-a2d8bac9e36b`、`CT_MODE` = `yolo`、`CT_INTERACTIVE` = `0`、`CT_RUN_MODE` 未設定、`BAT_REMOTE_TOKEN` 已設定
+
+### Commit
+
+- `branch`：`ct/T1172`
+- `base_sha`：`b180235650e4e42f1039d139e339eaa95ad923b8`
+- `validated_sha`：`40f2b6aa62fb8d1bcb518fbf41d16e97e2bc99fd`（驗證在提交前的工作樹上跑，內容與此 commit 完全相同：驗證後到提交之間沒有再改任何檔）
+- `head_sha`：`40f2b6aa62fb8d1bcb518fbf41d16e97e2bc99fd`
+- 產品 commit：`40f2b6aa` feat: T1172 support Claude Opus 5.6 / Sonnet 5.6, embedded CLI 2.1.354 / SDK 0.3.354
+- worktree `git status --porcelain` 為空；未 push
+
+### 遭遇問題
+
+- 無阻塞。CLI 二進位是 bytecode，模型到價格 tier 的對照讀不出來，所以價格只採官方 Pricing 頁（二進位內的 tier 常數 `tier_4_20_cache_read_0_20` / `tier_2_10_cache_read_0_10` 與官方價格相符，只當旁證）。
+- 5.6 的服務端最低 CLI 版本未查證（沒有官方來源）；`HEALTHY_MIN` 與相關提示維持 `2.1.280`。
+
+### 後續建議
+
+- 下次預覽版發布前照常 `npm view @anthropic-ai/claude-code version` 追版。
+- 若日後查到 5.6 的服務端最低 CLI 版本，再評估是否調整 `HEALTHY_MIN`（`electron/claude-resolver.ts`）與 system claude 警告文字。
+
+### 互動紀錄
+
+- 無（yolo，沒有向塔台提問；沒有讀到塔台補充段落）
