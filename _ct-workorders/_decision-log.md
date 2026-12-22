@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-22 12:34 (UTC+8)（第一百七十六 session D1076：T1175 自動化驗收）
+> 最後更新：2026-12-22 12:45 (UTC+8)（第一百七十六 session D1077：T1175 收單、BUG-287）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1077 | 2026-12-22 | T1175 收單：Claude 5.6 PASS、Codex 預設模型在 ChatGPT 帳號不能用 → BUG-287（high）；A-61 結案；U-274 修法 | T1175, BUG-287 |
 | D1076 | 2026-12-22 | 「更新完成，請安排自動化測試」→ T1175 自動化驗收（A-61 由它結案） | T1175 |
 | D1075 | 2026-12-22 | 「A-61：完成」只查到安裝 `0.8.5-pre.2`、沒有面板實測證據 → A-61 保留 | T1174 |
 | D1074 | 2026-12-22 | `v0.8.5-pre.2` 發佈完成（Claude 5.6、codex 0.179.0）；開 A-61；收工 | T1172, T1173, T1174 |
@@ -1054,6 +1055,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1077 2026-12-22 12:45 — T1175 收單：Claude 5.6 PASS、Codex 預設模型 FAIL → 開 BUG-287（high），A-61 以 T1175 結案；問 U-274 修法
+
+- T1175 DONE（產品驗收結論 FAIL）：spec `72a13844`（`ct/T1175`，只有 `e2e/t1175-acceptance-pre2-models.spec.ts`）；worktree-status ahead 1 / behind 2（main 只多塔台檔）、範圍外 0、衝突 0、dirty 0；`--close-worker T1175 --delay-ms 10000 --worktree keep` exit 0；清理已確認（runtime / Terminal Server / 暫存目錄、只刪本次產生的 session 檔）；收單快照略過。
+- 結果：A 安裝版 `0.8.5-pre.2` PASS；B1 Claude 模型清單 PASS、B2 Opus 5.6 真模型 PASS（US$0.3363、`modelUsage` 有 `claude-opus-5-6`）；C1 預設按鈕 `gpt-6.3-astra` PASS；C3 / C1b～C3b PASS；**C2 FAIL**（使用者 codex home 的帳號目錄 `models_cache.json` 只列 `gpt-6-luna`、`gpt-5.6-luna`，清單沒有目前模型）；**D FAIL**（`gpt-6.3-astra` → `not supported when using Codex with a ChatGPT account`，0 token）。
+- 判斷：產品問題，T1174 依 codex 內建目錄選預設，實際可用模型依帳號而定。改之前的 `gpt-5.5` 也不在這個帳號的目錄 → pre.1 以前很可能也有同樣問題（未實測）。→ 開 BUG-287（high，`v0.8.5-pre.2` 已發佈）。
+- A-61 結案：Claude 部分 PASS、Codex 部分 FAIL 由 BUG-287 追蹤，從 `user_actions` 移除（R-G003：不留過時未結）。
+- spec 分支 `ct/T1175` 保留，修正單從它接手並依修法調整 C2 / D 斷言（塔台決定）。→ U-274 問修法與發版。
 
 ---
 
