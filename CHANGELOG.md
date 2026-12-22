@@ -4,7 +4,15 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.5-pre.3] — 2026-12-22
+
+### Fixed
+- Codex 面板新對話的模型查找改成「分頁存的 `model` → Settings『Codex 預設模型』→ 帳號目錄（codex home `models_cache.json` 第一個 `visibility: list` 的模型，主行程 `defaultModelForNewSession` 沿用 Codex manager 的 `getSupportedModels` cache 解析）→ 內建 `gpt-6.3-astra`」；`v0.8.5-pre.2` 在 ChatGPT 登入、帳號目錄沒有 `gpt-6.3-astra` 時第一則就失敗（BUG-287，T1176）
+- Codex 面板目前模型不在帳號目錄時顯示提示（新字串 `claude.codexModelNotInCatalog`，不自動換、不擋送出）；模型清單標出選中項（`claude.codexModelSelected`，`aria-current`）；Settings「Codex 預設模型」說明改成新順序，三語同步（BUG-287，T1176）
+
 ### Tests
+- `e2e/t1175-acceptance-pre2-models.spec.ts`：安裝版 / 打包版驗收（版本、Claude 5.6 清單與真模型一回合、Codex 預設模型 / 清單 / effort / 帳號目錄提示、Codex 真對話；真模型段 `BAT_E2E_REAL_MODEL=1`）（T1175 / T1176）
+- 四層查找順序、提示條件、CLI 分頁 / 派工命令不受帳號目錄影響的 source guard（T1176）
 - `electron/__tests__/api-credit-worker-dispatch.test.ts`：spawn env 那組案例也存起並清掉 `CT_RUN_MODE`，在 API 額度 Worker 分頁（`CT_RUN_MODE=print`）裡跑全套不再失敗（T1174 後續，`72ee286e`）
 
 ## [0.8.5-pre.2] — 2026-12-22

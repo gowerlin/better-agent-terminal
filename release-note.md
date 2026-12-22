@@ -2,6 +2,39 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.5-pre.3（2026-12-22）
+
+版號 0.8.5-pre.3，接續 `v0.8.5-pre.2`。
+
+## 修正
+
+- Codex 面板在 Settings「Codex 預設模型」留空時，新對話改用**你的帳號模型清單裡的第一個模型**（codex 依帳號下載的清單）；只有沒有這份清單時才用 BAT 內建的預設 `gpt-6.3-astra`。`v0.8.5-pre.2` 固定用 `gpt-6.3-astra`，ChatGPT 登入的帳號若沒有這個模型，新對話第一則就失敗（`not supported when using Codex with a ChatGPT account`）（BUG-287）。
+- Codex 面板目前的模型不在帳號模型清單時，輸入框上方會提示可能送出失敗，請從清單選一個模型或到 Settings 改；模型清單會標出目前選中的模型（「✓ 已選」）。只提示，不會自動換模型或擋住送出（BUG-287）。
+
+Codex CLI 分頁、塔台派工、續接舊對話所用的模型都不受影響；Settings 有填「Codex 預設模型」時照舊以設定為準。
+
+## 已知事項
+
+- 已在 ChatGPT 登入的帳號上以本版開發版實測：Codex 面板新對話用帳號清單的第一個模型送出成功，Claude 面板 Opus 5.6 送出成功。
+- 待驗收：BUG-287（本版修正，安裝後以自動化測試確認）；BUG-282（需要 Windows 關機才能重現，由日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- API 額度 Worker 需搭配 Control Tower 6.12.0 以上（6.12.1 已補上 Claude 5.6 的計價）。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+## 歡迎協助測試
+
+本版調整了 Codex 面板的預設模型，歡迎 Codex 使用者協助：
+
+1. Settings「Codex 預設模型」保持空白，開一個 Codex 面板新對話，看模型按鈕顯示哪個模型、送一則訊息是否正常回覆。
+2. 打開模型清單，確認目前的模型有「✓ 已選」；若出現「此帳號的模型清單沒有 …」的提示，請回報你的方案類型（ChatGPT 個人 / 商業 / API key）。
+3. 也可以照常跑一次 Tower / Worker 流程：Codex CLI 分頁呼叫 `bat_whoami`、由塔台派一張小工單給 Codex Worker、確認完成後通知回到塔台、分頁被回收。
+
+結果請到 GitHub issue 回報，附上 BAT 版本（`0.8.5-pre.3`）與 `codex --version`。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.5-pre.2...v0.8.5-pre.3
+
 ## v0.8.5-pre.2（2026-12-22）
 
 版號 0.8.5-pre.2，接續 `v0.8.5-pre.1`。
