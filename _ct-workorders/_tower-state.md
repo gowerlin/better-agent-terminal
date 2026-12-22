@@ -14,7 +14,7 @@ next_ids:
   user: "U-270"
   action: "A-61"
 todo:
-  - "D1067 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（Claude＋內嵌 CLI / SDK 升版，worktree）派工；T1173（Codex＋內嵌 codex 升版，worktree）等 T1172 合進 main 才派；CT 塔台已通知補 `ct-insights/scripts/pricing.json` 5.6 計價，確定價格由 T1172〈給 CT 塔台〉轉交；T1173 收單後問使用者是否換 `BAT_DEFAULT_CODEX_MODEL`"
+  - "D1067 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（Claude＋內嵌 CLI / SDK 升版，worktree）派工；T1173（Codex＋內嵌 codex 升版，worktree）等 T1172 合進 main 才派；CT 塔台已受理（CT D1285，研究單 CT T0693 11:22 派工：官方價格、本機 session 的 model 字串、API Worker 係數／預算表；CT 另缺 Sonnet 任何版本與 `claude-fable-5-2`），兩邊各查各的：CT T0693 收單後轉價格表給 BAT、BAT T1172 收單後把〈給 CT 塔台〉轉 CT，對過後 CT 才開 6.12.1；T1173 收單後問使用者是否換 `BAT_DEFAULT_CODEX_MODEL`"
   - "BUG-286 CLOSED（A-60，D1065）：`v0.8.5-pre.1` 實機驗收通過；`ct/T1171`、`ct-merge/T1171` 已刪（U-269：A，D1066）"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
