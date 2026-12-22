@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-22 13:30 (UTC+8)（第一百七十六 session D1080：`v0.8.5-pre.3` 發佈、A-62）
+> 最後更新：2026-12-22 15:08 (UTC+8)（第一百七十六 session D1081：A-62 完成、派 T1177）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1081 | 2026-12-22 | A-62：完成（已安裝 `0.8.5-pre.3`）；開 T1177 自動化驗收 | T1177 / BUG-287 |
 | D1080 | 2026-12-22 | `v0.8.5-pre.3` 發佈完成（BUG-287）；開 A-62（安裝後自動化驗收） | BUG-287 |
 | D1079 | 2026-12-22 | T1176 DONE → BUG-287 FIXED；合併進 main `5c4cac39`；發 `0.8.5-pre.3` | T1176, BUG-287 |
 | D1078 | 2026-12-22 | U-274：A → BUG-287 FIXING，T1176 依帳號目錄選預設＋提示；PASS 後合併並發 `0.8.5-pre.3` | T1176, BUG-287 |
@@ -1058,6 +1059,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1081 2026-12-22 15:08 — A-62：完成；開 T1177 對安裝版自動化驗收
+
+- 使用者回「A-62：完成」。塔台核對：`C:/Program Files/BetterAgentTerminal/resources/package.json` 與 helper 目錄上層 `package.json` 都是 `0.8.5-pre.3` → A-62 移除。
+- 依 D1080 開 T1177（verification、不隔離、只 commit 工單）：main checkout 對安裝版跑 `e2e/t1175-acceptance-pre2-models.spec.ts`（T1176 已改斷言）兩次（無真模型／`BAT_E2E_REAL_MODEL=1`），`BAT_E2E_EXPECT_VERSION=0.8.5-pre.3`。訂閱 Worker（真模型與安裝版實測，不符合 API 額度 Worker 條件）。
+- PASS（C1／C2／D 為主要證據）→ BUG-287 CLOSED；FAIL → 另開 BUG。
 
 ---
 
