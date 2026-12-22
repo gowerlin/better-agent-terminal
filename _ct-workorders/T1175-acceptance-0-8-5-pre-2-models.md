@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1175
 title: "`v0.8.5-pre.2` 自動化實機驗收（A-61）：已安裝的 BAT 上，Claude 面板 Opus 5.6 送一則、Codex 面板預設 gpt-6.3-astra 與 `persistent`"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-22T12:34:35+0800"
-updated_at: "2026-12-22T12:34:35+0800"
+started_at: "2026-12-22T12:35:23+0800"
+updated_at: "2026-12-22T12:35:23+0800"
 repo: better-agent-terminal
 priority: P2
 sizing: S
@@ -39,7 +40,7 @@ memory_overrides:
 
 - **工單編號**：T1175
 - **類型**：verification
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **建立時間**：2026-12-22 12:34 (UTC+8)
 
