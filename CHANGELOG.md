@@ -4,6 +4,23 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+### Tests
+- `electron/__tests__/api-credit-worker-dispatch.test.ts`：spawn env 那組案例也存起並清掉 `CT_RUN_MODE`，在 API 額度 Worker 分頁（`CT_RUN_MODE=print`）裡跑全套不再失敗（T1174 後續，`72ee286e`）
+
+## [0.8.5-pre.2] — 2026-12-22
+
+### Added
+- Claude Opus 5.6 / Sonnet 5.6：`BAT_BUILTIN_MODELS`（`claude-opus-5-6`、`claude-sonnet-5-6`，排在 5.5 之前，不加 `[1m]` 變體）、`MODEL_LIMITS` 1M / 128K、`model-pricing.ts` 與 `scripts/_bat-batches.mjs` 計價（同 5.5 價格，cache read 0.05x）；api-prep `DEFAULT_STRONG_MODEL` 改 `claude-sonnet-5-6`（T1172）
+- Codex 面板內建模型清單改成鏡像內嵌 codex 0.179.0 的目錄（12 個可見項目，含新模型 `gpt-6.3-astra`，舊項目保留在後）；`CODEX_EFFORT_LEVELS` 加 `persistent`（T1173）
+
+### Changed
+- 內嵌 `@anthropic-ai/claude-code` `2.1.354`、`@anthropic-ai/claude-agent-sdk` `0.3.354`（含平台子套件；新 CLI 的 `default`／`opus` → opus-5-6、`sonnet` → sonnet-5-6）（T1172）
+- 內嵌 `@openai/codex-sdk`／`@openai/codex` `0.179.0`；升版守門（e2e t0592 / t0621、daemon `config_exclusion`、`--no-daemon`、OSC 7501、`-c` legacy 鍵清單）全部通過（T1173）
+- `BAT_DEFAULT_CODEX_MODEL` `gpt-5.5` → `gpt-6.3-astra`：只影響 Settings「Codex 預設模型」留空時的 Codex 面板新對話；codex-cli 分頁與派工命令照舊不帶 `-m`（T1174）
+
+### Docs
+- `claude-agent-sdk-cli.md`、`api-credit-mode.md`、`codex-default-model.md`、`bat-mcp-shim.md` 版號與模型；`blocked-state.md`、`worker-launch-confirmation.md` 更正 codex 0.179 啟動畫面會送 `:id=startup/…` 的 OSC 7501 子紀錄（BAT 刻意忽略，行為不變）（T1172 / T1173 / T1174）
+
 ## [0.8.5-pre.1] — 2026-12-21
 
 ### Fixed

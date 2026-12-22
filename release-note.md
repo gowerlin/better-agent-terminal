@@ -2,6 +2,44 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.5-pre.2（2026-12-22）
+
+版號 0.8.5-pre.2，接續 `v0.8.5-pre.1`。
+
+## 新增
+
+- 支援 Claude Opus 5.6 與 Sonnet 5.6：Claude Agent 面板的模型清單多了這兩個模型（context 1M、最大輸出 128K），用量與費用照官方價格計算；`bat-batch` 與 API 預整理工具也認得它們。Opus 5.5 / Sonnet 5.5 仍可選。
+- 支援 Codex 新模型 `gpt-6.3-astra`：Codex 面板的模型清單改成與內嵌 codex 0.179.0 的目錄相同（12 個模型，舊模型保留在後面），新模型的推理等級多一個 `persistent`（長時間工作）。
+
+## 更新
+
+- 內嵌 claude CLI 升到 `2.1.354`、Claude Agent SDK 升到 `0.3.354`。新 CLI 的 `opus`／`sonnet`／預設模型都指向 5.6。
+- 內嵌 codex 升到 `0.179.0`。
+- Codex 面板開新對話時，在 Settings「Codex 預設模型」沒有填的情況下，預設模型從 `gpt-5.5` 改成 `gpt-6.3-astra`（codex 自己的預設模型）。Codex CLI 分頁與派工的命令不受影響：沒有填時照舊不指定模型。
+
+## 已知事項
+
+- 尚未以真實帳號實測 Opus 5.6 / Sonnet 5.6 與 `gpt-6.3-astra` 的對話（支援依據是內嵌 CLI / codex 自己的模型清單）。`gpt-6.3-astra` 是否能用依你的 ChatGPT 方案而定；不能用時請在 Settings「Codex 預設模型」改填其他模型（例如 `gpt-6.2-sol`）。
+- 待驗收：BUG-282（需要 Windows 關機才能重現，由日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- API 額度 Worker 需搭配 Control Tower 6.12.0 以上；`--max-budget-usd` 是軟上限，建議每張工單預算至少 USD 1。Control Tower 6.12.1 已補上 5.6 的計價（`*insights sessions`），BAT 不需要升級即可搭配。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+## 歡迎協助測試
+
+本版升級了內嵌 codex（0.179.0），歡迎 Codex 使用者協助跑一次 Tower / Worker 流程：
+
+1. 在 BAT 開一個 Codex CLI 分頁，呼叫 MCP tool `bat_whoami`，確認 `role` 與 `agent` 正確。
+2. 由塔台派一張小工單給 Codex Worker（工作區預設 agent 設成 Codex，或派工時 `--agent codex`）。
+3. 確認 Worker 完成後，通知回到塔台、Worker 分頁被回收。
+4. 也可以在 Codex 面板以 `gpt-6.3-astra` 開一個新對話，確認回覆正常、推理等級選單有 `persistent`。
+
+結果請到 GitHub issue 回報，附上 BAT 版本（`0.8.5-pre.2`）與 `codex --version`。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.5-pre.1...v0.8.5-pre.2
+
 ## v0.8.5-pre.1（2026-12-21）
 
 版號 0.8.5-pre.1，接續 `v0.8.4`。
