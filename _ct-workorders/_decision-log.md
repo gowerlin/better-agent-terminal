@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-22 11:36 (UTC+8)（第一百七十六 session D1069：T1172 合併進 main、派 T1173）
+> 最後更新：2026-12-22 11:48 (UTC+8)（第一百七十六 session D1070：T1173 收單、U-271～U-273）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1070 | 2026-12-22 | T1173 收單 DONE（內嵌 codex 0.179.0、新模型 gpt-6.3-astra），問 U-271 合併 / U-272 預設模型 / U-273 文件與發版 | T1173 |
 | D1069 | 2026-12-22 | U-270：A → T1172 直接合併進 main `9813b588`、刪分支與 worktree、派 T1173 | T1172, T1173 |
 | D1068 | 2026-12-22 | T1172 收單 DONE（Claude 5.6、CLI 2.1.354 / SDK 0.3.354），價格轉 CT，U-270 合併 | T1172 |
 | D1067 | 2026-12-22 | Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（Claude，含內嵌 CLI / SDK 升版）先做、T1173（Codex）等 T1172 合併後派；CT 補 `pricing.json` | T1172, T1173 |
@@ -1047,6 +1048,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1070 2026-12-22 11:48 — T1173 收單 DONE：內嵌 codex 0.179.0、Codex 面板清單鏡像新目錄；問 U-271～U-273
+
+- 產品 `38d0cd64`（`ct/T1173`，10 檔）；worktree-status ahead 1 / behind 2（main 只多塔台檔）、dirty 0、範圍外 0、衝突 0；金鑰 grep 0；`session_ids` 已有；`--close-worker T1173 --delay-ms 10000 --worktree keep` exit 0；收單快照略過。
+- 結果：`@openai/codex-sdk` 升到 `^0.179.0`（`codex-cli 0.179.0`）。和 0.172 相比，唯一新增的模型是 `gpt-6.3-astra`（effort 多一個 `persistent`，已加進 `CODEX_EFFORT_LEVELS`）；面板內建清單改成鏡像 0.179 的 12 個可見項目，舊項目保留。升版守門全部 PASS：e2e t0592（2 passed）、t0621（1 passed）、daemon `config_exclusion`、`--no-daemon`、OSC 7501、`check_for_update_on_startup`、`projects=`、SDK API 只有相加。新發現：0.175 起 `-c` 只接受凍結的 legacy 鍵清單，BAT 用到的鍵都還在清單內（實跑確認）。typecheck 0 / 0、test:unit 12,255 passed、test:legacy 472 passed、vite build OK。
+- 更正 Worker 回報：CLAUDE.md 是 99,945 字元（塔台以 UTF-8 字元數實量，基底與 T1173 都是），沒有超過 100k，不用精簡。
+- 後續（Worker 建議）：①（U-272）`BAT_DEFAULT_CODEX_MODEL` 要不要從 gpt-5.5 換掉；② `blocked-state.md`、`worker-launch-confirmation.md` 說「信任畫面不送 OSC」在 0.179 已不成立，另外 `electron/codex-bundled-path.ts:6` 的註解可補 0.179（U-273）；③ 觀察（未開單）：上游已標 `-c` 為 deprecated，之後每次 codex 升版都核對 `legacy_fields.rs`；④ 候選（要決策，未開單）：用 codex 的 `startup/trust` OSC 子紀錄偵測信任畫面。
 
 ---
 
