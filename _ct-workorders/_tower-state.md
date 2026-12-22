@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-22T13:04:29+08:00"
+updated_at: "2026-12-22T13:30:18+08:00"
 session: "2026-12-22 12:28 第一百七十六 session 收工（CT 6.12.0，BAT 0.8.5-pre.2）：Claude 5.6 / Codex 新模型 T1172～T1174 → `v0.8.5-pre.2` 已發佈（D1074）；A-61 待你驗收；起手見起手式「第一百七十七 session 起手」"
 next_ids:
   workorder: "T1177"
-  decision: "D1080"
+  decision: "D1081"
   bug: "BUG-288"
   plan: "PLAN-080"
   user: "U-275"
-  action: "A-62"
+  action: "A-63"
 todo:
-  - "D1067～D1074 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（CLI 2.1.354 / SDK 0.3.354、5.6 模型與計價）、T1173（codex 0.179.0、`gpt-6.3-astra`）、T1174（預設 Codex 模型 `gpt-6.3-astra`、文件，API 額度 Worker USD 3.31）都在 main，分支與 worktree 已刪；`v0.8.5-pre.2` 已發佈（D1074）；`CT_RUN_MODE` 測試繼承已修（`72ee286e`，D1073）；A-61 以 T1175 自動化驗收結案（D1077）：Claude 5.6 PASS；Codex 預設 `gpt-6.3-astra` 在 ChatGPT 帳號不能用 → **BUG-287（high）FIXED：T1176 DONE、合併進 main `5c4cac39`（D1079），`0.8.5-pre.3` 發佈中，等安裝版驗收**；spec 分支 `ct/T1175` `72a13844` 保留給修正單接手；CT 6.12.1 已補 5.6 價目表（CT D1290，BAT 不需動作，README CT 欄 `>= v6.12.0` 不改；CT 待驗 5.6 session 寫入的模型字串）。觀察：codex 0.175 起 `-c` 只收 legacy 鍵清單，之後每次升 codex 核對 `legacy_fields.rs`；候選（要決策，未開單）：用 codex 的 `startup/trust` OSC 子紀錄偵測信任畫面；5.6 的服務端最低 CLI 版本沒有官方來源，`HEALTHY_MIN` 維持 2.1.280"
+  - "D1067～D1074 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（CLI 2.1.354 / SDK 0.3.354、5.6 模型與計價）、T1173（codex 0.179.0、`gpt-6.3-astra`）、T1174（預設 Codex 模型 `gpt-6.3-astra`、文件，API 額度 Worker USD 3.31）都在 main，分支與 worktree 已刪；`v0.8.5-pre.2` 已發佈（D1074）；`CT_RUN_MODE` 測試繼承已修（`72ee286e`，D1073）；A-61 以 T1175 自動化驗收結案（D1077）：Claude 5.6 PASS；Codex 預設 `gpt-6.3-astra` 在 ChatGPT 帳號不能用 → **BUG-287（high）FIXED：T1176 進 main `5c4cac39`（D1079），`v0.8.5-pre.3` 已發佈（D1080）；A-62 安裝後派自動化驗收（T1175 spec 對安裝版）→ CLOSED**；spec 分支 `ct/T1175` `72a13844` 保留給修正單接手；CT 6.12.1 已補 5.6 價目表（CT D1290，BAT 不需動作，README CT 欄 `>= v6.12.0` 不改；CT 待驗 5.6 session 寫入的模型字串）。觀察：codex 0.175 起 `-c` 只收 legacy 鍵清單，之後每次升 codex 核對 `legacy_fields.rs`；候選（要決策，未開單）：用 codex 的 `startup/trust` OSC 子紀錄偵測信任畫面；5.6 的服務端最低 CLI 版本沒有官方來源，`HEALTHY_MIN` 維持 2.1.280"
   - "BUG-286 CLOSED（A-60，D1065）：`v0.8.5-pre.1` 實機驗收通過；`ct/T1171`、`ct-merge/T1171` 已刪（U-269：A，D1066）"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；U-258：A（D1038）→ PLAN-079 DONE（D1055）"
@@ -40,7 +40,14 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板）；PLAN-043 Phase 3（從零安裝＋重開機接續，W5～W8，需驗收 VM，要做時另開 PLAN，D779）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+  - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+user_actions:
+  - id: "A-62"
+    title: "安裝 BAT 0.8.5-pre.3（BUG-287 修正）"
+    ref: "BUG-287"
+    kind: "run"
+    command: "從 GitHub Release v0.8.5-pre.3 下載 BetterAgentTerminal.Setup.0.8.5-pre.3.exe 安裝；裝好回「A-62：完成」，塔台派自動化驗收"
+    created_at: "2026-12-22T13:30:18+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -54,7 +61,7 @@ reminders:
 
 > 最後更新:2026-12-22 12:28 (UTC+8) — **第一百七十六 session 收工**：交接見起手式「第一百七十七 session 起手」。
 >
-> **下次起手**：BUG-287 FIXED（T1176，D1079），`0.8.5-pre.3` 發佈中 → 安裝後自動驗收；A-61 已由 T1175 結案（D1077）。
+> **下次起手**：🙋 A-62 安裝 `0.8.5-pre.3` → 派自動化驗收 → BUG-287 CLOSED（D1080）；A-61 已由 T1175 結案（D1077）。
 > - PLAN-067 週清查 2026-12-25：BUG-282 日誌；CT BUG-011 比對 `ask-invalid-input` / `no-message`（分界 12-18 14:32）；renderer 記憶體。可先用 API 預整理 `node tools/api-prep/run.mjs logs` 預篩。
 > - 🔴 `ct/T1137` 是改寫前的舊歷史（含外部專案真名），不得 push（D959）。
 > - 待外部：BUG-269（外部測試者A macOS 驗收）、BUG-273（卡頓資料），issue #39。
@@ -90,7 +97,7 @@ reminders:
 - 流程：兩張同改 `package.json` / lock / CLAUDE.md 的 worktree 工單改為依序派（避免 lock 衝突與合併模式 ③）；API 額度 Worker 第二次在本專案實作單使用（S 級，USD 3.31）
 
 ### 編號起始（下 session）
-- **T1177** / **BUG-288** / **PLAN-080** / **D1080** / **U-274** / **A-62**
+- **T1177** / **BUG-288** / **PLAN-080** / **D1081** / **U-275** / **A-63**
 
 ---
 
@@ -177,7 +184,7 @@ reminders:
 > 最後更新：2026-12-22 12:28 UTC+8（第一百七十六 session 收工）
 
 ### 第一百七十七 session 起手（第一百七十六 session 收工交接，2026-12-22 12:28 (UTC+8)）
-- 熱區無進行中工單；BUG-287 FIXED（T1176 進 main `5c4cac39`，D1079），`0.8.5-pre.3` 發佈中；A-61 已由 T1175 結案（D1077）
+- 熱區無進行中工單；🙋 A-62 安裝 `0.8.5-pre.3`（BUG-287 修正，D1080）→ 裝好後派自動化驗收（T1175 spec 對安裝版、真模型），PASS 即 BUG-287 CLOSED；A-61 已由 T1175 結案（D1077）
 - `v0.8.5-pre.2` 已發佈（D1074）：Claude Opus / Sonnet 5.6（T1172，CLI 2.1.354 / SDK 0.3.354）、codex 0.179.0 與 `gpt-6.3-astra`（T1173）、預設 Codex 模型改 `gpt-6.3-astra`（T1174）；CT 6.12.1 已補 5.6 價目表（CT D1290）。本機 BAT 還是 `0.8.5-pre.1`（安裝 pre.2 屬 A-61）
 - 同改 `package.json` / lock / CLAUDE.md 的 worktree 工單依序派（D1067）；codex 升版時核對 `legacy_fields.rs`（0.175 起 `-c` 只收 legacy 鍵）
 - API 額度 Worker 已啟用（BAT 開關開、本專案 `api_credit_worker` 預設 auto）：docs／合併／`sizing: S` 實作工單派工前讀 `bat_whoami`，判斷表成立就派 `--credit api`（CT `auto-session.md` § API 額度 Worker）；收單讀 `bat_get_state.apiCost` 寫 `api_cost_usd`。本期 BAT 已用約 USD 8.9（校正 0.68＋CT P4 2.51＋T1169 2.41＋T1174 3.31）
@@ -193,7 +200,7 @@ reminders:
 - **PLAN-077 BAT 讀檔上限**（D939～D965）：CT 讀檔 4 MiB、`ctReadLimitBytes`、決策頁分批；CT 6.11.0 聯合驗收 PASS
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-0. BUG-287（high）FIXED：`0.8.5-pre.3` 發佈後，請使用者安裝，再以 T1175 spec 對安裝版自動驗收 → CLOSED
+0. BUG-287（high）FIXED：A-62 安裝 `0.8.5-pre.3` → 自動化驗收（T1175 spec）→ CLOSED
 1. PLAN-067 週清查 2026-12-25（BUG-282 日誌、CT BUG-011 `ask-invalid-input` / `no-message` 以 12-18 14:32 為分界、renderer 記憶體；可先跑 API 預整理 `logs`）
 2. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
 3. 低優先候選：API 額度 Worker 設定區塊標題被轉大寫、說明與勾選框縮排不齊（D1050 附近觀察）；bat-batch dry-run 一般估計假設每筆輸出 800 token（實測平均 1,818 / 1,674，一般估計低於實際，D1030 / D1035）；`tools/api-prep` `.meta.json` 的 `input_tokens` 只記非快取輸入、`summarize` 本機輸出保留檔名、BAT 批次畫面入口（D1019 / D1022）；決策日誌 D110～D118 補詳細（可用 API 預整理 `summarize D110-D118`）；其他見 frontmatter `todo`
@@ -209,13 +216,13 @@ reminders:
 
 ### 快速連結
 - Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 146 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 38 / DROPPED 2）
-- Decision Log → [_decision-log.md](_decision-log.md)（最大 D1079；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
+- Decision Log → [_decision-log.md](_decision-log.md)（最大 D1080；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
 - PLAN-068 網頁版使用說明 → https://claude.ai/artifact/8mepgGP16ghS3m9hsu2Wst（私人）
 - 網站 → https://gowerlin.github.io/better-agent-terminal/
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（190 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1177** / **BUG-288** / **PLAN-080** / **D1080** / **U-274** / **A-62** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1177** / **BUG-288** / **PLAN-080** / **D1081** / **U-275** / **A-63** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
@@ -226,13 +233,13 @@ reminders:
 |------|------|
 | **專案** | better-agent-terminal |
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
-| **目前版號** | `main` `package.json` **0.8.5-pre.2**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.5-pre.N`（下一版 pre.3，發前確認） |
-| **最新 release** | `v0.8.5-pre.2`（2026-12-22 12:22，D1074，prerelease，Claude 5.6 / codex 0.179.0）；`v0.8.4` 正式版（2026-12-21 13:46，D1054，Latest）；前一正式版 `v0.8.3`（D933） |
+| **目前版號** | `main` `package.json` **0.8.5-pre.3**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.5-pre.N`（下一版 pre.4，發前確認） |
+| **最新 release** | `v0.8.5-pre.3`（2026-12-22 13:26，D1080，prerelease，BUG-287）；`v0.8.5-pre.2`（12:22，D1074）；`v0.8.4` 正式版（2026-12-21 13:46，D1054，Latest） |
 | **目前主軸** | 無進行中主軸；PLAN-067 週清查 12-25 |
-| **工單最大編號** | **T1174** DONE（預設 Codex 模型 `gpt-6.3-astra`，main `f6fc691b`）；熱區全部終態 |
-| **BUG 最大編號** | **BUG-286** CLOSED（D1065）；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 146 / WONTFIX 1 |
+| **工單最大編號** | **T1176** DONE（BUG-287 修正，main `5c4cac39`）；熱區全部終態 |
+| **BUG 最大編號** | **BUG-287** FIXED（D1079，等安裝版驗收）；熱區 Open 1（273）/ Fixing 0 / Fixed 3（269 / 282 / 287）/ Closed 146 / WONTFIX 1 |
 | **PLAN 最大編號** | **PLAN-079** DONE（API 額度 Worker，D1055）；IN_PROGRESS 1（PLAN-067 常設）；IDEA 3；DONE 38 |
-| **決策最大編號** | **D1074**（`v0.8.5-pre.2` 發佈、A-61） |
+| **決策最大編號** | **D1080**（`v0.8.5-pre.3` 發佈、A-62） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.12.0**（第一百七十四 session 起；12-21 13:46 正式版） |
 | **unit test 基線** | `main`：**12,255 passed / 694 files**（T1173 `38d0cd64`；T1174 同全套、只有 `CT_RUN_MODE` 繼承 1 檔，已修 `72ee286e`）；typecheck 0 / 0 |
