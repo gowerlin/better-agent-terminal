@@ -426,7 +426,8 @@ describe('with the real PtyManager: the key is in that PTY\'s env only', () => {
     ;({ PtyManager } = await import('../pty-manager'))
   })
 
-  const SAVED = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN'] as const
+  // CT_RUN_MODE: an API credit Worker tab runs the suite with CT_RUN_MODE=print, which the real PtyManager would inherit (T1174).
+  const SAVED = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN', 'CT_RUN_MODE'] as const
   const saved: Record<string, string | undefined> = {}
   let dataDir: string
   let manager: PtyManagerType | null = null
