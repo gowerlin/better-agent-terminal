@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-22T11:27:26+08:00"
-session: "2026-12-22 10:45 第一百七十六 session（CT 6.12.0，BAT 0.8.5-pre.1；175 只開工未收工）：Claude 5.6 / Codex 新模型 → T1172 DONE（D1068）、U-270 合併；T1173 等 T1172 合併（D1067）"
+updated_at: "2026-12-22T11:36:59+08:00"
+session: "2026-12-22 10:45 第一百七十六 session（CT 6.12.0，BAT 0.8.5-pre.1；175 只開工未收工）：Claude 5.6 / Codex 新模型 → T1172 DONE 已合併 main `9813b588`（D1069）、T1173 派工"
 next_ids:
   workorder: "T1174"
-  decision: "D1069"
+  decision: "D1070"
   bug: "BUG-287"
   plan: "PLAN-080"
   user: "U-271"
   action: "A-61"
 todo:
-  - "D1067 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（Claude＋內嵌 CLI / SDK 升版，worktree）派工；T1173（Codex＋內嵌 codex 升版，worktree）等 T1172 合進 main 才派；CT 塔台已受理（CT D1285，研究單 CT T0693 11:22 派工：官方價格、本機 session 的 model 字串、API Worker 係數／預算表；CT 另缺 Sonnet 任何版本與 `claude-fable-5-2`），兩邊價格已比對一致（CT D1287；BAT D1068），CT 會出 6.12.1 PATCH（只更新 `pricing.json`，發布時間由使用者決定，發布後通知 BAT；BAT 不需動作）；T1173 收單後問使用者是否換 `BAT_DEFAULT_CODEX_MODEL`"
+  - "D1067 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172 DONE（D1068），U-270：A 已合併進 main `9813b588`、分支與 worktree 已刪（D1069），尚未 push、未發版；T1173（Codex＋內嵌 codex 升版，worktree）派工；CT 塔台已受理（CT D1285，研究單 CT T0693 11:22 派工：官方價格、本機 session 的 model 字串、API Worker 係數／預算表；CT 另缺 Sonnet 任何版本與 `claude-fable-5-2`），兩邊價格已比對一致（CT D1287；BAT D1068），CT 會出 6.12.1 PATCH（只更新 `pricing.json`，發布時間由使用者決定，發布後通知 BAT；BAT 不需動作）；T1173 收單後問使用者是否換 `BAT_DEFAULT_CODEX_MODEL`"
   - "BUG-286 CLOSED（A-60，D1065）：`v0.8.5-pre.1` 實機驗收通過；`ct/T1171`、`ct-merge/T1171` 已刪（U-269：A，D1066）"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
@@ -41,15 +41,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。下一條預覽版線 `0.8.4-pre.N`（發前確認）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-270"
-    workorder: "T1172"
-    kind: "decision"
-    source: "tower-question"
-    summary: "T1172（Claude 5.6＋內嵌 CLI 2.1.354 / SDK 0.3.354）怎麼合併回 main"
-    options: ["A 模式 ① 直接合併（整合 worktree `--no-ff` → main ff），合併後刪分支與 worktree 並派 T1173（推薦）", "B 先不合併，保留分支等你實機看過"]
-    recommended: "A"
-    created_at: "2026-12-22T11:27:26+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
