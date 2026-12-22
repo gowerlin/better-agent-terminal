@@ -77,8 +77,10 @@ export function estimateTokens(text) {
 // (estimates only).
 const PRICES = [
   { match: 'haiku-5-5', input: 0.1, output: 0.5, long: { above: 100_000, input: 0.5, output: 2.5 } },
+  { match: 'opus-5-6', input: 4, output: 20 },
   { match: 'opus-5-5', input: 4, output: 20 },
   { match: 'fable-5-2', input: 8, output: 40 },
+  { match: 'sonnet-5-6', input: 2, output: 10 },
   { match: 'sonnet-5-5', input: 2, output: 10 },
 ]
 

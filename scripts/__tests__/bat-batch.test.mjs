@@ -440,6 +440,9 @@ describe('shared flow pieces (scripts/_bat-batches.mjs)', () => {
     expect(batchCost('claude-haiku-5-5', [1000, 1000], 2048)).toBeCloseTo(0.001124, 9)
     // The long-prompt price applies per request (> 100k input).
     expect(batchCost('claude-haiku-5-5', [200_000], 0)).toBeCloseTo(0.05, 9)
+    // T1172: Opus 5.6 / Sonnet 5.6 have the 5.5 prices ($4 / $20, $2 / $10): 1 × (1e6 × p.in + 1e5 × p.out) / 1e6 × 0.5
+    expect(batchCost('claude-opus-5-6', [1_000_000], 100_000)).toBeCloseTo(3, 9)
+    expect(batchCost('claude-sonnet-5-6', [1_000_000], 100_000)).toBeCloseTo(1.5, 9)
     expect(batchCost('claude-unknown', [1], 1)).toBeNull()
   })
 

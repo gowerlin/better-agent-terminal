@@ -115,6 +115,21 @@ describe('getSupportedModels (T0729 / BUG-177)', () => {
     expect(list.findIndex(r => r.source === 'sdk')).toBe(list.filter(r => r.source === 'builtin').length)
   })
 
+  it('T1172: CLI 2.1.354 aliases opus / sonnet → 5.6 builtins are dropped; 5.5 and 5.6 builtins both listed', async () => {
+    fakeQuery([
+      { value: 'default', displayName: 'Default (recommended)', description: '', resolvedModel: 'claude-opus-5-6' },
+      { value: 'opus', displayName: 'Opus 5.6', description: '', resolvedModel: 'claude-opus-5-6' },
+      { value: 'sonnet', displayName: 'Sonnet 5.6', description: '', resolvedModel: 'claude-sonnet-5-6' },
+      { value: 'claude-opus-5-5', displayName: 'Opus 5.5', description: '', resolvedModel: 'claude-opus-5-5' },
+    ])
+    const list = await manager().getSupportedModels('s1')
+    expect(list.filter(r => r.source === 'sdk').map(r => r.value)).toEqual(['default'])
+    const builtins = list.filter(r => r.source === 'builtin').map(r => r.value)
+    expect(builtins).toEqual(expect.arrayContaining(['claude-opus-5-6', 'claude-sonnet-5-6', 'claude-opus-5-5', 'claude-sonnet-5-5']))
+    expect(builtins.indexOf('claude-opus-5-6')).toBeLessThan(builtins.indexOf('claude-opus-5-5'))
+    expect(builtins.indexOf('claude-sonnet-5-6')).toBeLessThan(builtins.indexOf('claude-sonnet-5-5'))
+  })
+
   it('on failure: builtins only, and the prompt is still released and the query closed', async () => {
     const { calls, close } = fakeQuery(new Error('cli gone'))
     const list = await manager().getSupportedModels('s1')

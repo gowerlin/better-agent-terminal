@@ -398,7 +398,7 @@ handler 對其他值（例 `'API'`）一律當成沒有旗標；codex preset 不
 
 - 🔴 只花 API 額度：真跑前檢查 `ANTHROPIC_API_KEY`（沒有 → 印「請在 API 額度分頁執行（或加 --allow-subscription）」、exit 4）；以 `claude -p --output-format stream-json --verbose` 讀 `system/init` 的 `apiKeySource`，不是 `ANTHROPIC_API_KEY` 就立即結束 claude、不寫結果（exit 5）。
 - 🔴 key 不印、不寫檔、不放命令列：`claude -p` 從 env 繼承；Batches 只放在請求標頭；錯誤訊息與 `.meta.json` 不含 key。
-- 🔴 控制成本：材料經 stdin 交給 `claude -p`，在暫存空目錄執行，加 `--bare`（只認 API key、不載 CLAUDE.md / hooks / 外掛）、`--tools ""`（沒有工具）、`--system-prompt-file`、`--no-session-persistence`、`--strict-mcp-config`、`--max-budget-usd`；預設 `claude-haiku-5-5`（`release-notes`、`review` 預設 `claude-sonnet-5-5`）；送出前估算輸入 token，超過 `--max-input-tokens`（預設 150,000）就停（exit 3）；每個用例都有 `--dry-run`。`--allow-subscription` 時不加 `--bare`（要能用登入）。
+- 🔴 控制成本：材料經 stdin 交給 `claude -p`，在暫存空目錄執行，加 `--bare`（只認 API key、不載 CLAUDE.md / hooks / 外掛）、`--tools ""`（沒有工具）、`--system-prompt-file`、`--no-session-persistence`、`--strict-mcp-config`、`--max-budget-usd`；預設 `claude-haiku-5-5`（`release-notes`、`review` 預設 `claude-sonnet-5-6`，T1172 前為 `claude-sonnet-5-5`）；送出前估算輸入 token，超過 `--max-input-tokens`（預設 150,000）就停（exit 3）；每個用例都有 `--dry-run`。`--allow-subscription` 時不加 `--bare`（要能用登入）。
 - 🔴 產出只寫 `<repo>/.api-prep/<YYYYMMDD-HHMMSS>-<用例>.md`＋同名 `.meta.json`（`.gitignore` 擋住），不寫追蹤檔；`summarize` 的決策範圍只產草稿，不改決策日誌。
 - 🔴 送出的材料一律經遮罩（`redactSecrets` 是 `redactTerminalSecrets` 的 JS 複本，T1162 起在 `scripts/_bat-batches.mjs`、`tools/api-prep/lib/redact.mjs` 只轉出；`redact.test.mjs` 以相同樣本比對兩者；改遮罩規則時先改 `src/lib/terminal-output-redaction.ts` 再同步複本），家目錄換成 `<使用者資料夾>`。`logs` 只送本機統計與每類最多 3 行遮罩後的樣本。
 
@@ -466,7 +466,7 @@ handler 對其他值（例 `'API'`）一律當成沒有旗標；codex preset 不
 ### 已知限制
 
 - token 是離線粗估；花費只是估計（Batches 不回報花費），實際以 Console 為準。
-- 單價表只有 `haiku-5-5` / `sonnet-5-5` / `opus-5-5` / `fable-5-2`；其他模型無法檢查預算，所以不送（exit 3）。
+- 單價表只有 `haiku-5-5` / `sonnet-5-6` / `sonnet-5-5` / `opus-5-6` / `opus-5-5` / `fable-5-2`（5.6 為 T1172 加入）；其他模型無法檢查預算，所以不送（exit 3）。
 - 遠端 PTY（WSL / SSH / Docker）的 `BAT_HELPER_DIR` 也有這個 helper，但 API 額度分頁只在本機（W2 `API_MODE_LOCAL_ONLY`），遠端分頁通常沒有 key。
 - 輪詢在前景：關掉分頁等於中斷，之後以 `--resume` 續取（batch 最長 24 小時內結束，結果保留 29 天，依 Anthropic 規定）。
 

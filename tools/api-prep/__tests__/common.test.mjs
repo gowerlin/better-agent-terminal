@@ -8,6 +8,7 @@ import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
+  DEFAULT_STRONG_MODEL,
   EXIT,
   NO_KEY_MESSAGE,
   PrepError,
@@ -77,6 +78,10 @@ describe('estimates', () => {
     expect(priceFor('claude-haiku-5-5', 1000)).toEqual({ input: 0.1, output: 0.5 })
     expect(priceFor('claude-haiku-5-5', 200_000)).toEqual({ input: 0.5, output: 2.5 })
     expect(priceFor('claude-sonnet-5-5')).toEqual({ input: 2, output: 10 })
+    // T1172: the strong default is Sonnet 5.6; Opus 5.6 is priced too
+    expect(DEFAULT_STRONG_MODEL).toBe('claude-sonnet-5-6')
+    expect(priceFor(DEFAULT_STRONG_MODEL)).toEqual({ input: 2, output: 10 })
+    expect(priceFor('claude-opus-5-6')).toEqual({ input: 4, output: 20 })
     expect(priceFor('unknown-model')).toBeNull()
     expect(estimateCost('claude-sonnet-5-5', 1_000_000, 100_000)).toBeCloseTo(3)
     expect(estimateCost('claude-sonnet-5-5', 1_000_000, 100_000, 0.5)).toBeCloseTo(1.5)

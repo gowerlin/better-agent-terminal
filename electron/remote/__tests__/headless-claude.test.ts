@@ -147,6 +147,8 @@ describe('headless claude:* — no login needed', () => {
     const models = await harness.invoke('claude:get-supported-models', 'no-such-session') as Array<{ value: string; source: string }>
     const values = models.map(m => m.value)
     expect(values).toContain('claude-opus-5-5')
+    expect(values).toContain('claude-opus-5-6') // T1172
+    expect(values).toContain('claude-sonnet-5-6')
     expect(values).toContain('claude-test-model')
     expect(values).not.toContain('sonnet') // alias resolving to a builtin is dropped (T0372)
   })

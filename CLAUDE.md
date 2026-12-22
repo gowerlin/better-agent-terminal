@@ -306,7 +306,7 @@
 
 ## Claude Agent SDK / CLI
 
-- 版本：`@anthropic-ai/claude-agent-sdk` `^0.3.331`、`@anthropic-ai/claude-code` `^2.1.331`（各含 8 個平台子套件；T0718 / T0891）。
+- 版本：`@anthropic-ai/claude-agent-sdk` `^0.3.354`、`@anthropic-ai/claude-code` `^2.1.354`（各含 8 個平台子套件；T0718 / T1172）。
 - 🔴 `claude-code-v2`（Claude Agent V2）已下架（D123 Phase 2，T0718 執行；SDK 0.3 移除 V2 session API）：存檔裡的這個 id（分頁 `agentPreset`、工作區 / Settings `defaultAgent`、`agentCustomArgs`、helper `--agent`）一律讀成 `claude-code`，唯一實作 `src/lib/retired-agent-presets.ts`（`agent-launch-settings.ts` 查找、兩個 store 載入、headless settings、`normalizeAgentAlias` 都經它）。不要再加 `unstable_v2_*` / `SDKSession` 用法；舊預設標題見同檔 `RETIRED_AGENT_PRESET_TITLES`。
 - 🔴 **服務端以 CLI 版本擋新模型**：CLI 太舊時 API 回 `400` + `error_code: "claude_code_version_too_old"`（原文例：`Claude Code 2.1.113 does not support this model; version 2.1.280 or newer is required`）。⇒ 內嵌 CLI 落後即功能故障，預覽版發布前應 `npm view @anthropic-ai/claude-code version` 追版。辨識唯一實作 `classifyClaudeError`（`src/lib/claude-error-classify.ts`，T0372）。
 - 模型清單 `BAT_BUILTIN_MODELS`（`electron/claude-agent-manager.ts`）；5 系列原生 1M context，不加 `[1m]` 變體；新增 5 系列模型時同步補 `MODEL_LIMITS` 與 `electron/__tests__/claude-model-limits-and-call-usage.test.ts`。
