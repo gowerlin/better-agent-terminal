@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-22 11:20 (UTC+8)（第一百七十六 session D1067：Claude 5.6 / Codex 新模型 → T1172 / T1173）
+> 最後更新：2026-12-22 11:27 (UTC+8)（第一百七十六 session D1068：T1172 收單、U-270 合併）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1068 | 2026-12-22 | T1172 收單 DONE（Claude 5.6、CLI 2.1.354 / SDK 0.3.354），價格轉 CT，U-270 合併 | T1172 |
 | D1067 | 2026-12-22 | Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（Claude，含內嵌 CLI / SDK 升版）先做、T1173（Codex）等 T1172 合併後派；CT 補 `pricing.json` | T1172, T1173 |
 | D1066 | 2026-12-21 | U-269：A → 刪除已合併分支 `ct/T1171`、`ct-merge/T1171` | T1171 |
 | D1065 | 2026-12-21 | A-60 完成：`v0.8.5-pre.1` 實機驗收通過 → BUG-286 CLOSED；U-269 刪分支 | BUG-286 |
@@ -1045,6 +1046,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1068 2026-12-22 11:27 — T1172 收單 DONE：Claude 5.6、內嵌 CLI 2.1.354 / SDK 0.3.354；價格轉 CT；U-270 合併
+
+- 產品 `40f2b6aa`（`ct/T1172`，17 檔）；worktree-status ahead 1 / behind 3（main 只多塔台檔）、dirty 0、範圍外 0、衝突 0；金鑰 grep 0；`session_ids` 已有；`--close-worker T1172 --delay-ms 10000 --worktree keep` exit 0；收單快照略過。
+- 結果：`claude-opus-5-6` / `claude-sonnet-5-6` 加進 `BAT_BUILTIN_MODELS`、`MODEL_LIMITS`（1M / 128K）、計價（與 5.5 同價，cache read 0.05x，官方 Pricing 頁 2026-12-22）；新 CLI 的 `default` / `opus` → opus-5-6、`sonnet` → sonnet-5-6；api-prep `DEFAULT_STRONG_MODEL` 改 sonnet-5-6；typecheck 0 / 0、test:unit 12,245 passed、test:legacy 472 passed、vite build OK、`claude-send-during-turn` 通過。
+- 接受的偏離：`HEALTHY_MIN`（2.1.280）與 system claude 警告文字不改（沒有 5.6 最低 CLI 版本的官方來源）；11 個只拿 5.5 當範例 id 的測試沒改。
+- 已把價格轉給 CT 塔台（CT T0693 會自己查，兩邊再比對）。→ U-270 問合併方式。
 
 ---
 
