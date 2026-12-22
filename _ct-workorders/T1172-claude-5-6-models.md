@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1172
 title: "支援 Claude Opus 5.6 / Sonnet 5.6：內嵌 claude CLI 與 Agent SDK 升到最新、模型清單、MODEL_LIMITS、計價、bat-batch／api-prep 與測試"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
+started_at: "2026-12-22T11:20:36+0800"
 created_at: "2026-12-22T11:18:35+0800"
-updated_at: "2026-12-22T11:18:35+0800"
+updated_at: "2026-12-22T11:20:36+0800"
 repo: better-agent-terminal
 priority: P1
 sizing: M
@@ -68,7 +69,7 @@ memory_overrides:
 
 - **工單編號**：T1172
 - **類型**：implementation
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P1
 - **建立時間**：2026-12-22 11:18 (UTC+8)
 
