@@ -1055,6 +1055,7 @@
 - 結果：`claude-opus-5-6` / `claude-sonnet-5-6` 加進 `BAT_BUILTIN_MODELS`、`MODEL_LIMITS`（1M / 128K）、計價（與 5.5 同價，cache read 0.05x，官方 Pricing 頁 2026-12-22）；新 CLI 的 `default` / `opus` → opus-5-6、`sonnet` → sonnet-5-6；api-prep `DEFAULT_STRONG_MODEL` 改 sonnet-5-6；typecheck 0 / 0、test:unit 12,245 passed、test:legacy 472 passed、vite build OK、`claude-send-during-turn` 通過。
 - 接受的偏離：`HEALTHY_MIN`（2.1.280）與 system claude 警告文字不改（沒有 5.6 最低 CLI 版本的官方來源）；11 個只拿 5.5 當範例 id 的測試沒改。
 - 已把價格轉給 CT 塔台（CT T0693 會自己查，兩邊再比對）。→ U-270 問合併方式。
+- 比對結果（CT T0693 DONE，CT D1287）：opus-5-6、sonnet-5-6 五個價格欄位和 BAT 逐欄一致；CT 另外給的 fable-5-2（8 / 40，cache read 0.025x）、haiku-5-5 超過 100K 的分段價（0.50 / 2.50），BAT `model-pricing.ts` / `_bat-batches.mjs` 原本就有，也一致。CT 結論：係數「sonnet → 0.5」對 5.6 仍成立、預算表不必重算，CT 會出 6.12.1 PATCH（只更新 `pricing.json`），發布時間由使用者決定。BAT 不用再做什麼。
 
 ---
 
