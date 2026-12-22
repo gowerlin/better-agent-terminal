@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1176
 title: "修 BUG-287：Codex 面板預設模型改依帳號目錄（`models_cache.json` 第一個可見模型，沒有才用內建）＋目前模型不在清單時提示；接手 T1175 spec 重跑真模型驗收"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-22T12:47:17+0800"
-updated_at: "2026-12-22T12:47:17+0800"
+updated_at: "2026-12-22T12:48:32+0800"
+started_at: "2026-12-22T12:48:32+0800"
 repo: better-agent-terminal
 priority: P1
 sizing: M
@@ -57,7 +58,7 @@ memory_overrides:
 
 - **工單編號**：T1176
 - **類型**：bugfix
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P1
 - **對應**：BUG-287
 - **建立時間**：2026-12-22 12:47 (UTC+8)
