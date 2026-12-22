@@ -41,6 +41,7 @@ affects_files:
 renew_count: 0
 credit: api
 api_max_budget_usd: 14.97
+api_cost_usd: 3.3120148
 worker_question_timeout: 0
 interaction:
   mode_hint: yolo

@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-22 11:53 (UTC+8)（第一百七十六 session D1071：T1173 合併、派 T1174）
+> 最後更新：2026-12-22 12:00 (UTC+8)（第一百七十六 session D1072：T1174 收單、發 `0.8.5-pre.2`）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1072 | 2026-12-22 | T1174 收單 DONE（API 額度 Worker USD 3.31）；開始發 `0.8.5-pre.2` | T1174 |
 | D1071 | 2026-12-22 | U-271～U-273：A → T1173 合併 main `d080eb09`；T1174 預設 Codex 模型 gpt-6.3-astra＋文件（API 額度 Worker）；之後發 `0.8.5-pre.2` | T1173, T1174 |
 | D1070 | 2026-12-22 | T1173 收單 DONE（內嵌 codex 0.179.0、新模型 gpt-6.3-astra），問 U-271 合併 / U-272 預設模型 / U-273 文件與發版 | T1173 |
 | D1069 | 2026-12-22 | U-270：A → T1172 直接合併進 main `9813b588`、刪分支與 worktree、派 T1173 | T1172, T1173 |
@@ -1049,6 +1050,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1072 2026-12-22 12:00 — T1174 收單 DONE（API 額度 Worker，USD 3.31）；開始發 `0.8.5-pre.2`
+
+- 產品 `f6fc691b`（main，15 檔，全在 `affects_files`）；金鑰 grep 0；CLAUDE.md 99,956 字元；`session_ids` 已有；`apiCost` final、USD 3.3120148、44 輪、reason ok（上限 14.97）→ `api_cost_usd` 已寫；`--close-worker T1174 --delay-ms 10000` exit 0；收單快照略過。
+- 結果：`BAT_DEFAULT_CODEX_MODEL` = `gpt-6.3-astra`（只影響 Codex 面板新對話，Settings 留空時分頁 / 派工命令逐字不變）；三語提示、兩份文件（codex 0.179 啟動畫面的 `id=startup/…` 子紀錄）、註解已更新。typecheck 0 / 0、vite build OK。
+- 全套 test:unit 693 檔 PASS、1 檔 FAIL：`api-credit-worker-dispatch.test.ts` 在 `CT_RUN_MODE=print` 的 API Worker 分頁裡跑時繼承了這個 env（測試隔離問題，與本單無關；`env -u CT_RUN_MODE` 單跑 30 / 30 PASS；CI 沒有這個 env 不受影響）→ 低優先候選：該測試在 `beforeEach` 清掉 `CT_RUN_MODE`。
+- 依 U-273：A 發 `0.8.5-pre.2`（T1172 / T1173 / T1174）；NSIS 重裝驗收不需要（沒改安裝程式路徑）；更版重點要有「歡迎協助測試」（有 codex 變更，D153）。
 
 ---
 
