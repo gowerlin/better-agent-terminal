@@ -188,7 +188,7 @@ describe('use case C: release-notes', () => {
     expect(r.code).toBe(EXIT.OK)
     const call = readCalls(log)[0]
     const text = call.stdinHead + call.stdinTail
-    expect(call.argv[call.argv.indexOf('--model') + 1]).toBe('claude-sonnet-5-5')
+    expect(call.argv[call.argv.indexOf('--model') + 1]).toBe('claude-sonnet-5-6')
     expect(call.stdinHead).toContain('接續 `v0.1.0`')
     expect(call.stdinHead).toContain('feat: A (T0001)')
     expect(call.stdinHead).toContain('fix(ct): helper exit code')
@@ -217,7 +217,7 @@ describe('use case E: review', () => {
     expect(r.code).toBe(EXIT.OK)
     const call = readCalls(log)[0]
     const text = call.stdinHead + call.stdinTail
-    expect(call.argv[call.argv.indexOf('--model') + 1]).toBe('claude-sonnet-5-5')
+    expect(call.argv[call.argv.indexOf('--model') + 1]).toBe('claude-sonnet-5-6')
     expect(text).toContain('第一輪預審')
     expect(text).toContain('工單 T9001（不含回報區')
     expect(text).toContain('src/feature.ts')

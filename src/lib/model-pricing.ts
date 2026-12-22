@@ -20,10 +20,13 @@ export function P(input: number, output: number, opts?: { cacheReadMultiplier?: 
 export const MODEL_PRICING: Record<string, ModelPricing> = {
   // Claude 5 — T0368 §4 (pricing page, 2026-10-04). Opus 5.5 / Fable 5.1 cache read is 0.05x / 0.025x.
   // T0483 (pricing page, 2026-10-13): Sonnet 5.5 cache read is now 0.05x too (was 0.1x).
+  // T1172 (pricing page, 2026-12-22): Opus 5.6 / Sonnet 5.6 have the 5.5 prices, cache read 0.05x.
+  'opus-5-6':  P(4, 20, { cacheReadMultiplier: 0.05 }),
   'opus-5-5':  P(4, 20, { cacheReadMultiplier: 0.05 }),
   // T0891 (pricing page, 2026-11-25): Fable 5.2 $8 / $40, cache read 0.025x ($0.20), writes $10 / $16.
   'fable-5-2': P(8, 40, { cacheReadMultiplier: 0.025 }),
   'fable-5-1': P(10, 50, { cacheReadMultiplier: 0.025 }),
+  'sonnet-5-6': P(2, 10, { cacheReadMultiplier: 0.05 }),
   'sonnet-5-5': P(2, 10, { cacheReadMultiplier: 0.05 }),
   // Haiku 5.5 is priced by prompt length: a request whose prompt (all input tokens, cache reads
   // and writes included) is over 100,000 tokens pays the `-long` prices (T0483, pricing page).
@@ -46,12 +49,14 @@ export function getModelPricing(model: string, opts?: { promptTokens?: number })
     const long = (opts?.promptTokens ?? 0) > HAIKU_5_5_LONG_PROMPT_THRESHOLD
     return MODEL_PRICING[long ? 'haiku-5-5-long' : 'haiku-5-5']
   }
+  if (model.includes('opus-5-6')) return MODEL_PRICING['opus-5-6']
   if (model.includes('opus-5-5')) return MODEL_PRICING['opus-5-5']
   if (model.includes('opus-5')) return MODEL_PRICING['opus-5']
   if (model.includes('opus-4-8')) return MODEL_PRICING['opus-4-8']
   if (model.includes('fable-5-2')) return MODEL_PRICING['fable-5-2']
   if (model.includes('fable-5-1')) return MODEL_PRICING['fable-5-1']
   if (model.includes('fable-5')) return MODEL_PRICING['fable-5']
+  if (model.includes('sonnet-5-6')) return MODEL_PRICING['sonnet-5-6']
   if (model.includes('sonnet-5-5')) return MODEL_PRICING['sonnet-5-5']
   if (model.includes('sonnet-5')) return MODEL_PRICING['sonnet-5']
   if (model.includes('opus-4-7')) return MODEL_PRICING['opus-4-7']

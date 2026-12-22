@@ -39,7 +39,7 @@ export class PrepError extends Error {
 }
 
 export const DEFAULT_MODEL = 'claude-haiku-5-5'
-export const DEFAULT_STRONG_MODEL = 'claude-sonnet-5-5'
+export const DEFAULT_STRONG_MODEL = 'claude-sonnet-5-6'
 export const DEFAULT_MAX_INPUT_TOKENS = 150_000
 export const DEFAULT_MAX_BUDGET_USD = 1
 export const DEFAULT_TIMEOUT_MIN = 15

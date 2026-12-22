@@ -6,7 +6,7 @@
 // T0483 re-read that page on 2026-10-13 for Haiku 5.5 and the Sonnet 5.5 cache-read change.
 
 import { describe, it, expect } from 'vitest'
-import { P, getModelPricing, HAIKU_5_5_LONG_PROMPT_THRESHOLD, type ModelPricing } from '../model-pricing'
+import { P, getModelPricing, HAIKU_5_5_LONG_PROMPT_THRESHOLD, MODEL_PRICING, type ModelPricing } from '../model-pricing'
 
 function expectPricing(actual: ModelPricing | null, expected: ModelPricing) {
   expect(actual).not.toBeNull()
@@ -76,6 +76,9 @@ describe('getModelPricing — legacy IDs (locked, pre-T0374 behaviour)', () => {
 describe('getModelPricing — Claude 5 (T0368 §4)', () => {
   const cases: [string, ModelPricing][] = [
     // id, input / output, cache read, 5m / 1h cache write — all straight from the T0368 table
+    // T1172: Opus 5.6 / Sonnet 5.6, pricing page 2026-12-22 (same prices as 5.5, cache hit 0.05x)
+    ['claude-opus-5-6', price(4, 20, 0.2, 5, 8)],
+    ['claude-sonnet-5-6', price(2, 10, 0.1, 2.5, 4)],
     ['claude-opus-5-5', price(4, 20, 0.2, 5, 8)],
     ['claude-opus-5-5[1m]', price(4, 20, 0.2, 5, 8)],
     ['claude-fable-5-1', price(10, 50, 0.25, 12.5, 20)],
@@ -96,6 +99,12 @@ describe('getModelPricing — Claude 5 (T0368 §4)', () => {
   })
 
   it('point releases are not shadowed by their base model', () => {
+    // T1172: 5.6 is matched by its own entry, before 5.5 and the base model
+    expect(getModelPricing('claude-opus-5-6')).toBe(MODEL_PRICING['opus-5-6'])
+    expect(getModelPricing('claude-sonnet-5-6')).toBe(MODEL_PRICING['sonnet-5-6'])
+    expect(getModelPricing('claude-opus-5-5')).toBe(MODEL_PRICING['opus-5-5'])
+    expect(getModelPricing('claude-sonnet-5-5')).toBe(MODEL_PRICING['sonnet-5-5'])
+    expect(getModelPricing('claude-sonnet-5')).toBe(MODEL_PRICING['sonnet-5'])
     expect(getModelPricing('claude-opus-5-5')!.input).toBe(4)
     expect(getModelPricing('claude-opus-5')!.input).toBe(5)
     expect(getModelPricing('claude-fable-5-2')!.input).toBe(8)
