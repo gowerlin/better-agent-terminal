@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-21 15:29 (UTC+8)（第一百七十四 session D1066：刪 T1171 分支）
+> 最後更新：2026-12-22 11:20 (UTC+8)（第一百七十六 session D1067：Claude 5.6 / Codex 新模型 → T1172 / T1173）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1067 | 2026-12-22 | Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（Claude，含內嵌 CLI / SDK 升版）先做、T1173（Codex）等 T1172 合併後派；CT 補 `pricing.json` | T1172, T1173 |
 | D1066 | 2026-12-21 | U-269：A → 刪除已合併分支 `ct/T1171`、`ct-merge/T1171` | T1171 |
 | D1065 | 2026-12-21 | A-60 完成：`v0.8.5-pre.1` 實機驗收通過 → BUG-286 CLOSED；U-269 刪分支 | BUG-286 |
 | D1064 | 2026-12-21 | `v0.8.5-pre.1` 已發佈（BUG-286；CI 全綠、更版重點、文件、Pages）；A-60 實機驗收 | BUG-286 |
@@ -1044,6 +1045,19 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1067 2026-12-22 11:20 — Claude 5.6 與 Codex 新模型：T1172 / T1173，CT 補計價
+
+- **背景**：使用者「claude 已推出 opus 5.6 與 sonnet 5.6，請根據需要更新 BAT 支援（含內嵌版本），若 CT 也須配合改則通知對方塔台配合」，之後補「codex 也有新模型」。
+- **塔台查證**：`package.json` claude-code `^2.1.331` / agent-sdk `^0.3.331`，npm 最新 `2.1.354` / `0.3.354`（主 checkout node_modules 停在 `.316`）；`@openai/codex-sdk` `^0.172.0`，npm 最新 `0.179.0`。BAT 23 個檔寫死 5.5 系列 id；codex 靜態模型清單在 `electron/codex-agent-manager.ts`。CT：`ct-insights/scripts/pricing.json` 只有 5.5 系列計價（`*insights sessions` 會缺 5.6 價格）；CT 沒有寫死 codex 模型。
+- **決定**：
+  1. T1172（Claude，worktree，訂閱）：升內嵌 CLI / SDK、`BAT_BUILTIN_MODELS`、`MODEL_LIMITS`、計價、bat-batch / api-prep；5.5 項目保留；數值只採官方來源，計價查不到先問塔台。
+  2. T1173（Codex，worktree，訂閱）：升內嵌 codex、面板模型清單 / effort、錯誤提示；`BAT_DEFAULT_CODEX_MODEL` 不改，Worker 寫建議，收單後問使用者。
+  3. 兩單同改 `package.json` / lock / CLAUDE.md → 依序：T1172 合進 main 後才派 T1173（避免 lock 衝突與合併模式 ③）。
+  4. 不派 API 額度 Worker：`sizing: M`，且離帳單日超過 3 天（判斷表第 3、5 條不成立）。
+  5. 通知 CT 塔台補 `pricing.json` 的 5.6；確定價格由 T1172〈給 CT 塔台〉轉交。
 
 ---
 

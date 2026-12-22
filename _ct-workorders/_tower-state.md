@@ -4,16 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-22T10:45:43+08:00"
-session: "2026-12-22 10:45 第一百七十六 session 開工（CT 6.12.0，BAT 0.8.5-pre.1；175 只開工未收工）：熱區無進行中工單；起手見起手式「第一百七十五 session 起手」"
+updated_at: "2026-12-22T11:20:30+08:00"
+session: "2026-12-22 10:45 第一百七十六 session（CT 6.12.0，BAT 0.8.5-pre.1；175 只開工未收工）：Claude 5.6 / Codex 新模型 → T1172 派工中、T1173 等 T1172 合併（D1067）"
 next_ids:
-  workorder: "T1172"
-  decision: "D1067"
+  workorder: "T1174"
+  decision: "D1068"
   bug: "BUG-287"
   plan: "PLAN-080"
   user: "U-270"
   action: "A-61"
 todo:
+  - "D1067 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（Claude＋內嵌 CLI / SDK 升版，worktree）派工；T1173（Codex＋內嵌 codex 升版，worktree）等 T1172 合進 main 才派；CT 塔台已通知補 `ct-insights/scripts/pricing.json` 5.6 計價，確定價格由 T1172〈給 CT 塔台〉轉交；T1173 收單後問使用者是否換 `BAT_DEFAULT_CODEX_MODEL`"
   - "BUG-286 CLOSED（A-60，D1065）：`v0.8.5-pre.1` 實機驗收通過；`ct/T1171`、`ct-merge/T1171` 已刪（U-269：A，D1066）"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；A-n 草稿 3 個（A-3 免費）。等 U-258"
