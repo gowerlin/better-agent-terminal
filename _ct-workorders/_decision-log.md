@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-22 12:47 (UTC+8)（第一百七十六 session D1078：U-274：A、T1176）
+> 最後更新：2026-12-22 13:04 (UTC+8)（第一百七十六 session D1079：T1176 收單、發 `0.8.5-pre.3`）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1079 | 2026-12-22 | T1176 DONE → BUG-287 FIXED；合併進 main `5c4cac39`；發 `0.8.5-pre.3` | T1176, BUG-287 |
 | D1078 | 2026-12-22 | U-274：A → BUG-287 FIXING，T1176 依帳號目錄選預設＋提示；PASS 後合併並發 `0.8.5-pre.3` | T1176, BUG-287 |
 | D1077 | 2026-12-22 | T1175 收單：Claude 5.6 PASS、Codex 預設模型在 ChatGPT 帳號不能用 → BUG-287（high）；A-61 結案；U-274 修法 | T1175, BUG-287 |
 | D1076 | 2026-12-22 | 「更新完成，請安排自動化測試」→ T1175 自動化驗收（A-61 由它結案） | T1175 |
@@ -1056,6 +1057,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1079 2026-12-22 13:04 — T1176 收單 DONE → BUG-287 FIXED；直接合併進 main，發 `0.8.5-pre.3`
+
+- 產品 `b9955010`（`ct/T1176`；含合併 `ct/T1175` spec 的 `4b6304fd`），13 檔、全在 `affects_files`；worktree-status ahead 3 / behind 2（main 只多塔台檔）、dirty 0、衝突 0；金鑰 grep 0；`session_ids` 已有；`--close-worker T1176 --delay-ms 10000 --worktree keep` exit 0；收單快照略過。
+- 結果：面板新對話的模型改成「分頁 `model` → Settings → 帳號目錄（`models_cache.json` 第一個可見模型，主行程 `defaultModelForNewSession` 用 Codex manager 自己的 `getSupportedModels`）→ 內建 `gpt-6.3-astra`」；不在帳號清單時面板顯示提示、清單標出「✓ 已選」。CLI 分頁 / 派工 / 續接不變（source guard）。typecheck 0 / 0、test:unit 12,278 passed、vite build OK；T1175 spec 以本 worktree 打包版跑兩次都 3 passed，真模型 D：`gpt-6-luna` 回覆 OK（約 15k input），Claude Opus 5.6 US$0.187。接受的偏離：第一版「面板先讀清單」因 `claude:get-supported-models` 在 session 開始前路由到 Claude manager 而改成主行程決定（e2e 抓到）；候選：讓該 channel 接受 `agentPreset` 提示（未開單）。
+- 依 U-274：A（D1078）直接合併：模式 ①，整合 worktree `ct-merge/T1176` 以 `--no-ff` 合併成 `5c4cac39`（parent1 是當時的 main `86bc888f`，parent2 是 `b9955010`；扣掉 `_ct-workorders/` 後產品樹相同）→ main 快轉；T1175 / T1176 的 worktree 與 `ct/T1175`、`ct/T1176`、`ct-merge/T1176` 已刪。
+- BUG-287 → FIXED（等安裝版驗收）；發 `0.8.5-pre.3`。
 
 ---
 

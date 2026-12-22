@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-287
 title: "Codex 面板預設模型 `gpt-6.3-astra` 在 ChatGPT 登入的帳號不能用：Settings「Codex 預設模型」留空時新對話第一則就失敗（`v0.8.5-pre.2`，T1174）"
-status: FIXING
+status: FIXED
 severity: high
 reproducibility: "每次：ChatGPT 登入、帳號模型目錄（`models_cache.json`）不含 `gpt-6.3-astra`、Settings「Codex 預設模型」留空，開 Codex 面板新對話送出（T1175 D）"
 created_at: "2026-12-22T12:45:15+08:00"
-updated_at: "2026-12-22T12:47:17+08:00"
+updated_at: "2026-12-22T13:04:29+08:00"
 impact:
   - codex-panel
 links:
@@ -20,7 +20,7 @@ links:
 |------|------|
 | 嚴重度 | 🔴 high（預覽版已發佈；Settings 留空的使用者，Codex 面板新對話第一則就失敗。可在 Settings 填其他模型繞過） |
 | 可重現 | 每次：ChatGPT 登入、帳號目錄不含 `gpt-6.3-astra`、Settings「Codex 預設模型」留空 |
-| **狀態** | 🔧 FIXING（T1176，U-274：A，D1078） |
+| **狀態** | ✅ FIXED（T1176 `b9955010` 進 main `5c4cac39`，D1079；隨 `0.8.5-pre.3` 發佈，等安裝版驗收） |
 | 回報者 | T1175（自動化驗收） |
 
 ## 現象
@@ -42,3 +42,9 @@ links:
 ## 驗收
 
 - 修正版安裝後，ChatGPT 登入、Settings 留空，Codex 面板新對話送出有回覆（T1175 spec D PASS）。
+
+## 修正紀錄（T1176，D1079）
+
+- 面板新對話：分頁 `model` → Settings → 帳號目錄（主行程 `defaultModelForNewSession`，沿用 Codex manager 的 `getSupportedModels` cache 解析）→ 內建 `gpt-6.3-astra`。
+- 目前模型不在帳號清單時面板顯示一行提示；清單標出「✓ 已選」。CLI 分頁 / 派工 / 續接不變。
+- 開發版驗收：T1175 spec 以 T1176 打包版跑，真模型 D 以 `gpt-6-luna` 回覆 OK。

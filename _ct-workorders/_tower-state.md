@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.12.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-22T12:47:17+08:00"
+updated_at: "2026-12-22T13:04:29+08:00"
 session: "2026-12-22 12:28 第一百七十六 session 收工（CT 6.12.0，BAT 0.8.5-pre.2）：Claude 5.6 / Codex 新模型 T1172～T1174 → `v0.8.5-pre.2` 已發佈（D1074）；A-61 待你驗收；起手見起手式「第一百七十七 session 起手」"
 next_ids:
   workorder: "T1177"
-  decision: "D1079"
+  decision: "D1080"
   bug: "BUG-288"
   plan: "PLAN-080"
   user: "U-275"
   action: "A-62"
 todo:
-  - "D1067～D1074 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（CLI 2.1.354 / SDK 0.3.354、5.6 模型與計價）、T1173（codex 0.179.0、`gpt-6.3-astra`）、T1174（預設 Codex 模型 `gpt-6.3-astra`、文件，API 額度 Worker USD 3.31）都在 main，分支與 worktree 已刪；`v0.8.5-pre.2` 已發佈（D1074）；`CT_RUN_MODE` 測試繼承已修（`72ee286e`，D1073）；A-61 以 T1175 自動化驗收結案（D1077）：Claude 5.6 PASS；Codex 預設 `gpt-6.3-astra` 在 ChatGPT 帳號不能用 → **BUG-287（high）FIXING：U-274：A → T1176（依帳號目錄選預設＋提示，接手 `ct/T1175` spec，D1078），修好重跑真模型驗收後發 `0.8.5-pre.3`**；spec 分支 `ct/T1175` `72a13844` 保留給修正單接手；CT 6.12.1 已補 5.6 價目表（CT D1290，BAT 不需動作，README CT 欄 `>= v6.12.0` 不改；CT 待驗 5.6 session 寫入的模型字串）。觀察：codex 0.175 起 `-c` 只收 legacy 鍵清單，之後每次升 codex 核對 `legacy_fields.rs`；候選（要決策，未開單）：用 codex 的 `startup/trust` OSC 子紀錄偵測信任畫面；5.6 的服務端最低 CLI 版本沒有官方來源，`HEALTHY_MIN` 維持 2.1.280"
+  - "D1067～D1074 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（CLI 2.1.354 / SDK 0.3.354、5.6 模型與計價）、T1173（codex 0.179.0、`gpt-6.3-astra`）、T1174（預設 Codex 模型 `gpt-6.3-astra`、文件，API 額度 Worker USD 3.31）都在 main，分支與 worktree 已刪；`v0.8.5-pre.2` 已發佈（D1074）；`CT_RUN_MODE` 測試繼承已修（`72ee286e`，D1073）；A-61 以 T1175 自動化驗收結案（D1077）：Claude 5.6 PASS；Codex 預設 `gpt-6.3-astra` 在 ChatGPT 帳號不能用 → **BUG-287（high）FIXED：T1176 DONE、合併進 main `5c4cac39`（D1079），`0.8.5-pre.3` 發佈中，等安裝版驗收**；spec 分支 `ct/T1175` `72a13844` 保留給修正單接手；CT 6.12.1 已補 5.6 價目表（CT D1290，BAT 不需動作，README CT 欄 `>= v6.12.0` 不改；CT 待驗 5.6 session 寫入的模型字串）。觀察：codex 0.175 起 `-c` 只收 legacy 鍵清單，之後每次升 codex 核對 `legacy_fields.rs`；候選（要決策，未開單）：用 codex 的 `startup/trust` OSC 子紀錄偵測信任畫面；5.6 的服務端最低 CLI 版本沒有官方來源，`HEALTHY_MIN` 維持 2.1.280"
   - "BUG-286 CLOSED（A-60，D1065）：`v0.8.5-pre.1` 實機驗收通過；`ct/T1171`、`ct-merge/T1171` 已刪（U-269：A，D1066）"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
   - "T1164 研究 DONE（D1037）：API 額度 Worker 可行，推薦 (a′) 派工 `--credit api`＋BAT 包裝程式跑 `claude -p`、CT 塔台依 `bat_whoami` 能力／剩餘預算／工單類型決定；剩餘附送額度無官方 API → BAT 自記帳估計；拆 BAT W1～W3＋CT W4＋驗收 W5；U-258：A（D1038）→ PLAN-079 DONE（D1055）"
@@ -54,7 +54,7 @@ reminders:
 
 > 最後更新:2026-12-22 12:28 (UTC+8) — **第一百七十六 session 收工**：交接見起手式「第一百七十七 session 起手」。
 >
-> **下次起手**：T1176（BUG-287 修正）進行中；收單後合併、發 `0.8.5-pre.3`（U-274：A）；A-61 已由 T1175 結案（D1077）。
+> **下次起手**：BUG-287 FIXED（T1176，D1079），`0.8.5-pre.3` 發佈中 → 安裝後自動驗收；A-61 已由 T1175 結案（D1077）。
 > - PLAN-067 週清查 2026-12-25：BUG-282 日誌；CT BUG-011 比對 `ask-invalid-input` / `no-message`（分界 12-18 14:32）；renderer 記憶體。可先用 API 預整理 `node tools/api-prep/run.mjs logs` 預篩。
 > - 🔴 `ct/T1137` 是改寫前的舊歷史（含外部專案真名），不得 push（D959）。
 > - 待外部：BUG-269（外部測試者A macOS 驗收）、BUG-273（卡頓資料），issue #39。
@@ -90,7 +90,7 @@ reminders:
 - 流程：兩張同改 `package.json` / lock / CLAUDE.md 的 worktree 工單改為依序派（避免 lock 衝突與合併模式 ③）；API 額度 Worker 第二次在本專案實作單使用（S 級，USD 3.31）
 
 ### 編號起始（下 session）
-- **T1177** / **BUG-288** / **PLAN-080** / **D1079** / **U-274** / **A-62**
+- **T1177** / **BUG-288** / **PLAN-080** / **D1080** / **U-274** / **A-62**
 
 ---
 
@@ -177,7 +177,7 @@ reminders:
 > 最後更新：2026-12-22 12:28 UTC+8（第一百七十六 session 收工）
 
 ### 第一百七十七 session 起手（第一百七十六 session 收工交接，2026-12-22 12:28 (UTC+8)）
-- 進行中：T1176（BUG-287 修正，worktree，D1078）；收單後合併、重跑驗收通過就發 `0.8.5-pre.3`（U-274：A 已授權）；A-61 已由 T1175 結案（D1077）
+- 熱區無進行中工單；BUG-287 FIXED（T1176 進 main `5c4cac39`，D1079），`0.8.5-pre.3` 發佈中；A-61 已由 T1175 結案（D1077）
 - `v0.8.5-pre.2` 已發佈（D1074）：Claude Opus / Sonnet 5.6（T1172，CLI 2.1.354 / SDK 0.3.354）、codex 0.179.0 與 `gpt-6.3-astra`（T1173）、預設 Codex 模型改 `gpt-6.3-astra`（T1174）；CT 6.12.1 已補 5.6 價目表（CT D1290）。本機 BAT 還是 `0.8.5-pre.1`（安裝 pre.2 屬 A-61）
 - 同改 `package.json` / lock / CLAUDE.md 的 worktree 工單依序派（D1067）；codex 升版時核對 `legacy_fields.rs`（0.175 起 `-c` 只收 legacy 鍵）
 - API 額度 Worker 已啟用（BAT 開關開、本專案 `api_credit_worker` 預設 auto）：docs／合併／`sizing: S` 實作工單派工前讀 `bat_whoami`，判斷表成立就派 `--credit api`（CT `auto-session.md` § API 額度 Worker）；收單讀 `bat_get_state.apiCost` 寫 `api_cost_usd`。本期 BAT 已用約 USD 8.9（校正 0.68＋CT P4 2.51＋T1169 2.41＋T1174 3.31）
@@ -193,7 +193,7 @@ reminders:
 - **PLAN-077 BAT 讀檔上限**（D939～D965）：CT 讀檔 4 MiB、`ctReadLimitBytes`、決策頁分批；CT 6.11.0 聯合驗收 PASS
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-0. BUG-287（high）FIXING：T1176 收單 → 合併 → 發 `0.8.5-pre.3`
+0. BUG-287（high）FIXED：`0.8.5-pre.3` 發佈後，請使用者安裝，再以 T1175 spec 對安裝版自動驗收 → CLOSED
 1. PLAN-067 週清查 2026-12-25（BUG-282 日誌、CT BUG-011 `ask-invalid-input` / `no-message` 以 12-18 14:32 為分界、renderer 記憶體；可先跑 API 預整理 `logs`）
 2. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
 3. 低優先候選：API 額度 Worker 設定區塊標題被轉大寫、說明與勾選框縮排不齊（D1050 附近觀察）；bat-batch dry-run 一般估計假設每筆輸出 800 token（實測平均 1,818 / 1,674，一般估計低於實際，D1030 / D1035）；`tools/api-prep` `.meta.json` 的 `input_tokens` 只記非快取輸入、`summarize` 本機輸出保留檔名、BAT 批次畫面入口（D1019 / D1022）；決策日誌 D110～D118 補詳細（可用 API 預整理 `summarize D110-D118`）；其他見 frontmatter `todo`
@@ -209,13 +209,13 @@ reminders:
 
 ### 快速連結
 - Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 146 / WONTFIX 1）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 38 / DROPPED 2）
-- Decision Log → [_decision-log.md](_decision-log.md)（最大 D1078；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
+- Decision Log → [_decision-log.md](_decision-log.md)（最大 D1079；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
 - PLAN-068 網頁版使用說明 → https://claude.ai/artifact/8mepgGP16ghS3m9hsu2Wst（私人）
 - 網站 → https://gowerlin.github.io/better-agent-terminal/
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（190 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1177** / **BUG-288** / **PLAN-080** / **D1079** / **U-274** / **A-62** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
+- **T1177** / **BUG-288** / **PLAN-080** / **D1080** / **U-274** / **A-62** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L188** / **CT-T023**
 
 ---
 
