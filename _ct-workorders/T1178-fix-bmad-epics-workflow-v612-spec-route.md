@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1178
 title: "指揮塔「史詩」「工作流程」頁：查出 BMad v6.12.4 spec 流程專案計數有值、列表卻空的原因並修正（經典流程＋spec 流程、產出路徑依 `_bmad` 設定、空狀態依版本與流程）；v7.3.0 先做偵測與提示"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-25T03:44:02+0800"
-updated_at: "2026-12-25T03:44:02+0800"
+started_at: "2026-12-25T03:44:45+0800"
+updated_at: "2026-12-25T03:44:45+0800"
 repo: better-agent-terminal
 priority: P1
 sizing: L
@@ -55,7 +56,7 @@ memory_overrides:
 
 - **工單編號**：T1178
 - **類型**：bugfix
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P1
 - **對應**：BMad-Guide 塔台交接（BMad-Guide D1305）
 - **建立時間**：2026-12-25 03:44 (UTC+8)
