@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1180
 title: "日誌降噪（report-hook 的 helper 連線行、縮圖 render 行、`[ct-read-cache]` 沒有重讀的行）＋啟動時記 app 版本（T1179〈改善計畫〉1、4）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-25T04:19:30+08:00"
-updated_at: "2026-12-25T04:19:30+08:00"
+updated_at: "2026-12-25T04:20:33+08:00"
+started_at: "2026-12-25T04:20:33+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: S
@@ -51,7 +52,7 @@ memory_overrides:
 
 - **工單編號**：T1180
 - **類型**：implementation
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：T1179〈改善計畫〉1、4（U-277：A）
 - **建立時間**：2026-12-25 04:19 (UTC+8)
