@@ -1,16 +1,36 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { BmadWorkflow, BmadPhase, BmadPhaseArtifact } from '../types/bmad-workflow'
-import { phaseStatusColor, phaseStatusLabel } from '../types/bmad-workflow'
+import type { BmadWorkflow, BmadPhase, BmadPhaseArtifact, BmadWorkflowSummary } from '../types/bmad-workflow'
+import { phaseStatusColor, phaseStatusLabel, isWorkflowEmpty } from '../types/bmad-workflow'
+import { storyStatusColor, storyStatusLabel } from '../types/bmad-epic'
+import { type BmadDetection, bmadEmptyHint, relativeToWorkspace } from '../lib/bmad-project'
 import { openFileInFilesTab } from '../state/openFileInFilesTab'
 
 interface BmadWorkflowViewProps {
   workflow: BmadWorkflow | null
   loading: boolean
   bmadOutputPath: string
+  /** T1178: detected BMad version / flow / paths (null = not loaded yet → the classic empty state) */
+  detection?: BmadDetection | null
+  workspaceFolderPath?: string | null
 }
 
-export function BmadWorkflowView({ workflow, loading, bmadOutputPath }: BmadWorkflowViewProps) {
+/**
+ * T1178: the Workflow tab's counts in the panel summary bar, from the same `BmadWorkflow` as the
+ * list (`summarizeWorkflow`); all zero exactly when the list shows its empty state.
+ */
+export function BmadWorkflowSummaryBadges({ summary }: { summary: BmadWorkflowSummary }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <span className="ct-badge ct-total" data-bmad-count="phases">{summary.completedPhases}/{summary.totalPhases} {t('controlTower.workflow.phasesComplete')}</span>
+      <span className="ct-badge ct-total" data-bmad-count="items">{summary.itemCount} {t('controlTower.workflow.itemCount')}</span>
+      {summary.doneCount > 0 && <span className="ct-badge ct-status-done" data-bmad-count="done">{summary.doneCount} {t('controlTower.epics.doneCount')}</span>}
+    </>
+  )
+}
+
+export function BmadWorkflowView({ workflow, loading, bmadOutputPath, detection = null, workspaceFolderPath = null }: BmadWorkflowViewProps) {
   const { t } = useTranslation()
   const [expandedPhase, setExpandedPhase] = useState<number | null>(null)
 
@@ -19,14 +39,28 @@ export function BmadWorkflowView({ workflow, loading, bmadOutputPath }: BmadWork
   }
 
   // Empty state: no workflow or all phases NOT_STARTED
-  const allEmpty = !workflow || workflow.phases.every(p => p.status === 'NOT_STARTED')
+  const allEmpty = isWorkflowEmpty(workflow)
 
   if (allEmpty) {
+    const hint = bmadEmptyHint(detection)
+    const rel = (p: string) => (workspaceFolderPath ? relativeToWorkspace(p, workspaceFolderPath) : p)
+    const outputLabel = detection ? rel(detection.paths.outputFolder) : '_bmad-output'
     return (
-      <div className="ct-workflow-empty">
+      <div className="ct-workflow-empty" data-bmad-empty={hint.kind}>
         <div className="ct-empty-icon">🔄</div>
-        <p>{t('controlTower.workflow.empty')}</p>
-        <code className="ct-path">_bmad-output/</code>
+        {hint.kind === 'migrating' && <p>{t('controlTower.workflow.emptyMigrating')}</p>}
+        {hint.kind === 'v7' && <p>{t('controlTower.workflow.emptyV7', { version: hint.version ?? t('controlTower.bmad.unknown') })}</p>}
+        {hint.kind === 'spec-capable' && <p>{t('controlTower.workflow.emptySpec')}</p>}
+        {hint.kind === 'classic' && <p>{t('controlTower.workflow.empty')}</p>}
+        {hint.kind === 'spec-capable' && detection
+          ? (
+            <>
+              {/* T0699 B-4: name the paths that were read, so the user can check the config */}
+              <code className="ct-path">{rel(detection.paths.specsRoot)}/*/SPEC.md</code>
+              <code className="ct-path">{rel(detection.paths.implementationArtifacts)}/spec-*.md</code>
+            </>
+          )
+          : <code className="ct-path">{outputLabel}/</code>}
       </div>
     )
   }
@@ -81,7 +115,7 @@ function PhaseCard({
   const existCount = phase.artifacts.filter(a => a.exists).length
 
   return (
-    <div className={`ct-workflow-phase ${phaseStatusColor(phase.status)}${expanded ? ' expanded' : ''}`}>
+    <div className={`ct-workflow-phase ${phaseStatusColor(phase.status)}${expanded ? ' expanded' : ''}`} data-bmad-phase={phase.name}>
       <div className="ct-phase-header" onClick={onToggle}>
         <span className="ct-phase-expand">{expanded ? '▼' : '▶'}</span>
         <span className="ct-phase-id">{phase.id}</span>
@@ -103,7 +137,7 @@ function PhaseCard({
         <div className="ct-phase-artifacts">
           {phase.artifacts.map(artifact => (
             <ArtifactItem
-              key={artifact.name}
+              key={artifact.path ?? artifact.name}
               artifact={artifact}
               bmadOutputPath={bmadOutputPath}
               t={t}
@@ -126,13 +160,18 @@ function ArtifactItem({
   bmadOutputPath: string
   t: (key: string) => string
 }) {
-  const filePath = `${bmadOutputPath}/${artifact.dir}/${artifact.name}`
+  const filePath = artifact.path ?? `${bmadOutputPath}/${artifact.dir}/${artifact.name}`
 
   return (
     <div className={`ct-artifact-item ${artifact.exists ? 'ct-artifact-exists' : 'ct-artifact-missing'}`}>
       <span className="ct-artifact-icon">{artifact.exists ? '✅' : '⬜'}</span>
       <span className="ct-artifact-name">{artifact.displayName}</span>
       <span className="ct-artifact-file">{artifact.name}</span>
+      {artifact.itemStatus && (
+        <span className={`ct-status-badge ${storyStatusColor(artifact.itemStatus)}`} title={artifact.statusLabel}>
+          {storyStatusLabel(artifact.itemStatus)}
+        </span>
+      )}
       {artifact.exists && (
         <button
           className="ct-view-file-btn"

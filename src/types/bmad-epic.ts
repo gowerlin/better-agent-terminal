@@ -1,22 +1,58 @@
-// BMad Epic/Story data model — parses epics.md for Epic/Story hierarchy display
+// BMad Epic/Story data model — parses epics.md (classic flow) for Epic/Story hierarchy display.
+// T1178: the v6.12 spec flow (spec folder = epic, stories.yaml entry = story) is built by
+// src/lib/bmad-project.ts into the same shape; `key` / `badge` / `source` tell the two apart.
 
 export type EpicStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'DONE'
 export type StoryStatus = 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE' | 'BLOCKED'
 
 export interface BmadStory {
-  id: string           // e.g. '1.1', '1.2'
+  id: string           // e.g. '1.1', '1.2' (classic) / '1', '3-2' (spec flow stories.yaml id)
   title: string
   status: StoryStatus
   workOrderId?: string // T#### association (optional)
+  /** T1178: spec flow — the story spec file (`<spec-folder>/stories/<id>-*.md`) when there is one */
+  path?: string
+  /** T1178: spec flow — the raw frontmatter `status` value (e.g. `ready-for-dev`) */
+  rawStatus?: string
+  /** T1178: spec flow — no `stories/<id>-*.md` yet: shown as「未建檔」, no status inferred (T0699 B-4) */
+  noFile?: boolean
+}
+
+/** T1178: an implementation spec of the spec flow (`{implementation_artifacts}/spec-*.md`) */
+export interface BmadSpecItem {
+  name: string         // file name, e.g. 'spec-foo.md'
+  title: string        // frontmatter `title`, else the file name
+  status: StoryStatus
+  rawStatus?: string
+  /** frontmatter `type` (feature / bugfix / …) and `route` (oneshot / dispatch) */
+  type?: string
+  route?: string
+  path: string
 }
 
 export interface BmadEpic {
-  id: number           // e.g. 1, 2, 3
+  id: number           // e.g. 1, 2, 3 (classic: the epic number; spec flow: 1-based position)
   title: string        // e.g. 'Epic 1: 專案基礎與本地帳號認證'
   description: string  // paragraph after title
   stories: BmadStory[]
   status: EpicStatus   // derived from stories
   frs?: string         // FRs covered line
+  /** T1178: unique React key (`classic:<n>` / `spec:<folder>` / `spec:standalone`) */
+  key: string
+  /** T1178: short label shown on the card (`E<n>` classic, `S<n>` spec flow) */
+  badge: string
+  source: 'classic' | 'spec'
+  /** T1178: spec flow — implementation specs whose `context` points into this spec folder */
+  specs?: BmadSpecItem[]
+  /** T1178: spec flow — implementation specs that point into no spec folder (one group at the end) */
+  standalone?: boolean
+  /** T1178: spec flow — the spec folder name and its SPEC.md (opened from the card) */
+  folder?: string
+  path?: string
+  /** T1178: spec flow — the folder has `stories.yaml` (without it: 「規格文件（未拆 story）」) */
+  hasStoriesFile?: boolean
+  /** T1178: spec flow — a `status` the project added to SPEC.md (not upstream): shown as a note only */
+  specNote?: string
 }
 
 // ─── Status Utilities ──────────────────────────────────────────────────────
@@ -59,13 +95,56 @@ export function storyStatusLabel(status: StoryStatus): string {
 
 // ─── Derive Epic Status ────────────────────────────────────────────────────
 
-function deriveEpicStatus(stories: BmadStory[]): EpicStatus {
+export function deriveEpicStatus(stories: ReadonlyArray<{ status: StoryStatus }>): EpicStatus {
   if (stories.length === 0) return 'NOT_STARTED'
   const allDone = stories.every(s => s.status === 'DONE')
   if (allDone) return 'DONE'
   const anyStarted = stories.some(s => s.status !== 'TODO')
   if (anyStarted) return 'IN_PROGRESS'
   return 'NOT_STARTED'
+}
+
+/**
+ * T1178: spec flow status (`bmad-build` spec template: draft | ready-for-dev | in-progress | in-review | done;
+ * CT bmad adapter adds `blocked`) → story status. Unknown / missing → TODO.
+ */
+export function specStatusToStoryStatus(raw: string | undefined | null): StoryStatus {
+  switch ((raw ?? '').trim().toLowerCase()) {
+    case 'in-progress': case 'in_progress': case 'in progress': return 'IN_PROGRESS'
+    case 'in-review': case 'in_review': case 'in review': case 'review': return 'REVIEW'
+    case 'done': case 'completed': case 'complete': return 'DONE'
+    case 'blocked': return 'BLOCKED'
+    default: return 'TODO' // draft, ready-for-dev, …
+  }
+}
+
+/** T1178: every countable item of an epic — its stories, then (spec flow) its implementation specs. */
+export function epicItems(epic: BmadEpic): Array<{ status: StoryStatus }> {
+  return [...epic.stories, ...(epic.specs ?? [])]
+}
+
+export interface BmadEpicsSummary {
+  epicCount: number
+  storyCount: number
+  specCount: number
+  doneCount: number
+  itemCount: number
+}
+
+/**
+ * T1178: the counts shown above the Epics list. The summary bar and the list read this from the
+ * same `BmadEpic[]`, so counts are zero exactly when the list is empty.
+ */
+export function summarizeEpics(epics: readonly BmadEpic[]): BmadEpicsSummary {
+  let storyCount = 0
+  let specCount = 0
+  let doneCount = 0
+  for (const e of epics) {
+    storyCount += e.stories.length
+    specCount += e.specs?.length ?? 0
+    doneCount += epicItems(e).filter(i => i.status === 'DONE').length
+  }
+  return { epicCount: epics.length, storyCount, specCount, doneCount, itemCount: storyCount + specCount }
 }
 
 // ─── Parser ────────────────────────────────────────────────────────────────
@@ -193,6 +272,9 @@ function flushEpic(
     stories: raw.stories,
     status: deriveEpicStatus(raw.stories),
     frs: raw.frs,
+    key: `classic:${raw.id}`,
+    badge: `E${raw.id}`,
+    source: 'classic',
   })
 }
 

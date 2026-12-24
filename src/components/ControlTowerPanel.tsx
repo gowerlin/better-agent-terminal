@@ -14,7 +14,7 @@ import {
   parseSprintStatus,
   getSprintYamlPaths,
 } from '../types/sprint-status'
-import { BmadWorkflowView } from './BmadWorkflowView'
+import { BmadWorkflowView, BmadWorkflowSummaryBadges } from './BmadWorkflowView'
 import { CtToast, useCtToast } from './CtToast'
 import { BugTrackerView } from './BugTrackerView'
 import { BacklogView } from './BacklogView'
@@ -25,9 +25,10 @@ import { openFileInFilesTab } from '../state/openFileInFilesTab'
 import { type BugEntry, parseBugTracker, parseBugFile } from '../types/bug-tracker'
 import { type BacklogEntry, parseBacklog, parsePlanFile, extractPriorityFromPlanContent } from '../types/backlog'
 import { type DecisionEntry, parseDecisionLog } from '../types/decision-log'
-import { type BmadWorkflow, buildBmadWorkflow, PHASE_DEFINITIONS } from '../types/bmad-workflow'
-import { type BmadEpic, parseEpicsFile, buildSprintStoryMap } from '../types/bmad-epic'
-import { BmadEpicsView } from './BmadEpicsView'
+import { type BmadWorkflow, summarizeWorkflow } from '../types/bmad-workflow'
+import { type BmadEpic, buildSprintStoryMap, summarizeEpics } from '../types/bmad-epic'
+import { BmadEpicsView, BmadEpicsSummaryBadges, BmadDetectionBadge } from './BmadEpicsView'
+import { type BmadDetection, type BmadReader, DEFAULT_BMAD_OUTPUT_FOLDER, loadBmadProject } from '../lib/bmad-project'
 import { TowerOverview, type TowerStateLoad, type ProjectConfigLoad, type ConfigSourcesLoad, type ConfigEditBinding } from './TowerOverview'
 import { parseTowerState, towerStateBatContract, towerStateSummaryLog, type SummaryErrorLogState } from '../lib/ct-tower-overview'
 import { unsupportedRemoteChannel } from '../lib/remote-unsupported'
@@ -239,7 +240,9 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   const [bugReadError, setBugReadError] = useState<CtReadError | null>(null)
   const [backlogReadError, setBacklogReadError] = useState<CtReadError | null>(null)
   const [decisionReadError, setDecisionReadError] = useState<CtReadError | null>(null)
-  const [epicsReadError, setEpicsReadError] = useState<CtReadError | null>(null)
+  // T1178: files of the BMad load (epics.md, spec flow files) that exist but could not be read
+  const [bmadReadErrors, setBmadReadErrors] = useState<CtReadError[]>([])
+  const [bmadDetection, setBmadDetection] = useState<BmadDetection | null>(null)
   const [sprintReadError, setSprintReadError] = useState<CtReadError | null>(null)
   const [archivedBugReadErrors, setArchivedBugReadErrors] = useState<CtReadError[]>([])
   const [archivedBacklogReadErrors, setArchivedBacklogReadErrors] = useState<CtReadError[]>([])
@@ -259,6 +262,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   const todoInInbox = !!workspaceId && towerState?.status === 'loaded' && inboxVerdict.kind === 'match'
   const ctDirRef = useRef<string | null>(null)
   const bmadOutputRef = useRef<string | null>(null)
+  // T1178: configured sprint-status.yaml candidates (from the `_bmad` config), used by loadSprintStatus
+  const bmadSprintPathsRef = useRef<{ folder: string; paths: string[] } | null>(null)
   const orderBaselineRef = useRef<WorkOrderBaseline | null>(null)
   const orderLoadSeqRef = useRef(0)
   const appliedOrderLoadSeqRef = useRef(0)
@@ -271,7 +276,11 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
 
   // Build paths
   const ctDirPath = workspaceFolderPath ? `${workspaceFolderPath}/_ct-workorders` : null
-  const bmadOutputPath = workspaceFolderPath ? `${workspaceFolderPath}/_bmad-output` : null
+  // T1178: the BMad output folder from the project's `_bmad` config (default `_bmad-output`), for the watcher
+  const [configuredBmadOutput, setConfiguredBmadOutput] = useState<{ folder: string; path: string } | null>(null)
+  const bmadOutputPath = workspaceFolderPath
+    ? (configuredBmadOutput?.folder === workspaceFolderPath ? configuredBmadOutput.path : `${workspaceFolderPath}/${DEFAULT_BMAD_OUTPUT_FOLDER}`)
+    : null
 
   // Loads are async; a result for a workspace that is no longer shown is dropped (BUG-127)
   const currentWorkspaceRef = useRef(workspaceFolderPath)
@@ -306,75 +315,66 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     for (const m of toastMessages.slice(0, toastMessages.length - MAX_VISIBLE_CT_TOASTS)) dismissToast(m.id)
   }, [toastMessages, dismissToast])
 
-  // Load BMad workflow by checking artifact file existence
-  const loadBmadWorkflow = useCallback(async () => {
-    if (!bmadOutputPath) return
+  // T1178: one BMad load for the Epics and Workflow tabs (paths from the `_bmad` config; classic flow,
+  // v6.12 spec flow, v7 detection — src/lib/bmad-project.ts). The lists, empty states and the summary
+  // bar counts all come from this one result. Uses the sprintStatus ref to keep the callback stable.
+  const loadEpics = useCallback(async () => {
+    if (!workspaceFolderPath) return
     const folder = workspaceFolderPath
-    const fileExistsMap: Record<string, boolean> = {}
-
-    const dirs = ['planning-artifacts', 'implementation-artifacts'] as const
-    for (const dir of dirs) {
-      try {
-        const entries = await window.electronAPI.fs.readdir(`${bmadOutputPath}/${dir}`)
-        const fileNames = new Set(entries.filter(e => !e.isDirectory).map(e => e.name))
-        for (const phaseDef of PHASE_DEFINITIONS) {
-          for (const artifact of phaseDef.artifacts) {
-            if (artifact.dir === dir) {
-              fileExistsMap[`${dir}/${artifact.name}`] = fileNames.has(artifact.name)
-            }
-          }
+    const cache = readCacheFor(folder)
+    const reader: BmadReader = {
+      readText: async (path, file) => {
+        const read = await readCtFileCached(cache, path, file)
+        return read.kind === 'error'
+          ? { kind: 'error', error: read.error.error, ...(read.error.size !== undefined ? { size: read.error.size } : {}), ...(read.error.limit !== undefined ? { limit: read.error.limit } : {}) }
+          : read
+      },
+      listDir: async path => {
+        try {
+          return await window.electronAPI.fs.readdir(path)
+        } catch {
+          return []
         }
-      } catch {
-        for (const phaseDef of PHASE_DEFINITIONS) {
-          for (const artifact of phaseDef.artifacts) {
-            if (artifact.dir === dir) {
-              fileExistsMap[`${dir}/${artifact.name}`] = false
-            }
-          }
-        }
-      }
+      },
     }
 
-    if (isStale(folder)) return
-    setBmadWorkflow(buildBmadWorkflow(fileExistsMap))
-  }, [bmadOutputPath, workspaceFolderPath, isStale])
-
-  // Load Epic/Story data from _bmad-output/planning-artifacts/epics.md
-  // Uses ref for sprintStatus to keep callback reference stable and avoid infinite loop
-  const loadEpics = useCallback(async () => {
-    if (!bmadOutputPath) return
-    const epicsPath = `${bmadOutputPath}/planning-artifacts/epics.md`
-    const folder = workspaceFolderPath
+    // Build sprint story map for status cross-reference (read from ref)
+    const currentSprintStatus = sprintStatusRef.current
+    const sprintStoryMap = currentSprintStatus
+      ? buildSprintStoryMap(currentSprintStatus.stories.map(s => ({ id: s.id, status: s.status, workOrderId: s.workOrderId })))
+      : undefined
 
     try {
-      const read = await readCtFileCached(readCacheFor(folder), epicsPath, '_bmad-output/planning-artifacts/epics.md')
+      const project = await loadBmadProject(reader, folder, { sprintStoryMap })
       if (isStale(folder)) return
-      setEpicsReadError(read.kind === 'error' ? read.error : null)
-      if (read.kind !== 'loaded' || !read.content) { setBmadEpics([]); return }
-
-      // Build sprint story map for status cross-reference (read from ref)
-      let storyMap: Map<string, { status: import('../types/bmad-epic').StoryStatus; workOrderId?: string }> | undefined
-      const currentSprintStatus = sprintStatusRef.current
-      if (currentSprintStatus) {
-        storyMap = buildSprintStoryMap(
-          currentSprintStatus.stories.map(s => ({ id: s.id, status: s.status, workOrderId: s.workOrderId }))
-        )
+      setBmadDetection(project.detection)
+      setBmadEpics(project.epics)
+      setBmadWorkflow(project.workflow)
+      setBmadReadErrors(project.readErrors)
+      setConfiguredBmadOutput(prev => (prev?.folder === folder && prev.path === project.detection.paths.outputFolder
+        ? prev
+        : { folder, path: project.detection.paths.outputFolder }))
+      bmadSprintPathsRef.current = {
+        folder,
+        paths: [
+          `${project.detection.paths.implementationArtifacts}/sprint-status.yaml`,
+          `${project.detection.paths.outputFolder}/sprint-status.yaml`,
+        ],
       }
-
-      const parsed = parseEpicsFile(read.content, storyMap)
-      setBmadEpics(parsed)
     } catch {
       if (isStale(folder)) return
       setBmadEpics([])
-      setEpicsReadError(null)
+      setBmadWorkflow(null)
+      setBmadReadErrors([])
     }
-  }, [bmadOutputPath, workspaceFolderPath, isStale, readCacheFor])
+  }, [workspaceFolderPath, isStale, readCacheFor])
 
   // Load sprint-status.yaml from multiple possible locations
   const loadSprintStatus = useCallback(async () => {
     if (!workspaceFolderPath) return
     const folder = workspaceFolderPath
-    const paths = getSprintYamlPaths(workspaceFolderPath)
+    const configured = bmadSprintPathsRef.current?.folder === folder ? bmadSprintPathsRef.current.paths : []
+    const paths = getSprintYamlPaths(workspaceFolderPath, configured)
 
     // T0708: the first unreadable candidate is reported only when no later candidate parses
     let firstError: CtReadError | null = null
@@ -774,10 +774,9 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     loadBugs()
     loadBacklog()
     loadDecisions()
-    loadBmadWorkflow()
     loadEpics()
     loadTowerOverview()
-  }, [loadWorkOrders, loadSprintStatus, loadBugs, loadBacklog, loadDecisions, loadBmadWorkflow, loadEpics, loadTowerOverview])
+  }, [loadWorkOrders, loadSprintStatus, loadBugs, loadBacklog, loadDecisions, loadEpics, loadTowerOverview])
 
   // Force-refresh: destroy + recreate watcher, then re-read all data from disk.
   // This recovers from broken watcher state (e.g. after git mv buffer overflow on Windows).
@@ -867,7 +866,6 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       if (changedPath === ctDirRef.current) {
         reloadAll()
       } else if (changedPath === bmadOutputRef.current) {
-        loadBmadWorkflow()
         loadEpics()
       } else if (changedPath === gitDirPath) {
         // Git operation detected (commit, merge, pull, checkout, mv)
@@ -887,7 +885,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
         window.electronAPI.fs.unwatch(gitDirPath)
       }
     }
-  }, [isVisible, ctDirPath, bmadOutputPath, workspaceFolderPath, reloadAll, loadBmadWorkflow, loadEpics])
+  }, [isVisible, ctDirPath, bmadOutputPath, workspaceFolderPath, reloadAll, loadEpics])
 
   // PLAN-068 W4 / T0906: the Inbox asked for a sub-tab (BUG to accept → Bugs, counts → Bugs / Backlog / Work orders)
   useEffect(() => {
@@ -1068,14 +1066,31 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
         </button>
       </div>
 
-      {/* Summary bar */}
+      {/* Summary bar. T1178: on the Epics / Workflow tabs it counts the BMad data the list below shows
+          (same result object); the work order counts stay on every other tab. */}
       <div className="ct-summary">
-        {activeCount > 0 && <span className="ct-badge ct-status-in-progress">{activeCount} active</span>}
-        {pendingCount > 0 && <span className="ct-badge ct-status-pending">{pendingCount} pending</span>}
-        {doneCount > 0 && <span className="ct-badge ct-status-done">{doneCount} done</span>}
-        {abandonedCount > 0 && <span className="ct-badge ct-status-abandoned">{abandonedCount} inactive</span>}
-        {noStatusCount > 0 && <span className="ct-badge ct-status-unknown">{noStatusCount} no status</span>}
-        <span className="ct-badge ct-total">{workOrders.length} total</span>
+        {activeTab === 'kanban' && (
+          <>
+            <BmadEpicsSummaryBadges summary={summarizeEpics(bmadEpics)} />
+            <BmadDetectionBadge detection={bmadDetection} />
+          </>
+        )}
+        {activeTab === 'workflow' && (
+          <>
+            <BmadWorkflowSummaryBadges summary={summarizeWorkflow(bmadWorkflow)} />
+            <BmadDetectionBadge detection={bmadDetection} />
+          </>
+        )}
+        {activeTab !== 'kanban' && activeTab !== 'workflow' && (
+          <>
+            {activeCount > 0 && <span className="ct-badge ct-status-in-progress">{activeCount} active</span>}
+            {pendingCount > 0 && <span className="ct-badge ct-status-pending">{pendingCount} pending</span>}
+            {doneCount > 0 && <span className="ct-badge ct-status-done">{doneCount} done</span>}
+            {abandonedCount > 0 && <span className="ct-badge ct-status-abandoned">{abandonedCount} inactive</span>}
+            {noStatusCount > 0 && <span className="ct-badge ct-status-unknown">{noStatusCount} no status</span>}
+            <span className="ct-badge ct-total">{workOrders.length} total</span>
+          </>
+        )}
         {activeTab === 'orders' && (
           <label className="ct-archive-toggle">
             <input
@@ -1236,7 +1251,14 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       )}
 
       <div className="ct-tab-content" style={{ display: activeTab === 'kanban' ? undefined : 'none' }}>
-        <BmadEpicsView epics={bmadEpics} loading={loading} ctDirPath={ctDirPath} readErrors={readErrorTexts(epicsReadError)} />
+        <BmadEpicsView
+          epics={bmadEpics}
+          loading={loading}
+          ctDirPath={ctDirPath}
+          readErrors={readErrorTexts(...bmadReadErrors)}
+          detection={bmadDetection}
+          workspaceFolderPath={workspaceFolderPath}
+        />
       </div>
 
       <div className="ct-tab-content" style={{ display: activeTab === 'workflow' ? undefined : 'none' }}>
@@ -1244,6 +1266,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
           workflow={bmadWorkflow}
           loading={loading}
           bmadOutputPath={bmadOutputPath ?? ''}
+          detection={bmadDetection}
+          workspaceFolderPath={workspaceFolderPath}
         />
       </div>
 

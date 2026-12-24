@@ -959,7 +959,11 @@
     "workflow": {
       "empty": "BMad workflow not started yet. Use bmad-guide to get started.",
       "phasesComplete": "phases complete",
-      "optional": "Optional"
+      "optional": "Optional",
+      "emptySpec": "No specs or implementation specs yet: on v6 run bmad-spec (spec flow), then bmad-build; for the classic flow use bmad-guide to get started. Paths read:",
+      "emptyV7": "BMad v7 detected ({{version}}). The Workflow tab does not list the v7 ticket tree yet (a later version). To create or review tickets, ask Sofia (bmad-agent-po).",
+      "emptyMigrating": "BMad v6 and v7 found side by side. Finish bmad migrate first.",
+      "itemCount": "items"
     },
     "epics": {
       "empty": "No Epic data found. Run BMad create-epics-and-stories to generate epics.",
@@ -967,7 +971,27 @@
       "storyCount": "Stories",
       "doneCount": "Done",
       "stories": "Stories",
-      "noStories": "No stories defined"
+      "noStories": "No stories defined",
+      "emptySpec": "No specs yet: on v6 run bmad-spec (spec flow) or bmad-create-epics-and-stories (classic flow).",
+      "emptyV7": "BMad v7 detected ({{version}}). The Epics tab does not list the v7 ticket tree yet (a later version). To create or review tickets, ask Sofia (bmad-agent-po).",
+      "emptyMigrating": "BMad v6 and v7 found side by side. Finish bmad migrate first.",
+      "specFlowNote": "This project uses the spec flow (bmad-spec); epics come from {{path}}/*/SPEC.md",
+      "noStoriesFile": "Spec document (not broken into stories)",
+      "storyNoFile": "No story file",
+      "specNote": "SPEC.md status: {{status}} (project field, for reference only)",
+      "specCount": "Specs",
+      "specs": "Implementation specs",
+      "standaloneTitle": "Standalone specs (not linked to a spec folder)"
+    },
+    "bmad": {
+      "version": "BMad {{version}}",
+      "versionUnknown": "BMad (version unknown)",
+      "unknown": "version unknown",
+      "flow": {
+        "classic": "classic flow",
+        "spec": "spec flow",
+        "v7": "v7 ticket tree"
+      }
     },
     "bugs": {
       "total": "total",
