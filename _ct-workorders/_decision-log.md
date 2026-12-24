@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-25 04:07 (UTC+8)（第一百七十八 session D1086：CT 回覆 bmad story 對應定案）
+> 最後更新：2026-12-25 04:13 (UTC+8)（第一百七十八 session D1087：T1178 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1087 | 2026-12-25 | T1178 收單 DONE：史詩／工作流程頁支援 v6.12 spec 流程（`ee34e048`），合併等 U-276 | T1178 |
 | D1086 | 2026-12-25 | CT 接受 bmad story 對應缺口並定案（BMad-Guide D1309～D1311，CT 6.14.0）；BAT 不需改 | T1178 |
 | D1085 | 2026-12-25 | U-275：A → TextChat spec 進度對不上是 CT 規則缺口，交接 BMad-Guide 塔台補 bmad adapter 對應規則；T1178 照上游規則 | T1178 |
 | D1084 | 2026-12-25 | BMad-Guide 交接（史詩／工作流程頁對 v6.12.4 spec 流程空白）→ 開 T1178 派工；v7.3.0 本單只做偵測與提示 | T1178 |
@@ -1064,6 +1065,17 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1087 2026-12-25 04:13 — T1178 收單 DONE：史詩／工作流程頁支援 BMad v6.12 spec 流程
+
+- 產品 commit `ee34e048`（`ct/T1178`，base `0d35011b`），工單 commit `7d4c9a8a`（main）；`session_ids` 已有（`69e606c7`）；`git diff --stat` 15 檔，都在 `affects_files`；worktree 乾淨。
+- 原因：兩頁的標籤列是 `_ct-workorders/` 工單計數（`ControlTowerPanel.tsx:958-963`、`:1072-1078`），與 BMad 無關；列表只讀寫死的 `_bmad-output/` 經典流程檔名（`:310-339`、`:344-353`），所以 spec 流程專案一定是空狀態。
+- 修正：`src/lib/bmad-project.ts` `loadBmadProject` 一次載入，供列表、空狀態、計數共用；經典＋spec 流程（依 T0699 B）；路徑依 `_bmad/config.toml` 四層；v7 只偵測；空狀態依版本，三語。CLAUDE.md 新節，99,999 字元（5 行敘述移到 docs，🔴 規則保留）。
+- 驗證：typecheck 0 / 0、`test:unit` 全套 696 檔 / 12,306 項通過、vite build；隔離實例實測專案B TextChat：史詩 `4 Epics / 18 Stories / 18 Specs / 18 Done`、工作流程 `1/4 phases / 24 items / 18 Done`，計數與列表一致。
+- 塔台失誤：執行中補充寫進 worktree 副本，不是 `$CT_HOME` 那份；Worker 已搬回並還原副本 → L188。
+- 收尾：`--close-worker T1178 --delay-ms 10000 --worktree keep` exit 0；收單快照略過；回覆檔 RESOLVED 並通知 BMad-Guide。合併等 U-276。後續候選（未開單）：v7 票證樹列表、經典流程史詩狀態改讀 `epic-N`、依狀態分欄。
 
 ---
 

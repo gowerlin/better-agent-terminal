@@ -3885,3 +3885,13 @@ Codex 那張是外部測試者回報才發現；Claude 那張是使用者隨口�
 **How to apply**：
 - 終端模式 / 控制序列類的 bug（游標、滑鼠模式、bracketed paste、alt screen）在 Windows 驗收時，先確認 ConPTY 會不會自己補送那個序列；會的話改用 Linux CI（`linux-acceptance.yml --ref ct/T#### -f version=<版號>`，對修正前後兩版各跑一次）
 - 交付版驗收一律附「修正前版本」對照組，證明驗收工具分得出修正前後（T0959 / T0961 的做法）
+
+## L188
+
+**來源**：第一百七十八 session（2026-12-25），T1178（worktree 隔離工單的執行中補充）
+
+**現象**：塔台把〈塔台補充（執行中 #1）〉寫進 worktree 裡的工單副本（`.bat-worktrees/.../T1178/_ct-workorders/`）。Worker 收到「重讀工單」的通知後，在 `$CT_HOME`（主 checkout）的工單找不到該節，後來才在 worktree 副本讀到。收尾時 Worker 把該節逐字搬進 `$CT_HOME` 的工單，並用 `git checkout --` 還原副本；不還原的話 worktree 不乾淨，`--worktree remove` 不會刪。
+
+**How to apply**：
+- worktree 隔離工單的工單 SoT 在 `$CT_HOME`（主 checkout）的 `_ct-workorders/`，worktree 裡那份是唯讀副本：執行中補充、改 frontmatter 一律寫主 checkout 那份
+- 寫完補充再傳訊息請 Worker 重讀
