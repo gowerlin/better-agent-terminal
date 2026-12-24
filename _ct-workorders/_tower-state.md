@@ -179,6 +179,7 @@ reminders:
 ### 第一百七十七 session 開工（2026-12-24 12:55 (UTC+8)）
 - CT v6.12.1、BAT `0.8.5-pre.3`；塔台 session `bf92c87b-5b08-45c4-a9d1-caa993bed007`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超
 - 熱區（D1083 歸檔後）T 89 / BUG 20 / PLAN 19 / EXP 1，無非終態工單；`main` = `origin/main` `0de92b2c`；`apiCreditWorker` enabled、剩餘估計 131.8496 / 200；PLAN-067 上次 12-18 09:48（6 天，明天到期）；12-22 12:28 收工後 T1175～T1177、D1075～D1083 屬第一百七十六 session 延續
+- 15:20 CT 塔台通知 CT 6.13.0 已發布（2026-12-24 15:15，MINOR）：`*insights sessions` 未計價模型欄位、Haiku 5.5 長 prompt 分段計價、API 額度 Worker 模型係數（fable 2 / haiku 0.025 / sonnet 0.5 / 其他 1，下限 USD 1）、預算表重算（bugfix 11.27、implementation 15.21）；BAT 需求與契約不變（>= 0.8.4-pre.6）→ BAT 不需動作，README CT 欄 `>= v6.12.0` 不改；本機升級照 CT Portal `install#upgrade-6130`，新塔台 session 才生效
 
 ### 第一百七十七 session 起手（第一百七十六 session 收工交接，2026-12-22 12:28 (UTC+8)）
 - 熱區無進行中工單；BUG-287 CLOSED（T1177 安裝版自動化驗收全 PASS，D1082）；A-61 已由 T1175 結案（D1077）
