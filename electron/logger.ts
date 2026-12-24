@@ -54,6 +54,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
 let initialized = false
 let auxiliaryRole: AuxiliaryLogRole | null = null
 let initializedUserDataPath: string | null = null
+/** T1180: the app version for the `[startup]` line (`init`'s `appVersion`). */
+let startupAppVersion = 'unknown'
 let logsDirPath: string | null = null
 let logFilePath: string | null = null
 let loggingEnabled = true
@@ -294,8 +296,13 @@ function readSettings(userDataPath: string): Required<LoggerOptions> {
  * successful call opens the log file and rotates old ones; later calls only apply the
  * settings. app-paths-bootstrap calls it right after userData is fixed; the call in
  * app.whenReady() is then a settings refresh.
+ *
+ * T1180: `appVersion` (the caller's `app.getVersion()`; this module does not import electron)
+ * goes into the `[startup]` line as `version=`. A call without it keeps the one given earlier,
+ * so a later call still logs it if the first could not open the log directory.
  */
-function init(userDataPath: string, options: LoggerOptions = {}): void {
+function init(userDataPath: string, options: LoggerOptions = {}, appVersion?: string): void {
+  if (appVersion) startupAppVersion = appVersion
   applySettings(options)
   if (initialized) {
     if (initializedUserDataPath !== userDataPath) {
@@ -319,7 +326,7 @@ function init(userDataPath: string, options: LoggerOptions = {}): void {
   if (loggingEnabled) ensureLogFilePath()
   // BUG-261 / T1045: by age (and caps), no longer "the newest 10" — see LOG_RETENTION
   applyLogRetention()
-  writeToFile('info', [`[startup] Debug logging started. PID=${process.pid} argv=${process.argv.join(' ')}`])
+  writeToFile('info', [`[startup] Debug logging started. PID=${process.pid} version=${startupAppVersion} argv=${process.argv.join(' ')}`])
 }
 
 function setConfig(options: LoggerOptions): void {

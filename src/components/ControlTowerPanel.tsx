@@ -699,7 +699,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       }, load => load.kind === 'loaded')
       if (cache) {
         const { reused, read } = cache.takeStats('order')
-        window.electronAPI.debug?.log?.(`[ct-read-cache] panel orders: ${reused} unchanged, ${read} read`)
+        // T1180: a reload that re-read nothing writes no line.
+        if (read > 0) window.electronAPI.debug?.log?.(`[ct-read-cache] panel orders: ${reused} unchanged, ${read} read`)
       }
 
       const orders: WorkOrder[] = []

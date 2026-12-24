@@ -36,20 +36,21 @@
 
 ## Logging
 
-- **Frontend (renderer)**: Use `window.electronAPI.debug.log(...)` instead of `console.log()`. This sends logs to the electron main process logger, which writes to disk.
+- **Frontend (renderer)**: Use `window.electronAPI.debug.log(...)` instead of `console.log()`. It goes to the main process logger, which writes to disk.
 - **Backend (electron)**: Use `logger.log(...)` / `logger.error(...)` from `./logger`.
-- Do NOT use `console.log()` for debugging — use the logger so logs are persisted and visible in the log file.
+- Do NOT use `console.log()` for debugging — use the logger so logs are persisted.
 - **Log file location**: `<appData>/BetterAgentTerminal/Logs/debug-<YYYYMMDD-HHMMSS>.log`（每次啟動一檔；保留與輪替 `LOG_RETENTION` / `selectLogsToDelete` / `markAuxiliaryInstance`，`electron/logger.ts`）。磁碟日誌**預設開啟**（Settings → Advanced → Debug Logging），與 `BAT_DEBUG` 無關。
 - **啟動期日誌（T0485）**：`electron/app-paths-bootstrap.ts` 在 `setPath('userData')` 後立即 `logger.init` 並呼叫 `installEarlyCrashCapture()`（`electron/early-crash-log.ts`）。**不得**在 main.ts handler 之前註冊 `uncaughtException` / `unhandledRejection` listener。
-- **單一 userData 目錄**（BUG-119，T0480 起）：所有資料在 `<appData>/BetterAgentTerminal[-runtime-<N>]/`。**開發規則**：① `app-paths-bootstrap` 必須維持 `main.ts` 的**第一個** import，且它只 import `electron` / `path` / `./userdata-migration` / `./logger` / `./early-crash-log` / `./early-path-fix`（`electron/__tests__/app-paths-bootstrap-order.test.ts` 靜態守住）；② 任何模組**不得在 import 期**呼叫 `app.getPath('userData')`（含模組層級單例的建構子），一律在函式內 lazy 取值（範本：`snippet-db.ts` 的 `dataPath` getter）。
+- **單一 userData 目錄**（BUG-119，T0480 起）：所有資料在 `<appData>/BetterAgentTerminal[-runtime-<N>]/`。**開發規則**：① `app-paths-bootstrap` 必須維持 `main.ts` 的**第一個** import，且它只 import `electron` / `path` / `./userdata-migration` / `./logger` / `./early-crash-log` / `./early-path-fix`（`app-paths-bootstrap-order.test.ts` 靜態守住）；② 任何模組**不得在 import 期**呼叫 `app.getPath('userData')`（含模組層級單例的建構子），一律在函式內 lazy 取值（範本：`snippet-db.ts` 的 `dataPath` getter）。
 - **GPU 狀態日誌 `[gpu]`（T0533 / BUG-136）**：`electron/gpu-status-log.ts`，只記錄、不改繪圖行為。macOS `--disable-skia-graphite`（T1098 / BUG-269）預設不加，env `BAT_SKIA_GRAPHITE` 優先、其次 Settings `disableSkiaGraphite`（main.ts 以 `readSkiaGraphiteSetting(resolvedUserData)` 同步讀，🔴 不改 `app-paths-bootstrap` 白名單），判斷唯一實作 `decideSkiaGraphite`，Windows / Linux 永不加；🔴 不得改成第二個 `disable-features`。GPU 崩潰後的終端重建（T0669）見 docs。
-- **停頓診斷日誌（T1100 / BUG-273）**：`[main-stall]`（`electron/main-stall-monitor.ts`）、`[renderer-longtask]`（`src/lib/long-task-log.ts`）、`[git] slow`（`electron/handlers/git.ts`）、`late pong`。🔴 只記錄、不改行為，計時只用單調時鐘；git 行只記子命令名與毫秒。判讀見 docs「停頓診斷日誌」。
+- **停頓診斷日誌（T1100 / BUG-273）**：`[main-stall]`（`electron/main-stall-monitor.ts`）、`[renderer-longtask]`（`src/lib/long-task-log.ts`）、`[git] slow`（`electron/handlers/git.ts`）、`late pong`。🔴 只記錄、不改行為，計時只用單調時鐘；git 行只記子命令名與毫秒。判讀見 docs。
 - **Helper scripts 的 userData**（T0481）：本機 PTY 注入 `BAT_USER_DATA`（`localHelperEnv()`，`electron/pty-manager.ts`）；`scripts/_bat-cert.mjs` / `scripts/_bat-logger.mjs` 依 override → `BAT_USER_DATA` → 舊推測解析。
-- **`bat-scripts.log` 啟動時輪替**（T0732 / BUG-179，D198）：本機主行程與 headless bat-server 啟動時各一次，> 10 MiB 改名、只留 3 份；失敗只記一行，🔴 不丟例外、不在 append 路徑檢查、不改 helper 寫入。唯一實作 `rotateBatScriptsLog`（`electron/bat-scripts-log-rotation.ts`）。
+- **`bat-scripts.log` 啟動時輪替**（T0732 / BUG-179，D198）：本機與 headless 啟動時各一次，> 10 MiB 改名、只留 3 份；失敗只記一行，🔴 不丟例外、不在 append 路徑檢查、不改 helper 寫入。唯一實作 `rotateBatScriptsLog`（`electron/bat-scripts-log-rotation.ts`）。
 - **PTY env 唯一組裝點**（T0525 / BUG-131）：`PtyManager.buildPtyEnv()`（`electron/pty-manager.ts`），首次建立、`pty:restart`、recovery 共用；新增 env 一律改這裡。`BAT_REMOTE_PORT` / `BAT_REMOTE_TOKEN` 只來自 host 的 `helperEnv`（T0575）。繼承來的 Claude session 身分不進分頁、server、headless 與面板 env（BUG-239 / T0995，唯一實作 `electron/claude-session-env.ts`）；🔴 使用者設定類（`CLAUDE_CONFIG_DIR` 等）保留、日誌只記名稱，見 docs。
 - **Terminal Server 端的 PTY env**（T0705）：`buildServerPtyEnv`（`electron/terminal-server/server.ts`）先去掉 `TERMINAL_SERVER_OWN_ENV_KEYS` 再疊 host env（優先）；main 新增 server 專用 env 時一併加進該清單。
 - **塔台派工落點**（T0523 / BUG-129）：以 `--notify-id` 塔台的工作區為準（`electron/dispatch-workspace.ts`），`--workspace` 為 fallback；cwd 只做檢核（`checkDispatchCwd`）；`--agent` 簡寫 `normalizeAgentAlias`（`electron/terminal-command-handlers.ts`）。
-- 完整說明（日誌位置細節、early crash capture、`[gpu]` 判讀、userData migration、helper env 解析順序、派工 cwd 檢核規則）：[docs/agent-guide/logging.md](docs/agent-guide/logging.md)
+- **日誌降噪與啟動版本（T1180）**：只呼叫 `terminal:report-hook` 的 helper 連線不記連線兩行、縮圖 render 每 1,000 次一行、`[ct-read-cache]` 只在 `read > 0` 記；`[startup]` 行帶 `version=`。🔴 只改記不記，見 docs。
+- 完整說明：[docs/agent-guide/logging.md](docs/agent-guide/logging.md)
 
 ## Detached workspace 視窗的持久化（T0453 / T0491）
 
