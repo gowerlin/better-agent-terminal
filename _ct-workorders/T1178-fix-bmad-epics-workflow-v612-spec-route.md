@@ -205,7 +205,7 @@ memory_overrides:
   - 合計 6＋1＋1＝8 份以 `context` 連到 SPEC.md，與 T0699 B-3 的統計一致
 - **工作流程頁**：標籤列 `1/4 phases complete / 24 items / 18 Done`＋偵測徽章；4 個階段：Planning（可選）0/0 Not Started（專案沒有 planning-artifacts）、Spec 3/3 Done、Story Breakdown（可選）1/3 In Progress、Implementation 20/20 In Progress（1 個故事檔＋18 份實作 spec＋`deferred-work.md`，依狀態排序）；沒有空狀態
 - 標籤列計數與列表一致：史詩 4 張卡 = 4 Epics；故事 18 + 實作 spec 18 = 卡片上 24＋1＋1＋10 = 36 項；Done 18 = 7＋1＋1＋9
-- 截圖（未 commit）：`C:\Users\Gower\AppData\Local\Temp\claude\s\560814479459\scratchpad\shots\t1178-epics.png`、`C:\Users\Gower\AppData\Local\Temp\claude\s\560814479459\scratchpad\shots\t1178-epics-expanded.png`、`C:\Users\Gower\AppData\Local\Temp\claude\s\560814479459\scratchpad\shots\t1178-workflow.png`（含專案B 的實際標題，只供本機檢視，勿轉貼到公開處）
+- 截圖（未 commit）：`<使用者資料夾>\AppData\Local\Temp\claude\s\560814479459\scratchpad\shots\t1178-epics.png`、`<使用者資料夾>\AppData\Local\Temp\claude\s\560814479459\scratchpad\shots\t1178-epics-expanded.png`、`<使用者資料夾>\AppData\Local\Temp\claude\s\560814479459\scratchpad\shots\t1178-workflow.png`（含專案B 的實際標題，只供本機檢視，勿轉貼到公開處）
 - 專案B 的工作樹在本單期間有其他人的變更（原始碼與 .NET 建置輸出，修改時間有在本單實測之前也有之後），不是本單寫的；本單對專案B 只有讀取（`ls` / `grep` frontmatter 鍵 / 隔離實例的 `fs:*` 讀取）
 
 ### D176 檢查

@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.13.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-25T04:19:30+08:00"
+updated_at: "2026-12-25T04:30:37+08:00"
 session: "2026-12-25 04:07 第一百七十八 session：T1178 派工中（D1084）；U-275：A → 交接 CT 補 bmad story 對應規則（D1085）；PLAN-067 第 5 次週清查 T1179 派工中"
 next_ids:
   workorder: "T1181"
-  decision: "D1091"
+  decision: "D1092"
   bug: "BUG-288"
   plan: "PLAN-080"
   user: "U-278"
   action: "A-63"
 todo:
-  - "T1180 IN_PROGRESS（U-277：A，D1090）：日誌降噪（report-hook 的 helper 連線行、縮圖 render 每 1,000 次、`[ct-read-cache]` 0 read 不記）＋啟動記版本；worktree、API 額度 Worker（上限 USD 15.21）；收單合併後一起發 `0.8.5-pre.4`"
+  - "T1180 DONE（D1091）：日誌降噪＋啟動記版本，合併進 main `2af67770`（模式 ①，分支與 worktree 已刪）；API 額度 Worker USD 4.93；`app-paths-bootstrap.ts` 1 行屬塔台漏列、已接受補列；候選（未開單）：headless bat-server 啟動印版本；下次週清查量實際日誌量（預估少約 7 成）"
   - "使用者 2026-12-25 指示：等 T1179 收單後一起發 `0.8.5-pre.4`（含 T1178 `6ed5bbd7`；U-277：A 後再加 T1180）；發版照 `_local-rules.md`〈Release 流程實況〉：push（先跑 `.private/` 檢查樣式與金鑰掃描）→ `gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.5-pre.4` → 更版重點 → CHANGELOG / release-note / README → Pages"
   - "T1179 DONE（D1089）：PLAN-067 第 5 次週清查，新問題 0；CT BUG-011 PASS → CT 已 CLOSED（BMad-Guide D1313）；兩項提醒 CT 6.14.0 修文件（SKILL.md 摘要補 `--notify-id`、auto-session.md 加查版本方式），BAT 不需動作；BUG-282 無資料（維持 FIXED，下次再看）；BUG-273 第一次有 Windows renderer 停頓資料（已補進 BUG 單）；改善計畫 1（日誌降噪 a/b/c）、4（啟動記版本）→ U-277；再觀察：主行程 handle 1,840、renderer 長時間執行"
   - "U-275：A（D1085）→ CT 已定案（BMad-Guide D1309～D1311，交接 ACKNOWLEDGED，D1086）：每個 story 各跑一次 `bmad-build <spec-folder> <story-id>`、CT 不往方法論產出檔加欄位；隨 CT 6.14.0 發佈；BAT 不需改（T1178 讀取規則已符合）、預期無 BAT 版號需求；6.14.0 定案若改變再通知"

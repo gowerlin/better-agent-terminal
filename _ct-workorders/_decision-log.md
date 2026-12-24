@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-25 04:19 (UTC+8)（第一百七十八 session D1090：U-277：A，開 T1180）
+> 最後更新：2026-12-25 04:30 (UTC+8)（第一百七十八 session D1091：T1180 合併）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1091 | 2026-12-25 | T1180 收單 DONE、模式 ① 合併進 main `2af67770`；接受 `app-paths-bootstrap.ts` 偏差 | T1180 |
 | D1090 | 2026-12-25 | U-277：A → 開 T1180（日誌降噪＋啟動記版本），API 額度 Worker，併進 0.8.5-pre.4 | T1180 |
 | D1089 | 2026-12-25 | T1179 收單 DONE（週清查第 5 次，新問題 0；CT BUG-011 PASS）；改善計畫交 U-277 | T1179 / PLAN-067 |
 | D1088 | 2026-12-25 | U-276：A → T1178 模式 ① 合併進 main `6ed5bbd7`，分支與 worktree 已刪 | T1178 |
@@ -1068,6 +1069,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1091 2026-12-25 04:30 — T1180 收單 DONE，合併進 main
+
+- 產品 commit `412a11fa`（`ct/T1180`，base `bd6775c8`）；validated = head；typecheck 0 / 0、`test:unit` 全套 699 檔 / 12,318 項通過、vite build；新測試 15 項。API 額度 Worker 花費 USD 4.93（71 輪，上限 15.21），已寫入 `api_cost_usd`。
+- (a) report-hook 的 helper 連線兩行不記（在第一個 invoke 才決定，協定與權杖驗證不變）；(b) 縮圖 render 改為第 1 次與每 1,000 次各記一行；(c) `[ct-read-cache]` 只在 `read > 0` 記；(d) 啟動行加 `version=`。預估日誌少約 7 成，下次週清查實測。
+- 偏差：`electron/app-paths-bootstrap.ts` 1 行（傳 `app.getVersion()`），正是 (d) 指定的做法，是塔台開單時漏列 → 接受並補列 `affects_files`；bootstrap 白名單與順序不變。
+- 合併：補列後 `outOfScopeFiles` []，五條判準全部成立 → 模式 ①：`ct-merge/T1180` `--no-ff` → `2af67770`（parent1 `d8ab5c76` = base、parent2 `412a11fa`），產品樹與 head 相同；main `--ff-only`；worktree 移除、兩條分支刪除。
+- 發版前掃描：T1178 回報區的截圖路徑含家目錄 → 改成 `<使用者資料夾>`。
 
 ---
 
