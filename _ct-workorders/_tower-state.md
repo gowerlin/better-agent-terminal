@@ -4,26 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.13.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-25T04:18:09+08:00"
+updated_at: "2026-12-25T04:19:30+08:00"
 session: "2026-12-25 04:07 第一百七十八 session：T1178 派工中（D1084）；U-275：A → 交接 CT 補 bmad story 對應規則（D1085）；PLAN-067 第 5 次週清查 T1179 派工中"
 next_ids:
-  workorder: "T1180"
-  decision: "D1090"
+  workorder: "T1181"
+  decision: "D1091"
   bug: "BUG-288"
   plan: "PLAN-080"
   user: "U-278"
   action: "A-63"
-awaiting_user:
-  - id: "U-277"
-    workorder: "T1179"
-    kind: "decision"
-    source: "tower-question"
-    summary: "T1179 改善計畫 1（日誌降噪）與 4（啟動記版本）要不要先開小單、併進 0.8.5-pre.4"
-    options: ["A 開一張小單（降噪 a／b／c＋啟動記版本），做完併進 pre.4 再發（推薦）", "B 先發 pre.4，小單之後再做", "C 都不做"]
-    recommended: "A"
-    created_at: "2026-12-25T04:18:09+08:00"
 todo:
-  - "使用者 2026-12-25 指示：等 T1179 收單後一起發 `0.8.5-pre.4`（含 T1178 `6ed5bbd7`）；發版照 `_local-rules.md`〈Release 流程實況〉：push（先跑 `.private/` 檢查樣式與金鑰掃描）→ `gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.5-pre.4` → 更版重點 → CHANGELOG / release-note / README → Pages"
+  - "T1180 IN_PROGRESS（U-277：A，D1090）：日誌降噪（report-hook 的 helper 連線行、縮圖 render 每 1,000 次、`[ct-read-cache]` 0 read 不記）＋啟動記版本；worktree、API 額度 Worker（上限 USD 15.21）；收單合併後一起發 `0.8.5-pre.4`"
+  - "使用者 2026-12-25 指示：等 T1179 收單後一起發 `0.8.5-pre.4`（含 T1178 `6ed5bbd7`；U-277：A 後再加 T1180）；發版照 `_local-rules.md`〈Release 流程實況〉：push（先跑 `.private/` 檢查樣式與金鑰掃描）→ `gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.5-pre.4` → 更版重點 → CHANGELOG / release-note / README → Pages"
   - "T1179 DONE（D1089）：PLAN-067 第 5 次週清查，新問題 0；CT BUG-011 PASS（已轉 CT 塔台）；BUG-282 無資料（維持 FIXED，下次再看）；BUG-273 第一次有 Windows renderer 停頓資料（已補進 BUG 單）；改善計畫 1（日誌降噪 a/b/c）、4（啟動記版本）→ U-277；3（`--close-worker` / `--answer` 漏 `--notify-id`、執行 exe 查版本）轉 CT；再觀察：主行程 handle 1,840、renderer 長時間執行"
   - "U-275：A（D1085）→ CT 已定案（BMad-Guide D1309～D1311，交接 ACKNOWLEDGED，D1086）：每個 story 各跑一次 `bmad-build <spec-folder> <story-id>`、CT 不往方法論產出檔加欄位；隨 CT 6.14.0 發佈；BAT 不需改（T1178 讀取規則已符合）、預期無 BAT 版號需求；6.14.0 定案若改變再通知"
   - "T1178 DONE（D1087）：`ct/T1178` `ee34e048`→ U-276：A 已合併進 main `6ed5bbd7`（模式 ①，D1088；分支與 worktree 已刪，未 push、未發版）；兩頁共用 `loadBmadProject`、經典＋spec 流程、`_bmad/config.toml` 四層、v7 只偵測；專案B TextChat 實測兩頁都有資料、計數與列表一致；全套 test:unit 696 檔過；回覆檔已 RESOLVED 並通知 BMad-Guide；後續候選（未開單）：v7 票證樹列表（等 CT 6.14.0 / bmad7 定案後另開）、經典流程史詩狀態改讀 sprint-status `epic-N`（會改畫面，要決策）、工作流程頁依狀態分欄"
