@@ -4,13 +4,14 @@ schema_kind: workorder
 id: T1179
 title: "研究：每週日誌清查（PLAN-067 第 5 次）：2026-12-18 之後的 BAT 日誌、記憶體、CI 失敗紀錄（唯讀）；BUG-282 驗收、CT BUG-011 比對"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: maintenance
 priority: P2
 sizing: S
 created_at: "2026-12-25T04:06:14+08:00"
-updated_at: "2026-12-25T04:06:14+08:00"
+started_at: "2026-12-25T04:07:24+08:00"
+updated_at: "2026-12-25T04:07:24+08:00"
 depends_on: []
 related:
   - "PLAN-067（每週日誌清查；D323）；上一次清查 T1138（範本與比對基準，2026-12-18 09:48），再上一次 T1087"
