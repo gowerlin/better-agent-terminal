@@ -17,6 +17,7 @@ sizing: S
 isolation: worktree
 credit: api
 api_max_budget_usd: 15.21
+api_cost_usd: 4.93
 depends_on: []
 related:
   - "T1179〈改善計畫〉1、4（U-277：A，D1090）；T1138〈改善計畫〉5（降噪第一次提出）"
@@ -27,6 +28,7 @@ affects_files:
   - src/components/ControlTowerPanel.tsx
   - src/components/inbox/InboxDataSource.tsx
   - electron/logger.ts
+  - "electron/app-paths-bootstrap.ts （塔台收單補列：(d) 呼叫端傳版本，D1091）"
   - "electron/__tests__/** （只限本單新增或更新的測試）"
   - "electron/remote/__tests__/** （只限本單新增或更新的測試）"
   - "src/components/__tests__/** （只限本單新增或更新的測試）"
@@ -182,3 +184,9 @@ headless bat-server：不使用 `electron/logger.ts`（`scripts/bat-server.mjs` 
 
 - headless bat-server 啟動時是否也印版本（例如 `[bat-server] listening …` 行加 `version=`）：要改 `scripts/bat-server.mjs`，不在本單範圍。
 - 下次週檢（PLAN-067）量實際日誌量，對照本單 7 成的預估。
+
+### 塔台收尾補記（2026-12-25 04:29）
+
+- 偏差裁示：接受。`electron/app-paths-bootstrap.ts` 的 1 行改動（`logger.init` 多傳 `app.getVersion()`）正是 memory_overrides (d) 指定的做法，是塔台開單時 `affects_files` 漏列；已補列。bootstrap 的 import 白名單、第一個 import、不呼叫 `getPath` 都不變（`app-paths-bootstrap-order.test.ts` 守住）。
+- API 花費：`bat_get_state.apiCost` USD 4.93（71 輪，`final: true`），上限 15.21。
+- headless bat-server 啟動印版本：列低優先候選（未開單）。
