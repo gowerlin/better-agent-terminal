@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.13.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-25T04:30:37+08:00"
-session: "2026-12-25 04:07 第一百七十八 session：T1178 派工中（D1084）；U-275：A → 交接 CT 補 bmad story 對應規則（D1085）；PLAN-067 第 5 次週清查 T1179 派工中"
+updated_at: "2026-12-25T05:08:11+08:00"
+session: "2026-12-25 05:08 第一百七十八 session：T1178～T1180 DONE、已合併；`v0.8.5-pre.4` 已發佈（D1092）；CT 交接（D1085 / D1086）已定案；無進行中工單、無待決"
 next_ids:
   workorder: "T1181"
-  decision: "D1092"
+  decision: "D1093"
   bug: "BUG-288"
   plan: "PLAN-080"
   user: "U-278"
   action: "A-63"
 todo:
   - "T1180 DONE（D1091）：日誌降噪＋啟動記版本，合併進 main `2af67770`（模式 ①，分支與 worktree 已刪）；API 額度 Worker USD 4.93；`app-paths-bootstrap.ts` 1 行屬塔台漏列、已接受補列；候選（未開單）：headless bat-server 啟動印版本；下次週清查量實際日誌量（預估少約 7 成）"
-  - "使用者 2026-12-25 指示：等 T1179 收單後一起發 `0.8.5-pre.4`（含 T1178 `6ed5bbd7`；U-277：A 後再加 T1180）；發版照 `_local-rules.md`〈Release 流程實況〉：push（先跑 `.private/` 檢查樣式與金鑰掃描）→ `gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.5-pre.4` → 更版重點 → CHANGELOG / release-note / README → Pages"
+  - "`v0.8.5-pre.4` 已發佈（2026-12-25 05:03，D1092；T1178 史詩／工作流程頁 v6.12 spec 流程＋T1180 日誌降噪與啟動記版本）：CI 第一次 macOS runner 排不到被取消、`rerun --failed` 後全綠；更版重點、CHANGELOG / release-note / README（新增「BMad 史詩 / 工作流程」一行）/ `npm version` 已更新；Pages 綠、link-check 1875 / 0 錯、首頁 0.8.5-pre.4；NSIS 不需要"
   - "T1179 DONE（D1089）：PLAN-067 第 5 次週清查，新問題 0；CT BUG-011 PASS → CT 已 CLOSED（BMad-Guide D1313）；兩項提醒 CT 6.14.0 修文件（SKILL.md 摘要補 `--notify-id`、auto-session.md 加查版本方式），BAT 不需動作；BUG-282 無資料（維持 FIXED，下次再看）；BUG-273 第一次有 Windows renderer 停頓資料（已補進 BUG 單）；改善計畫 1（日誌降噪 a/b/c）、4（啟動記版本）→ U-277；再觀察：主行程 handle 1,840、renderer 長時間執行"
   - "U-275：A（D1085）→ CT 已定案（BMad-Guide D1309～D1311，交接 ACKNOWLEDGED，D1086）：每個 story 各跑一次 `bmad-build <spec-folder> <story-id>`、CT 不往方法論產出檔加欄位；隨 CT 6.14.0 發佈；BAT 不需改（T1178 讀取規則已符合）、預期無 BAT 版號需求；6.14.0 定案若改變再通知。bmad7-guide v7.3.0 已發布（BMad-Guide D1315，BAT 不需動作）；CT 6.14.0 另把 v7 執行改成 Amelia（`bmad-agent-dev`），定案後通知 BAT → 屆時再評估是否開 v7 票證樹列表單"
   - "T1178 DONE（D1087）：`ct/T1178` `ee34e048`→ U-276：A 已合併進 main `6ed5bbd7`（模式 ①，D1088；分支與 worktree 已刪，未 push、未發版）；兩頁共用 `loadBmadProject`、經典＋spec 流程、`_bmad/config.toml` 四層、v7 只偵測；專案B TextChat 實測兩頁都有資料、計數與列表一致；全套 test:unit 696 檔過；回覆檔已 RESOLVED 並通知 BMad-Guide；後續候選（未開單）：v7 票證樹列表（等 CT 6.14.0 / bmad7 定案後另開）、經典流程史詩狀態改讀 sprint-status `epic-N`（會改畫面，要決策）、工作流程頁依狀態分欄"
@@ -45,7 +45,7 @@ todo:
   - "候選（未開單，D303 暫不安排）：T0830 後續 SSH / Docker 精靈長呼叫接 operation id；PLAN-052 fetch-fingerprint Docker 分支、docker-acceptance 純函式測試；PLAN-058 卡片等待時可送出（只涉 Claude Agent 面板）；PLAN-043 Phase 3（從零安裝＋重開機接續，W5～W8，需驗收 VM，要做時另開 PLAN，D779）"
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
-  - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.4`（`-pre.N` 最多到 pre.9）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+  - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.5`（`-pre.N` 最多到 pre.9）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
