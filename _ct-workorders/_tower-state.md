@@ -4,28 +4,19 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.13.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-25T04:13:35+08:00"
+updated_at: "2026-12-25T04:15:31+08:00"
 session: "2026-12-25 04:07 第一百七十八 session：T1178 派工中（D1084）；U-275：A → 交接 CT 補 bmad story 對應規則（D1085）；PLAN-067 第 5 次週清查 T1179 派工中"
 next_ids:
   workorder: "T1180"
-  decision: "D1088"
+  decision: "D1089"
   bug: "BUG-288"
   plan: "PLAN-080"
   user: "U-277"
   action: "A-63"
-awaiting_user:
-  - id: "U-276"
-    workorder: "T1178"
-    kind: "decision"
-    source: "tower-question"
-    summary: "T1178（`ct/T1178` `ee34e048`）要不要合併進 main"
-    options: ["A 合併進 main（模式 ①，main 只多了塔台檔，無衝突），刪分支與 worktree（推薦）", "B 先保留分支，等你看過截圖再說", "C 不合併"]
-    recommended: "A"
-    created_at: "2026-12-25T04:13:35+08:00"
 todo:
   - "T1179 IN_PROGRESS：PLAN-067 第 5 次週清查（2026-12-18 09:48 之後的日誌、記憶體唯讀取樣、CI 失敗；BUG-282 驗收、CT BUG-011 以 12-18 14:32 為分界比對 `ask-invalid-input` / `no-message`，結果回報 CT 塔台）；yolo、不隔離、訂閱 Worker；收單後照 PLAN-067〈收單後〉更新 `last_review_at` 與清查紀錄、刪〈下次清查加查〉已查項"
   - "U-275：A（D1085）→ CT 已定案（BMad-Guide D1309～D1311，交接 ACKNOWLEDGED，D1086）：每個 story 各跑一次 `bmad-build <spec-folder> <story-id>`、CT 不往方法論產出檔加欄位；隨 CT 6.14.0 發佈；BAT 不需改（T1178 讀取規則已符合）、預期無 BAT 版號需求；6.14.0 定案若改變再通知"
-  - "T1178 DONE（D1087）：`ct/T1178` `ee34e048`（worktree 保留，未合併）；兩頁共用 `loadBmadProject`、經典＋spec 流程、`_bmad/config.toml` 四層、v7 只偵測；專案B TextChat 實測兩頁都有資料、計數與列表一致；全套 test:unit 696 檔過；回覆檔已 RESOLVED 並通知 BMad-Guide；合併等 U-276；後續候選（未開單）：v7 票證樹列表（等 CT 6.14.0 / bmad7 定案後另開）、經典流程史詩狀態改讀 sprint-status `epic-N`（會改畫面，要決策）、工作流程頁依狀態分欄"
+  - "T1178 DONE（D1087）：`ct/T1178` `ee34e048`→ U-276：A 已合併進 main `6ed5bbd7`（模式 ①，D1088；分支與 worktree 已刪，未 push、未發版）；兩頁共用 `loadBmadProject`、經典＋spec 流程、`_bmad/config.toml` 四層、v7 只偵測；專案B TextChat 實測兩頁都有資料、計數與列表一致；全套 test:unit 696 檔過；回覆檔已 RESOLVED 並通知 BMad-Guide；後續候選（未開單）：v7 票證樹列表（等 CT 6.14.0 / bmad7 定案後另開）、經典流程史詩狀態改讀 sprint-status `epic-N`（會改畫面，要決策）、工作流程頁依狀態分欄"
   - "D1067～D1074 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（CLI 2.1.354 / SDK 0.3.354、5.6 模型與計價）、T1173（codex 0.179.0、`gpt-6.3-astra`）、T1174（預設 Codex 模型 `gpt-6.3-astra`、文件，API 額度 Worker USD 3.31）都在 main，分支與 worktree 已刪；`v0.8.5-pre.2` 已發佈（D1074）；`CT_RUN_MODE` 測試繼承已修（`72ee286e`，D1073）；A-61 以 T1175 自動化驗收結案（D1077）：Claude 5.6 PASS；Codex 預設 `gpt-6.3-astra` 在 ChatGPT 帳號不能用 → **BUG-287（high）CLOSED：T1176 進 main `5c4cac39`（D1079），`v0.8.5-pre.3` 已發佈（D1080），A-62 安裝後 T1177 安裝版自動化驗收全 PASS（D1082）**；CT 6.12.1 已補 5.6 價目表（CT D1290，BAT 不需動作，README CT 欄 `>= v6.12.0` 不改；CT 待驗 5.6 session 寫入的模型字串）。觀察：codex 0.175 起 `-c` 只收 legacy 鍵清單，之後每次升 codex 核對 `legacy_fields.rs`；候選（要決策，未開單）：用 codex 的 `startup/trust` OSC 子紀錄偵測信任畫面；5.6 的服務端最低 CLI 版本沒有官方來源，`HEALTHY_MIN` 維持 2.1.280"
   - "BUG-286 CLOSED（A-60，D1065）：`v0.8.5-pre.1` 實機驗收通過；`ct/T1171`、`ct-merge/T1171` 已刪（U-269：A，D1066）"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"

@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-25 04:13 (UTC+8)（第一百七十八 session D1087：T1178 收單）
+> 最後更新：2026-12-25 04:15 (UTC+8)（第一百七十八 session D1088：T1178 合併進 main）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1088 | 2026-12-25 | U-276：A → T1178 模式 ① 合併進 main `6ed5bbd7`，分支與 worktree 已刪 | T1178 |
 | D1087 | 2026-12-25 | T1178 收單 DONE：史詩／工作流程頁支援 v6.12 spec 流程（`ee34e048`），合併等 U-276 | T1178 |
 | D1086 | 2026-12-25 | CT 接受 bmad story 對應缺口並定案（BMad-Guide D1309～D1311，CT 6.14.0）；BAT 不需改 | T1178 |
 | D1085 | 2026-12-25 | U-275：A → TextChat spec 進度對不上是 CT 規則缺口，交接 BMad-Guide 塔台補 bmad adapter 對應規則；T1178 照上游規則 | T1178 |
@@ -1065,6 +1066,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1088 2026-12-25 04:15 — U-276：A：T1178 模式 ① 合併進 main
+
+- 五條判準：main 從 base 起只多 `_ct-workorders/**`、`validated_sha` = head `ee34e048`、`outOfScopeFiles` [] 且 `touchesCtWorkorders` false、`conflicts` []、`dirty` [] 且主 checkout 乾淨 → 模式 ①。
+- 整合 worktree `ct-merge/T1178` 從 `00936ce9` 以 `--no-ff` 合併 → `6ed5bbd7`（parent1 `00936ce9` = base、parent2 `ee34e048`）；產品樹與 head 相同、不重跑驗收；main `--ff-only` → `6ed5bbd7`。
+- 清理：整合 worktree detach、`worktree remove` T1178、`git branch -d ct/T1178 ct-merge/T1178`。未 push、未發版。
 
 ---
 
