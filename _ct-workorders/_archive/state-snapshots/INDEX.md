@@ -1,9 +1,9 @@
 # State Snapshot INDEX
 
-> Last archived: 2026-12-22（Session 176 收工 — Session 172 收工快照 → 2026-Q4-d.md）
+> Last archived: 2026-12-24（Session 177 收工 — Session 173～174 收工快照 → 2026-Q4-d.md）
 > Hot path retains: session 132 收工快照、session 131 摘要 + Quick Recovery / 基本資訊 / 進度快照 / 環境快照 / YOLO 歷程
 > Archive root: `_ct-workorders/_archive/state-snapshots/`
-> Total archived entries: 163 (27 in Q2-a / 31 in Q2-b / 5 in Q2-c / 2 in Q3 / 27 in Q4-a / 36 in Q4-b / 19 in Q4-c / 16 in Q4-d)
+> Total archived entries: 164 (27 in Q2-a / 31 in Q2-b / 5 in Q2-c / 2 in Q3 / 27 in Q4-a / 36 in Q4-b / 19 in Q4-c / 17 in Q4-d)
 
 | # | Session | Date | File | Summary |
 |---|---------|------|------|---------|
@@ -197,3 +197,4 @@
 | 188 | 第一百六十九 session | 2026-12-14 | 2026-Q4-d.md | 第一百六十九 session 收工快照, PLAN-076 / 077 DONE, v0.8.4-pre.1 |
 | 189 | 第一百七十、一百七十一 session | 2026-12-20 | 2026-Q4-d.md | 第一百七十、一百七十一 session 收工快照, PLAN-078 W0～W6, v0.8.4-pre.2 / pre.3 |
 | 190 | 第一百七十二 session | 2026-12-20 | 2026-Q4-d.md | 第一百七十二 session 收工快照, v0.8.4-pre.4 / pre.5, PLAN-078 DONE, BUG-285 CLOSED |
+| 191 | 第一百七十三～一百七十四 session | 2026-12-21 | 2026-Q4-d.md | 第一百七十三～一百七十四 session 收工快照, PLAN-079 DONE, v0.8.4 正式版, v0.8.5-pre.1, BUG-286 CLOSED |
