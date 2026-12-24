@@ -92,6 +92,8 @@ describe('bootstrap runtime behaviour', () => {
           throw new Error(`unexpected getPath(${name})`)
         },
         setPath: (name: string, value: string) => calls.push(`setPath:${name}:${value}`),
+        // T1180: the bootstrap passes the app version to logger.init (not recorded in `calls`)
+        getVersion: () => '9.9.9-t1180',
       },
     }))
     delete process.env.BAT_RUNTIME
@@ -132,6 +134,18 @@ describe('bootstrap runtime behaviour', () => {
     const files = fs.readdirSync(path.join(target, 'Logs'))
     expect(files).toHaveLength(1)
     expect(files[0]).toMatch(/^debug-\d{8}-\d{6}\.log$/)
+  })
+
+  it('T1180: the bootstrap\'s [startup] line carries the app version', async () => {
+    process.argv = ['electron', '.', '--runtime=95']
+    const target = path.join(appData, 'BetterAgentTerminal-runtime-95')
+    fs.mkdirSync(target, { recursive: true })
+    fs.writeFileSync(path.join(target, 'settings.json'), JSON.stringify({ logLevel: 'debug' }))
+    await import('../app-paths-bootstrap')
+    const files = fs.readdirSync(path.join(target, 'Logs'))
+    expect(files).toHaveLength(1)
+    const text = fs.readFileSync(path.join(target, 'Logs', files[0]), 'utf-8')
+    expect(text).toMatch(/\[startup\] Debug logging started\. PID=\d+ version=9\.9\.9-t1180 argv=/)
   })
 
   it('--runtime= wins over BAT_RUNTIME and renames the legacy runtime directory', async () => {

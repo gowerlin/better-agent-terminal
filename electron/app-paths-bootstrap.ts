@@ -57,7 +57,8 @@ export const resolvedUserData: string = migrationReport.userData
 // T0485: the disk log only needs fs, so it starts here instead of in app.whenReady()
 // (where logger.init is now a settings refresh). A crash in any later module body —
 // a native addon failing to load, for example — then ends up in Logs/ (BUG-116).
-logger.init(resolvedUserData, logger.readSettings(resolvedUserData))
+// T1180: the app version goes into the `[startup]` line (logger.ts does not import electron).
+logger.init(resolvedUserData, logger.readSettings(resolvedUserData), app.getVersion())
 installEarlyCrashCapture()
 
 // T0485: before every other module body, so nothing sees the minimal GUI-launch PATH.

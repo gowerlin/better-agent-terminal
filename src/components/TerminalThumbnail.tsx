@@ -225,11 +225,17 @@ function isMiddleButtonOnTab(e: React.MouseEvent): boolean {
 }
 
 const dlog = (...args: unknown[]) => window.electronAPI?.debug?.log(...args)
+/** T1180: the render log line is written for render #1 and then every this many renders. */
+export const THUMBNAIL_RENDER_LOG_EVERY = 1000
+/** T1180: whether render #`count` (1-based, all thumbnails together) writes the `[render]` line. */
+export function shouldLogThumbnailRender(count: number): boolean {
+  return count === 1 || count % THUMBNAIL_RENDER_LOG_EVERY === 0
+}
 let thumbRenderCount = 0
 export const TerminalThumbnail = memo(function TerminalThumbnail({ terminal, isActive, isSplit, onClick, onSplitTerminal, onSetSupervisor, onClearSupervisor, towerTitle, workerCount = 0, reportedWorkerCount = 0, onCloseWorker, onCloseReportedWorkers, onCloseTerminal }: TerminalThumbnailProps) {
   const { t } = useTranslation()
   thumbRenderCount++
-  if (thumbRenderCount <= 30 || thumbRenderCount % 50 === 0) {
+  if (shouldLogThumbnailRender(thumbRenderCount)) {
     dlog(`[render] Thumbnail render #${thumbRenderCount} id=${terminal.id.slice(0,8)} active=${isActive}`)
   }
   const [preview, setPreview] = useState<string>(previewCache.get(terminal.id) || '')

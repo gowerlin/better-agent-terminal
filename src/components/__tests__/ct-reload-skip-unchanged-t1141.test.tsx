@@ -233,11 +233,15 @@ describe('Control Tower panel re-read', () => {
     const round = disk.takeAllReads()
     expect(round.filter(p => p.startsWith(`${CT}/T`) || p.endsWith('_decision-log.md') || p.endsWith('_tower-state.md') || p.endsWith('_bug-tracker.md'))).toEqual([])
     expect(round).toContain(`${CT}/_backlog.md`) // missing: asked for again on every round
-    expect(log.mock.calls.map(c => String(c[0]))).toContain('[ct-read-cache] panel orders: 3 unchanged, 0 read')
+    // T1180: a round that re-read nothing writes no `[ct-read-cache]` line; a round that read some does
+    const cacheLines = () => log.mock.calls.map(c => String(c[0])).filter(l => l.startsWith('[ct-read-cache] panel orders:'))
+    expect(cacheLines()).not.toContain('[ct-read-cache] panel orders: 3 unchanged, 0 read')
+    expect(cacheLines().every(l => !l.endsWith(' 0 read'))).toBe(true)
 
     disk.write(`${CT}/T0002-b.md`, order('T0002', 'BLOCKED', 'T0002 renamed'))
     await disk.touch()
     expect(disk.takeReads()).toEqual([`${CT}/T0002-b.md`])
+    expect(cacheLines()).toContain('[ct-read-cache] panel orders: 2 unchanged, 1 read')
     expect(orderRows().some(r => r.includes('T0002 renamed'))).toBe(true)
 
     fireEvent.click(document.querySelector('.ct-refresh-btn')!)
@@ -300,15 +304,19 @@ describe('Inbox re-read', () => {
 
   it('loadInboxFiles with a cache gives the same data as a full read and reads only changed files', async () => {
     const disk = makeDisk(files())
-    install(disk)
+    const log = install(disk)
+    // T1180: `[ct-read-cache] inbox orders` is written only when some order was read
+    const cacheLines = () => log.mock.calls.map(c => String(c[0])).filter(l => l.startsWith('[ct-read-cache] inbox orders:'))
     const cache = new CtReadCache()
     const first = await loadInboxFiles(WS, { cache })
+    expect(cacheLines()).toEqual(['[ct-read-cache] inbox orders: 0 unchanged, 2 read'])
     expect(first).toEqual(await loadInboxFiles(WS))
     disk.takeReads()
 
     const again = await loadInboxFiles(WS, { cache })
     expect(disk.takeReads()).toEqual([])
     expect(again).toEqual(first)
+    expect(cacheLines()).toEqual(['[ct-read-cache] inbox orders: 0 unchanged, 2 read']) // 2 unchanged, 0 read: no line
 
     disk.write(`${CT}/T0002-b.md`, order('T0002', 'IN_PROGRESS'))
     disk.write(`${CT}/_tower-state.md`, STATE.replace('first', 'second'))
@@ -316,6 +324,7 @@ describe('Inbox re-read', () => {
     expect(new Set(disk.takeReads())).toEqual(new Set([`${CT}/T0002-b.md`, `${CT}/_tower-state.md`]))
     expect(changed).toEqual(await loadInboxFiles(WS))
     expect(changed.orderStatuses).toContain('IN_PROGRESS')
+    expect(cacheLines().at(-1)).toBe('[ct-read-cache] inbox orders: 1 unchanged, 1 read')
   })
 
   it('the data source keeps its cache across fs:changed and follows a change', async () => {

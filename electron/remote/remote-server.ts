@@ -61,7 +61,19 @@ interface HelperConnection {
   connectionId: string
   /** T0451 (T0445 #9): answered the last heartbeat ping (or just authenticated). */
   alive: boolean
+  /**
+   * T1180: the `Helper authenticated` line — `pending` until the first invoke (written then, or
+   * at disconnect), `quiet` while the connection has only invoked `HELPER_QUIET_CHANNEL`
+   * (neither it nor `Helper disconnected` is written), `logged` once written.
+   */
+  authLog: 'pending' | 'quiet' | 'logged'
 }
+
+/**
+ * T1180: `bat-hook.mjs` opens one connection per claude hook, only for this channel; every
+ * report is already in `bat-scripts.log`, so its connect / disconnect lines are not written.
+ */
+export const HELPER_QUIET_CHANNEL = 'terminal:report-hook'
 
 /** T0451: what `acceptHelper` made of a capability auth. */
 type HelperAcceptResult = 'accepted' | 'rejected' | 'connection-limit' | 'throttled'
@@ -1052,9 +1064,27 @@ export class RemoteServer {
       role,
       connectionId: randomBytes(8).toString('hex'),
       alive: true,
+      authLog: 'pending',
     })
-    this.log.log(`[RemoteServer] Helper authenticated: role=${role} terminal=${terminalId}`)
     return 'accepted'
+  }
+
+  private logHelperAuthenticated(helper: HelperConnection): void {
+    helper.authLog = 'logged'
+    this.log.log(`[RemoteServer] Helper authenticated: role=${helper.role} terminal=${helper.terminalId}`)
+  }
+
+  /**
+   * T1180: decides the deferred `Helper authenticated` line on a helper's frame — an invoke of
+   * `HELPER_QUIET_CHANNEL` keeps the connection quiet, any other invoke writes the line (once).
+   */
+  private noteHelperFrameForLog(helper: HelperConnection, frame: RemoteFrame): void {
+    if (helper.authLog === 'logged' || frame.type !== 'invoke') return
+    if (frame.channel === HELPER_QUIET_CHANNEL) {
+      helper.authLog = 'quiet'
+      return
+    }
+    this.logHelperAuthenticated(helper)
   }
 
   private logHelperThrottled(role: HelperCapabilityRole, terminalId: string): void {
@@ -1069,6 +1099,9 @@ export class RemoteServer {
     const helper = this.helpers.get(ws)
     if (!helper) return
     this.helpers.delete(ws)
+    // T1180: a connection that only reported hooks writes neither line.
+    if (helper.authLog === 'quiet') return
+    if (helper.authLog === 'pending') this.logHelperAuthenticated(helper)
     this.log.log(`[RemoteServer] Helper disconnected: role=${helper.role} terminal=${helper.terminalId}`)
   }
 
@@ -1080,6 +1113,7 @@ export class RemoteServer {
   private async handleHelperFrame(ws: WebSocket, frame: RemoteFrame): Promise<void> {
     const helper = this.helpers.get(ws)
     if (!helper) return
+    this.noteHelperFrameForLog(helper, frame)
     const capability = this.helperCapabilities?.lookup(helper.capabilityKey) ?? null
     if (!capability) {
       this.log.warn(`[RemoteServer] Helper capability revoked: role=${helper.role} terminal=${helper.terminalId}`)
