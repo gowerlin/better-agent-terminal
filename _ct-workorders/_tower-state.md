@@ -2,10 +2,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.12.1"
+ct_version: "6.13.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-24T15:37:56+08:00"
-session: "2026-12-24 15:37 第一百七十七 session 收工（CT 6.12.1，BAT 0.8.5-pre.3）：無進行中工單、無待決；CT 6.13.0 已發布（BAT 不需動作）；起手見起手式「第一百七十八 session 起手」；下一件 PLAN-067 週清查 12-25"
+updated_at: "2026-12-25T03:39:57+08:00"
+session: "2026-12-25 03:39 第一百七十八 session 開工（CT 6.13.0，BAT 0.8.5-pre.3）：無進行中工單、無待決；PLAN-067 週清查今天到期（上次 12-18，7 天），等使用者同意才開單"
 next_ids:
   workorder: "T1178"
   decision: "D1084"
@@ -52,7 +52,9 @@ reminders:
 
 > 🛏 **第一百七十七 session 收工**（2026-12-24 15:37 (UTC+8)，CT v6.12.1、BAT `0.8.5-pre.3`；塔台 session `bf92c87b-5b08-45c4-a9d1-caa993bed007`）：只開工與收 CT 6.13.0 發布通知（BAT 不需動作）；封存 Session 173～174 快照；已 push。
 
-> 最後更新:2026-12-24 15:37 (UTC+8) — **第一百七十七 session 收工**：交接見起手式「第一百七十八 session 起手」。
+> 最後更新:2026-12-25 03:39 (UTC+8) — **第一百七十八 session 開工**：CT v6.13.0（本機已升）、BAT `0.8.5-pre.3`；塔台 session `e3ea513c-9fb6-4111-b80a-3e6c0a736c56`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超；熱區 T 89 / BUG 20 / PLAN 19 / EXP 1，無非終態工單；`main` = `origin/main` `1daf665e`；`apiCreditWorker` enabled、剩餘估計 119.4471 / 200（期末 2027-01-05）；PLAN-067 上次 12-18（7 天，今天到期）。
+>
+> 前次:2026-12-24 15:37 (UTC+8) — **第一百七十七 session 收工**：交接見起手式「第一百七十八 session 起手」。
 >
 > **下次起手**：無進行中工單、沒有待你決定 / 待你執行；BUG-287 已 CLOSED（D1082）。
 > - PLAN-067 週清查 2026-12-25：BUG-282 日誌；CT BUG-011 比對 `ask-invalid-input` / `no-message`（分界 12-18 14:32）；renderer 記憶體。可先用 API 預整理 `node tools/api-prep/run.mjs logs` 預篩。
