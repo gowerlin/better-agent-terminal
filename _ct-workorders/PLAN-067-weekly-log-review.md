@@ -6,10 +6,10 @@ title: "每週日誌清查：每週檢查一次 BAT 日誌、程序記憶體與�
 status: IN_PROGRESS
 priority: medium
 created_at: "2026-11-25T01:11:21+08:00"
-updated_at: "2026-12-20T13:16:51+08:00"
+updated_at: "2026-12-25T04:18:09+08:00"
 review_interval_days: 7
-last_review_at: "2026-12-18T09:48:42+08:00"
-last_review_workorder: T1138
+last_review_at: "2026-12-25T04:17:29+08:00"
+last_review_workorder: T1179
 links:
   source: "使用者 2026-11-25 第一百三十 session `*plan`；D323"
   related: [T0892, BUG-216, BUG-217, BUG-218]
@@ -52,7 +52,7 @@ T0892（2026-11-25）第一次檢查 `v0.8.0-pre.1` 的日誌，就找到 BUG-21
 
 ### 下次清查加查（一次性，查完從這裡刪掉）
 
-- **`[notify-hold] reminder clicked … front=`**（A-43 略過改觀察，D876，2026-12-11）：`v0.8.3-pre.2` 起使用者實際點草稿提醒系統通知的紀錄。列出每筆 `front=` 值與次數；`restored` / `focused` 正常，`disabled` 只應在 Settings 關閉該開關時出現；點擊後沒有這一行、或 `front=` 是其他值（例如失敗）→ 列為問題。一週內沒有點過就寫「無資料」，留到下一次。
+- **`[notify-hold] reminder clicked … front=`**（A-43 略過改觀察，D876，2026-12-11）：`v0.8.3-pre.2` 起使用者實際點草稿提醒系統通知的紀錄。列出每筆 `front=` 值與次數；`restored` / `focused` 正常，`disabled` 只應在 Settings 關閉該開關時出現；點擊後沒有這一行、或 `front=` 是其他值（例如失敗）→ 列為問題。一週內沒有點過就寫「無資料」，留到下一次。（T1179：無資料，本期沒有草稿提醒，續留）
 
 ### 收單後（塔台）
 
@@ -67,3 +67,4 @@ T0892（2026-11-25）第一次檢查 `v0.8.0-pre.1` 的日誌，就找到 BUG-21
 | 2026-12-03 | T1042 | 2026-11-25 之後（debug 日誌只覆蓋 11-30 06:53 起）的日誌、記憶體、CI 失敗 | 沒有新功能回歸；4 次升級全部接回 holder；BUG-216 / 217 確認已修；記憶體與 T0892 同量級。既有行為：Windows 關機後 agent 分頁無法一鍵恢復、升級空檔 helper 連線失敗、debug 日誌保留不到一週，另 2 項小修 | U-126（要開哪些 BUG / PLAN，使用者裁示） |
 | 2026-12-10 | T1087 | 2026-12-03 之後的日誌（12-01 起全部保留，無缺口）、記憶體、CI 失敗 | 新功能紀錄正常；6 次升級全部接回 holder；9 次關機都寫出結束紀錄，但 4 次 Terminal Server 先死、recovery 清掉 session id（12 個分頁只能用 `--resume` 選單）；claude Worker 派到新資料夾停在信任提示 1 次；helper 連線重試沒有日誌；T1042 的 5 項改善 4 項確認生效 | U-175（要開哪些 BUG / PLAN，使用者裁示） |
 | 2026-12-18 | T1138 | 2026-12-10 19:51 之後的日誌（無缺口）、T1092 一週記憶體 CSV、CI 失敗 | 7 次升級全部接回 holder；4 次關機都寫出結束紀錄；BUG-271 修正實機生效；停頓診斷 0 筆；CI 18 run 0 失敗；主行程記憶體斜率 0.38 MB/小時（未達門檻），renderer 隨分頁數成長（再觀察）；新小問題 2 個＋BUG-271 剩餘缺口＋日誌降噪 | BUG-271 CLOSED（D942）；後續單交 U-227；取樣排程已移除，目錄因多一個空的 `.sonar` 未刪（U-228） |
+| 2026-12-25 | T1179 | 2026-12-18 09:48 之後的日誌（無缺口）、記憶體唯讀取樣 3 次、CI 失敗 | 新問題 0；11 次安裝（10 升級＋1 同版重裝）全部接回 holder；3 次關機＋1 次開機時間判斷都列出 agent 分頁；CT BUG-011 PASS（分界前後 `ask-invalid-input` / `no-message` 都 0）；BUG-282 無資料（沒有一鍵恢復）；T1142 兩項生效；CI 24 run 0 失敗；`sk-ant-` / `batcap.` 0；BUG-273 第一次有停頓資料（Windows renderer 1.2 s / 2.8 s）；日誌量 6.9 MB / 天（helper 連線＋縮圖 75%，新增 `[ct-read-cache]` 5.8%）；主行程 handle 1,840 再觀察 | 改善計畫 1（降噪）、4（啟動記版本）交 U-277；3 轉 CT |

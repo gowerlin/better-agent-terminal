@@ -45,3 +45,4 @@ links:
 - 2026-12-10 20:10 開單（U-183：A，D823）→ FIXING：診斷工單 T1100（只記錄、不改行為）；有資料後再決定修法（例：git handler 改非同步）。請回報者下次卡住時執行 `sample <主程序 PID> 10`（issue 回覆時一併說明）。
 - 2026-12-10 20:24 T1100 DONE（`bb2d5820`，分支 `ct/T1100`，D829）：只加日誌、不改行為——`[main-stall] ~<ms>ms`（每 1 s 計時器、≥ 2 s 記）、`late pong … <ms>ms since the previous pong`、`[renderer-longtask] ~<ms>ms`（≥ 1 s、1 s 內合併）、`[git] slow <子命令> <ms>ms`（≥ 1 s，只記子命令名）。狀態改回 OPEN：等合併發版後，回報者卡住時的日誌＋ `sample` 再找根因。
 - 2026-12-10 22:05 診斷日誌隨 `v0.8.3-pre.1` 發佈（D844）；issue #39 已請回報者下次卡住時附日誌與 `sample`。
+- 2026-12-25 04:18 T1179 週清查（本機 Windows，不是回報者的 macOS）：第一次有停頓資料——`[renderer-longtask] ~2781ms`（12-20 06:07:54Z，`0.8.4-pre.1`）、`~1190ms`（12-20 11:04:06Z，`0.8.4-pre.4`）；`[main-stall]` / `[git] slow` / `late pong` 都 0（renderer 卡、主行程沒卡）。前後日誌看不出原因（helper 連線、縮圖 render、`[ct-read-cache]`；一筆前 0.9 s 是 `focus regain`）。T1179 建議：再出現時考慮讓 `[renderer-longtask]` 附上當下可見的面板。狀態維持 OPEN，仍等回報者資料。
