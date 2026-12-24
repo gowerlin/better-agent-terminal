@@ -2,10 +2,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.12.0"
+ct_version: "6.12.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-22T15:28:03+08:00"
-session: "2026-12-22 12:28 第一百七十六 session 收工（CT 6.12.0，BAT 0.8.5-pre.2）：Claude 5.6 / Codex 新模型 T1172～T1174 → `v0.8.5-pre.2` 已發佈（D1074）；A-61 待你驗收；起手見起手式「第一百七十七 session 起手」"
+updated_at: "2026-12-24T12:55:36+08:00"
+session: "2026-12-24 12:55 第一百七十七 session 開工（CT 6.12.1，BAT 0.8.5-pre.3）：熱區無進行中工單；PLAN-067 週清查明天 12-25 到期"
 next_ids:
   workorder: "T1178"
   decision: "D1084"
@@ -52,7 +52,7 @@ reminders:
 
 > 🛏 **第一百七十六 session 收工**（2026-12-22 12:28 (UTC+8)，CT v6.12.0（本機已裝 6.12.1）、BAT `0.8.5-pre.2`；塔台 session `0ea494a3-22fe-4aeb-a19b-495e975e5b66`；第一百七十五 session 只開工）：Claude Opus / Sonnet 5.6 與 Codex 新模型（T1172～T1174）→ `v0.8.5-pre.2`（D1067～D1074）；CT 6.12.1 補 5.6 價目表；已 push。
 
-> 最後更新:2026-12-22 12:28 (UTC+8) — **第一百七十六 session 收工**：交接見起手式「第一百七十七 session 起手」。
+> 最後更新:2026-12-24 12:55 (UTC+8) — **第一百七十七 session 開工**（見起手式）；前次 2026-12-22 12:28 第一百七十六 session 收工：交接見起手式「第一百七十七 session 起手」。
 >
 > **下次起手**：無進行中工單；BUG-287 已 CLOSED（T1177 PASS，D1082）；A-61 已由 T1175 結案（D1077）。
 > - PLAN-067 週清查 2026-12-25：BUG-282 日誌；CT BUG-011 比對 `ask-invalid-input` / `no-message`（分界 12-18 14:32）；renderer 記憶體。可先用 API 預整理 `node tools/api-prep/run.mjs logs` 預篩。
@@ -175,6 +175,10 @@ reminders:
 ## 🌅 起手式（Quick Recovery）
 
 > 最後更新：2026-12-22 12:28 UTC+8（第一百七十六 session 收工）
+
+### 第一百七十七 session 開工（2026-12-24 12:55 (UTC+8)）
+- CT v6.12.1、BAT `0.8.5-pre.3`；塔台 session `bf92c87b-5b08-45c4-a9d1-caa993bed007`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超
+- 熱區（D1083 歸檔後）T 89 / BUG 20 / PLAN 19 / EXP 1，無非終態工單；`main` = `origin/main` `0de92b2c`；`apiCreditWorker` enabled、剩餘估計 131.8496 / 200；PLAN-067 上次 12-18 09:48（6 天，明天到期）；12-22 12:28 收工後 T1175～T1177、D1075～D1083 屬第一百七十六 session 延續
 
 ### 第一百七十七 session 起手（第一百七十六 session 收工交接，2026-12-22 12:28 (UTC+8)）
 - 熱區無進行中工單；BUG-287 CLOSED（T1177 安裝版自動化驗收全 PASS，D1082）；A-61 已由 T1175 結案（D1077）
