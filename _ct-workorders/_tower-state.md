@@ -4,16 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.13.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-25T03:39:57+08:00"
-session: "2026-12-25 03:39 第一百七十八 session 開工（CT 6.13.0，BAT 0.8.5-pre.3）：無進行中工單、無待決；PLAN-067 週清查今天到期（上次 12-18，7 天），等使用者同意才開單"
+updated_at: "2026-12-25T03:44:30+08:00"
+session: "2026-12-25 03:44 第一百七十八 session：BMad-Guide 交接 → T1178 派工中（worktree `ct/T1178`，D1084）；PLAN-067 週清查今天到期，等使用者同意才開單"
 next_ids:
-  workorder: "T1178"
-  decision: "D1084"
+  workorder: "T1179"
+  decision: "D1085"
   bug: "BUG-288"
   plan: "PLAN-080"
   user: "U-275"
   action: "A-63"
 todo:
+  - "T1178 IN_PROGRESS（D1084）：BMad-Guide 交接（BMad-Guide D1305），指揮塔「史詩」「工作流程」頁支援 v6.12.4 經典與 spec 流程、路徑依 `_bmad` 設定、空狀態依版本；worktree `ct/T1178`（base `0d35011b`）；v7.3.0 本單只做偵測與提示，等 BMad-Guide T0699 對照表轉來後另開單；收單後補 `_reply-2026-12-25-bat-panel-bmad-epic-workflow.md`（原因、commit、專案B TextChat 實測）並通知 BMad-Guide 塔台"
   - "D1067～D1074 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（CLI 2.1.354 / SDK 0.3.354、5.6 模型與計價）、T1173（codex 0.179.0、`gpt-6.3-astra`）、T1174（預設 Codex 模型 `gpt-6.3-astra`、文件，API 額度 Worker USD 3.31）都在 main，分支與 worktree 已刪；`v0.8.5-pre.2` 已發佈（D1074）；`CT_RUN_MODE` 測試繼承已修（`72ee286e`，D1073）；A-61 以 T1175 自動化驗收結案（D1077）：Claude 5.6 PASS；Codex 預設 `gpt-6.3-astra` 在 ChatGPT 帳號不能用 → **BUG-287（high）CLOSED：T1176 進 main `5c4cac39`（D1079），`v0.8.5-pre.3` 已發佈（D1080），A-62 安裝後 T1177 安裝版自動化驗收全 PASS（D1082）**；CT 6.12.1 已補 5.6 價目表（CT D1290，BAT 不需動作，README CT 欄 `>= v6.12.0` 不改；CT 待驗 5.6 session 寫入的模型字串）。觀察：codex 0.175 起 `-c` 只收 legacy 鍵清單，之後每次升 codex 核對 `legacy_fields.rs`；候選（要決策，未開單）：用 codex 的 `startup/trust` OSC 子紀錄偵測信任畫面；5.6 的服務端最低 CLI 版本沒有官方來源，`HEALTHY_MIN` 維持 2.1.280"
   - "BUG-286 CLOSED（A-60，D1065）：`v0.8.5-pre.1` 實機驗收通過；`ct/T1171`、`ct-merge/T1171` 已刪（U-269：A，D1066）"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"

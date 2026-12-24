@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-22 15:28 (UTC+8)（第一百七十六 session D1083：*archive 641 張）
+> 最後更新：2026-12-25 03:44 (UTC+8)（第一百七十八 session D1084：BMad-Guide 交接 → T1178）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1084 | 2026-12-25 | BMad-Guide 交接（史詩／工作流程頁對 v6.12.4 spec 流程空白）→ 開 T1178 派工；v7.3.0 本單只做偵測與提示 | T1178 |
 | D1083 | 2026-12-22 | *archive：641 張已結單據移到 `_archive/`，索引重建 | — |
 | D1082 | 2026-12-22 | T1177 收單 DONE（全 PASS）→ BUG-287 CLOSED | T1177 / BUG-287 |
 | D1081 | 2026-12-22 | A-62：完成（已安裝 `0.8.5-pre.3`）；開 T1177 自動化驗收 | T1177 / BUG-287 |
@@ -1061,6 +1062,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1084 2026-12-25 03:44 — BMad-Guide 交接：指揮塔「史詩」「工作流程」頁對 v6.12.4 spec 流程專案空白 → T1178
+
+- **來源**：BMad-Guide 塔台跨 session 通知（BMad-Guide D1305），正式紀錄是 BMad-Guide repo 的 `_ct-workorders/_handover-2026-12-25-bat-panel-bmad-epic-workflow.md`。現象：專案B TextChat（manifest 6.12.4，spec 流程，沒有 `epics.md`／`sprint-status.yaml`）兩頁的標籤列計數有值，列表卻顯示空狀態。
+- **決定**（塔台裁示，範圍內、可回頭）：開 **T1178**（bugfix、P1、L、worktree、訂閱 Worker；L 級不符合 API 額度 Worker 的判斷表）。範圍：查原因（檔案:行）；支援 v6.12.4 經典流程與 spec 流程；產出路徑改讀 `_bmad` 設定；空狀態依版本與流程顯示；計數與列表共用同一份結果。**v7.3.0 本單只做偵測與提示**，完整的 ticket 樹列表等 BMad-Guide T0699 對照表轉來後另開單，以免猜測 v7 的檔案結構。
+- 派工 exit 0、`started: 2026-12-24T19:44:18.882Z`，分支 `ct/T1178`、base `0d35011b`。回覆寫在 `_reply-2026-12-25-bat-panel-bmad-epic-workflow.md`（ACKNOWLEDGED），收單後補上原因與實測結果。
 
 ---
 
