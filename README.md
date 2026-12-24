@@ -67,6 +67,7 @@
 ### 🏗️ Control Tower 整合
 - **看板檢視** — 視覺化管理工單狀態（待辦 / 進行中 / 已完成）
 - **總覽** — 塔台狀態（最後更新、進行中工單；CT 寫了摘要時另有下一個編號與待辦）與 Control Tower 設定的生效值與來源（專案 / 使用者 / 預設），檔案改了自動更新；設定可直接在表上修改或移除某一層的值（塔台下次開工或 `*rescan` 時套用）；有 `sprint-status.yaml` 時另顯示 Sprint 進度
+- **BMad 史詩 / 工作流程** — 讀 BMad-Method v6 的經典流程（`epics.md`、`sprint-status.yaml`）與 v6.12 spec 流程（`specs/*/SPEC.md`、`stories.yaml`），產出路徑依專案的 `_bmad/config.toml`；BMad v7 目前只偵測並提示（`>= 0.8.5-pre.4`）
 - **工單操作** — 一鍵執行 `ct-exec`、`ct-done`、`ct-sync`，並依 default agent 自動選擇 Claude `/` 或 Codex `$` 前綴
 - **CtToast 通知** — 工單狀態變更即時通知
 - **塔台 / Worker 分頁** — 派工分頁標題顯示 `Agent · Worker · T####`、回報後標示 ✓；塔台分頁標題 `Agent · Tower`；塔台可回收自己派出的 Worker 分頁（`bat-terminal.mjs --close-worker`），或右鍵批次關閉已回報的 Worker

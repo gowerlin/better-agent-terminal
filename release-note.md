@@ -2,6 +2,36 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.5-pre.4（2026-12-25）
+
+版號 0.8.5-pre.4，接續 `v0.8.5-pre.3`。
+
+## 修正
+
+- 指揮塔的「史詩」「工作流程」頁現在看得懂 BMad v6.12 的 spec 流程（`bmad-spec` 產出的 `specs/*/SPEC.md`、`stories.yaml`、`stories/*.md` 與 `implementation-artifacts/spec-*.md`）。以前這類專案的列表一定是空的，提示也叫你去跑 `create-epics-and-stories`。
+  - 同一個專案裡經典流程（`epics.md`、`sprint-status.yaml`）和 spec 流程並存時，兩種都會列出；只用經典流程的專案，畫面和以前一樣。
+  - 產出資料夾改依專案的 `_bmad/config.toml` 設定（含 `config.user.toml` 與 `custom/` 的覆寫），不再固定讀 `_bmad-output/`。
+  - 這兩頁的標籤列改成顯示 BMad 的數字（史詩、故事、spec、完成數），和下方列表用同一份資料；以前顯示的是工單數，所以會出現「上面有數字、下面是空的」。
+  - 空狀態的提示會依偵測到的版本與流程給對的指令。偵測到 BMad v7 時會說明 v7 的列表之後才支援，不再推薦 v7 已經退場的指令。
+
+## 更新
+
+- 日誌變小：hook 回報的 helper 連線、終端縮圖重畫、指揮塔重讀沒有變動的檔，這三類大量重複的行改成不記或少記，預估日誌量少約七成。其他紀錄與所有功能不變。
+- 每次啟動的日誌第一行會記下 BAT 版本（`version=…`），回報問題時比較好對照。
+
+## 已知事項
+
+- BMad v7（票證樹）的史詩與工作流程列表還沒支援，本版只偵測並提示。
+- spec 流程的故事進度只讀 `stories/<id>-*.md`。故事做完後沒有留下這個檔的，會顯示「未建檔」。這是 Control Tower 舊的派工寫法造成的，Control Tower 6.14.0 會修正。
+- 待驗收：BUG-282（從「被中斷的 agent 分頁」恢復後的 session 紀錄，要靠 Windows 關機情境的日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- API 額度 Worker 需搭配 Control Tower 6.12.0 以上。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.5-pre.3...v0.8.5-pre.4
+
 ## v0.8.5-pre.3（2026-12-22）
 
 版號 0.8.5-pre.3，接續 `v0.8.5-pre.2`。

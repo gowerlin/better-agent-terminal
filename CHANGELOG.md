@@ -4,6 +4,22 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.5-pre.4] — 2026-12-25
+
+### Fixed
+- 指揮塔「史詩」「工作流程」頁支援 BMad v6.12 spec 流程（`specs/*/SPEC.md`＋`stories.yaml`＋`stories/<id>-*.md`、`implementation-artifacts/spec-*.md`），與經典流程並存時兩者都列；產出路徑依 `_bmad/config.toml` 四層覆寫（沒有 TOML 時才退回模組 `config.yaml`，再退回 `_bmad-output/`）；兩頁共用一次載入 `loadBmadProject`（`src/lib/bmad-project.ts`），標籤列改顯示 BMad 計數，與列表同一份結果（原本是工單計數，造成「計數有值、列表空」）；空狀態依偵測到的版本與流程給指令，v7 只偵測與提示（T1178）
+
+### Changed
+- 日誌降噪：report-hook 的 helper 連線 `authenticated` / `disconnected` 不記（第一個 invoke 才決定，協定與權杖驗證不變）；`Thumbnail render` 改為第 1 次與每 1,000 次記一行；`[ct-read-cache]` 只在 `read > 0` 時記（T1180）
+- `[startup] Debug logging started` 行加 `version=<app 版本>`（由 `app-paths-bootstrap` 傳入，`logger.ts` 仍不 import electron）（T1180）
+
+### Tests
+- `src/types/__tests__/bmad-project.test.ts`、`src/components/__tests__/control-tower-bmad-tabs.test.tsx`（經典 / spec / 並存 / 路徑設定 / v7 偵測 / 計數與列表一致）（T1178）
+- `helper-connection-log-t1180.test.ts`、`thumbnail-render-log-t1180.test.tsx`、`logger-startup-version-t1180.test.ts`；更新 `ct-reload-skip-unchanged-t1141.test.tsx`、`app-paths-bootstrap-order.test.ts`（T1180）
+
+### Docs
+- `docs/agent-guide/bmad-epics-workflow.md`（新）；`logging.md`「日誌降噪與啟動版本（T1180）」；CLAUDE.md 對應兩節（T1178 / T1180）
+
 ## [0.8.5-pre.3] — 2026-12-22
 
 ### Fixed
