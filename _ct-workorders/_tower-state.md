@@ -4,15 +4,24 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.13.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-25T03:44:30+08:00"
+updated_at: "2026-12-25T04:01:43+08:00"
 session: "2026-12-25 03:44 第一百七十八 session：BMad-Guide 交接 → T1178 派工中（worktree `ct/T1178`，D1084）；PLAN-067 週清查今天到期，等使用者同意才開單"
 next_ids:
   workorder: "T1179"
   decision: "D1085"
   bug: "BUG-288"
   plan: "PLAN-080"
-  user: "U-275"
+  user: "U-276"
   action: "A-63"
+awaiting_user:
+  - id: "U-275"
+    workorder: "T1178"
+    kind: "decision"
+    source: "tower-question"
+    summary: "TextChat 的 spec 進度寫法是 CT 流程產生的（合併 story、bmad-build 自由描述路線、SPEC.md 加 status），要不要轉 BMad-Guide 塔台補 CT adapter 規則"
+    options: ["A 轉 BMad-Guide 塔台補 CT adapter 規則，BAT T1178 先照上游規則，CT 定案後 BAT 再跟（推薦）", "B BAT 先自己認 CT 現在的寫法（以 spec-tc-t####-*.md 對工單）", "C 先不處理"]
+    recommended: "A"
+    created_at: "2026-12-25T04:01:43+08:00"
 todo:
   - "T1178 IN_PROGRESS（D1084）：BMad-Guide 交接（BMad-Guide D1305），指揮塔「史詩」「工作流程」頁支援 v6.12.4 經典與 spec 流程、路徑依 `_bmad` 設定、空狀態依版本；worktree `ct/T1178`（base `0d35011b`）；v7.3.0 本單只做偵測與提示；T0699 已收單（BMad-Guide D1306），對照表 = BMad-Guide `T0699-research-bmad-v730-and-artifact-layout.md`「### B.」（第 315～387 行，`2a20b06`），已寫進 T1178〈塔台補充（執行中 #1）〉（03:56，worktree 那份）並傳訊息請 Worker 重讀；完整 v7 列表在 T1178 收單後另開單（同檔，依序派）；收單後補 `_reply-2026-12-25-bat-panel-bmad-epic-workflow.md`（原因、commit、專案B TextChat 實測）並通知 BMad-Guide 塔台"
   - "D1067～D1074 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（CLI 2.1.354 / SDK 0.3.354、5.6 模型與計價）、T1173（codex 0.179.0、`gpt-6.3-astra`）、T1174（預設 Codex 模型 `gpt-6.3-astra`、文件，API 額度 Worker USD 3.31）都在 main，分支與 worktree 已刪；`v0.8.5-pre.2` 已發佈（D1074）；`CT_RUN_MODE` 測試繼承已修（`72ee286e`，D1073）；A-61 以 T1175 自動化驗收結案（D1077）：Claude 5.6 PASS；Codex 預設 `gpt-6.3-astra` 在 ChatGPT 帳號不能用 → **BUG-287（high）CLOSED：T1176 進 main `5c4cac39`（D1079），`v0.8.5-pre.3` 已發佈（D1080），A-62 安裝後 T1177 安裝版自動化驗收全 PASS（D1082）**；CT 6.12.1 已補 5.6 價目表（CT D1290，BAT 不需動作，README CT 欄 `>= v6.12.0` 不改；CT 待驗 5.6 session 寫入的模型字串）。觀察：codex 0.175 起 `-c` 只收 legacy 鍵清單，之後每次升 codex 核對 `legacy_fields.rs`；候選（要決策，未開單）：用 codex 的 `startup/trust` OSC 子紀錄偵測信任畫面；5.6 的服務端最低 CLI 版本沒有官方來源，`HEALTHY_MIN` 維持 2.1.280"
