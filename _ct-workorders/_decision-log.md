@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-25 04:03 (UTC+8)（第一百七十八 session D1085：U-275：A，交接 CT 補 bmad story 對應規則）
+> 最後更新：2026-12-25 04:07 (UTC+8)（第一百七十八 session D1086：CT 回覆 bmad story 對應定案）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1086 | 2026-12-25 | CT 接受 bmad story 對應缺口並定案（BMad-Guide D1309～D1311，CT 6.14.0）；BAT 不需改 | T1178 |
 | D1085 | 2026-12-25 | U-275：A → TextChat spec 進度對不上是 CT 規則缺口，交接 BMad-Guide 塔台補 bmad adapter 對應規則；T1178 照上游規則 | T1178 |
 | D1084 | 2026-12-25 | BMad-Guide 交接（史詩／工作流程頁對 v6.12.4 spec 流程空白）→ 開 T1178 派工；v7.3.0 本單只做偵測與提示 | T1178 |
 | D1083 | 2026-12-22 | *archive：641 張已結單據移到 `_archive/`，索引重建 | — |
@@ -1063,6 +1064,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1086 2026-12-25 04:07 — CT 回覆 D1085 交接：4 個缺口全部接受並定案
+
+- BMad-Guide 塔台回覆（BMad-Guide D1309～D1311，`_reply-2026-12-25-ct-bmad-spec-story-mapping.md` ACKNOWLEDGED）：一張執行工單可包多個 story，但每個 story 各跑一次 `bmad-build <spec-folder> <story-id>`、各自產出 `stories/<id>-*.md`，工單記錄涵蓋的 story id；自由描述路線只給不在 `stories.yaml` 的工作；CT 不往 SPEC.md／stories.yaml／story spec 加自己的欄位，既有的 `status`／`workorder` 屬舊資料、只當附註。
+- 隨 CT 6.14.0 發佈（先 6.14.0-pre.1 驗收）；發佈後 BMad-Guide 通知專案B TextChat 塔台決定是否補記。
+- BAT：T1178 現行讀取規則已符合，不需改；預期沒有 BAT 版號需求。交接檔改 ACKNOWLEDGED 並附回覆摘要。
 
 ---
 

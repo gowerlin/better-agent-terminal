@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: cross-tower-handover
 from: better-agent-terminal
 to: BMad-Guide
-status: SENT
+status: ACKNOWLEDGED
 local_workorder: "T1178"
 created_at: "2026-12-25T04:03:49+08:00"
 ---
@@ -43,3 +43,11 @@ created_at: "2026-12-25T04:03:49+08:00"
 
 - T1178（進行中）照上游規則做：故事進度只讀 `stories/<id>-*.md`；`implementation-artifacts/spec-*.md` 以單張 spec 另外列出；SPEC.md 的 `status` 只當附註顯示。BAT 不去猜檔名的對應。
 - CT 定案後，BAT 另開單跟上。
+
+## 對方回覆（2026-12-25 04:07，BMad-Guide D1309～D1311）
+
+- 正式回覆：BMad-Guide repo `_ct-workorders/_reply-2026-12-25-ct-bmad-spec-story-mapping.md`（ACKNOWLEDGED）；4 個缺口全部接受
+- 定案：一張執行工單可包一或多個 story，但每個 story 各跑一次 `bmad-build <spec-folder> <story-id>`，各自產出 `stories/<id>-*.md`；工單記錄涵蓋哪些 story id；自由描述路線（`spec-*.md`）只用於不在 `stories.yaml` 的工作
+- CT 不往方法論產出檔加自己的欄位；既有 SPEC.md `status`／`workorder` 屬舊資料，之後不再寫，只當附註
+- 隨 CT 6.14.0 發佈（先 6.14.0-pre.1 驗收）；發佈後 BMad-Guide 通知專案B TextChat 塔台決定是否補記 17 份既有 spec
+- BAT 影響：T1178 現行讀取規則已符合定案，BAT 不需改；預期沒有 BAT 版號需求

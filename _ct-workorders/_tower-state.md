@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.13.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-25T04:06:14+08:00"
+updated_at: "2026-12-25T04:07:29+08:00"
 session: "2026-12-25 04:07 第一百七十八 session：T1178 派工中（D1084）；U-275：A → 交接 CT 補 bmad story 對應規則（D1085）；PLAN-067 第 5 次週清查 T1179 派工中"
 next_ids:
   workorder: "T1180"
-  decision: "D1086"
+  decision: "D1087"
   bug: "BUG-288"
   plan: "PLAN-080"
   user: "U-276"
   action: "A-63"
 todo:
   - "T1179 IN_PROGRESS：PLAN-067 第 5 次週清查（2026-12-18 09:48 之後的日誌、記憶體唯讀取樣、CI 失敗；BUG-282 驗收、CT BUG-011 以 12-18 14:32 為分界比對 `ask-invalid-input` / `no-message`，結果回報 CT 塔台）；yolo、不隔離、訂閱 Worker；收單後照 PLAN-067〈收單後〉更新 `last_review_at` 與清查紀錄、刪〈下次清查加查〉已查項"
-  - "U-275：A（D1085）：交接 BMad-Guide 塔台補 CT bmad adapter「`stories.yaml` 故事 ↔ 執行工單 ↔ 進度檔」對應規則（`_handover-2026-12-25-ct-bmad-spec-story-mapping.md`，SENT）；BAT T1178 照上游規則；CT 定案後另開 BAT 單跟上"
+  - "U-275：A（D1085）→ CT 已定案（BMad-Guide D1309～D1311，交接 ACKNOWLEDGED，D1086）：每個 story 各跑一次 `bmad-build <spec-folder> <story-id>`、CT 不往方法論產出檔加欄位；隨 CT 6.14.0 發佈；BAT 不需改（T1178 讀取規則已符合）、預期無 BAT 版號需求；6.14.0 定案若改變再通知"
   - "T1178 IN_PROGRESS（D1084）：BMad-Guide 交接（BMad-Guide D1305），指揮塔「史詩」「工作流程」頁支援 v6.12.4 經典與 spec 流程、路徑依 `_bmad` 設定、空狀態依版本；worktree `ct/T1178`（base `0d35011b`）；v7.3.0 本單只做偵測與提示；T0699 已收單（BMad-Guide D1306），對照表 = BMad-Guide `T0699-research-bmad-v730-and-artifact-layout.md`「### B.」（第 315～387 行，`2a20b06`），已寫進 T1178〈塔台補充（執行中 #1）〉（03:56，worktree 那份）並傳訊息請 Worker 重讀；完整 v7 列表在 T1178 收單後另開單（同檔，依序派）；收單後補 `_reply-2026-12-25-bat-panel-bmad-epic-workflow.md`（原因、commit、專案B TextChat 實測）並通知 BMad-Guide 塔台"
   - "D1067～D1074 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（CLI 2.1.354 / SDK 0.3.354、5.6 模型與計價）、T1173（codex 0.179.0、`gpt-6.3-astra`）、T1174（預設 Codex 模型 `gpt-6.3-astra`、文件，API 額度 Worker USD 3.31）都在 main，分支與 worktree 已刪；`v0.8.5-pre.2` 已發佈（D1074）；`CT_RUN_MODE` 測試繼承已修（`72ee286e`，D1073）；A-61 以 T1175 自動化驗收結案（D1077）：Claude 5.6 PASS；Codex 預設 `gpt-6.3-astra` 在 ChatGPT 帳號不能用 → **BUG-287（high）CLOSED：T1176 進 main `5c4cac39`（D1079），`v0.8.5-pre.3` 已發佈（D1080），A-62 安裝後 T1177 安裝版自動化驗收全 PASS（D1082）**；CT 6.12.1 已補 5.6 價目表（CT D1290，BAT 不需動作，README CT 欄 `>= v6.12.0` 不改；CT 待驗 5.6 session 寫入的模型字串）。觀察：codex 0.175 起 `-c` 只收 legacy 鍵清單，之後每次升 codex 核對 `legacy_fields.rs`；候選（要決策，未開單）：用 codex 的 `startup/trust` OSC 子紀錄偵測信任畫面；5.6 的服務端最低 CLI 版本沒有官方來源，`HEALTHY_MIN` 維持 2.1.280"
   - "BUG-286 CLOSED（A-60，D1065）：`v0.8.5-pre.1` 實機驗收通過；`ct/T1171`、`ct-merge/T1171` 已刪（U-269：A，D1066）"
