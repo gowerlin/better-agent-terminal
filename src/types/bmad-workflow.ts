@@ -1,4 +1,8 @@
-// BMad Workflow data model — tracks 4-phase BMad-Method completion via file existence
+// BMad Workflow data model — tracks 4-phase BMad-Method completion via file existence.
+// T1178: the v6.12 spec flow gets its own phases (`buildSpecWorkflowPhases`); src/lib/bmad-project.ts
+// decides which phases a project shows and where the BMad output directories are (`_bmad` config).
+
+import type { StoryStatus } from './bmad-epic'
 
 export type PhaseStatus = 'NOT_STARTED' | 'PARTIAL' | 'DONE'
 
@@ -7,6 +11,11 @@ export interface BmadPhaseArtifact {
   displayName: string   // e.g. 'Product Requirements Document'
   exists: boolean
   dir: string           // subdirectory within _bmad-output/
+  /** T1178: the file to open (resolved from the `_bmad` config); without it the view joins output path + dir + name */
+  path?: string
+  /** T1178: spec flow — status of a story / implementation spec (raw value in `statusLabel`) */
+  itemStatus?: StoryStatus
+  statusLabel?: string
 }
 
 export interface BmadPhase {
@@ -15,6 +24,8 @@ export interface BmadPhase {
   status: PhaseStatus
   artifacts: BmadPhaseArtifact[]
   isRequired: boolean   // Phase 1 is optional
+  /** T1178: 'spec' for the v6.12 spec-flow phases; absent = classic */
+  flow?: 'spec'
 }
 
 export interface BmadWorkflow {
@@ -102,6 +113,93 @@ export function buildBmadWorkflow(
     completedPhases: phases.filter(p => p.status === 'DONE').length,
     totalPhases: phases.length,
   }
+}
+
+// ─── T1178: v6.12 spec flow ────────────────────────────────────────────────
+
+export interface SpecWorkflowInput {
+  /** entries of `{planning_artifacts}` (files and folders), shown only when the classic phases are not */
+  planning: ReadonlyArray<{ name: string; path: string }> | null
+  /** spec folders under the spec root (`{output_folder}/specs` by default), each with its SPEC.md */
+  specFolders: ReadonlyArray<{ folder: string; specPath: string; storiesPath: string | null }>
+  /** story spec files and implementation specs, with their frontmatter status */
+  builds: ReadonlyArray<{ name: string; title: string; path: string; status: StoryStatus; rawStatus?: string; note?: string }>
+  /** other files of `{implementation_artifacts}` that belong to the spec flow (e.g. deferred-work.md) */
+  extras: ReadonlyArray<{ name: string; path: string }>
+}
+
+/**
+ * T1178: phases of the v6.12 spec flow — Planning (optional, `{planning_artifacts}` entries),
+ * Spec (`bmad-spec`: SPEC.md per spec folder), Story Breakdown (optional, `stories.yaml` per folder),
+ * Implementation (`bmad-build`: story spec files + `{implementation_artifacts}/spec-*.md`, by status).
+ * Ids are 1-based here; `combineWorkflow` renumbers when classic phases come first.
+ */
+export function buildSpecWorkflowPhases(input: SpecWorkflowInput): BmadPhase[] {
+  const phases: BmadPhase[] = []
+  if (input.planning) {
+    const artifacts = input.planning.map(e => ({ name: e.name, displayName: e.name, exists: true, dir: 'planning-artifacts', path: e.path }))
+    phases.push({ id: 0, name: 'Planning', status: artifacts.length ? 'DONE' : 'NOT_STARTED', artifacts, isRequired: false, flow: 'spec' })
+  }
+  const specArtifacts = input.specFolders.map(f => ({ name: `${f.folder}/SPEC.md`, displayName: f.folder, exists: true, dir: 'specs', path: f.specPath }))
+  phases.push({ id: 0, name: 'Spec', status: specArtifacts.length ? 'DONE' : 'NOT_STARTED', artifacts: specArtifacts, isRequired: true, flow: 'spec' })
+  const storyArtifacts = input.specFolders.map(f => ({
+    name: `${f.folder}/stories.yaml`, displayName: f.folder, exists: f.storiesPath !== null, dir: 'specs', ...(f.storiesPath ? { path: f.storiesPath } : {}),
+  }))
+  phases.push({ id: 0, name: 'Story Breakdown', status: computePhaseStatus(storyArtifacts), artifacts: storyArtifacts, isRequired: false, flow: 'spec' })
+  const buildArtifacts: BmadPhaseArtifact[] = [
+    ...input.builds.map(b => ({
+      name: b.note ? `${b.name} · ${b.note}` : b.name, displayName: b.title, exists: true, dir: 'implementation-artifacts', path: b.path,
+      itemStatus: b.status, ...(b.rawStatus ? { statusLabel: b.rawStatus } : {}),
+    })),
+    ...input.extras.map(e => ({ name: e.name, displayName: e.name, exists: true, dir: 'implementation-artifacts', path: e.path })),
+  ]
+  const statuses = input.builds.map(b => b.status)
+  const buildStatus: PhaseStatus = statuses.length === 0
+    ? 'NOT_STARTED'
+    : statuses.every(s => s === 'DONE') ? 'DONE' : 'PARTIAL'
+  phases.push({ id: 0, name: 'Implementation', status: buildStatus, artifacts: buildArtifacts, isRequired: true, flow: 'spec' })
+  return phases.map((p, i) => ({ ...p, id: i + 1 }))
+}
+
+/** T1178: classic phases first (when shown), then spec-flow phases, numbered 1… */
+export function combineWorkflow(classic: BmadWorkflow | null, specPhases: readonly BmadPhase[]): BmadWorkflow {
+  if (specPhases.length === 0 && classic) return classic
+  const offset = classic ? classic.phases.length : 0
+  const phases = [...(classic?.phases ?? []), ...specPhases.map((p, i) => ({ ...p, id: offset + i + 1 }))]
+  return {
+    phases,
+    completedPhases: phases.filter(p => p.status === 'DONE').length,
+    totalPhases: phases.length,
+  }
+}
+
+export interface BmadWorkflowSummary {
+  completedPhases: number
+  totalPhases: number
+  /** artifacts that exist (the rows with ✅) */
+  itemCount: number
+  /** stories / implementation specs whose status is done (spec flow) */
+  doneCount: number
+}
+
+/**
+ * T1178: counts shown above the Workflow list, read from the same `BmadWorkflow` the list renders;
+ * `itemCount` is 0 exactly when every phase is NOT_STARTED (the empty state).
+ */
+export function summarizeWorkflow(workflow: BmadWorkflow | null): BmadWorkflowSummary {
+  if (!workflow || isWorkflowEmpty(workflow)) return { completedPhases: 0, totalPhases: 0, itemCount: 0, doneCount: 0 }
+  const artifacts = workflow.phases.flatMap(p => p.artifacts)
+  return {
+    completedPhases: workflow.completedPhases,
+    totalPhases: workflow.totalPhases,
+    itemCount: artifacts.filter(a => a.exists).length,
+    doneCount: artifacts.filter(a => a.itemStatus === 'DONE').length,
+  }
+}
+
+/** The Workflow view's empty state (unchanged rule): no workflow, or every phase NOT_STARTED */
+export function isWorkflowEmpty(workflow: BmadWorkflow | null): boolean {
+  return !workflow || workflow.phases.every(p => p.status === 'NOT_STARTED')
 }
 
 export function phaseStatusColor(status: PhaseStatus): string {

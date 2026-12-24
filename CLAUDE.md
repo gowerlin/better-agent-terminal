@@ -245,7 +245,7 @@
   - 結束舊 server 不得用 `server:shutdown` / SIGTERM（會刪掉屬於新 server 的 pid / port / registry 檔）。孤兒清理先殺程序樹、再殺 shell（T0540 順序）。
 - 唯一實作：`PtyManager.startHeartbeat` / `handleServerDeath` / `endReplacedServer` / `handleServerMessage(msg, generation)`、`killOrphanPtyProcesses`（`electron/pty-manager.ts`，main.ts 啟動清理也用它）。程序操作經 `PtyManagerDeps.serverWatchdog`，只有測試替換。headless 不走 Terminal Server，不受影響。
 - 協定 v1（PLAN-065 W1 / T0857，D8）：TCP 連線第一個請求必須是帶權杖的 `server:hello`（`<userData>/bat-pty-server.token`），否則回 `error` 並關閉；只回 pong 的舊 server = protocol 0、照舊運作。🔴 權杖不寫日誌、不進任何 env（fork env、`buildServerPtyEnv`、`buildPtyEnv`）與命令列；協定只做相加，`server:hello` / `server:shutdown` 每版都有效。唯一實作 `openHelloConnection` / `negotiateProtocol`（`electron/terminal-server/protocol.ts`）、`acceptTcpConnection`（`server.ts`），見 docs「協定 v1」。
-- 被中斷的 agent 分頁（PLAN-055 B1 / T0766，D211）：recovery 前的快照（`collectInterruptedAgentSources` → `onAgentsInterrupted`，🔴 在 `blockedTracker.clearAll` 之前）列進 `InterruptedAgentsStore`（`electron/interrupted-agents.ts`），renderer 以 `InterruptedAgentsDialog`、縮圖 ⏸、toast 列出。claude 一鍵 `--resume=<id>`（`claudeResumeArgs`，`src/lib/claude-resume-args.ts`）；codex（B2 / T0767）一鍵 `codex resume`：🔴 不用 `--last`、不猜 session id；判斷唯一實作 `codexResumeArgs`（`src/lib/codex-resume-args.ts`）。🔴 不自動 resume、Worker 不附 prompt、不通知塔台；resume 一律經 `startClaudeCliPty` 或 main `terminal:resume-interrupted-agent`（renderer IPC only）。一鍵恢復的暫定 session id（BUG-282 / T1143）唯一實作 `ClaudeSessionPersistence`（`electron/claude-session-name-record.ts`）。
+- 被中斷的 agent 分頁（PLAN-055 B1 / T0766，D211）：recovery 前的快照（`collectInterruptedAgentSources` → `onAgentsInterrupted`，🔴 在 `blockedTracker.clearAll` 之前）列進 `InterruptedAgentsStore`（`electron/interrupted-agents.ts`）。claude 一鍵 `--resume=<id>`（`claudeResumeArgs`，`src/lib/claude-resume-args.ts`）；codex（B2 / T0767）一鍵 `codex resume`：🔴 不用 `--last`、不猜 session id；判斷唯一實作 `codexResumeArgs`（`src/lib/codex-resume-args.ts`）。🔴 不自動 resume、Worker 不附 prompt、不通知塔台；resume 一律經 `startClaudeCliPty` 或 main `terminal:resume-interrupted-agent`（renderer IPC only）。一鍵恢復的暫定 session id（BUG-282 / T1143）唯一實作 `ClaudeSessionPersistence`（`electron/claude-session-name-record.ts`）。
 - 共用 conout Worker（PLAN-066 / T0887，D308）：Windows 的 Terminal Server 以 `installSharedConout`（`electron/terminal-server/shared-conout.ts`，Worker 腳本 `shared-conout-worker.cjs`）讓所有 PTY 共用一個 conout Worker。🔴 只有 `server.ts` 安裝（direct 模式 `pty-manager.ts` 不套用）；node-pty 必須是 `1.1.0` 且形狀都符合才替換，否則逐字照舊。🔴 ConPTY 輸出仍由 Worker 排空（不得改成主執行緒讀）；🔴 Worker 轉送原始位元組並批次（T0889 / BUG-215：靜默後第一段立即送，否則每 4 ms 或 256 KiB；不得改回逐段轉送或在 Worker 解碼）。🔴 自然結束的分頁（T0983，F4 選項 D）：開著時保留 conhost，✕ / ⏻ / 同 id 重建 / shutdown 時以 `releaseExitedPty`（`process-tree.ts`）收掉（附著的背景程序一起結束）；🔴 升 node-pty 時必跑 `electron/__tests__/shared-conout.test.ts`；見 docs「Windows：共用 conout Worker」。
 - 完整判死條件、generation 選擇理由、日誌、殘留風險、T0703 時間線、被中斷的 agent 分頁、驗證清單：[docs/agent-guide/terminal-server-recovery.md](docs/agent-guide/terminal-server-recovery.md)
 
@@ -255,7 +255,7 @@
 - 🔴 觸發唯一實作 `detectUpgradeInterruption`（`electron/upgrade-interruption.ts`）：有上次版本（`<userData>/last-run-version.json`）**且**（T0823 安裝程式結束紀錄的 PTY 數 ≥ 1，版本相同也算（T0846 / D278：同版重裝與取消安裝無法區分，toast 用同版中性文字 `upgradeNoticeToastKey`）**或** 上次版本 ≠ 目前版本且本次孤兒清理的 registry PTY 數 ≥ 1）；同版只有孤兒（當機）、N = 0、沒有上次版本都不觸發。`UpgradeInterruptionCheck.begin()` 在 `startTerminalServer()` 前；🔴 孤兒清理的行為與順序（T0540 先殺樹）、Recovery（T0578）、server recovery（T0704）不變（`upgrade-interruption.test.ts` source guard）。模組不 import electron、不在 import 期取 userData。
 - 說明：本機 IPC `terminal-server:query-upgrade-interruption`（第一個問的視窗拿到、只顯示一次），renderer 沿用 `ServerStatusToast`。
 - agent 分頁：`buildUpgradeInterruptedSources` → `InterruptedAgentsStore.record(…, 'upgrade')`。🔴 `cause: 'upgrade'` 的項目不因 `session-start` 移除（還原的 claude-cli 分頁會自己開新 claude）；恢復沿用 T0766 / T0767 路徑，不自動 resume、不通知塔台。
-- 安裝程式先請 BAT 正常結束（T0823）：`build/installer.nsh` 的 `customCheckAppRunning` 啟動 `<安裝目錄>\BetterAgentTerminal.exe --installer-quit-request`、等程序結束（15 s）、再跑範本原本的 `_CHECK_APP_RUNNING`（🔴 原樣插入、不複製；沒有標記 `resources\installer-quit-request.supported` 的舊安裝不送請求）。`InstallerQuitController` 先寫 `<userData>/installer-quit-record.json` 再走完整 quit（🔴 不跳確認、不保留 server、Windows 不用 SIGTERM）。🔴 請求行程（有沒有 lock）與所有拿不到 lock 的實例一律在 whenReady 開頭 return（T0823 實測：第二個實例 `app.quit()` 後仍會跑 whenReady；T0825 / BUG-210 擴及一般第二個實例，判斷是 callback 第一個敘述，`second-instance-startup.test.ts` source guard）。唯一實作 `electron/installer-quit-request.ts`；升級 electron-builder 時見 [packaging docs](docs/agent-guide/packaging-release-checks.md)「NSIS：安裝前請 BAT 正常結束」。
+- 安裝程式先請 BAT 正常結束（T0823）：`build/installer.nsh` 的 `customCheckAppRunning` 啟動 `<安裝目錄>\BetterAgentTerminal.exe --installer-quit-request`、等程序結束（15 s）、再跑範本原本的 `_CHECK_APP_RUNNING`（🔴 原樣插入、不複製；沒有標記 `resources\installer-quit-request.supported` 的舊安裝不送請求）。`InstallerQuitController` 先寫 `<userData>/installer-quit-record.json` 再走完整 quit（🔴 不跳確認、不保留 server、Windows 不用 SIGTERM）。🔴 請求行程（有沒有 lock）與所有拿不到 lock 的實例一律在 whenReady 開頭 return（T0825 / BUG-210，`second-instance-startup.test.ts` source guard；原因見 docs）。唯一實作 `electron/installer-quit-request.ts`；升級 electron-builder 時見 [packaging docs](docs/agent-guide/packaging-release-checks.md)「NSIS：安裝前請 BAT 正常結束」。
 - holder 版（PLAN-065 W4 / T0860，D286）：🔴 兩條路。Terminal Server 從有效的 PTY holder 執行（`terminalServerFromHolder`）→ 升級請求只結束主行程：`server:extendIdle` 24 h、結束分頁程序樹中執行檔在安裝目錄下的程序（`findInstallDirAgentProcesses`：🔴 只比路徑、不結束 shell 與樹外 / 安裝目錄外的程序）、紀錄 schema 2、不停 server。沒有 holder → 🔴 T0823 原行為逐字不變（同步、schema 1、停 server）。`--uninstall-quit-request`（真的解除安裝）一律停 server。🔴 NSIS：`customCheckAppRunning` 只在解除安裝程式且 `${isUpdated}` 為假時送 `--uninstall-quit-request`；`customUnInstall` 在 `${isUpdated}` 時什麼都不做；NSIS 不強制結束程序。版本 N 的解除安裝程式與 quit 行為在 N 發佈後就改不了。見 docs「holder 版」。
 - 升級後（PLAN-065 W5 / T0861）：條件全成立 → 自動接回（見「Recovery 提示期間的 `pty:create`」節），toast `app.upgradeReattached*`；hello 失敗的 server 經 `endUnusableTerminalServer` 結束、以 `noteIncompatibleServer` 偵測；0 個 PTY 且版本不同 → 換新（`shouldReplaceIdleServer`）。🔴 不自動 resume、不通知塔台；`ptyCount ≥ 1` 的既有 notice 不變。見 docs「holder 版：升級後自動接回…」。
 - Windows 關機（PLAN-072 #1 / T1046，D685）：每個視窗的 `session-end` 由 `SessionEndRecorder`（`electron/session-end-record.ts`）同步寫一次 `<userData>/session-end-record.json`；🔴 只在 `session-end` 寫（不在 `query-session-end`）、不 `preventDefault`、不 flush-save、例外一律吞掉。下次啟動 `takeSessionEndRecord` 讀一次即刪，🔴 只在孤兒清理路徑採用（Terminal Server 存活 → 丟棄）；沒有紀錄時以開機時間判斷（`detectShutdownInterruption`）。BUG-271 / T1089：兩個結束紀錄共用 `collectEndedTerminals`，從被中斷清單補回 session id（`PtyManager.getLastServerDeath` 只記錄、🔴 不改 recovery 步驟與判死條件）。
@@ -301,8 +301,8 @@
 ## Status Line
 
 - Our status line implementation is superior to external alternatives (e.g., ccstatusline). Do not replace it.
-- 19 configurable items (`STATUSLINE_ITEMS` in `src/types/index.ts`) with custom colors, zone alignment, and template-based config.
-- Usage polling: Chrome session key (primary, lenient rate limits) → OAuth fallback (strict rate limits).
+- Items: `STATUSLINE_ITEMS` (`src/types/index.ts`), with custom colors, zones and templates.
+- Usage polling: Chrome session key first, OAuth fallback (stricter rate limits).
 
 ## Claude Agent SDK / CLI
 
@@ -357,7 +357,7 @@
 
 ## Linux AppImage 的 sandbox 自動降級（T0799 / BUG-202，D244）
 
-- 用途：Ubuntu 24.04 預設（`apparmor_restrict_unprivileged_userns = 1`）直接執行 AppImage 會因 `chrome-sandbox` 不是 root 4755 而 FATAL；啟動器偵測到時自動加 `--no-sandbox`，stderr 印 `[sandbox] userns restricted and chrome-sandbox not setuid root: starting with --no-sandbox (BUG-202)`、debug log 記 `[sandbox] …`。
+- 用途：Ubuntu 24.04 預設（`apparmor_restrict_unprivileged_userns = 1`）直接執行 AppImage 會因 `chrome-sandbox` 不是 root 4755 而 FATAL；啟動器偵測到時自動加 `--no-sandbox`（日誌見 docs）。
 - 🔴 只在「userns 用不了（AppArmor 限制且二進位沒被套 profile／`unshare` 失敗）＋`chrome-sandbox` 不是 root setuid＋參數沒有 `--no-sandbox`＋不是 `ELECTRON_RUN_AS_NODE`」全部成立時加；其餘原樣 `exec`。只影響 Linux AppImage，不改 Windows / macOS、`.desktop` 的 `Exec`。🔴 不能改成 main.ts `appendSwitch`（Chromium 在 JS 之前就決定 sandbox）。
 - 唯一實作：`afterPack`（`scripts/version-manifest.cjs`）→ `scripts/appimage-sandbox-launcher.cjs`（把 Electron 二進位改名 `BetterAgentTerminal.bin`，原位置放 `/bin/sh` 啟動器，所以 `process.execPath` 是 `.bin`）；log 與標記 env 清除 `takeLinuxSandboxStart`（`electron/linux-sandbox-fallback.ts`）；打包後 `verify-packaged-native.js` `appimage-launcher`。
 - 完整判斷、安全取捨、AppArmor profile 範例、已知限制、驗證清單：[docs/agent-guide/linux-appimage-sandbox.md](docs/agent-guide/linux-appimage-sandbox.md)
@@ -635,6 +635,12 @@
 - 唯一實作：`src/lib/ct-deliverables.ts`（解析、路徑、分組、上限）、`src/hooks/useDeliverables.ts`、`src/stores/deliverables-seen-store.ts`、`src/components/inbox/InboxDeliverablesSection.tsx`、`src/components/ControlTowerDeliverablesView.tsx`、`src/components/inbox/DeliverableVersions.tsx`。
 - 完整讀法、畫面、與 CT 條文 / PR #41 的差異、已知限制、驗證與 CT P3 驗收步驟：[docs/agent-guide/deliverables.md](docs/agent-guide/deliverables.md)
 
+## 指揮塔「史詩」「工作流程」頁的 BMad 偵測（T1178）
+
+- 用途：兩頁讀經典流程（`epics.md` / `sprint-status.yaml`）與 v6.12 spec 流程（spec 資料夾＝史詩、`stories.yaml`＝故事）；v7 只偵測並提示。
+- 🔴 列表、空狀態與標籤列計數出自同一次 `loadBmadProject`（`summarizeEpics` / `summarizeWorkflow`），兩頁標籤列不顯示工單計數；路徑依 `_bmad` 設定（不寫死）；唯讀、不新增 IPC；經典流程結果不變。
+- 唯一實作 `src/lib/bmad-project.ts`、`src/types/bmad-epic.ts` / `bmad-workflow.ts`；細節：[docs/agent-guide/bmad-epics-workflow.md](docs/agent-guide/bmad-epics-workflow.md)
+
 ## CT plugin 安裝（T0710）
 
 - 用途：CT 可用 zip 或 plugin（`ct@<marketplace>`）安裝；Codex 只裝 plugin 時 skill 名稱是 `ct:ct-exec`。BAT 依 agent 所在主機的安裝方式送 `$ct-exec` / `$ct:ct-exec`；Claude 端字串（`/ct-exec`）與 `bat-terminal.mjs --skill` 白名單不變。
@@ -684,7 +690,7 @@
 - 🔴 **`gh` 一律帶 `-R gowerlin/better-agent-terminal`**：本 repo 有 3 個 remote（`origin`=gowerlin / `upstream`=tony1223 / `scandnavik`），`gh` 預設解析到 **upstream**。不帶 `-R` 時寫入操作（`gh release create` / `gh pr create`）會打到別人的 repo。
 - 只 build、不發布（T0783 / D223）：`desktop-build.yml`（`workflow_dispatch`，`-f ref=<分支或 SHA>`）打三平台安裝檔、只上傳 artifact；🔴 不建 tag / GitHub Release / `server-bundle-v*`、不部署 Pages，不得加任何發布動作。見 [docs](docs/agent-guide/packaging-release-checks.md)「只 build、不發布的桌面 workflow」。
 - Linux AppImage 啟動驗收（T0797 / D242）：`gh workflow run linux-acceptance.yml -R gowerlin/better-agent-terminal -f version=<版號>`（或 `-f build_run_id=<desktop-build run id>`），只手動觸發；🔴 spec 的 L1 必須 `chromiumSandbox: true`（Playwright 在 Linux 預設加 `--no-sandbox`），見 [docs](docs/agent-guide/linux-ci-acceptance.md)。
-- 🔴 **`-f version=` 不可留空**：留空會走自動遞增 —— `git tag -l 'v*' --sort=-v:refname | head -n1` → patch +1 → 找未使用的 `-pre.N`（`pre-release.yml:34-55`）。本 repo 的 `v*` tag 橫跨 `v0.x`（本 fork 主線）/ `v2.2.x` / `v4.0.x`，排序第一名不是主線；判版方式：取**本 fork 主線（`v0.x`）**最新 tag 遞增，不要信排序第一名。
+- 🔴 **`-f version=` 不可留空**：留空會從排序第一名的 `v*` tag 自動遞增（本 repo 混有 `v0.x` 主線 / `v2.2.x` / `v4.0.x`）；一律取**本 fork 主線（`v0.x`）**最新 tag 遞增後指定（見 docs）。
 - 完整 workflow 對照、行號、下游發佈：[docs/agent-guide/release.md](docs/agent-guide/release.md)
 
 ### prerelease 標記與下游發佈

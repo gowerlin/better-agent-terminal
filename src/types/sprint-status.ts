@@ -117,15 +117,25 @@ function normalizeStatus(raw: string): StoryStatus {
 
 /**
  * sprint-status.yaml 可能存在的位置（依優先順序）
+ * T1178: `extraPaths`（依 `_bmad` 設定解析出的 implementation_artifacts / output_folder 位置）排在既有候選之後，
+ * 與既有候選重複的不再列；不帶時結果與 T1178 前相同。
  */
-export function getSprintYamlPaths(workspacePath: string): string[] {
-  return [
+export function getSprintYamlPaths(workspacePath: string, extraPaths: readonly string[] = []): string[] {
+  const base = [
     `${workspacePath}/_ct-workorders/sprint-status.yaml`,
     `${workspacePath}/sprint-status.yaml`,
     `${workspacePath}/_bmad-output/implementation-artifacts/sprint-status.yaml`,
     `${workspacePath}/docs/sprint-status.yaml`,
     `${workspacePath}/_bmad-output/sprint-status.yaml`,
   ]
+  const seen = new Set(base.map(p => p.replace(/\\/g, '/').toLowerCase()))
+  for (const p of extraPaths) {
+    const key = p.replace(/\\/g, '/').toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    base.push(p)
+  }
+  return base
 }
 
 // ─── Parser ──────────────────────────────────────────────────────────────────

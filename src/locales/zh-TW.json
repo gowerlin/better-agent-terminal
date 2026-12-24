@@ -958,7 +958,11 @@
     "workflow": {
       "empty": "尚未啟動 BMad 流程。使用 bmad-guide 了解如何開始。",
       "phasesComplete": "個階段完成",
-      "optional": "可選"
+      "optional": "可選",
+      "emptySpec": "尚未建立規格或實作 spec：v6 可執行 bmad-spec（spec 流程）再以 bmad-build 實作；經典流程請使用 bmad-guide 了解如何開始。讀取的路徑：",
+      "emptyV7": "偵測到 BMad v7（{{version}}）。工作流程頁尚未支援 v7 票證樹，待後續版本；建立或查看票證請叫 Sofia（bmad-agent-po）。",
+      "emptyMigrating": "偵測到 BMad v6 與 v7 並存，請先完成 bmad migrate。",
+      "itemCount": "個項目"
     },
     "epics": {
       "empty": "尚未找到 Epic 資料。執行 BMad create-epics-and-stories 產生 Epic。",
@@ -966,7 +970,27 @@
       "storyCount": "個 Story",
       "doneCount": "已完成",
       "stories": "Story 列表",
-      "noStories": "尚未定義 Story"
+      "noStories": "尚未定義 Story",
+      "emptySpec": "尚未建立規格：v6 可執行 bmad-spec（spec 流程）或 bmad-create-epics-and-stories（經典流程）。",
+      "emptyV7": "偵測到 BMad v7（{{version}}）。史詩頁尚未支援 v7 票證樹，待後續版本；建立或查看票證請叫 Sofia（bmad-agent-po）。",
+      "emptyMigrating": "偵測到 BMad v6 與 v7 並存，請先完成 bmad migrate。",
+      "specFlowNote": "這個專案用 spec 流程（bmad-spec）；史詩取自 {{path}}/*/SPEC.md",
+      "noStoriesFile": "規格文件（未拆 story）",
+      "storyNoFile": "未建檔",
+      "specNote": "SPEC.md status：{{status}}（專案自訂欄位，僅供參考）",
+      "specCount": "個 Spec",
+      "specs": "實作 spec",
+      "standaloneTitle": "獨立 spec（未連到 spec 資料夾）"
+    },
+    "bmad": {
+      "version": "BMad {{version}}",
+      "versionUnknown": "BMad（版本不明）",
+      "unknown": "版本不明",
+      "flow": {
+        "classic": "經典流程",
+        "spec": "spec 流程",
+        "v7": "v7 票證樹"
+      }
     },
     "bugs": {
       "total": "筆",
