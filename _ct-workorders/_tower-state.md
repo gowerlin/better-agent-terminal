@@ -14,6 +14,7 @@ next_ids:
   user: "U-277"
   action: "A-63"
 todo:
+  - "使用者 2026-12-25 指示：等 T1179 收單後一起發 `0.8.5-pre.4`（含 T1178 `6ed5bbd7`）；發版照 `_local-rules.md`〈Release 流程實況〉：push（先跑 `.private/` 檢查樣式與金鑰掃描）→ `gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.5-pre.4` → 更版重點 → CHANGELOG / release-note / README → Pages"
   - "T1179 IN_PROGRESS：PLAN-067 第 5 次週清查（2026-12-18 09:48 之後的日誌、記憶體唯讀取樣、CI 失敗；BUG-282 驗收、CT BUG-011 以 12-18 14:32 為分界比對 `ask-invalid-input` / `no-message`，結果回報 CT 塔台）；yolo、不隔離、訂閱 Worker；收單後照 PLAN-067〈收單後〉更新 `last_review_at` 與清查紀錄、刪〈下次清查加查〉已查項"
   - "U-275：A（D1085）→ CT 已定案（BMad-Guide D1309～D1311，交接 ACKNOWLEDGED，D1086）：每個 story 各跑一次 `bmad-build <spec-folder> <story-id>`、CT 不往方法論產出檔加欄位；隨 CT 6.14.0 發佈；BAT 不需改（T1178 讀取規則已符合）、預期無 BAT 版號需求；6.14.0 定案若改變再通知"
   - "T1178 DONE（D1087）：`ct/T1178` `ee34e048`→ U-276：A 已合併進 main `6ed5bbd7`（模式 ①，D1088；分支與 worktree 已刪，未 push、未發版）；兩頁共用 `loadBmadProject`、經典＋spec 流程、`_bmad/config.toml` 四層、v7 只偵測；專案B TextChat 實測兩頁都有資料、計數與列表一致；全套 test:unit 696 檔過；回覆檔已 RESOLVED 並通知 BMad-Guide；後續候選（未開單）：v7 票證樹列表（等 CT 6.14.0 / bmad7 定案後另開）、經典流程史詩狀態改讀 sprint-status `epic-N`（會改畫面，要決策）、工作流程頁依狀態分欄"
