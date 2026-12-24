@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-25 03:44 (UTC+8)（第一百七十八 session D1084：BMad-Guide 交接 → T1178）
+> 最後更新：2026-12-25 04:03 (UTC+8)（第一百七十八 session D1085：U-275：A，交接 CT 補 bmad story 對應規則）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1085 | 2026-12-25 | U-275：A → TextChat spec 進度對不上是 CT 規則缺口，交接 BMad-Guide 塔台補 bmad adapter 對應規則；T1178 照上游規則 | T1178 |
 | D1084 | 2026-12-25 | BMad-Guide 交接（史詩／工作流程頁對 v6.12.4 spec 流程空白）→ 開 T1178 派工；v7.3.0 本單只做偵測與提示 | T1178 |
 | D1083 | 2026-12-22 | *archive：641 張已結單據移到 `_archive/`，索引重建 | — |
 | D1082 | 2026-12-22 | T1177 收單 DONE（全 PASS）→ BUG-287 CLOSED | T1177 / BUG-287 |
@@ -1062,6 +1063,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1085 2026-12-25 04:03 — U-275：A：TextChat spec 進度對不上是 CT 規則缺口 → 交接 BMad-Guide 塔台
+
+- **背景**：T0699 B-3 指出專案B TextChat 18 個故事只有 1 個有 `stories/` 檔、SPEC.md 多了 `status`／`workorder`。使用者問「這是 CT 塔台做的，是不是 CT 沒做好規範」。塔台只讀該專案的工單與 git 紀錄：TC-T0013 把 story 1、2 合成一張；`bmad-build` 走自由描述叫法，`spec-tc-t####-*.md` 照 TC-T0002 前例命名，沒有記 story 編號；SPEC.md 的兩個欄位是 CT Worker 加的。
+- **判斷**：CT 規則有 4 個缺口：一 story 一工單只在 `work-order-template.md:465` 範例裡；`bmad.yaml:268-274` 兩種叫法並列，沒說何時用哪種；`:263` 進度檔二選一，沒要求記 story 編號；沒說能不能往方法論產出檔加欄位。
+- **使用者選擇**：U-275：A。
+- **處置**：寫交接檔 `_handover-2026-12-25-ct-bmad-spec-story-mapping.md`（SENT），並以跨 session 訊息通知 BMad-Guide 塔台。BAT T1178 照上游規則，不猜檔名對應；CT 定案後另開 BAT 單跟上；已完成工單要不要補記，由該專案塔台決定。
 
 ---
 
