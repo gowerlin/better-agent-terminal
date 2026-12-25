@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { BmadWorkflow, BmadPhase, BmadPhaseArtifact, BmadWorkflowSummary } from '../types/bmad-workflow'
 import { phaseStatusColor, phaseStatusLabel, isWorkflowEmpty } from '../types/bmad-workflow'
-import { storyStatusColor, storyStatusLabel } from '../types/bmad-epic'
+import { progressPercent, storyStatusColor } from '../types/bmad-epic'
 import { type BmadDetection, bmadEmptyHint, relativeToWorkspace } from '../lib/bmad-project'
 import { openFileInFilesTab } from '../state/openFileInFilesTab'
+import { BmadV7Notes, storyStatusText } from './BmadEpicsView'
 
 interface BmadWorkflowViewProps {
   workflow: BmadWorkflow | null
@@ -23,9 +24,13 @@ export function BmadWorkflowSummaryBadges({ summary }: { summary: BmadWorkflowSu
   const { t } = useTranslation()
   return (
     <>
-      <span className="ct-badge ct-total" data-bmad-count="phases">{summary.completedPhases}/{summary.totalPhases} {t('controlTower.workflow.phasesComplete')}</span>
+      {/* T1181: a v7 board is counted by items, not by phases */}
+      {!summary.board && <span className="ct-badge ct-total" data-bmad-count="phases">{summary.completedPhases}/{summary.totalPhases} {t('controlTower.workflow.phasesComplete')}</span>}
       <span className="ct-badge ct-total" data-bmad-count="items">{summary.itemCount} {t('controlTower.workflow.itemCount')}</span>
       {summary.doneCount > 0 && <span className="ct-badge ct-status-done" data-bmad-count="done">{summary.doneCount} {t('controlTower.epics.doneCount')}</span>}
+      {(summary.builtCount ?? 0) > 0 && <span className="ct-badge ct-status-in-progress" data-bmad-count="built">{summary.builtCount} {t('controlTower.epics.builtCount')}</span>}
+      {(summary.blockedCount ?? 0) > 0 && <span className="ct-badge ct-status-pending" data-bmad-count="blocked">{summary.blockedCount} {t('controlTower.workflow.blockedCount')}</span>}
+      {(summary.droppedCount ?? 0) > 0 && <span className="ct-badge ct-status-abandoned" data-bmad-count="dropped">{summary.droppedCount} {t('controlTower.epics.droppedCount')}</span>}
     </>
   )
 }
@@ -40,6 +45,11 @@ export function BmadWorkflowView({ workflow, loading, bmadOutputPath, detection 
 
   // Empty state: no workflow or all phases NOT_STARTED
   const allEmpty = isWorkflowEmpty(workflow)
+
+  if (allEmpty && detection?.v7?.truncated.length) {
+    // T1181: nothing listed because a read limit was reached first
+    return <div className="ct-workflow-empty"><BmadV7Notes detection={detection} /></div>
+  }
 
   if (allEmpty) {
     const hint = bmadEmptyHint(detection)
@@ -65,17 +75,25 @@ export function BmadWorkflowView({ workflow, loading, bmadOutputPath, detection 
     )
   }
 
+  // T1181: a v7 board shows item progress (done of the non-dropped rows) instead of phase progress
+  const rows = workflow!.board ? workflow!.phases.flatMap(p => p.artifacts) : []
+  const boardDone = rows.filter(a => a.itemStatus === 'DONE').length
+  const boardDropped = rows.filter(a => a.itemStatus === 'DROPPED').length
+
   return (
     <div className="ct-workflow">
+      <BmadV7Notes detection={detection} />
       {/* Overall progress */}
       <div className="ct-workflow-overview">
         <span className="ct-workflow-progress-label">
-          {workflow!.completedPhases}/{workflow!.totalPhases} {t('controlTower.workflow.phasesComplete')}
+          {workflow!.board
+            ? t('controlTower.workflow.v7Overview', { items: rows.length, done: boardDone })
+            : `${workflow!.completedPhases}/${workflow!.totalPhases} ${t('controlTower.workflow.phasesComplete')}`}
         </span>
         <div className="ct-workflow-progress-bar">
           <div
             className="ct-workflow-progress-fill"
-            style={{ width: `${(workflow!.completedPhases / workflow!.totalPhases) * 100}%` }}
+            style={{ width: `${workflow!.board ? progressPercent(boardDone, rows.length, boardDropped) : (workflow!.completedPhases / workflow!.totalPhases) * 100}%` }}
           />
         </div>
       </div>
@@ -120,24 +138,27 @@ function PhaseCard({
         <span className="ct-phase-expand">{expanded ? '▼' : '▶'}</span>
         <span className="ct-phase-id">{phase.id}</span>
         <span className="ct-phase-name">
-          {phase.name}
+          {phase.labelKey ? t(phase.labelKey) : phase.name}
           {!phase.isRequired && (
             <span className="ct-phase-optional"> ({t('controlTower.workflow.optional')})</span>
           )}
         </span>
+        {/* T1181: a v7 board group shows its row count only (a board state has no "done" of its own) */}
         <span className="ct-phase-artifact-count">
-          {existCount}/{phase.artifacts.length}
+          {phase.flow === 'v7' ? phase.artifacts.length : `${existCount}/${phase.artifacts.length}`}
         </span>
-        <span className={`ct-status-badge ${phaseStatusColor(phase.status)}`}>
-          {phaseStatusLabel(phase.status)}
-        </span>
+        {phase.flow !== 'v7' && (
+          <span className={`ct-status-badge ${phaseStatusColor(phase.status)}`}>
+            {phaseStatusLabel(phase.status)}
+          </span>
+        )}
       </div>
 
       {expanded && (
         <div className="ct-phase-artifacts">
           {phase.artifacts.map(artifact => (
             <ArtifactItem
-              key={artifact.path ?? artifact.name}
+              key={`${artifact.name}|${artifact.path ?? ''}`}
               artifact={artifact}
               bmadOutputPath={bmadOutputPath}
               t={t}
@@ -168,8 +189,8 @@ function ArtifactItem({
       <span className="ct-artifact-name">{artifact.displayName}</span>
       <span className="ct-artifact-file">{artifact.name}</span>
       {artifact.itemStatus && (
-        <span className={`ct-status-badge ${storyStatusColor(artifact.itemStatus)}`} title={artifact.statusLabel}>
-          {storyStatusLabel(artifact.itemStatus)}
+        <span className={`ct-status-badge ${storyStatusColor(artifact.itemStatus)}`} title={artifact.statusLabel} data-bmad-status={artifact.itemStatus}>
+          {storyStatusText(artifact.itemStatus, t)}
         </span>
       )}
       {artifact.exists && (

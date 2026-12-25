@@ -960,9 +960,21 @@
       "phasesComplete": "个阶段完成",
       "optional": "可选",
       "emptySpec": "尚未建立规格或实现 spec：v6 可执行 bmad-spec（spec 流程）再以 bmad-build 实现；经典流程请使用 bmad-guide 了解如何开始。读取的路径：",
-      "emptyV7": "检测到 BMad v7（{{version}}）。工作流程页尚未支持 v7 票证树，待后续版本；建立或查看票证请叫 Sofia（bmad-agent-po）。",
+      "emptyV7": "尚未建立票证（BMad v7 {{version}}）：建立或查看票证请叫 Sofia（bmad-agent-po）。读取的路径：",
       "emptyMigrating": "检测到 BMad v6 与 v7 并存，请先完成 bmad migrate。",
-      "itemCount": "个项目"
+      "itemCount": "个项目",
+      "blockedCount": "卡住",
+      "v7Overview": "{{items}} 个项目 · {{done}} 已完成",
+      "v7BacklogFolder": "backlog/（不属于任何 epic 的独立票）",
+      "v7Unticketed": "不在票证树的工作（spec-*.md 与 result 文件）",
+      "v7State": {
+        "planned": "已规划（只在 tickets.toml）",
+        "backlog": "Backlog（未开工）",
+        "in-progress": "进行中",
+        "review": "审查／待验收",
+        "done": "完成",
+        "dropped": "已放弃"
+      }
     },
     "epics": {
       "empty": "尚未找到 Epic 数据。执行 BMad create-epics-and-stories 生成 Epic。",
@@ -972,7 +984,7 @@
       "stories": "Story 列表",
       "noStories": "尚未定义 Story",
       "emptySpec": "尚未建立规格：v6 可执行 bmad-spec（spec 流程）或 bmad-create-epics-and-stories（经典流程）。",
-      "emptyV7": "检测到 BMad v7（{{version}}）。史诗页尚未支持 v7 票证树，待后续版本；建立或查看票证请叫 Sofia（bmad-agent-po）。",
+      "emptyV7": "尚未建立票证（BMad v7 {{version}}）：建立或查看票证请叫 Sofia（bmad-agent-po）。",
       "emptyMigrating": "检测到 BMad v6 与 v7 并存，请先完成 bmad migrate。",
       "specFlowNote": "这个项目用 spec 流程（bmad-spec）；史诗取自 {{path}}/*/SPEC.md",
       "noStoriesFile": "规格文件（未拆 story）",
@@ -980,7 +992,14 @@
       "specNote": "SPEC.md status：{{status}}（项目自定义字段，仅供参考）",
       "specCount": "个 Spec",
       "specs": "实现 spec",
-      "standaloneTitle": "独立 spec（未连到 spec 文件夹）"
+      "standaloneTitle": "独立 spec（未连到 spec 文件夹）",
+      "ticketCount": "张票",
+      "tickets": "票（story／spike／bug）",
+      "builtCount": "待验收",
+      "droppedCount": "已放弃",
+      "standaloneEpics": "独立 epic（不在 initiative 内）",
+      "directTickets": "initiative 直属票（没有 epic）",
+      "currentGroup": "当前"
     },
     "bmad": {
       "version": "BMad {{version}}",
@@ -990,7 +1009,14 @@
         "classic": "经典流程",
         "spec": "spec 流程",
         "v7": "v7 票证树"
-      }
+      },
+      "status": {
+        "built": "待验收",
+        "dropped": "已放弃"
+      },
+      "v7Truncated": "票证树太大：只读了 {{depth}} 层、前 {{folders}} 个文件夹、前 {{files}} 个文件，其余未列出。",
+      "v7ActiveMissing": "active_initiative「{{path}}」指向的文件夹不存在，以下列出全部。",
+      "v7Problems": "{{count}} 个票证文件无法对应或状态不明（已略过，或视为卡住）。"
     },
     "bugs": {
       "total": "条",

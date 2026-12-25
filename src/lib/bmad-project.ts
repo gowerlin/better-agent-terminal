@@ -18,17 +18,23 @@
  *   `{implementation_artifacts}/spec-*.md`) can coexist and are both read. v7: `bmod.toml`
  *   (`.claude/skills/bmod-method/` or `.agents/skills/bmod-method/`), `_bmad/method/scripts/tickets.py`, a manifest
  *   major ≥ 7, or a `program-*` / `initiative-*` / `epic-*` folder with `tickets/` under the output folder; with a v6
- *   manifest as well = migrating (still v7, `archive-v6/` never read). v7 is detected only: its lists wait for a
- *   later work order (`BmadFlow` is the extension point).
+ *   manifest as well = migrating (still v7, `archive-v6/` never read).
+ * - T1181: v7.3.0 ticket tree lists (`loadV7TicketTree`): epic containers = epics, `[[entry]]` + leaf files = tickets,
+ *   status from the joined result file (upstream `tickets.py` `load_folder` / `join_plans`); bounded by
+ *   `V7_MAX_CONTAINER_DEPTH` / `V7_MAX_FOLDERS` / `V7_MAX_FILES`. Rules and upstream file:line in
+ *   docs/agent-guide/bmad-epics-workflow.md.
  *
  * Read-only: only `readText` / `listDir` of the given reader (the panel passes the proxied `fs:*` calls).
- * No electron / DOM import.
+ * No electron / DOM import, no child process (`tickets.py` is never run).
  */
 import yaml from 'js-yaml'
 import {
   type BmadEpic,
+  type BmadEpicGroup,
   type BmadSpecItem,
   type BmadStory,
+  type BmadV7State,
+  type EpicStatus,
   type StoryStatus,
   deriveEpicStatus,
   parseEpicsFile,
@@ -36,9 +42,11 @@ import {
 } from '../types/bmad-epic'
 import {
   type BmadWorkflow,
+  type V7WorkflowItem,
   PHASE_DEFINITIONS,
   buildBmadWorkflow,
   buildSpecWorkflowPhases,
+  buildV7WorkflowPhases,
   combineWorkflow,
 } from '../types/bmad-workflow'
 
@@ -133,6 +141,60 @@ export function parseBmadToml(text: string): TomlTables {
     if (!kv || table === '\u0000') continue
     const value = kv[2] !== undefined ? kv[2].replace(/\\(["\\])/g, '$1') : kv[3]
     ;(out[table] ??= {})[kv[1]] = value
+  }
+  return out
+}
+
+export type TomlScalar = string | number | boolean
+
+function parseTomlScalar(value: string): TomlScalar | undefined {
+  let m = value.match(/^"((?:[^"\\]|\\.)*)"\s*(#.*)?$/)
+  if (m) return m[1].replace(/\\(["\\])/g, '$1')
+  m = value.match(/^'([^']*)'\s*(#.*)?$/)
+  if (m) return m[1]
+  m = value.match(/^([+-]?\d[\d_]*)\s*(#.*)?$/)
+  if (m) return Number(m[1].replace(/_/g, ''))
+  m = value.match(/^(true|false)\s*(#.*)?$/)
+  if (m) return m[1] === 'true'
+  return undefined
+}
+
+/**
+ * T1181: the arrays of tables of a v7 `tickets.toml` (`[[initiative]]` / `[[epic]]` / `[[entry]]`), in file order.
+ * Same subset idea as `parseBmadToml`: only string / integer / boolean values on one line are kept
+ * (`id`, `slug`, `type`, `title`, …); arrays, inline tables and multi-line strings are skipped
+ * (multi-line string bodies are never read as keys). Keys before the first `[[…]]` (`next_id`) and
+ * in plain `[table]`s are ignored.
+ */
+export function parseBmadTomlTables(text: string): Record<string, Array<Record<string, TomlScalar>>> {
+  const out: Record<string, Array<Record<string, TomlScalar>>> = {}
+  let current: Record<string, TomlScalar> | null = null
+  let multiline: string | null = null
+  for (const rawLine of text.replace(/^\uFEFF/, '').split(/\r?\n/)) {
+    if (multiline) {
+      if (rawLine.includes(multiline)) multiline = null
+      continue
+    }
+    const line = rawLine.trim()
+    if (!line || line.startsWith('#')) continue
+    const arrayHeader = line.match(/^\[\[\s*([A-Za-z0-9_.-]+)\s*\]\]\s*(#.*)?$/)
+    if (arrayHeader) {
+      current = {}
+      ;(out[arrayHeader[1]] ??= []).push(current)
+      continue
+    }
+    if (/^\[[^[]/.test(line)) { current = null; continue }
+    const kv = line.match(/^([A-Za-z0-9_-]+)\s*=\s*(.*)$/)
+    if (!kv) continue
+    const value = kv[2].trim()
+    const quote = value.match(/^("""|''')/)
+    if (quote) {
+      if (!value.slice(3).includes(quote[1])) multiline = quote[1]
+      continue
+    }
+    if (!current) continue
+    const v = parseTomlScalar(value)
+    if (v !== undefined) current[kv[1]] = v
   }
   return out
 }
@@ -257,6 +319,20 @@ export interface BmadDetection {
   specCapable: boolean
   /** v6 manifest and a v7 marker both present (T0699 B-2): shown as v7, the empty state asks to finish `bmad migrate` */
   migrating: boolean
+  /** T1181: v7 only — what the ticket-tree load found (notes shown above the lists) */
+  v7?: BmadV7Info
+}
+
+/** T1181: notes of a v7 ticket-tree load */
+export interface BmadV7Info {
+  /** `core.active_initiative` (relative to the output folder), null = not set */
+  activeInitiative: string | null
+  /** a container exists at `activeInitiative` (false when it is not set) */
+  activeFound: boolean
+  /** read limits that were reached (the lists show only what was read before) */
+  truncated: Array<'depth' | 'folders' | 'files'>
+  /** result / leaf files that could not be joined to a ticket, or carry a status upstream does not know */
+  problems: number
 }
 
 export interface BmadProject {
@@ -346,6 +422,8 @@ export interface BmadConfigLoad {
   /** v7 tool markers found (`bmod.toml`, `tickets.py`) and the `[bmod] version` when read */
   v7Markers: string[]
   v7Version: string | null
+  /** T1181: `[core] active_initiative` of the merged TOML layers (v7; relative to the output folder) */
+  activeInitiative: string | null
 }
 
 /** `[bmod] version` of a v7 `bmod.toml` */
@@ -380,7 +458,7 @@ export async function loadBmadConfig(reader: BmadReader, workspace: string): Pro
   if (top.length === 0) {
     return {
       paths: resolveBmadPaths(ws, { tomlLayers: [], bmmYaml: null, coreYaml: null, specSkillLayers: [] }),
-      version: null, hasV6Manifest: false, v7Markers: v7.markers, v7Version: v7.version,
+      version: null, hasV6Manifest: false, v7Markers: v7.markers, v7Version: v7.version, activeInitiative: null,
     }
   }
   const customNames = names.has('custom') ? new Set((await reader.listDir(`${bmadDir}/custom`)).map(e => e.name)) : new Set<string>()
@@ -396,12 +474,17 @@ export async function loadBmadConfig(reader: BmadReader, workspace: string): Pro
     maybe(customNames.has('bmad-spec.user.toml'), `${bmadDir}/custom/bmad-spec.user.toml`),
     maybe(names.has('_config'), `${bmadDir}/_config/manifest.yaml`),
   ])
+  // T1181: upstream reads `active_initiative` from the merged central config (`tickets.py`
+  // `resolve_active_initiative`); it is usually written to `custom/config.user.toml` (`initiative.md:3`)
+  const merged = mergeToml([t1, t2, t3, t4].map(t => (t === null ? null : parseBmadToml(t))))
+  const active = merged.core?.active_initiative?.trim()
   return {
     paths: resolveBmadPaths(ws, { tomlLayers: [t1, t2, t3, t4], bmmYaml, coreYaml, specSkillLayers: [s1, s2] }),
     version: parseManifestVersion(manifest),
     hasV6Manifest: manifest !== null,
     v7Markers: v7.markers,
     v7Version: v7.version,
+    activeInitiative: active ? active : null,
   }
 }
 
@@ -466,8 +549,10 @@ export async function loadBmadProject(reader: BmadReader, workspace: string, opt
   const detection: BmadDetection = { version, flows, paths, specCapable: !v7 && isSpecCapableVersion(version), migrating }
 
   if (v7) {
-    // Detection only (T1178): the ticket-tree lists come with a later work order.
-    return { detection, epics: [], workflow: { phases: [], completedPhases: 0, totalPhases: 0 }, readErrors }
+    // T1181: the ticket tree (T0699 B-4 v7). Migrating: v7 wins, `archive-v6/` is never read.
+    const tree = await loadV7TicketTree(reader, read, paths.outputFolder, outputEntries, config.activeInitiative)
+    detection.v7 = tree.info
+    return { detection, epics: tree.epics, workflow: tree.workflow, readErrors }
   }
 
   const epics: BmadEpic[] = []
@@ -580,7 +665,8 @@ export async function loadBmadProject(reader: BmadReader, workspace: string, opt
     buildsForWorkflow.push({ name: s.name, title: s.title, path: s.path, status: s.status, ...(s.rawStatus ? { rawStatus: s.rawStatus } : {}), ...(note ? { note } : {}) })
   }
   // T0699 B-4: grouped by status (draft / ready-for-dev → in-progress → in-review → done → blocked)
-  const order: Record<StoryStatus, number> = { TODO: 0, IN_PROGRESS: 1, REVIEW: 2, DONE: 3, BLOCKED: 4 }
+  // (BUILT / DROPPED are v7 only and never occur here)
+  const order: Record<StoryStatus, number> = { TODO: 0, IN_PROGRESS: 1, REVIEW: 2, DONE: 3, BLOCKED: 4, BUILT: 2, DROPPED: 5 }
   buildsForWorkflow.sort((a, b) => order[a.status] - order[b.status])
 
   // Workflow: classic phases when classic is detected or no spec flow (empty state as before);
@@ -602,6 +688,433 @@ export async function loadBmadProject(reader: BmadReader, workspace: string, opt
 function stripContext(s: BmadSpecItem & { context: string[] }): BmadSpecItem {
   const { context: _context, ...rest } = s
   return rest
+}
+
+// ─── T1181: v7.3.0 ticket tree ───────────────────────────────────────────────
+
+/**
+ * Read limits of one ticket-tree load. Every list / read is a proxied `fs:*` call (remote workspaces go
+ * over the network), and the load runs on each refresh, so a large tree must not hold up the panel.
+ * When a limit is reached the load stops reading that kind and the tabs say so in one line.
+ *
+ * - depth 3: program → initiative → epic is the deepest upstream layout (`docs/reference/ticket-tree.md:14-43`);
+ *   a container folder deeper than that is not part of any layout.
+ * - 300 folders: container folders and their `tickets/` folders (2 lists per container), i.e. about
+ *   150 containers — far above a real initiative (a handful of epics).
+ * - 1,000 files: every `.md` in a `tickets/` folder is read for its frontmatter (a result file is
+ *   joined by its `ticket` key, not by its name), about 500 tickets with a result file each.
+ */
+export const V7_MAX_CONTAINER_DEPTH = 3
+export const V7_MAX_FOLDERS = 300
+export const V7_MAX_FILES = 1000
+
+/** `tickets.py:61` `STATUSES` */
+const V7_STATUSES = new Set(['draft', 'ready-for-dev', 'in-progress', 'in-review', 'built', 'done', 'blocked', 'dropped'])
+/** `tickets.py:64-74` `STATE_OF` (board state of a status) */
+const V7_STATE_OF: Record<string, BmadV7State> = {
+  '': 'backlog', draft: 'backlog', 'ready-for-dev': 'backlog',
+  'in-progress': 'in-progress', blocked: 'in-progress',
+  'in-review': 'review', built: 'review',
+  done: 'done', dropped: 'dropped',
+}
+/** `tickets.py:62` `STATES` (a leaf file's `tracker_status` replaces the state) */
+const V7_BOARD = new Set<string>(['backlog', 'in-progress', 'review', 'done', 'dropped'])
+const V7_LEAF_TYPES = new Set(['story', 'spike', 'bug'])
+/** `tickets.py:78` `NAME_RE` */
+const V7_LEAF_NAME = /^(story|spike|bug)-.+\.md$/
+
+interface V7Ticket {
+  id: string | null
+  file: string | null
+  type: string
+  title: string
+  status: string
+  rawStatus: string
+  state: BmadV7State
+  trackerStatus: string
+  blockedReason: string
+  leafPath?: string
+  resultPath?: string
+}
+
+/** An id as `tickets.py` `_id` compares it: a number, or letters and digits; `6` and `"6"` are one id. */
+function v7Id(value: unknown): string | null {
+  if (typeof value === 'number' && Number.isInteger(value)) return String(value)
+  if (typeof value === 'string' && /^[0-9A-Za-z]+$/.test(value) && value !== 'true' && value !== 'false') {
+    return /^\d+$/.test(value) ? String(Number(value)) : value
+  }
+  return null
+}
+
+function v7Str(v: unknown): string {
+  return typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : ''
+}
+
+export function v7StoryStatus(state: BmadV7State, status: string): StoryStatus {
+  switch (state) {
+    case 'planned': case 'backlog': return 'TODO'
+    case 'in-progress': return status === 'blocked' ? 'BLOCKED' : 'IN_PROGRESS'
+    // `built` ≠ `done`: Amelia writes `built`, only Sofia / an orchestrator writes `done` (ticket-tree.md:180-181)
+    case 'review': return status === 'built' ? 'BUILT' : 'REVIEW'
+    case 'done': return 'DONE'
+    case 'dropped': return 'DROPPED'
+  }
+}
+
+/** container `status` (`tickets.py:63` `CONTAINER_STATUSES`; absent = not started) */
+function v7EpicStatus(raw: string): EpicStatus {
+  switch (raw) {
+    case 'in-progress': return 'IN_PROGRESS'
+    case 'done': return 'DONE'
+    case 'dropped': return 'DROPPED'
+    default: return 'NOT_STARTED'
+  }
+}
+
+interface V7Ctx {
+  list(path: string): Promise<BmadDirEntry[]>
+  readFile(path: string): Promise<string | null>
+  problems: number
+  truncated: Set<'depth' | 'folders' | 'files'>
+}
+
+/**
+ * One folder's tickets, as `tickets.py` `load_folder` / `join_plans` (`:315-466`) build them:
+ * every `[[entry]]` in build order (a bare entry is `planned`), joined to its leaf file by the leaf's
+ * frontmatter `id`, then leaf files the breakdown does not list; then every other `.md` with a `ticket`
+ * key is a result file (legacy plan), joined by that key (an entry id, or a leaf file's stem) — its name
+ * does not matter. A status upstream does not know reads as `blocked` (as `join_plans` does) and counts
+ * as a problem; so does a result file that names no ticket (skipped) or a second one for a ticket.
+ */
+async function loadV7Folder(ctx: V7Ctx, dir: string, entries: readonly BmadDirEntry[], breakdown: ReadonlyArray<Record<string, TomlScalar>>): Promise<V7Ticket[]> {
+  const rows: V7Ticket[] = []
+  const byId = new Map<string, V7Ticket>()
+  for (const e of breakdown) {
+    const id = v7Id(e.id)
+    if (id === null || byId.has(id)) { ctx.problems++; continue }
+    const row: V7Ticket = { id, file: null, type: v7Str(e.type) || 'story', title: v7Str(e.title), status: '', rawStatus: '', state: 'planned', trackerStatus: '', blockedReason: '' }
+    byId.set(id, row)
+    rows.push(row)
+  }
+  const names = entries.filter(e => !e.isDirectory && /\.md$/i.test(e.name)).map(e => e.name).sort()
+  const texts = await Promise.all(names.map(n => ctx.readFile(`${dir}/${n}`)))
+  const unlisted: V7Ticket[] = []
+  const stray: V7Ticket[] = []
+  const plans: Array<{ name: string; fm: Record<string, unknown> }> = []
+  const setStatus = (row: V7Ticket, raw: string) => {
+    row.rawStatus = raw
+    if (V7_STATUSES.has(raw) || raw === '') {
+      row.status = raw
+    } else {
+      ctx.problems++
+      row.status = 'blocked'
+    }
+    row.state = (V7_BOARD.has(row.trackerStatus) ? row.trackerStatus as BmadV7State : null) ?? V7_STATE_OF[row.status]
+  }
+  for (const [i, name] of names.entries()) {
+    const text = texts[i]
+    if (text === null) continue
+    const fm = readFrontmatter(text)
+    if (!fm) continue
+    const type = v7Str(fm.type)
+    if (!V7_LEAF_TYPES.has(type)) {
+      if ('ticket' in fm) plans.push({ name, fm })
+      continue
+    }
+    const id = v7Id(fm.id)
+    let row = id !== null ? byId.get(id) : undefined
+    if (row && row.file) { ctx.problems++; continue } // two leaf files with one id
+    if (!row) {
+      row = { id, file: null, type, title: '', status: '', rawStatus: '', state: 'backlog', trackerStatus: '', blockedReason: '' }
+      if (id === null) stray.push(row)
+      else { byId.set(id, row); unlisted.push(row) }
+    }
+    row.file = name
+    row.type = type
+    row.leafPath = `${dir}/${name}`
+    row.title = v7Str(fm.title) || row.title
+    row.trackerStatus = v7Str(fm.tracker_status)
+    row.blockedReason = v7Str(fm.blocked_reason)
+    setStatus(row, v7Str(fm.status))
+  }
+  unlisted.sort((a, b) => {
+    const an = /^\d+$/.test(a.id ?? ''), bn = /^\d+$/.test(b.id ?? '')
+    if (an !== bn) return an ? -1 : 1
+    return an ? Number(a.id) - Number(b.id) : (a.id ?? '').localeCompare(b.id ?? '')
+  })
+  const all = [...rows, ...unlisted, ...stray]
+  const joined = new Set<V7Ticket>()
+  for (const { name, fm } of plans) {
+    const ticket = fm.ticket
+    const id = v7Id(ticket)
+    let row = id !== null ? all.find(r => r.id === id) : undefined
+    if (!row && typeof ticket === 'string' && ticket) row = all.find(r => r.file === `${ticket}.md`)
+    if (!row || joined.has(row)) { ctx.problems++; continue }
+    joined.add(row)
+    row.resultPath = `${dir}/${name}`
+    row.blockedReason = v7Str(fm.blocked_reason)
+    setStatus(row, v7Str(fm.status))
+  }
+  for (const r of all) {
+    if (!r.title) r.title = r.file ? r.file.replace(/\.md$/i, '') : r.id ?? ''
+  }
+  return all
+}
+
+function v7Story(t: V7Ticket, epicId: string | null): BmadStory {
+  const ref = t.id === null ? (t.file ?? '').replace(/\.md$/i, '') : epicId ? `${epicId}.${t.id}` : t.id
+  return {
+    id: ref,
+    title: t.title,
+    status: v7StoryStatus(t.state, t.status),
+    ...(t.rawStatus ? { rawStatus: t.rawStatus } : {}),
+    ...(t.leafPath ?? t.resultPath ? { path: t.leafPath ?? t.resultPath } : {}),
+    ...(!t.leafPath && !t.resultPath ? { noFile: true } : {}),
+    ticketType: t.type,
+    v7State: t.state,
+    ...(t.resultPath ? { resultPath: t.resultPath } : {}),
+    ...(t.blockedReason ? { blockedReason: t.blockedReason } : {}),
+  }
+}
+
+/** A Workflow row opens the result file (where the status lives), else the leaf file (the Epics tab opens the leaf) */
+function v7Item(t: V7Ticket, ref: string, dirLabel: string, fallbackPath: string): V7WorkflowItem {
+  const file = t.resultPath ?? t.leafPath
+  return {
+    name: file ? `${dirLabel}/${file.split('/').pop()}` : `${dirLabel}/tickets.toml · ${ref}`,
+    title: `${ref} · ${t.title}`,
+    path: file ?? fallbackPath,
+    status: v7StoryStatus(t.state, t.status),
+    ...(t.rawStatus ? { rawStatus: t.rawStatus } : {}),
+    state: t.state,
+  }
+}
+
+/** Child container folders of a `tickets/` folder, in `[[…]]` build order (by `slug`), then the rest by name (`tickets.py:533-535`) */
+function orderedChildren(entries: readonly BmadDirEntry[], prefix: 'epic' | 'initiative', listed: ReadonlyArray<Record<string, TomlScalar>>): string[] {
+  const order = listed.map(e => v7Str(e.slug))
+  return entries
+    .filter(e => e.isDirectory && e.name.startsWith(`${prefix}-`) && e.name !== 'archive-v6')
+    .map(e => e.name)
+    .sort((a, b) => {
+      const ia = order.indexOf(a), ib = order.indexOf(b)
+      const ka = ia === -1 ? order.length : ia, kb = ib === -1 ? order.length : ib
+      return ka - kb || a.localeCompare(b)
+    })
+}
+
+interface V7Container {
+  name: string
+  path: string
+  /** relative to the output folder */
+  rel: string
+  title: string
+  status: string
+  mdPath: string | null
+  ticketsPath: string
+  tickets: BmadDirEntry[]
+  tables: Record<string, Array<Record<string, TomlScalar>>>
+}
+
+async function readV7Container(ctx: V7Ctx, path: string, rel: string): Promise<V7Container | null> {
+  const name = path.split('/').pop() ?? path
+  const entries = await ctx.list(path)
+  const hasMd = entries.some(e => !e.isDirectory && e.name === `${name}.md`)
+  const hasTickets = entries.some(e => e.isDirectory && e.name === 'tickets')
+  // `tickets.py` `_child_container_target` / `top_level_containers`: a container has its own file or a breakdown
+  if (!hasMd && !hasTickets) return null
+  const mdPath = hasMd ? `${path}/${name}.md` : null
+  const text = mdPath ? await ctx.readFile(mdPath) : null
+  const fm = text ? readFrontmatter(text) : null
+  const ticketsPath = `${path}/tickets`
+  const tickets = hasTickets ? await ctx.list(ticketsPath) : []
+  const toml = tickets.some(e => !e.isDirectory && e.name === 'tickets.toml') ? await ctx.readFile(`${ticketsPath}/tickets.toml`) : null
+  return {
+    name, path, rel, mdPath, ticketsPath, tickets,
+    title: v7Str(fm?.title) || (text ? firstHeading(text) : undefined) || name,
+    status: v7Str(fm?.status),
+    tables: toml ? parseBmadTomlTables(toml) : {},
+  }
+}
+
+export interface V7TicketTree {
+  epics: BmadEpic[]
+  workflow: BmadWorkflow
+  info: BmadV7Info
+}
+
+/**
+ * T1181: the v7.3.0 ticket tree under `{output_folder}` (T0699 B-1 v7 / B-4 v7; upstream rules in
+ * docs/agent-guide/bmad-epics-workflow.md). Epics tab: one row per `epic-*` container (top-level, in an
+ * initiative, in a program's initiative), grouped by its initiative, the `core.active_initiative` group
+ * first; an initiative that holds its own `[[entry]]` tickets gets one row too. Workflow tab: the same
+ * tickets by board state, then `backlog/` and the work outside the ticket tree.
+ */
+export async function loadV7TicketTree(
+  reader: BmadReader,
+  read: (path: string) => Promise<string | null>,
+  outputFolder: string,
+  outputEntries: readonly BmadDirEntry[],
+  activeInitiativeRaw: string | null,
+): Promise<V7TicketTree> {
+  let folders = 0
+  let files = 0
+  const ctx: V7Ctx = {
+    problems: 0,
+    truncated: new Set(),
+    async list(path) {
+      if (folders >= V7_MAX_FOLDERS) { ctx.truncated.add('folders'); return [] }
+      folders++
+      return reader.listDir(path)
+    },
+    async readFile(path) {
+      if (files >= V7_MAX_FILES) { ctx.truncated.add('files'); return null }
+      files++
+      return read(path)
+    },
+  }
+  const active = activeInitiativeRaw
+    ? normalizeSlashes(activeInitiativeRaw).replace(/^\.\//, '').replace(/\/tickets$/, '') || null
+    : null
+  const visited = new Set<string>()
+  const epics: BmadEpic[] = []
+  // Workflow rows of each epic row (by its key), from the same tickets as its stories
+  const itemsByEpic = new Map<string, V7WorkflowItem[]>()
+  const isCurrent = (rel: string) => !!active && (rel === active || rel.startsWith(`${active}/`) || active.startsWith(`${rel}/`))
+
+  const addEpic = async (c: V7Container, group: BmadEpicGroup, epicId: string | null, direct: boolean) => {
+    const tickets = await loadV7Folder(ctx, c.ticketsPath, c.tickets, c.tables.entry ?? [])
+    const stories = tickets.map(t => v7Story(t, direct ? null : epicId))
+    const key = direct ? `v7:${c.rel}#direct` : `v7:${c.rel}`
+    itemsByEpic.set(key, tickets.map((t, i) => v7Item(t, stories[i].id, `${c.rel}/tickets`, `${c.ticketsPath}/tickets.toml`)))
+    epics.push({
+      id: epics.length + 1,
+      title: c.title,
+      description: '',
+      stories,
+      status: v7EpicStatus(c.status),
+      key,
+      badge: direct ? 'I' : epicId ? `E${epicId}` : 'E',
+      source: 'v7',
+      folder: c.rel,
+      ...(c.mdPath ? { path: c.mdPath } : {}),
+      group,
+      ...(direct ? { direct: true } : {}),
+      ...(c.status ? { rawStatus: c.status } : {}),
+    })
+  }
+
+  const visit = async (path: string, rel: string, depth: number, labels: string[]) => {
+    const c = await readV7Container(ctx, path, rel)
+    if (!c) return
+    visited.add(rel)
+    if (c.name.startsWith('epic-')) {
+      // a top-level standalone epic (epics inside a container are read below, with their parent's group)
+      await addEpic(c, { key: '', label: '', path: '', current: false }, null, false)
+      return
+    }
+    // program / initiative: child initiatives (program, legacy parent initiative) and epics
+    const childLabels = [...labels, c.title]
+    const children = [
+      ...orderedChildren(c.tickets, 'initiative', c.tables.initiative ?? []),
+      ...orderedChildren(c.tickets, 'epic', c.tables.epic ?? []),
+    ]
+    if (children.length > 0 && depth >= V7_MAX_CONTAINER_DEPTH) { ctx.truncated.add('depth'); return }
+    const group: BmadEpicGroup = { key: rel, label: childLabels.join(' › '), path: rel, current: false }
+    if ((c.tables.entry?.length ?? 0) > 0 || c.tickets.some(e => !e.isDirectory && V7_LEAF_NAME.test(e.name))) {
+      await addEpic(c, group, null, true)
+    }
+    const epicIds = new Map((c.tables.epic ?? []).map(e => [v7Str(e.slug), v7Id(e.id)]))
+    for (const child of children) {
+      const childPath = `${c.ticketsPath}/${child}`
+      const childRel = `${rel}/tickets/${child}`
+      if (child.startsWith('epic-')) {
+        const ec = await readV7Container(ctx, childPath, childRel)
+        if (!ec) continue
+        visited.add(childRel)
+        await addEpic(ec, group, epicIds.get(child) ?? null, false)
+      } else {
+        await visit(childPath, childRel, depth + 1, childLabels)
+      }
+    }
+  }
+
+  // Top-level containers in name order (`tickets.py:1463-1471` `top_level_containers`); never `archive-v6/`
+  const top = outputEntries.filter(e => e.isDirectory && V7_CONTAINER.test(e.name)).map(e => e.name).sort((a, b) => a.localeCompare(b))
+  for (const name of top) await visit(`${outputFolder}/${name}`, name, 1, [])
+
+  // Groups: the `active_initiative` one first, otherwise in tree order
+  for (const e of epics) {
+    if (!e.group) continue
+    e.group.current = e.group.path === '' ? !!active && e.folder === active : isCurrent(e.group.path)
+  }
+  const ordered = [...epics.filter(e => e.group?.current), ...epics.filter(e => !e.group?.current)]
+  ordered.forEach((e, i) => { e.id = i + 1 })
+
+  // `{output_folder}/backlog/`: standalone tickets (leaf files and their result files directly in it)
+  const backlogItems: V7WorkflowItem[] = []
+  if (outputEntries.some(e => e.isDirectory && e.name === 'backlog')) {
+    const backlogPath = `${outputFolder}/backlog`
+    const entries = await ctx.list(backlogPath)
+    const toml = entries.some(e => !e.isDirectory && e.name === 'tickets.toml') ? await ctx.readFile(`${backlogPath}/tickets.toml`) : null
+    const tickets = await loadV7Folder(ctx, backlogPath, entries, toml ? parseBmadTomlTables(toml).entry ?? [] : [])
+    for (const t of tickets) {
+      const ref = t.file ? t.file.replace(/\.md$/i, '') : t.id ?? ''
+      backlogItems.push(v7Item(t, ref, 'backlog', `${backlogPath}/tickets.toml`))
+    }
+  }
+
+  // Outside the ticket tree: `{initiative_folder}/spec-<slug>.md` (Amelia `references/spec.md:30`) and result files
+  // there (`finalize.md:6`: `<stem>-result.md` beside an input in the folder, `<slug>-result.md` for other inputs)
+  const unticketed: V7WorkflowItem[] = []
+  const initiativeFolder = active ? `${outputFolder}/${active}` : outputFolder
+  const initiativeName = initiativeFolder.split('/').pop() ?? ''
+  const own = initiativeFolder === outputFolder ? outputEntries : await ctx.list(initiativeFolder)
+  const isResult = (n: string) => /-(result|plan)\.md$/i.test(n)
+  const fileNames = own.filter(e => !e.isDirectory && /\.md$/i.test(e.name)).map(e => e.name).sort()
+  const specs = fileNames.filter(n => /^spec-.+\.md$/i.test(n) && !isResult(n))
+  // the container's own parent result file (`epic-<slug>-result.md`, ticket-tree.md:172) is not unticketed work
+  const results = fileNames.filter(n => isResult(n) && n !== `${initiativeName}-result.md` && n !== `${initiativeName}-plan.md`)
+  const resultTexts = new Map<string, Record<string, unknown> | null>()
+  for (const n of results) {
+    const text = await ctx.readFile(`${initiativeFolder}/${n}`)
+    resultTexts.set(n, text ? readFrontmatter(text) : null)
+  }
+  const used = new Set<string>()
+  const pushUnticketed = (name: string, title: string, path: string, rawStatus: string) => {
+    const status = V7_STATUSES.has(rawStatus) || rawStatus === '' ? rawStatus : 'blocked'
+    if (status !== rawStatus) ctx.problems++
+    const state = V7_STATE_OF[status]
+    unticketed.push({ name, title, path, status: v7StoryStatus(state, status), ...(rawStatus ? { rawStatus } : {}), state })
+  }
+  for (const spec of specs) {
+    const stem = spec.replace(/\.md$/i, '')
+    const slug = stem.replace(/^spec-/i, '')
+    const pair = [`${stem}-result.md`, `${slug}-result.md`, `${stem}-plan.md`, `${slug}-plan.md`].find(n => resultTexts.has(n) && !used.has(n))
+      ?? results.find(n => !used.has(n) && v7Str(resultTexts.get(n)?.source).replace(/\\/g, '/').endsWith(`/${spec}`))
+    const specText = await ctx.readFile(`${initiativeFolder}/${spec}`)
+    const specFm = specText ? readFrontmatter(specText) : null
+    const title = v7Str(specFm?.title) || (specText ? firstHeading(specText) : undefined) || stem
+    if (pair) used.add(pair)
+    const resultFm = pair ? resultTexts.get(pair) ?? null : null
+    pushUnticketed(pair ? `${spec} → ${pair}` : spec, title, `${initiativeFolder}/${pair ?? spec}`, v7Str(resultFm?.status))
+  }
+  for (const n of results) {
+    if (used.has(n)) continue
+    const fm = resultTexts.get(n) ?? null
+    pushUnticketed(n, v7Str(fm?.title) || n.replace(/\.md$/i, ''), `${initiativeFolder}/${n}`, v7Str(fm?.status))
+  }
+
+  return {
+    epics: ordered,
+    workflow: buildV7WorkflowPhases({ tree: ordered.flatMap(e => itemsByEpic.get(e.key) ?? []), backlog: backlogItems, unticketed }),
+    info: {
+      activeInitiative: active,
+      activeFound: !!active && visited.has(active),
+      truncated: [...ctx.truncated],
+      problems: ctx.problems,
+    },
+  }
 }
 
 // ─── Empty state ─────────────────────────────────────────────────────────────

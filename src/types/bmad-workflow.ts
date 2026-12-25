@@ -2,7 +2,7 @@
 // T1178: the v6.12 spec flow gets its own phases (`buildSpecWorkflowPhases`); src/lib/bmad-project.ts
 // decides which phases a project shows and where the BMad output directories are (`_bmad` config).
 
-import type { StoryStatus } from './bmad-epic'
+import type { BmadV7State, StoryStatus } from './bmad-epic'
 
 export type PhaseStatus = 'NOT_STARTED' | 'PARTIAL' | 'DONE'
 
@@ -24,14 +24,18 @@ export interface BmadPhase {
   status: PhaseStatus
   artifacts: BmadPhaseArtifact[]
   isRequired: boolean   // Phase 1 is optional
-  /** T1178: 'spec' for the v6.12 spec-flow phases; absent = classic */
-  flow?: 'spec'
+  /** T1178: 'spec' for the v6.12 spec-flow phases; T1181: 'v7' for a v7 board group; absent = classic */
+  flow?: 'spec' | 'v7'
+  /** T1181: i18n key of the shown name (v7 groups); `name` stays the stable id */
+  labelKey?: string
 }
 
 export interface BmadWorkflow {
   phases: BmadPhase[]
   completedPhases: number
   totalPhases: number
+  /** T1181: v7 — the phases are board groups (counted by items, not by phases) */
+  board?: true
 }
 
 // Phase → artifact mapping calibrated with actual BMad output
@@ -173,6 +177,52 @@ export function combineWorkflow(classic: BmadWorkflow | null, specPhases: readon
   }
 }
 
+// ─── T1181: BMad v7.3.0 ticket tree ────────────────────────────────────────
+
+export interface V7WorkflowItem {
+  /** shown file / ref, e.g. `initiative-shop/tickets/epic-cart/tickets/story-add.md` */
+  name: string
+  title: string
+  path: string
+  status: StoryStatus
+  rawStatus?: string
+  state: BmadV7State
+}
+
+/** Board groups in `tickets.py` order (`STATES`), `planned` (a bare entry) first */
+export const V7_BOARD_STATES: readonly BmadV7State[] = ['planned', 'backlog', 'in-progress', 'review', 'done', 'dropped']
+
+/**
+ * T1181: Workflow tab for v7 — the ticket-tree tickets by board state (`tickets.py:64-74` `STATE_OF`),
+ * then `{output_folder}/backlog/` (standalone tickets) and the work outside the ticket tree
+ * (`{initiative_folder}/spec-<slug>.md` and result files), each as one group. `planned` is shown only
+ * when a bare entry exists; the other board states always (empty = NOT_STARTED, so a tree with no
+ * tickets is the empty state).
+ */
+export function buildV7WorkflowPhases(input: {
+  tree: readonly V7WorkflowItem[]
+  backlog: readonly V7WorkflowItem[]
+  unticketed: readonly V7WorkflowItem[]
+}): BmadWorkflow {
+  const artifact = (i: V7WorkflowItem): BmadPhaseArtifact => ({
+    name: i.name, displayName: i.title, exists: true, dir: '', path: i.path, itemStatus: i.status, ...(i.rawStatus ? { statusLabel: i.rawStatus } : {}),
+  })
+  const phase = (name: string, labelKey: string, items: readonly V7WorkflowItem[], doneGroup: boolean): BmadPhase => ({
+    id: 0, name, labelKey, flow: 'v7', isRequired: true, artifacts: items.map(artifact),
+    status: items.length === 0 ? 'NOT_STARTED' : doneGroup ? 'DONE' : 'PARTIAL',
+  })
+  const phases: BmadPhase[] = []
+  for (const state of V7_BOARD_STATES) {
+    const items = input.tree.filter(i => i.state === state)
+    if (state === 'planned' && items.length === 0) continue
+    phases.push(phase(state, `controlTower.workflow.v7State.${state}`, items, state === 'done' || state === 'dropped'))
+  }
+  if (input.backlog.length > 0) phases.push(phase('backlog-folder', 'controlTower.workflow.v7BacklogFolder', input.backlog, false))
+  if (input.unticketed.length > 0) phases.push(phase('unticketed', 'controlTower.workflow.v7Unticketed', input.unticketed, false))
+  const numbered = phases.map((p, i) => ({ ...p, id: i + 1 }))
+  return { phases: numbered, completedPhases: numbered.filter(p => p.status === 'DONE').length, totalPhases: numbered.length, board: true }
+}
+
 export interface BmadWorkflowSummary {
   completedPhases: number
   totalPhases: number
@@ -180,21 +230,36 @@ export interface BmadWorkflowSummary {
   itemCount: number
   /** stories / implementation specs whose status is done (spec flow) */
   doneCount: number
+  /** T1181: v7 board only (absent otherwise) — `built` (awaiting acceptance), `blocked`, `dropped` rows */
+  builtCount?: number
+  blockedCount?: number
+  droppedCount?: number
+  board?: true
 }
 
 /**
  * T1178: counts shown above the Workflow list, read from the same `BmadWorkflow` the list renders;
  * `itemCount` is 0 exactly when every phase is NOT_STARTED (the empty state).
+ * T1181: a v7 board also counts `built` / `blocked` / `dropped` rows (v6 results unchanged).
  */
 export function summarizeWorkflow(workflow: BmadWorkflow | null): BmadWorkflowSummary {
   if (!workflow || isWorkflowEmpty(workflow)) return { completedPhases: 0, totalPhases: 0, itemCount: 0, doneCount: 0 }
   const artifacts = workflow.phases.flatMap(p => p.artifacts)
-  return {
+  const summary: BmadWorkflowSummary = {
     completedPhases: workflow.completedPhases,
     totalPhases: workflow.totalPhases,
     itemCount: artifacts.filter(a => a.exists).length,
     doneCount: artifacts.filter(a => a.itemStatus === 'DONE').length,
   }
+  if (workflow.board) {
+    Object.assign(summary, {
+      builtCount: artifacts.filter(a => a.itemStatus === 'BUILT').length,
+      blockedCount: artifacts.filter(a => a.itemStatus === 'BLOCKED').length,
+      droppedCount: artifacts.filter(a => a.itemStatus === 'DROPPED').length,
+      board: true as const,
+    })
+  }
+  return summary
 }
 
 /** The Workflow view's empty state (unchanged rule): no workflow, or every phase NOT_STARTED */

@@ -1,9 +1,55 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { BmadEpic, BmadSpecItem, BmadStory, BmadEpicsSummary } from '../types/bmad-epic'
-import { epicStatusColor, epicStatusLabel, storyStatusColor, storyStatusLabel, summarizeEpics } from '../types/bmad-epic'
-import { type BmadDetection, bmadEmptyHint, relativeToWorkspace } from '../lib/bmad-project'
+import type { BmadEpic, BmadSpecItem, BmadStory, BmadEpicsSummary, EpicStatus, StoryStatus } from '../types/bmad-epic'
+import { epicStatusColor, epicStatusLabel, progressPercent, storyStatusColor, storyStatusLabel, summarizeEpics } from '../types/bmad-epic'
+import {
+  type BmadDetection,
+  V7_MAX_CONTAINER_DEPTH,
+  V7_MAX_FILES,
+  V7_MAX_FOLDERS,
+  bmadEmptyHint,
+  relativeToWorkspace,
+} from '../lib/bmad-project'
 import { openFileInFilesTab } from '../state/openFileInFilesTab'
+
+type TFn = (key: string, options?: Record<string, unknown>) => string
+
+/** T1181: status text; v7 `built` reads「待驗收」(not done), `dropped` its own label */
+export function storyStatusText(status: StoryStatus, t: TFn): string {
+  if (status === 'BUILT') return t('controlTower.bmad.status.built')
+  if (status === 'DROPPED') return t('controlTower.bmad.status.dropped')
+  return storyStatusLabel(status)
+}
+
+function epicStatusText(status: EpicStatus, t: TFn): string {
+  return status === 'DROPPED' ? t('controlTower.bmad.status.dropped') : epicStatusLabel(status)
+}
+
+/**
+ * T1181: one-line notes of a v7 load, above both lists: still migrating (the v7 tree is listed, the
+ * migration notice stays), read limits reached, `active_initiative` pointing nowhere, unjoined files.
+ */
+export function BmadV7Notes({ detection }: { detection: BmadDetection | null | undefined }) {
+  const { t } = useTranslation()
+  const info = detection?.v7
+  if (!detection || !info) return null
+  return (
+    <>
+      {detection.migrating && <div className="ct-story-empty" data-bmad-note="migrating">{t('controlTower.epics.emptyMigrating')}</div>}
+      {info.truncated.length > 0 && (
+        <div className="ct-story-empty ct-read-error" data-bmad-note="truncated">
+          ⚠️ {t('controlTower.bmad.v7Truncated', { folders: V7_MAX_FOLDERS, files: V7_MAX_FILES, depth: V7_MAX_CONTAINER_DEPTH })}
+        </div>
+      )}
+      {info.activeInitiative && !info.activeFound && (
+        <div className="ct-story-empty" data-bmad-note="active-missing">{t('controlTower.bmad.v7ActiveMissing', { path: info.activeInitiative })}</div>
+      )}
+      {info.problems > 0 && (
+        <div className="ct-story-empty" data-bmad-note="problems">{t('controlTower.bmad.v7Problems', { count: info.problems })}</div>
+      )}
+    </>
+  )
+}
 
 interface BmadEpicsViewProps {
   epics: BmadEpic[]
@@ -25,9 +71,12 @@ export function BmadEpicsSummaryBadges({ summary }: { summary: BmadEpicsSummary 
   return (
     <>
       <span className="ct-badge ct-total" data-bmad-count="epics">{summary.epicCount} {t('controlTower.epics.epicCount')}</span>
-      {summary.storyCount > 0 && <span className="ct-badge ct-total" data-bmad-count="stories">{summary.storyCount} {t('controlTower.epics.storyCount')}</span>}
+      {summary.storyCount > 0 && <span className="ct-badge ct-total" data-bmad-count="stories">{summary.storyCount} {t(summary.ticketTree ? 'controlTower.epics.ticketCount' : 'controlTower.epics.storyCount')}</span>}
       {summary.specCount > 0 && <span className="ct-badge ct-total" data-bmad-count="specs">{summary.specCount} {t('controlTower.epics.specCount')}</span>}
       {summary.doneCount > 0 && <span className="ct-badge ct-status-done" data-bmad-count="done">{summary.doneCount} {t('controlTower.epics.doneCount')}</span>}
+      {/* T1181: v7 — `built` is awaiting acceptance (not done); `dropped` is neither done nor open */}
+      {(summary.builtCount ?? 0) > 0 && <span className="ct-badge ct-status-in-progress" data-bmad-count="built">{summary.builtCount} {t('controlTower.epics.builtCount')}</span>}
+      {(summary.droppedCount ?? 0) > 0 && <span className="ct-badge ct-status-abandoned" data-bmad-count="dropped">{summary.droppedCount} {t('controlTower.epics.droppedCount')}</span>}
     </>
   )
 }
@@ -59,6 +108,11 @@ export function BmadEpicsView({ epics, loading, ctDirPath, readErrors = [], dete
     )
   }
 
+  if (epics.length === 0 && detection?.v7?.truncated.length) {
+    // T1181: nothing was listed because a read limit was reached first: say so, not「no tickets」
+    return <div className="ct-epics-empty"><BmadV7Notes detection={detection} /></div>
+  }
+
   if (epics.length === 0) {
     const hint = bmadEmptyHint(detection)
     const rel = (p: string) => (workspaceFolderPath ? relativeToWorkspace(p, workspaceFolderPath) : p)
@@ -87,27 +141,35 @@ export function BmadEpicsView({ epics, loading, ctDirPath, readErrors = [], dete
   return (
     <div className="ct-epics">
       {specOnly && <div className="ct-story-empty" data-bmad-spec-note>{t('controlTower.epics.specFlowNote', { path: specsLabel })}</div>}
+      <BmadV7Notes detection={detection} />
       {summary.itemCount > 0 && (
         <div className="ct-epics-summary">
           <div className="ct-epics-progress-bar">
             <div
               className="ct-epics-progress-fill"
-              style={{ width: `${Math.round((summary.doneCount / summary.itemCount) * 100)}%` }}
+              style={{ width: `${progressPercent(summary.doneCount, summary.itemCount, summary.droppedCount ?? 0)}%` }}
             />
           </div>
         </div>
       )}
 
-      {/* Epic cards */}
+      {/* Epic cards (T1181: v7 rows under a program / initiative header, the active one first) */}
       <div className="ct-epic-list">
-        {epics.map(epic => (
-          <EpicCard
-            key={epic.key}
-            epic={epic}
-            expanded={expandedKey === epic.key}
-            onToggle={() => setExpandedKey(prev => prev === epic.key ? null : epic.key)}
-            ctDirPath={ctDirPath}
-          />
+        {epics.map((epic, i) => (
+          <Fragment key={epic.key}>
+            {epic.group && (i === 0 || epics[i - 1].group?.key !== epic.group.key || epics[i - 1].group?.current !== epic.group.current) && (
+              <div className="ct-story-list-header" data-bmad-group={epic.group.key} {...(epic.group.current ? { 'data-bmad-current': '' } : {})}>
+                {epic.group.label || t('controlTower.epics.standaloneEpics')}
+                {epic.group.current && <span className="ct-badge ct-status-in-progress"> {t('controlTower.epics.currentGroup')}</span>}
+              </div>
+            )}
+            <EpicCard
+              epic={epic}
+              expanded={expandedKey === epic.key}
+              onToggle={() => setExpandedKey(prev => prev === epic.key ? null : epic.key)}
+              ctDirPath={ctDirPath}
+            />
+          </Fragment>
         ))}
       </div>
     </div>
@@ -131,8 +193,12 @@ function EpicCard({
   const items = [...epic.stories, ...(epic.specs ?? [])]
   const doneCount = items.filter(s => s.status === 'DONE').length
   const totalCount = items.length
-  const progressPct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0
-  const title = epic.standalone ? t('controlTower.epics.standaloneTitle') : epic.title
+  // T1181: `dropped` counts on neither side (always 0 outside v7, so the classic / spec card is unchanged)
+  const droppedCount = items.filter(s => s.status === 'DROPPED').length
+  const progressPct = progressPercent(doneCount, totalCount, droppedCount)
+  const title = epic.standalone
+    ? t('controlTower.epics.standaloneTitle')
+    : epic.direct ? `${epic.title} · ${t('controlTower.epics.directTickets')}` : epic.title
   const specs = epic.specs ?? []
 
   return (
@@ -142,10 +208,10 @@ function EpicCard({
         <span className="ct-epic-id">{epic.badge}</span>
         <span className="ct-epic-title">{title}</span>
         {totalCount > 0 && (
-          <span className="ct-epic-story-count">{doneCount}/{totalCount}</span>
+          <span className="ct-epic-story-count">{doneCount}/{totalCount - droppedCount}</span>
         )}
-        <span className={`ct-status-badge ${epicStatusColor(epic.status)}`}>
-          {epicStatusLabel(epic.status)}
+        <span className={`ct-status-badge ${epicStatusColor(epic.status)}`} title={epic.rawStatus}>
+          {epicStatusText(epic.status, t)}
         </span>
       </div>
 
@@ -183,7 +249,7 @@ function EpicCard({
           {/* Story list */}
           {epic.stories.length > 0 && (
             <div className="ct-story-list">
-              <div className="ct-story-list-header">{t('controlTower.epics.stories')}</div>
+              <div className="ct-story-list-header">{t(epic.source === 'v7' ? 'controlTower.epics.tickets' : 'controlTower.epics.stories')}</div>
               {epic.stories.map(story => (
                 <StoryItem key={story.id} story={story} ctDirPath={ctDirPath} />
               ))}
@@ -200,7 +266,7 @@ function EpicCard({
           {epic.source === 'spec' && !epic.standalone && !epic.hasStoriesFile && (
             <div className="ct-story-empty" data-bmad-no-stories-file>{t('controlTower.epics.noStoriesFile')}</div>
           )}
-          {epic.stories.length === 0 && specs.length === 0 && epic.source === 'classic' && (
+          {epic.stories.length === 0 && specs.length === 0 && epic.source !== 'spec' && (
             <div className="ct-story-empty">{t('controlTower.epics.noStories')}</div>
           )}
         </div>
@@ -219,12 +285,18 @@ function StoryItem({
   ctDirPath: string | null
 }) {
   const { t } = useTranslation()
+  // T1181 v7: `blocked_reason` only as the tooltip, as written
+  const tooltip = [story.rawStatus, story.blockedReason].filter(Boolean).join(' — ') || undefined
   return (
-    <div className={`ct-story-item ${storyStatusColor(story.status)}`} {...(story.noFile ? { 'data-bmad-no-file': '' } : {})}>
+    <div
+      className={`ct-story-item ${storyStatusColor(story.status)}`}
+      {...(story.noFile ? { 'data-bmad-no-file': '' } : {})}
+      {...(story.v7State ? { 'data-bmad-v7-state': story.v7State, 'data-bmad-status': story.status } : {})}
+    >
       <span className="ct-story-id">{story.id}</span>
-      <span className="ct-story-title">{story.title}</span>
-      <span className={`ct-status-badge ${storyStatusColor(story.status)}`} title={story.rawStatus}>
-        {story.noFile ? t('controlTower.epics.storyNoFile') : storyStatusLabel(story.status)}
+      <span className="ct-story-title">{story.ticketType && story.ticketType !== 'story' ? `[${story.ticketType}] ${story.title}` : story.title}</span>
+      <span className={`ct-status-badge ${storyStatusColor(story.status)}`} title={tooltip}>
+        {story.noFile ? t('controlTower.epics.storyNoFile') : storyStatusText(story.status, t)}
       </span>
       {story.path && (
         <button className="ct-view-file-btn" onClick={() => openFileInFilesTab(story.path!)}>
@@ -256,7 +328,7 @@ function SpecItem({ spec }: { spec: BmadSpecItem }) {
     <div className={`ct-story-item ${storyStatusColor(spec.status)}`} data-bmad-spec={spec.name}>
       <span className="ct-story-title" title={spec.name}>{spec.title}</span>
       <span className={`ct-status-badge ${storyStatusColor(spec.status)}`} title={spec.rawStatus}>
-        {storyStatusLabel(spec.status)}
+        {storyStatusText(spec.status, t)}
       </span>
       <button className="ct-view-file-btn" onClick={() => openFileInFilesTab(spec.path)}>
         📄 {t('controlTower.viewFile')}
