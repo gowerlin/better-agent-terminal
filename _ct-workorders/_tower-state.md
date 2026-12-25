@@ -4,16 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.13.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-25T05:08:11+08:00"
-session: "2026-12-25 05:08 第一百七十八 session：T1178～T1180 DONE、已合併；`v0.8.5-pre.4` 已發佈（D1092）；CT 交接（D1085 / D1086）已定案；無進行中工單、無待決"
+updated_at: "2026-12-25T12:56:33+08:00"
+session: "2026-12-25 12:56 第一百七十八 session：T1178～T1180 DONE、已合併；`v0.8.5-pre.4` 已發佈（D1092）；CT 6.14.0 已發佈（BMad-Guide D1338）；T1181（v7 票證樹列表）派工中；無待決"
 next_ids:
-  workorder: "T1181"
+  workorder: "T1182"
   decision: "D1093"
   bug: "BUG-288"
   plan: "PLAN-080"
   user: "U-278"
   action: "A-63"
 todo:
+  - "T1181 PENDING：史詩／工作流程頁 v7.3.0 票證樹列表（使用者 12-25 12:56 指示開單；依 T0699 段 B＋上游 v7.3.0 核對；worktree、訂閱 Worker；`built` 顯示待驗收、讀檔有上限、v6 不回歸）"
   - "T1180 DONE（D1091）：日誌降噪＋啟動記版本，合併進 main `2af67770`（模式 ①，分支與 worktree 已刪）；API 額度 Worker USD 4.93；`app-paths-bootstrap.ts` 1 行屬塔台漏列、已接受補列；候選（未開單）：headless bat-server 啟動印版本；下次週清查量實際日誌量（預估少約 7 成）"
   - "`v0.8.5-pre.4` 已發佈（2026-12-25 05:03，D1092；T1178 史詩／工作流程頁 v6.12 spec 流程＋T1180 日誌降噪與啟動記版本）：CI 第一次 macOS runner 排不到被取消、`rerun --failed` 後全綠；更版重點、CHANGELOG / release-note / README（新增「BMad 史詩 / 工作流程」一行）/ `npm version` 已更新；Pages 綠、link-check 1875 / 0 錯、首頁 0.8.5-pre.4；NSIS 不需要"
   - "T1179 DONE（D1089）：PLAN-067 第 5 次週清查，新問題 0；CT BUG-011 PASS → CT 已 CLOSED（BMad-Guide D1313）；兩項提醒 CT 6.14.0 修文件（SKILL.md 摘要補 `--notify-id`、auto-session.md 加查版本方式），BAT 不需動作；BUG-282 無資料（維持 FIXED，下次再看）；BUG-273 第一次有 Windows renderer 停頓資料（已補進 BUG 單）；改善計畫 1（日誌降噪 a/b/c）、4（啟動記版本）→ U-277；再觀察：主行程 handle 1,840、renderer 長時間執行"
