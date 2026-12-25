@@ -1,9 +1,14 @@
 // BMad Epic/Story data model — parses epics.md (classic flow) for Epic/Story hierarchy display.
 // T1178: the v6.12 spec flow (spec folder = epic, stories.yaml entry = story) is built by
 // src/lib/bmad-project.ts into the same shape; `key` / `badge` / `source` tell the two apart.
+// T1181: the BMad v7.3.0 ticket tree (`epic-*` container = epic, `[[entry]]` = ticket) uses the same
+// shape too (`source: 'v7'`); `BUILT` / `DROPPED` (and epic `DROPPED`) only ever come from v7.
 
-export type EpicStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'DONE'
-export type StoryStatus = 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE' | 'BLOCKED'
+export type EpicStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'DONE' | 'DROPPED'
+export type StoryStatus = 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'DONE' | 'BLOCKED' | 'BUILT' | 'DROPPED'
+
+/** T1181: v7 board state (`tickets.py` `STATE_OF`, plus `planned` for a bare entry with no leaf / result file) */
+export type BmadV7State = 'planned' | 'backlog' | 'in-progress' | 'review' | 'done' | 'dropped'
 
 export interface BmadStory {
   id: string           // e.g. '1.1', '1.2' (classic) / '1', '3-2' (spec flow stories.yaml id)
@@ -16,6 +21,25 @@ export interface BmadStory {
   rawStatus?: string
   /** T1178: spec flow — no `stories/<id>-*.md` yet: shown as「未建檔」, no status inferred (T0699 B-4) */
   noFile?: boolean
+  /** T1181: v7 — `story` / `spike` / `bug` */
+  ticketType?: string
+  /** T1181: v7 — the board state (`tickets.py` `STATE_OF`) */
+  v7State?: BmadV7State
+  /** T1181: v7 — the result file (`*-result.md`, legacy `*-plan.md`) that holds the status */
+  resultPath?: string
+  /** T1181: v7 — `blocked_reason` as written (shown as is, never interpreted) */
+  blockedReason?: string
+}
+
+/** T1181: v7 — the program / initiative an epic sits under (the Epics tab groups by it) */
+export interface BmadEpicGroup {
+  key: string
+  /** container titles joined with ` › `; '' = top-level standalone epics */
+  label: string
+  /** path relative to the output folder ('' for standalone epics) */
+  path: string
+  /** `core.active_initiative` names this group (or a container in / above it) */
+  current: boolean
 }
 
 /** T1178: an implementation spec of the spec flow (`{implementation_artifacts}/spec-*.md`) */
@@ -39,9 +63,9 @@ export interface BmadEpic {
   frs?: string         // FRs covered line
   /** T1178: unique React key (`classic:<n>` / `spec:<folder>` / `spec:standalone`) */
   key: string
-  /** T1178: short label shown on the card (`E<n>` classic, `S<n>` spec flow) */
+  /** T1178: short label shown on the card (`E<n>` classic, `S<n>` spec flow; T1181 v7: `E<[[epic]] id>`) */
   badge: string
-  source: 'classic' | 'spec'
+  source: 'classic' | 'spec' | 'v7'
   /** T1178: spec flow — implementation specs whose `context` points into this spec folder */
   specs?: BmadSpecItem[]
   /** T1178: spec flow — implementation specs that point into no spec folder (one group at the end) */
@@ -53,6 +77,12 @@ export interface BmadEpic {
   hasStoriesFile?: boolean
   /** T1178: spec flow — a `status` the project added to SPEC.md (not upstream): shown as a note only */
   specNote?: string
+  /** T1181: v7 — the program / initiative group */
+  group?: BmadEpicGroup
+  /** T1181: v7 — an initiative's own `[[entry]]` tickets (an initiative with no epics) */
+  direct?: boolean
+  /** T1181: v7 — the container `status` as written (`in-progress` / `done` / `dropped`; absent = not started) */
+  rawStatus?: string
 }
 
 // ─── Status Utilities ──────────────────────────────────────────────────────
@@ -62,6 +92,7 @@ export function epicStatusColor(status: EpicStatus): string {
     case 'DONE': return 'ct-epic-status-done'
     case 'IN_PROGRESS': return 'ct-epic-status-in-progress'
     case 'NOT_STARTED': return 'ct-epic-status-not-started'
+    case 'DROPPED': return 'ct-epic-status-not-started'
   }
 }
 
@@ -70,6 +101,7 @@ export function epicStatusLabel(status: EpicStatus): string {
     case 'DONE': return 'Done'
     case 'IN_PROGRESS': return 'In Progress'
     case 'NOT_STARTED': return 'Not Started'
+    case 'DROPPED': return 'Dropped'
   }
 }
 
@@ -80,6 +112,9 @@ export function storyStatusColor(status: StoryStatus): string {
     case 'REVIEW': return 'ct-story-status-review'
     case 'BLOCKED': return 'ct-story-status-blocked'
     case 'TODO': return 'ct-story-status-todo'
+    // T1181: v7 only; existing colors (built = awaiting acceptance, shown like review)
+    case 'BUILT': return 'ct-story-status-review'
+    case 'DROPPED': return 'ct-story-status-todo'
   }
 }
 
@@ -90,6 +125,8 @@ export function storyStatusLabel(status: StoryStatus): string {
     case 'REVIEW': return 'Review'
     case 'BLOCKED': return 'Blocked'
     case 'TODO': return 'Todo'
+    case 'BUILT': return 'Built (awaiting acceptance)'
+    case 'DROPPED': return 'Dropped'
   }
 }
 
@@ -129,22 +166,42 @@ export interface BmadEpicsSummary {
   specCount: number
   doneCount: number
   itemCount: number
+  /** T1181: v7 only (absent otherwise) — tickets at `built` (awaiting acceptance; not done) */
+  builtCount?: number
+  /** T1181: v7 only (absent otherwise) — `dropped` tickets: neither done nor open */
+  droppedCount?: number
+  /** T1181: v7 only — the list is a ticket tree (the badge says "tickets", not "stories") */
+  ticketTree?: true
 }
 
 /**
  * T1178: the counts shown above the Epics list. The summary bar and the list read this from the
  * same `BmadEpic[]`, so counts are zero exactly when the list is empty.
+ * T1181: v7 lists also get `builtCount` / `droppedCount` / `ticketTree` (v6 results unchanged).
  */
 export function summarizeEpics(epics: readonly BmadEpic[]): BmadEpicsSummary {
   let storyCount = 0
   let specCount = 0
   let doneCount = 0
+  let builtCount = 0
+  let droppedCount = 0
   for (const e of epics) {
     storyCount += e.stories.length
     specCount += e.specs?.length ?? 0
-    doneCount += epicItems(e).filter(i => i.status === 'DONE').length
+    const items = epicItems(e)
+    doneCount += items.filter(i => i.status === 'DONE').length
+    builtCount += items.filter(i => i.status === 'BUILT').length
+    droppedCount += items.filter(i => i.status === 'DROPPED').length
   }
-  return { epicCount: epics.length, storyCount, specCount, doneCount, itemCount: storyCount + specCount }
+  const summary: BmadEpicsSummary = { epicCount: epics.length, storyCount, specCount, doneCount, itemCount: storyCount + specCount }
+  if (epics.some(e => e.source === 'v7')) Object.assign(summary, { builtCount, droppedCount, ticketTree: true as const })
+  return summary
+}
+
+/** T1181: share of done items with `dropped` left out of both sides (neither done nor open) */
+export function progressPercent(done: number, total: number, dropped = 0): number {
+  const open = total - dropped
+  return open > 0 ? Math.round((done / open) * 100) : 0
 }
 
 // ─── Parser ────────────────────────────────────────────────────────────────

@@ -960,9 +960,21 @@
       "phasesComplete": "個階段完成",
       "optional": "可選",
       "emptySpec": "尚未建立規格或實作 spec：v6 可執行 bmad-spec（spec 流程）再以 bmad-build 實作；經典流程請使用 bmad-guide 了解如何開始。讀取的路徑：",
-      "emptyV7": "偵測到 BMad v7（{{version}}）。工作流程頁尚未支援 v7 票證樹，待後續版本；建立或查看票證請叫 Sofia（bmad-agent-po）。",
+      "emptyV7": "尚未建立票證（BMad v7 {{version}}）：建立或查看票證請叫 Sofia（bmad-agent-po）。讀取的路徑：",
       "emptyMigrating": "偵測到 BMad v6 與 v7 並存，請先完成 bmad migrate。",
-      "itemCount": "個項目"
+      "itemCount": "個項目",
+      "blockedCount": "卡住",
+      "v7Overview": "{{items}} 個項目 · {{done}} 已完成",
+      "v7BacklogFolder": "backlog/（不屬於任何 epic 的獨立票）",
+      "v7Unticketed": "不在票證樹的工作（spec-*.md 與 result 檔）",
+      "v7State": {
+        "planned": "已規劃（只在 tickets.toml）",
+        "backlog": "Backlog（未開工）",
+        "in-progress": "進行中",
+        "review": "審查／待驗收",
+        "done": "完成",
+        "dropped": "已放棄"
+      }
     },
     "epics": {
       "empty": "尚未找到 Epic 資料。執行 BMad create-epics-and-stories 產生 Epic。",
@@ -972,7 +984,7 @@
       "stories": "Story 列表",
       "noStories": "尚未定義 Story",
       "emptySpec": "尚未建立規格：v6 可執行 bmad-spec（spec 流程）或 bmad-create-epics-and-stories（經典流程）。",
-      "emptyV7": "偵測到 BMad v7（{{version}}）。史詩頁尚未支援 v7 票證樹，待後續版本；建立或查看票證請叫 Sofia（bmad-agent-po）。",
+      "emptyV7": "尚未建立票證（BMad v7 {{version}}）：建立或查看票證請叫 Sofia（bmad-agent-po）。",
       "emptyMigrating": "偵測到 BMad v6 與 v7 並存，請先完成 bmad migrate。",
       "specFlowNote": "這個專案用 spec 流程（bmad-spec）；史詩取自 {{path}}/*/SPEC.md",
       "noStoriesFile": "規格文件（未拆 story）",
@@ -980,7 +992,14 @@
       "specNote": "SPEC.md status：{{status}}（專案自訂欄位，僅供參考）",
       "specCount": "個 Spec",
       "specs": "實作 spec",
-      "standaloneTitle": "獨立 spec（未連到 spec 資料夾）"
+      "standaloneTitle": "獨立 spec（未連到 spec 資料夾）",
+      "ticketCount": "張票",
+      "tickets": "票（story／spike／bug）",
+      "builtCount": "待驗收",
+      "droppedCount": "已放棄",
+      "standaloneEpics": "獨立 epic（不在 initiative 內）",
+      "directTickets": "initiative 直屬票（沒有 epic）",
+      "currentGroup": "目前"
     },
     "bmad": {
       "version": "BMad {{version}}",
@@ -990,7 +1009,14 @@
         "classic": "經典流程",
         "spec": "spec 流程",
         "v7": "v7 票證樹"
-      }
+      },
+      "status": {
+        "built": "待驗收",
+        "dropped": "已放棄"
+      },
+      "v7Truncated": "票證樹太大：只讀了 {{depth}} 層、前 {{folders}} 個資料夾、前 {{files}} 個檔案，其餘未列出。",
+      "v7ActiveMissing": "active_initiative「{{path}}」指到的資料夾不存在，以下列出全部。",
+      "v7Problems": "{{count}} 個票證檔無法對應或狀態不明（已略過，或視為卡住）。"
     },
     "bugs": {
       "total": "筆",

@@ -961,9 +961,21 @@
       "phasesComplete": "phases complete",
       "optional": "Optional",
       "emptySpec": "No specs or implementation specs yet: on v6 run bmad-spec (spec flow), then bmad-build; for the classic flow use bmad-guide to get started. Paths read:",
-      "emptyV7": "BMad v7 detected ({{version}}). The Workflow tab does not list the v7 ticket tree yet (a later version). To create or review tickets, ask Sofia (bmad-agent-po).",
+      "emptyV7": "No tickets yet (BMad v7 {{version}}): to create or review tickets, ask Sofia (bmad-agent-po). Path read:",
       "emptyMigrating": "BMad v6 and v7 found side by side. Finish bmad migrate first.",
-      "itemCount": "items"
+      "itemCount": "items",
+      "blockedCount": "Blocked",
+      "v7Overview": "{{items}} items · {{done}} done",
+      "v7BacklogFolder": "backlog/ (standalone tickets, no epic)",
+      "v7Unticketed": "Outside the ticket tree (spec-*.md and result files)",
+      "v7State": {
+        "planned": "Planned (in tickets.toml only)",
+        "backlog": "Backlog",
+        "in-progress": "In progress",
+        "review": "Review / awaiting acceptance",
+        "done": "Done",
+        "dropped": "Dropped"
+      }
     },
     "epics": {
       "empty": "No Epic data found. Run BMad create-epics-and-stories to generate epics.",
@@ -973,7 +985,7 @@
       "stories": "Stories",
       "noStories": "No stories defined",
       "emptySpec": "No specs yet: on v6 run bmad-spec (spec flow) or bmad-create-epics-and-stories (classic flow).",
-      "emptyV7": "BMad v7 detected ({{version}}). The Epics tab does not list the v7 ticket tree yet (a later version). To create or review tickets, ask Sofia (bmad-agent-po).",
+      "emptyV7": "No tickets yet (BMad v7 {{version}}): to create or review tickets, ask Sofia (bmad-agent-po).",
       "emptyMigrating": "BMad v6 and v7 found side by side. Finish bmad migrate first.",
       "specFlowNote": "This project uses the spec flow (bmad-spec); epics come from {{path}}/*/SPEC.md",
       "noStoriesFile": "Spec document (not broken into stories)",
@@ -981,7 +993,14 @@
       "specNote": "SPEC.md status: {{status}} (project field, for reference only)",
       "specCount": "Specs",
       "specs": "Implementation specs",
-      "standaloneTitle": "Standalone specs (not linked to a spec folder)"
+      "standaloneTitle": "Standalone specs (not linked to a spec folder)",
+      "ticketCount": "Tickets",
+      "tickets": "Tickets (story / spike / bug)",
+      "builtCount": "Awaiting acceptance",
+      "droppedCount": "Dropped",
+      "standaloneEpics": "Standalone epics (not in an initiative)",
+      "directTickets": "initiative tickets (no epic)",
+      "currentGroup": "current"
     },
     "bmad": {
       "version": "BMad {{version}}",
@@ -991,7 +1010,14 @@
         "classic": "classic flow",
         "spec": "spec flow",
         "v7": "v7 ticket tree"
-      }
+      },
+      "status": {
+        "built": "To accept",
+        "dropped": "Dropped"
+      },
+      "v7Truncated": "Ticket tree too large: read {{depth}} levels, the first {{folders}} folders and the first {{files}} files; the rest is not listed.",
+      "v7ActiveMissing": "active_initiative \"{{path}}\" names a folder that does not exist; everything is listed.",
+      "v7Problems": "{{count}} ticket files could not be joined or have an unknown status (skipped, or read as blocked)."
     },
     "bugs": {
       "total": "total",

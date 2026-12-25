@@ -638,9 +638,9 @@
 
 ## 指揮塔「史詩」「工作流程」頁的 BMad 偵測（T1178）
 
-- 用途：兩頁讀經典流程（`epics.md` / `sprint-status.yaml`）與 v6.12 spec 流程（spec 資料夾＝史詩、`stories.yaml`＝故事）；v7 只偵測並提示。
-- 🔴 列表、空狀態與標籤列計數出自同一次 `loadBmadProject`（`summarizeEpics` / `summarizeWorkflow`），兩頁標籤列不顯示工單計數；路徑依 `_bmad` 設定（不寫死）；唯讀、不新增 IPC；經典流程結果不變。
-- 唯一實作 `src/lib/bmad-project.ts`、`src/types/bmad-epic.ts` / `bmad-workflow.ts`；細節：[docs/agent-guide/bmad-epics-workflow.md](docs/agent-guide/bmad-epics-workflow.md)
+- 用途：讀經典流程（`epics.md`）、v6.12 spec 流程（spec 資料夾＝史詩）、v7.3.0 票證樹（T1181：`epic-*`＝史詩、`[[entry]]`＝票、狀態取 result 檔）。
+- 🔴 列表、空狀態與標籤列計數出自同一次 `loadBmadProject`（`summarizeEpics` / `summarizeWorkflow`），標籤列不顯示工單數；路徑依 `_bmad` 設定；唯讀、不新增 IPC、不跑子程序；v6 結果不變。v7 `built`＝待驗收、非 done；讀檔上限 `V7_MAX_*`。
+- 唯一實作 `src/lib/bmad-project.ts`、`src/types/bmad-epic.ts` / `bmad-workflow.ts`；細節：[docs](docs/agent-guide/bmad-epics-workflow.md)
 
 ## CT plugin 安裝（T0710）
 
