@@ -12,7 +12,7 @@ next_ids:
   bug: "BUG-288"
   plan: "PLAN-080"
   user: "U-278"
-  action: "A-63"
+  action: "A-64"
 todo:
   - "T1181 PENDING：史詩／工作流程頁 v7.3.0 票證樹列表（使用者 12-25 12:56 指示開單；依 T0699 段 B＋上游 v7.3.0 核對；worktree、訂閱 Worker；`built` 顯示待驗收、讀檔有上限、v6 不回歸）"
   - "T1180 DONE（D1091）：日誌降噪＋啟動記版本，合併進 main `2af67770`（模式 ①，分支與 worktree 已刪）；API 額度 Worker USD 4.93；`app-paths-bootstrap.ts` 1 行屬塔台漏列、已接受補列；候選（未開單）：headless bat-server 啟動印版本；下次週清查量實際日誌量（預估少約 7 成）"
@@ -47,6 +47,13 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.5`（`-pre.N` 最多到 pre.9）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+user_actions:
+  - id: "A-63"
+    title: "專案B TextChat 史詩頁實機核對（T1178）"
+    ref: "T1178"
+    kind: "verify"
+    command: "裝 BAT 0.8.5-pre.4，開專案B TextChat 工作區的指揮塔「史詩」頁：預期 M2 那張卡 18/18 Done、0 個「未建檔」（該專案已補齊 18 個故事檔，BMad-Guide D1340）；符合回「A-63：完成」，不符回「A-63：失敗 <看到的數字>」"
+    created_at: "2026-12-25T13:44:35+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
