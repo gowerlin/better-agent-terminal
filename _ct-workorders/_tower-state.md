@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.13.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-25T13:47:04+08:00"
-session: "2026-12-25 13:47 第一百七十八 session：T1178～T1181 DONE、已合併（T1181 `c47fe13e` 未發版）；`v0.8.5-pre.4` 已發佈（D1092）；CT 6.14.0 已發佈（BMad-Guide D1338）；A-63 完成（D1095）；無待決"
+updated_at: "2026-12-25T13:50:43+08:00"
+session: "2026-12-25 13:50 第一百七十八 session 收工：T1178～T1181 DONE、已合併；`v0.8.5-pre.4` 已發佈（D1092）；T1181 未發版（下一批 pre.5）；無進行中工單、無待決"
 next_ids:
   workorder: "T1182"
   decision: "D1096"
@@ -19,8 +19,8 @@ todo:
   - "T1180 DONE（D1091）：日誌降噪＋啟動記版本，合併進 main `2af67770`（模式 ①，分支與 worktree 已刪）；API 額度 Worker USD 4.93；`app-paths-bootstrap.ts` 1 行屬塔台漏列、已接受補列；候選（未開單）：headless bat-server 啟動印版本；下次週清查量實際日誌量（預估少約 7 成）"
   - "`v0.8.5-pre.4` 已發佈（2026-12-25 05:03，D1092；T1178 史詩／工作流程頁 v6.12 spec 流程＋T1180 日誌降噪與啟動記版本）：CI 第一次 macOS runner 排不到被取消、`rerun --failed` 後全綠；更版重點、CHANGELOG / release-note / README（新增「BMad 史詩 / 工作流程」一行）/ `npm version` 已更新；Pages 綠、link-check 1875 / 0 錯、首頁 0.8.5-pre.4；NSIS 不需要"
   - "T1179 DONE（D1089）：PLAN-067 第 5 次週清查，新問題 0；CT BUG-011 PASS → CT 已 CLOSED（BMad-Guide D1313）；兩項提醒 CT 6.14.0 修文件（SKILL.md 摘要補 `--notify-id`、auto-session.md 加查版本方式），BAT 不需動作；BUG-282 無資料（維持 FIXED，下次再看）；BUG-273 第一次有 Windows renderer 停頓資料（已補進 BUG 單）；改善計畫 1（日誌降噪 a/b/c）、4（啟動記版本）→ U-277；再觀察：主行程 handle 1,840、renderer 長時間執行"
-  - "U-275：A（D1085）→ CT 已定案（BMad-Guide D1309～D1311，交接 ACKNOWLEDGED，D1086）：每個 story 各跑一次 `bmad-build <spec-folder> <story-id>`、CT 不往方法論產出檔加欄位；隨 CT 6.14.0 發佈；BAT 不需改（T1178 讀取規則已符合）、預期無 BAT 版號需求；6.14.0 定案若改變再通知。bmad7-guide v7.3.0 已發布（BMad-Guide D1315，BAT 不需動作）；CT 6.14.0 已發佈（BMad-Guide D1338，2026-12-25，契約不變 bat_contract 2、BAT 不需升級）：bmad adapter 0.2.4 定案與 D1085 一致（多 story 工單：全 done 才 DONE、任一 failed 即 FAILED、其餘 PARTIAL），T1178 讀取規則已符合；bmad7 adapter 0.2.1 v7 執行改 Amelia（需 BMAD-METHOD 7.3.0＋active_initiative，結果檔 *-result.md）；T0699 段 B 版面表仍成立 → v7 票證樹列表單已可開（未開，等使用者決定）"
-  - "T1178 DONE（D1087）：`ct/T1178` `ee34e048`→ U-276：A 已合併進 main `6ed5bbd7`（模式 ①，D1088；分支與 worktree 已刪，未 push、未發版）；兩頁共用 `loadBmadProject`、經典＋spec 流程、`_bmad/config.toml` 四層、v7 只偵測；專案B TextChat 實測兩頁都有資料、計數與列表一致；全套 test:unit 696 檔過；回覆檔已 RESOLVED 並通知 BMad-Guide；後續候選（未開單）：v7 票證樹列表（等 CT 6.14.0 / bmad7 定案後另開）、經典流程史詩狀態改讀 sprint-status `epic-N`（會改畫面，要決策）、工作流程頁依狀態分欄"
+  - "U-275：A（D1085）→ CT 已定案（BMad-Guide D1309～D1311，交接 ACKNOWLEDGED，D1086）：每個 story 各跑一次 `bmad-build <spec-folder> <story-id>`、CT 不往方法論產出檔加欄位；隨 CT 6.14.0 發佈；BAT 不需改（T1178 讀取規則已符合）、預期無 BAT 版號需求；6.14.0 定案若改變再通知。bmad7-guide v7.3.0 已發布（BMad-Guide D1315，BAT 不需動作）；CT 6.14.0 已發佈（BMad-Guide D1338，2026-12-25，契約不變 bat_contract 2、BAT 不需升級）：bmad adapter 0.2.4 定案與 D1085 一致（多 story 工單：全 done 才 DONE、任一 failed 即 FAILED、其餘 PARTIAL），T1178 讀取規則已符合；bmad7 adapter 0.2.1 v7 執行改 Amelia（需 BMAD-METHOD 7.3.0＋active_initiative，結果檔 *-result.md）；T0699 段 B 版面表仍成立 → v7 票證樹列表已由 T1181 完成（D1093～D1094）"
+  - "T1178 DONE（D1087）：`ct/T1178` `ee34e048`→ U-276：A 已合併進 main `6ed5bbd7`（模式 ①，D1088；分支與 worktree 已刪，未 push、未發版）；兩頁共用 `loadBmadProject`、經典＋spec 流程、`_bmad/config.toml` 四層、v7 只偵測；專案B TextChat 實測兩頁都有資料、計數與列表一致；全套 test:unit 696 檔過；回覆檔已 RESOLVED 並通知 BMad-Guide；專案B TextChat 補齊故事檔後實機驗收通過（A-63，D1095）；後續候選（未開單）：經典流程史詩狀態改讀 sprint-status `epic-N`（會改畫面，要決策）、工作流程頁依狀態分欄"
   - "D1067～D1074 Claude Opus / Sonnet 5.6 與 Codex 新模型：T1172（CLI 2.1.354 / SDK 0.3.354、5.6 模型與計價）、T1173（codex 0.179.0、`gpt-6.3-astra`）、T1174（預設 Codex 模型 `gpt-6.3-astra`、文件，API 額度 Worker USD 3.31）都在 main，分支與 worktree 已刪；`v0.8.5-pre.2` 已發佈（D1074）；`CT_RUN_MODE` 測試繼承已修（`72ee286e`，D1073）；A-61 以 T1175 自動化驗收結案（D1077）：Claude 5.6 PASS；Codex 預設 `gpt-6.3-astra` 在 ChatGPT 帳號不能用 → **BUG-287（high）CLOSED：T1176 進 main `5c4cac39`（D1079），`v0.8.5-pre.3` 已發佈（D1080），A-62 安裝後 T1177 安裝版自動化驗收全 PASS（D1082）**；CT 6.12.1 已補 5.6 價目表（CT D1290，BAT 不需動作，README CT 欄 `>= v6.12.0` 不改；CT 待驗 5.6 session 寫入的模型字串）。觀察：codex 0.175 起 `-c` 只收 legacy 鍵清單，之後每次升 codex 核對 `legacy_fields.rs`；候選（要決策，未開單）：用 codex 的 `startup/trust` OSC 子紀錄偵測信任畫面；5.6 的服務端最低 CLI 版本沒有官方來源，`HEALTHY_MIN` 維持 2.1.280"
   - "BUG-286 CLOSED（A-60，D1065）：`v0.8.5-pre.1` 實機驗收通過；`ct/T1171`、`ct-merge/T1171` 已刪（U-269：A，D1066）"
   - "PLAN-079 DONE（D1055）：BAT `v0.8.4` 正式版（D1054）＋CT 6.12.0 正式版（CT D1284）；W1～W3 T1165～T1167、W5 CT P4＋T1168 全 PASS；README 對照表已改。使用者 12-22 起 Console 對帳（CT A-33），本期 BAT 已用 3.1928＋T1169 2.4108"
@@ -57,22 +57,45 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
-> 🛏 **第一百七十七 session 收工**（2026-12-24 15:37 (UTC+8)，CT v6.12.1、BAT `0.8.5-pre.3`；塔台 session `bf92c87b-5b08-45c4-a9d1-caa993bed007`）：只開工與收 CT 6.13.0 發布通知（BAT 不需動作）；封存 Session 173～174 快照；已 push。
+> 🛏 **第一百七十八 session 收工**（2026-12-25 13:50 (UTC+8)，CT v6.13.0、BAT `0.8.5-pre.4`；塔台 session `e3ea513c-9fb6-4111-b80a-3e6c0a736c56`）：T1178～T1181 DONE、已合併；`v0.8.5-pre.4` 已發佈；T1181 未發版；封存 Session 175～176 快照；已 push。
 
-> 最後更新:2026-12-25 03:39 (UTC+8) — **第一百七十八 session 開工**：CT v6.13.0（本機已升）、BAT `0.8.5-pre.3`；塔台 session `e3ea513c-9fb6-4111-b80a-3e6c0a736c56`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超；熱區 T 89 / BUG 20 / PLAN 19 / EXP 1，無非終態工單；`main` = `origin/main` `1daf665e`；`apiCreditWorker` enabled、剩餘估計 119.4471 / 200（期末 2027-01-05）；PLAN-067 上次 12-18（7 天，今天到期）。
+> 最後更新:2026-12-25 13:50 (UTC+8) — **第一百七十八 session 收工**：交接見起手式「第一百七十九 session 起手」。
 >
-> 前次:2026-12-24 15:37 (UTC+8) — **第一百七十七 session 收工**：交接見起手式「第一百七十八 session 起手」。
->
-> **下次起手**：無進行中工單、沒有待你決定 / 待你執行；BUG-287 已 CLOSED（D1082）。
-> - PLAN-067 週清查 2026-12-25：BUG-282 日誌；CT BUG-011 比對 `ask-invalid-input` / `no-message`（分界 12-18 14:32）；renderer 記憶體。可先用 API 預整理 `node tools/api-prep/run.mjs logs` 預篩。
+> **下次起手**：無進行中工單、沒有待你決定 / 待你執行。
+> - main 有 T1181（v7 票證樹列表 `c47fe13e`）尚未發版，下一批一起發 `0.8.5-pre.5`。
+> - CT 6.14.0 已發佈（BAT 不需升級）；本機 CT 仍 6.13.0，要不要升由使用者決定（新塔台 session 才生效）。
 > - 🔴 `ct/T1137` 是改寫前的舊歷史（含外部專案真名），不得 push（D959）。
 > - 待外部：BUG-269（外部測試者A macOS 驗收）、BUG-273（卡頓資料），issue #39。
 >
-> 前次:2026-12-24 12:55 (UTC+8) — **第一百七十七 session 開工**：CT v6.12.1、BAT `0.8.5-pre.3`；塔台 session `bf92c87b-5b08-45c4-a9d1-caa993bed007`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB，熱檔皆未超；熱區 T 89 / BUG 20 / PLAN 19 / EXP 1，無非終態工單；`main` = `origin/main`；`apiCreditWorker` enabled、剩餘估計 131.8496 / 200；PLAN-067 上次 12-18（6 天）。
+> 前次:2026-12-25 03:39 (UTC+8) — **第一百七十八 session 開工**：CT v6.13.0、BAT `0.8.5-pre.3`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 89 / BUG 20 / PLAN 19 / EXP 1，無非終態工單；`apiCreditWorker` 剩餘估計 119.4471 / 200。
 
 ---
 
-## 🛏 前 Session 收工快照 (第一百七十六 session 延續～第一百七十七 session, 2026-12-22 12:30 - 2026-12-24 15:37；176 收工後續到 15:31)
+## 🛏 前 Session 收工快照 (第一百七十八 session, 2026-12-25 03:39 - 13:50)
+
+### 主軸：指揮塔「史詩」「工作流程」頁支援 BMad v6.12 spec 流程（T1178）與 v7.3.0 票證樹（T1181）；週清查（T1179）與日誌降噪（T1180）→ `v0.8.5-pre.4`
+
+#### 重點（時間取自系統 / git）
+- 03:39 開工：CT v6.13.0、BAT `0.8.5-pre.3`；塔台 session `e3ea513c-9fb6-4111-b80a-3e6c0a736c56`；宣告 exit 0
+- 03:44 BMad-Guide 交接（D1305）：專案B TextChat 兩頁空白 → T1178 派工（worktree）；03:57 依 BMad-Guide T0699 段 B 補充執行中 #1（塔台誤寫在 worktree 副本，L188）
+- 04:04 使用者問專案B TextChat 的特殊慣例 → 判定 CT 規則缺口，U-275：A 交接 CT（D1085）；CT 定案每個 story 各跑一次 `bmad-build`、不往方法論產出檔加欄位（D1086，隨 CT 6.14.0）
+- 04:06 「開日誌清查」→ T1179（PLAN-067 第 5 次，D1089：新問題 0、CT BUG-011 PASS）
+- 04:14 T1178 收單 DONE（D1087）→ U-276：A 合併 `6ed5bbd7`（D1088）
+- 04:20 U-277：A → T1180 日誌降噪＋啟動記版本（API 額度 Worker USD 4.93）；04:30 收單合併 `2af67770`（D1091）
+- 05:03 `v0.8.5-pre.4` 發佈（macOS runner 排不到 → `rerun --failed` 全綠）；更版重點、CHANGELOG / release-note / README、Pages、link-check 1875 / 0（D1092）
+- 12:48 CT 6.14.0 發佈（BMad-Guide D1338，BAT 不需升級）；12:57 使用者「現在可以開了」→ T1181 v7 票證樹列表派工（worktree）
+- 13:44 專案B TextChat 補齊 18 個故事檔（BMad-Guide D1340）→ A-63；13:46 T1181 收單 DONE（D1093），T0699 三處更正轉 BMad-Guide；U-278：A 合併 `c47fe13e`、不發版（D1094）；A-63：完成，T1178 真實資料驗收通過（D1095）
+- 13:50 使用者「收工 push」→ 收尾清單、封存 Session 175～176 快照、push
+
+### 本輪戰績
+- 工單 4（T1178 修正、T1179 週清查、T1180 實作（API 額度 Worker）、T1181 實作，全部 DONE、已在 main）；決策 D1084～D1095；發版 1（`v0.8.5-pre.4`）；跨塔台交接 2（BMad-Guide 來件 RESOLVED、給 CT 的 HANDOVER ACKNOWLEDGED）；學習 L188
+
+### 編號起始（下 session）
+- **T1182** / **BUG-288** / **PLAN-080** / **D1096** / **U-279** / **A-64**
+
+---
+
+## 🛏 前前 Session 收工快照 (第一百七十六 session 延續～第一百七十七 session, 2026-12-22 12:30 - 2026-12-24 15:37；176 收工後續到 15:31)
 
 ### 主軸：BUG-287（Codex 面板預設模型）修正 → `v0.8.5-pre.3`、安裝版自動化驗收；冷區歸檔；CT 6.13.0 通知
 
@@ -98,51 +121,23 @@ reminders:
 
 ---
 
-## 🛏 前前 Session 收工快照 (第一百七十五～一百七十六 session, 2026-12-21 17:33 - 2026-12-22 12:30；175 只開工未收工)
-
-### 主軸：Claude Opus / Sonnet 5.6 與 Codex 新模型支援（T1172～T1174）→ `v0.8.5-pre.2`；CT 6.12.1 補計價
-
-#### 重點（時間取自系統 / git）
-
-### 第一百七十五 session 開工（2026-12-21 17:33 (UTC+8)）
-- CT v6.12.0、BAT `0.8.5-pre.1`；塔台 session `beee1bec-db31-4058-9ce4-c27aeed4491c`；只開工、沒有其他動作（`6d1a5ec1`）
-
-### 第一百七十六 session 開工（2026-12-22 10:45 (UTC+8)）
-- CT v6.12.0、BAT `0.8.5-pre.1`；塔台 session `0ea494a3-22fe-4aeb-a19b-495e975e5b66`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4,194,304 → 預算 3 MiB；熱區 T 567 / BUG 150 / PLAN 44 / EXP 1，無非終態工單
-- 11:18 使用者「claude 已推出 opus 5.6 與 sonnet 5.6，請根據需要更新 BAT 支援（含內嵌版本），若 CT 也須配合改則通知對方塔台」＋「codex 也有新模型」（D1067）→ T1172（Claude）、T1173（Codex，等 T1172 合併）；查到 CT `ct-insights/scripts/pricing.json` 只有 5.5 → 通知 CT 塔台（CT D1285 / 研究單 CT T0693）
-- 11:20 T1172 派工（worktree，訂閱）；11:27 收單 DONE（D1068）：CLI 2.1.354 / SDK 0.3.354、`claude-opus-5-6` / `claude-sonnet-5-6`（1M / 128K，同 5.5 價格，cache read 0.05x）；價格轉 CT；CT T0693 獨立查證逐欄一致（CT D1287）
-- 11:36 U-270：A（D1069）→ 模式 ① 合併 `9813b588`、刪分支與 worktree；T1173 派工（worktree，訂閱）
-- 11:48 T1173 收單 DONE（D1070）：內嵌 codex 0.179.0、新模型 `gpt-6.3-astra`（effort 多 `persistent`）、面板清單鏡像 0.179 目錄；升版守門全 PASS；codex 0.175 起 `-c` 只收 legacy 鍵清單（BAT 的鍵都在）；更正 Worker：CLAUDE.md 99,945 字元未超 100k
-- 11:53 U-271：A、U-272：A、U-273：A（D1071）→ T1173 合併 `d080eb09`；T1174（預設 Codex 模型 `gpt-6.3-astra`＋兩份文件）派 API 額度 Worker（上限 14.97）
-- 12:00 T1174 收單 DONE（D1072）：`f6fc691b`、API 花費 USD 3.31／44 輪；push（掃描 904 行 0 命中）、觸發 `pre-release.yml -f version=0.8.5-pre.2`
-- 12:02 使用者「順便修掉那個 CT_RUN_MODE 測試問題」→ 塔台直接改一行測試 `72ee286e`（D1073）
-- 12:04 CT 6.12.1 已發布（CT D1290，價目表補 5.6 等）；BAT 不需動作
-- 12:22 `v0.8.5-pre.2` 發佈（CI run `50968151922` 全綠）→ `gh release edit` 更版重點（含歡迎協助測試）→ CHANGELOG / release-note / `npm version` `9e463ee6`（掃描 0；README 無需更新）→ push → Pages run `50971905965` 綠、link-check 1865 / 0 錯、首頁 0.8.5-pre.2；NSIS 不需要；開 A-61（D1074）
-- 12:2x 使用者「發佈完成後收工 push」→ 收尾清單、封存 Session 172 快照、push
-
-### 本輪戰績
-- 工單 3（T1172 / T1173 實作 worktree、T1174 API 額度 Worker，全部 DONE、已在 main）；塔台直接修 1（`72ee286e`）；決策 D1067～D1074；發版 1（`v0.8.5-pre.2`）；跨塔台協作 1（CT 6.12.1 價目表）
-- 流程：兩張同改 `package.json` / lock / CLAUDE.md 的 worktree 工單改為依序派（避免 lock 衝突與合併模式 ③）；API 額度 Worker 第二次在本專案實作單使用（S 級，USD 3.31）
-
-### 編號起始（下 session）
-- **T1178** / **BUG-288** / **PLAN-080** / **D1084** / **U-275** / **A-63**
-
----
-
 ## 🌅 起手式（Quick Recovery）
 
-> 最後更新：2026-12-24 15:37 UTC+8（第一百七十七 session 收工）
+> 最後更新：2026-12-25 13:50 UTC+8（第一百七十八 session 收工）
 
-### 第一百七十八 session 起手（第一百七十七 session 收工交接，2026-12-24 15:37 (UTC+8)）
-- 熱區（D1083 歸檔後 T 89 / BUG 20 / PLAN 19 / EXP 1）無進行中工單；沒有待你決定 / 待你執行；BUG-287 CLOSED（D1082）
-- 本機 BAT `0.8.5-pre.3`（最新預覽版，D1080）；CT 本機 6.12.1，CT 6.13.0 已發布（2026-12-24 15:15，MINOR：`*insights sessions` 未計價模型欄位、Haiku 5.5 長 prompt 分段計價、API 額度 Worker 模型係數與預算表重算），BAT 需求與契約不變、不需動作；本機要不要升 6.13.0 由使用者決定（CT Portal `install#upgrade-6130`，新塔台 session 才生效）
-- 同改 `package.json` / lock / CLAUDE.md 的 worktree 工單依序派（D1067）；codex 升版時核對 `legacy_fields.rs`（0.175 起 `-c` 只收 legacy 鍵）
-- API 額度 Worker 已啟用（BAT 開關開、本專案 `api_credit_worker` 預設 auto）：docs／合併／`sizing: S` 實作工單派工前讀 `bat_whoami`，判斷表成立就派 `--credit api`（CT `auto-session.md` § API 額度 Worker）；收單讀 `bat_get_state.apiCost` 寫 `api_cost_usd`。2026-12-24 `bat_whoami` 剩餘估計 131.8496 / 200（= 160 − 本期已用約 28.15，含其他專案塔台派的 API Worker）
-- 使用者 12-22 起到 Console 對照實際扣款（CT A-33，CT 端追蹤）
-- 給使用者的 A-n 指令：API 額度分頁預設是 Git Bash，指令寫 `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/…"`（D1026）；問 U-n 用文字，不開原生選單；收「A-n：完成」前先查證據（D1034）
-- 下一件排定的事：PLAN-067 週清查 2026-12-25
+### 第一百七十九 session 起手（第一百七十八 session 收工交接，2026-12-25 13:50 (UTC+8)）
+- 熱區無進行中工單；沒有待你決定 / 待你執行
+- 本機 BAT `0.8.5-pre.4`（最新預覽版，D1092）；main 另有 T1181（`c47fe13e`，v7 票證樹列表）未發版 → 下一批一起發 `0.8.5-pre.5`（U-278：A）
+- CT 6.14.0 已發佈（BMad-Guide D1338，MINOR、`bat_contract` 2 不變、BAT 不需升級）；本機 CT 6.13.0，要不要升由使用者決定（新塔台 session 才生效）
+- BMad 史詩／工作流程頁：v6 經典＋spec（T1178，專案B TextChat 真實資料驗收通過 D1095）、v7 票證樹（T1181，自造樣本實測）；後續候選：有 Amelia 實際產出的 v7 專案時實機驗收、經典流程史詩狀態改讀 sprint-status `epic-N`（會改畫面，要決策）、headless bat-server 啟動印版本
+- worktree 工單的執行中補充寫在 `$CT_HOME` 的工單，不寫 worktree 副本（L188）
+- 同改 `package.json` / lock / CLAUDE.md 的 worktree 工單依序派（D1067）；CLAUDE.md 目前 99,996 字元，再加內容要同時精簡
+- API 額度 Worker：docs／合併／`sizing: S` 實作工單派工前讀 `bat_whoami`，判斷表成立就派 `--credit api`；收單讀 `bat_get_state.apiCost` 寫 `api_cost_usd`
+- 給使用者的 A-n 指令：API 額度分頁預設是 Git Bash（D1026）；問 U-n 用文字，不開原生選單；收「A-n：完成」前先查證據（D1034）
+- 下一件排定的事：PLAN-067 週清查 2027-01-01（量 T1180 後實際日誌量、BUG-282、`front=` 加查）
 
 ### 近期完成
+- **第一百七十八 session**（D1084～D1095）：T1178 史詩／工作流程頁 v6.12 spec 流程、T1180 日誌降噪（API 額度 Worker USD 4.93）→ `v0.8.5-pre.4`；T1179 週清查；T1181 v7 票證樹列表（已合併、未發版）；CT 交接定案（CT 6.14.0）
 - **`v0.8.5-pre.3`**（D1075～D1082）：BUG-287 Codex 面板預設模型依帳號目錄（T1176）；T1175 / T1177 自動化驗收（安裝版全 PASS）；`*archive` 641 張（D1083）
 - **`v0.8.5-pre.2`**（D1067～D1074）：Claude 5.6、codex 0.179.0 / `gpt-6.3-astra`、預設 Codex 模型；T1174 由 API 額度 Worker 執行（USD 3.31）
 - **`v0.8.4` 正式版**（D1053 / D1054）：`tests.yml` 綠才打 tag；release 全綠、Latest 2026-12-21 13:46；NSIS 不需要；文件 T1169（API 額度 Worker 執行，USD 2.41）
@@ -150,7 +145,7 @@ reminders:
 - **PLAN-078 DONE**（D1028）：訂閱 / API 額度分流（key、API 分頁、片段、工作區預設、面板 API 模式、`bat-batch`、API 預整理）；BUG-285 / T1163 CLOSED（D1035）
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-1. PLAN-067 週清查 2026-12-25（BUG-282 日誌、CT BUG-011 `ask-invalid-input` / `no-message` 以 12-18 14:32 為分界、renderer 記憶體；可先跑 API 預整理 `logs`）
+1. PLAN-067 週清查 2027-01-01（T1180 後實際日誌量、BUG-282 日誌、`front=` 加查；可先跑 API 預整理 `logs`）；下一批發 `0.8.5-pre.5`（含 T1181）
 2. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
 3. 低優先候選：API 額度 Worker 設定區塊標題被轉大寫、說明與勾選框縮排不齊（D1050 附近觀察）；bat-batch dry-run 一般估計假設每筆輸出 800 token（實測平均 1,818 / 1,674，一般估計低於實際，D1030 / D1035）；`tools/api-prep` `.meta.json` 的 `input_tokens` 只記非快取輸入、`summarize` 本機輸出保留檔名、BAT 批次畫面入口（D1019 / D1022）；決策日誌 D110～D118 補詳細（可用 API 預整理 `summarize D110-D118`）；其他見 frontmatter `todo`
 
@@ -165,13 +160,13 @@ reminders:
 
 ### 快速連結
 - Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 17 / WONTFIX 0）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 14 / DROPPED 1）
-- Decision Log → [_decision-log.md](_decision-log.md)（最大 D1083；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L187）
+- Decision Log → [_decision-log.md](_decision-log.md)（最大 D1095；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L188）
 - PLAN-068 網頁版使用說明 → https://claude.ai/artifact/8mepgGP16ghS3m9hsu2Wst（私人）
 - 網站 → https://gowerlin.github.io/better-agent-terminal/
-- 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（191 entries；最新 `2026-Q4-d.md`）
+- 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（192 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1178** / **BUG-288** / **PLAN-080** / **D1084** / **U-275** / **A-63** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
+- **T1182** / **BUG-288** / **PLAN-080** / **D1096** / **U-279** / **A-64** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
 
 ---
 
