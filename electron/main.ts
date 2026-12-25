@@ -55,6 +55,7 @@ import { trayWindowLabels } from '../src/lib/tray-window-labels'
 import { WizardOperationRegistry } from '../src/components/setup-wizard/wizard-operation-registry'
 import { savedWorkerOwnership, withSavedWorkerOwnership } from './worker-ownership'
 import { registerPtyHandlers } from './handlers/pty'
+import { createReloadRecoveryHold } from './reload-recovery-hold'
 import { registerClaudeHandlers } from './handlers/claude'
 import { registerGitHandlers } from './handlers/git'
 import { registerFsHandlers } from './handlers/fs'
@@ -2692,29 +2693,33 @@ app.whenReady().then(async () => {
     logger.log(`[startup] createWindow ${w.id}: ${Date.now() - t2}ms`)
     // Startup instrumentation on first window only
     if (windowMap.size === 1) {
-      let loadedOnce = false // BUG-244 / T1006: a load after the first finished one is a reload
-      let reloadHold = false
+      const reloadHold = createReloadRecoveryHold({
+        canHold: () => {
+          if (!ptyManager || ptyManager.isCreateHeld()) return false
+          const userDataPath = app.getPath('userData')
+          return readPortFile(userDataPath) !== null && isServerRunning(userDataPath)
+        },
+        holdCreates: (reason) => ptyManager?.holdCreates(reason),
+        releaseCreates: (reason) => ptyManager?.releaseCreates(reason),
+        hasPendingRecovery: () => Boolean(pendingRecovery),
+        isLoadingMainFrame: () => win.webContents.isLoadingMainFrame(),
+      })
       win.webContents.on('did-start-loading', () => {
         logger.log(`[startup] did-start-loading: +${Date.now() - t0}ms from whenReady`)
-        // BUG-244 / T1006: View→Reload — the reloaded page re-sends `pty:create` for its tabs, and without a hold they
-        // answer `created: false` from the old server's PTYs, so a "fresh start" left the tabs without a shell. T1006
-        // measured them ~110 ms after the re-probe below (6 / 6); a slower probe (its hello may take up to 3 s) puts
-        // them before it, so hold from the start of the load, like the prompt at startup (T0578): "keep" releases
-        // them on the PTY list, "fresh start" on the new server (new shells). Only when the re-probe will run.
-        if (loadedOnce && !pendingRecovery && ptyManager && !ptyManager.isCreateHeld()) {
-          const userDataPath = app.getPath('userData')
-          if (readPortFile(userDataPath) !== null && isServerRunning(userDataPath)) {
-            ptyManager.holdCreates('reload: probing the Terminal Server for live PTYs')
-            reloadHold = true
-          }
-        }
       })
-      // BUG-244 / T1006: a reload that never finishes does not keep the creates held
-      win.webContents.on('did-fail-load', () => {
-        if (reloadHold && !pendingRecovery) {
-          reloadHold = false
-          ptyManager?.releaseCreates('reload failed to load')
-        }
+      // BUG-244 / T1006: View→Reload — the reloaded page re-sends `pty:create` for its tabs, and without a hold they
+      // answer `created: false` from the old server's PTYs, so a "fresh start" left the tabs without a shell. Hold only
+      // on a real main-frame document navigation (not `did-start-loading`, which also fires for `<iframe>` previews
+      // whose loads never fire `did-finish-load` and previously wedged `pty:create` in RECOVERY_PENDING).
+      win.webContents.on('did-start-navigation', (details) => {
+        reloadHold.onDidStartNavigation(details)
+      })
+      // BUG-244 / T1006: a reload that fails or is aborted before `did-finish-load` does not keep the creates held
+      win.webContents.on('did-fail-load', (_event, _errorCode, _errorDescription, _validatedURL, isMainFrame) => {
+        reloadHold.onDidFailLoad(isMainFrame)
+      })
+      win.webContents.on('did-stop-loading', () => {
+        reloadHold.onDidStopLoading()
       })
       win.webContents.on('dom-ready', () => {
         logger.log(`[startup] dom-ready: +${Date.now() - t0}ms from whenReady`)
@@ -2722,33 +2727,35 @@ app.whenReady().then(async () => {
       let firstLoad = true // T0861
       win.webContents.on('did-finish-load', async () => {
         logger.log(`[startup] did-finish-load: +${Date.now() - t0}ms from whenReady`)
+        // Mark probing synchronously before any await so a subsequent `did-stop-loading` cannot release
+        // the reload hold while `probeServerPtyCount` is still in flight.
+        reloadHold.beginFinishProbe()
         // T0861 (D4): the first load after the automatic reattach to the kept PTY holder — its PTYs are already
         // attached, so no re-probe (it would offer the Recovery prompt for them). Later loads (View→Reload) as before.
         const reattachedLoad = firstLoad && terminalServerReattachedAtStartup
         firstLoad = false
-        loadedOnce = true
-        // T0110/T0111: Notify renderer if there are live PTYs to recover.
-        // pendingRecovery is set by startTerminalServer() on initial startup.
-        // On View→Reload the main process stays alive but pendingRecovery is null,
-        // so we re-probe the server to catch PTYs created before the reload.
-        if (!pendingRecovery && !reattachedLoad) {
-          const userDataPath = app.getPath('userData')
-          const port = readPortFile(userDataPath)
-          if (port !== null && isServerRunning(userDataPath)) {
-            const probe = await probeServerPtyCount(port, readTokenFile(userDataPath))
-            const ptyCount = probe.ok ? probe.ptyCount : 0
-            if (ptyCount > 0) {
-              pendingRecovery = { port, ptyCount, serverPid: readPidFile(userDataPath) }
-              logger.log(`[terminal-server] reload detected ${ptyCount} live PTYs — offering recovery`)
-              // BUG-244 / T1006: no-op when did-start-loading already held them
-              ptyManager?.holdCreates('Recovery prompt pending')
+        reloadHold.markLoadedOnce()
+        try {
+          // T0110/T0111: Notify renderer if there are live PTYs to recover.
+          // pendingRecovery is set by startTerminalServer() on initial startup.
+          // On View→Reload the main process stays alive but pendingRecovery is null,
+          // so we re-probe the server to catch PTYs created before the reload.
+          if (!pendingRecovery && !reattachedLoad) {
+            const userDataPath = app.getPath('userData')
+            const port = readPortFile(userDataPath)
+            if (port !== null && isServerRunning(userDataPath)) {
+              const probe = await probeServerPtyCount(port, readTokenFile(userDataPath))
+              const ptyCount = probe.ok ? probe.ptyCount : 0
+              if (ptyCount > 0) {
+                pendingRecovery = { port, ptyCount, serverPid: readPidFile(userDataPath) }
+                logger.log(`[terminal-server] reload detected ${ptyCount} live PTYs — offering recovery`)
+                // BUG-244 / T1006: no-op when did-start-navigation already held them
+                ptyManager?.holdCreates('Recovery prompt pending')
+              }
             }
           }
-        }
-        if (reloadHold) {
-          reloadHold = false
-          // BUG-244 / T1006: no live PTYs (or the probe failed) — the reload's creates run now, as before T1006
-          if (!pendingRecovery) ptyManager?.releaseCreates('reload: no Recovery prompt')
+        } finally {
+          reloadHold.endFinishProbe()
         }
         if (pendingRecovery) {
           win.webContents.send('terminal-server:recovery-available', { ptyCount: pendingRecovery.ptyCount })
