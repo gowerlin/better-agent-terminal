@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1181
 title: "指揮塔「史詩」「工作流程」頁：BMad v7.3.0 票證樹列表（史詩＝`epic-*`、故事＝`tickets.toml` `[[entry]]`、狀態取 result 檔；`built` 顯示為待驗收）"
 type: feature
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-25T12:56:33+0800"
-updated_at: "2026-12-25T12:56:33+0800"
+started_at: "2026-12-25T12:58:01+0800"
+updated_at: "2026-12-25T12:58:01+0800"
 repo: better-agent-terminal
 priority: P2
 sizing: L
@@ -56,7 +57,7 @@ memory_overrides:
 
 - **工單編號**：T1181
 - **類型**：feature
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：T1178 後續建議第 1 項；CT 6.14.0 已定案（BMad-Guide D1338）
 - **建立時間**：2026-12-25 12:56 (UTC+8)
