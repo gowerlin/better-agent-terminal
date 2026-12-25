@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-25 13:45 (UTC+8)（第一百七十八 session D1093：T1181 收單）
+> 最後更新：2026-12-25 13:47 (UTC+8)（第一百七十八 session D1095：A-63 完成）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1095 | 2026-12-25 | A-63：完成：專案B TextChat 史詩頁實機核對通過（T1178） | T1178 |
+| D1094 | 2026-12-25 | U-278：A：T1181 模式 ① 合併進 main `c47fe13e`，不發版 | T1181 |
 | D1093 | 2026-12-25 | T1181 收單 DONE（v7 票證樹列表）；T0699 三處更正轉 BMad-Guide；合併待 U-278 | T1181 |
 | D1092 | 2026-12-25 | `v0.8.5-pre.4` 發佈（T1178＋T1180） | T1178 / T1180 |
 | D1091 | 2026-12-25 | T1180 收單 DONE、模式 ① 合併進 main `2af67770`；接受 `app-paths-bootstrap.ts` 偏差 | T1180 |
@@ -1071,6 +1073,21 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1095 2026-12-25 13:47 — A-63：完成：T1178 以真實資料驗收通過
+
+- 使用者回答 A-63：完成。專案B TextChat 已依 CT 6.14.0 規則補齊 spec 流程的 18 個故事檔（BMad-Guide D1340）；使用者以 BAT 0.8.5-pre.4 開該專案指揮塔「史詩」頁，核對 M2 卡片 18/18 Done、0 個「未建檔」，符合預期。
+- T1178 讀取規則（`stories/<id>-*.md` frontmatter `status`）在真實資料上成立，BAT 不需改。
+
+---
+
+### D1094 2026-12-25 13:47 — U-278：A：T1181 合併進 main，不發版
+
+- 使用者回答 U-278：A（現在合併、不發版，等下一批一起發）。
+- 合併前重查 `bat_worktree_status`：head `0593f62f`、`outOfScopeFiles` []、`touchesCtWorkorders` false、`conflicts` []、`dirty` []；base `41c3b13a` 之後 main 只動 `_ct-workorders/**`（非 CT 檔 diff 為空）→ 模式 ①。
+- integration worktree：`ct-merge/T1181` `--no-ff` → `c47fe13e`（parent1 `682b7ac8` = main、parent2 `0593f62f`），非 CT 檔與 head 相同；main `--ff-only`；integration `switch --detach`；T1181 worktree 移除；`ct/T1181`、`ct-merge/T1181` 已刪。未 push、未發版。
 
 ---
 
