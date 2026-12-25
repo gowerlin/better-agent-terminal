@@ -4,17 +4,26 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.13.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-25T12:56:33+08:00"
-session: "2026-12-25 12:56 第一百七十八 session：T1178～T1180 DONE、已合併；`v0.8.5-pre.4` 已發佈（D1092）；CT 6.14.0 已發佈（BMad-Guide D1338）；T1181（v7 票證樹列表）派工中；無待決"
+updated_at: "2026-12-25T13:45:23+08:00"
+session: "2026-12-25 13:45 第一百七十八 session：T1178～T1181 DONE（T1181 未合併，U-278）；`v0.8.5-pre.4` 已發佈（D1092）；CT 6.14.0 已發佈（BMad-Guide D1338）"
 next_ids:
   workorder: "T1182"
-  decision: "D1093"
+  decision: "D1094"
   bug: "BUG-288"
   plan: "PLAN-080"
-  user: "U-278"
+  user: "U-279"
   action: "A-64"
+awaiting_user:
+  - id: "U-278"
+    workorder: "T1181"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1181 v7 票證樹列表已完成：何時合併進 main、要不要發版"
+    options: ["A 現在合併進 main，不發版，等下一批一起發（推薦）", "B 合併後發 0.8.5-pre.5", "C 先不合併，分支留著"]
+    recommended: "A"
+    created_at: "2026-12-25T13:45:23+08:00"
 todo:
-  - "T1181 PENDING：史詩／工作流程頁 v7.3.0 票證樹列表（使用者 12-25 12:56 指示開單；依 T0699 段 B＋上游 v7.3.0 核對；worktree、訂閱 Worker；`built` 顯示待驗收、讀檔有上限、v6 不回歸）"
+  - "T1181 DONE（D1093）：v7.3.0 票證樹列表，`ct/T1181` `0593f62f`（worktree 保留）；全套 test:unit 701 檔過；自造 v7 樣本實測兩頁計數與列表一致、v6 不回歸；T0699 三處更正已轉 BMad-Guide；合併五條判準成立 → 等 U-278；後續候選：取得 Amelia 實際產出的 v7 專案後實機驗收"
   - "T1180 DONE（D1091）：日誌降噪＋啟動記版本，合併進 main `2af67770`（模式 ①，分支與 worktree 已刪）；API 額度 Worker USD 4.93；`app-paths-bootstrap.ts` 1 行屬塔台漏列、已接受補列；候選（未開單）：headless bat-server 啟動印版本；下次週清查量實際日誌量（預估少約 7 成）"
   - "`v0.8.5-pre.4` 已發佈（2026-12-25 05:03，D1092；T1178 史詩／工作流程頁 v6.12 spec 流程＋T1180 日誌降噪與啟動記版本）：CI 第一次 macOS runner 排不到被取消、`rerun --failed` 後全綠；更版重點、CHANGELOG / release-note / README（新增「BMad 史詩 / 工作流程」一行）/ `npm version` 已更新；Pages 綠、link-check 1875 / 0 錯、首頁 0.8.5-pre.4；NSIS 不需要"
   - "T1179 DONE（D1089）：PLAN-067 第 5 次週清查，新問題 0；CT BUG-011 PASS → CT 已 CLOSED（BMad-Guide D1313）；兩項提醒 CT 6.14.0 修文件（SKILL.md 摘要補 `--notify-id`、auto-session.md 加查版本方式），BAT 不需動作；BUG-282 無資料（維持 FIXED，下次再看）；BUG-273 第一次有 Windows renderer 停頓資料（已補進 BUG 單）；改善計畫 1（日誌降噪 a/b/c）、4（啟動記版本）→ U-277；再觀察：主行程 handle 1,840、renderer 長時間執行"

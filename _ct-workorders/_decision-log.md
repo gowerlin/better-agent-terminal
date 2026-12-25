@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-25 05:08 (UTC+8)（第一百七十八 session D1092：v0.8.5-pre.4 發佈）
+> 最後更新：2026-12-25 13:45 (UTC+8)（第一百七十八 session D1093：T1181 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1093 | 2026-12-25 | T1181 收單 DONE（v7 票證樹列表）；T0699 三處更正轉 BMad-Guide；合併待 U-278 | T1181 |
 | D1092 | 2026-12-25 | `v0.8.5-pre.4` 發佈（T1178＋T1180） | T1178 / T1180 |
 | D1091 | 2026-12-25 | T1180 收單 DONE、模式 ① 合併進 main `2af67770`；接受 `app-paths-bootstrap.ts` 偏差 | T1180 |
 | D1090 | 2026-12-25 | U-277：A → 開 T1180（日誌降噪＋啟動記版本），API 額度 Worker，併進 0.8.5-pre.4 | T1180 |
@@ -1070,6 +1071,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1093 2026-12-25 13:45 — T1181 收單 DONE（史詩／工作流程頁 v7.3.0 票證樹列表）
+
+- 產品 commit `0593f62f`（`ct/T1181`，base `41c3b13a`）；validated = head、worktree 乾淨；typecheck 0 / 0、`test:unit` 全套 701 檔 / 12,339 項通過、vite build；新測試 17 項；T1178 的兩個測試檔未改、全過。
+- 讀法照上游 v7.3.0（commit `8ab4695`）核對：史詩＝`epic-*`（依 `[[epic]]` 順序、program／initiative 分組、`active_initiative` 排第一標「目前」），票的狀態以 result 檔 frontmatter `ticket` 對票、葉檔 `status`／`tracker_status` 也算；`built` 顯示「待驗收」不算完成、`dropped` 不進分母；工作流程頁依 `tickets.py` 看板分組，另有 Planned（bare entry）、`backlog/`、不在票證樹三組。不跑子程序、不新增 IPC／套件；上限 深度 3、資料夾 300、檔案 1,000，超過顯示一行說明。
+- 實測：隔離 runtime、自造 v7 樣本（3 epic／8 票）與 v6 spec 樣本，兩頁標籤列計數與列表一致，v6 結果與 T1178 相同；窄側欄標題被按鈕擠掉已在範圍內修正。
+- T0699 B-1 三處與上游不符（缺 `planned`、以 `ticket` 對票、`spec-<slug>-result.md`）→ 已以跨 session 訊息轉 BMad-Guide 塔台。
+- `bat_worktree_status`：`outOfScopeFiles` []、`touchesCtWorkorders` false、`conflicts` []、`dirty` []；main 自 base 後只動 `_ct-workorders/**` → 模式 ① 可直接合併。合併時機問使用者（U-278）。Worker 分頁 `--close-worker --worktree keep` exit 0。
 
 ---
 
