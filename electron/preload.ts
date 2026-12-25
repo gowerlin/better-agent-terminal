@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { CreatePtyOptions, CtWorktreeInfo } from '../src/types'
-import type { FileEntry, RawFileEntry } from '../src/types/file'
+import type { FileEntry, FsReaddirOptions, RawFileEntry } from '../src/types/file'
 import { withPathKeys } from '../src/utils/filePathKey'
 import type { ParseWarning } from '../src/utils/ct-frontmatter'
 import type { CtConfigSources, CtConfigUpdateRequest, CtConfigUpdateResult } from '../src/types/ct-config-sources'
@@ -664,8 +664,10 @@ const electronAPI = {
   fs: {
     // PLAN-023 階段 3: promote raw IPC entries to FileEntry (with pathKey) at the boundary
     // so all renderer consumers can compare via `a.pathKey === b.pathKey` without re-normalizing.
-    readdir: async (dirPath: string): Promise<FileEntry[]> => {
-      const raw = (await ipcRenderer.invoke('fs:readdir', dirPath)) as RawFileEntry[]
+    readdir: async (dirPath: string, options?: FsReaddirOptions): Promise<FileEntry[]> => {
+      const raw = (options === undefined
+        ? await ipcRenderer.invoke('fs:readdir', dirPath)
+        : await ipcRenderer.invoke('fs:readdir', dirPath, options)) as RawFileEntry[]
       return withPathKeys(raw)
     },
     // T1139: `options` ({ maxBytes }) only when given, so other callers send exactly what they did

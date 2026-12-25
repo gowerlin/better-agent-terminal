@@ -2699,3 +2699,42 @@
   align-items: center;
   gap: 4px;
 }
+
+.ct-orders-pager {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.ct-archive-hint-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 6px 8px 2px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.08);
+  color: var(--text-primary);
+  font-size: 11px;
+  line-height: 1.45;
+  flex-shrink: 0;
+}
+
+.ct-archive-hint-text {
+  flex: 1;
+}
+
+.ct-archive-hint-dismiss {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+}
+
+.ct-archive-hint-dismiss:hover {
+  color: var(--text-primary);
+}

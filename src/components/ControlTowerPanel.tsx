@@ -34,13 +34,68 @@ import { parseTowerState, towerStateBatContract, towerStateSummaryLog, type Summ
 import { unsupportedRemoteChannel } from '../lib/remote-unsupported'
 import { CT_FILE_READ_LIMIT_BYTES, DEFAULT_FILE_READ_LIMIT_BYTES } from '../lib/file-read-limit'
 import { acquireDirWatch } from '../stores/ct-dir-watch'
-import { CtReadCache, cachedRead, cachedReadMany } from '../lib/ct-read-cache'
+import {
+  CtReadCache,
+  cachedRead,
+  cachedReadMany,
+  clearSharedCtReadCache,
+  getSharedCtReadCache,
+  getWorkspacePanelSnapshot,
+  setWorkspacePanelSnapshot,
+  stampsFromReaddirEntries,
+  type CtReadStats,
+} from '../lib/ct-read-cache'
+import { evaluateWorkOrderArchiveHint } from '../lib/ct-archive-hint'
 import { OPEN_CONTROL_TOWER_TAB_EVENT, requestOpenInbox, takeControlTowerTabRequest, takeDeliverablesCategoryRequest, type ControlTowerTabRequest } from '../stores/inbox-store'
 import { useInboxVerdict } from './inbox/useInboxModel'
 import { CtFrontmatterTable } from './CtFrontmatterTable'
 import { ctItemTooltip } from '../lib/ct-frontmatter-summary'
 
 type CtTab = 'sprint' | 'orders' | 'deliverables' | 'kanban' | 'workflow' | 'bugs' | 'backlog' | 'decisions'
+
+const ORDER_PAGE_SIZES = [50, 100, 200] as const
+type OrderPageSize = (typeof ORDER_PAGE_SIZES)[number]
+const ORDER_PAGE_SIZE_KEY = 'bat-ct-orders-page-size'
+
+function loadOrderPageSize(): OrderPageSize {
+  try {
+    const value = Number(localStorage.getItem(ORDER_PAGE_SIZE_KEY))
+    if (value === 100 || value === 200) return value
+  } catch { /* a preference */ }
+  return 50
+}
+
+interface ControlTowerPanelSnapshot {
+  hasCtDir: boolean
+  workOrders: WorkOrder[]
+  orderReadErrors: Record<string, CtReadError>
+  bugEntries: BugEntry[]
+  bugReadError: CtReadError | null
+  backlogEntries: BacklogEntry[]
+  backlogReadError: CtReadError | null
+  decisions: DecisionEntry[]
+  decisionRawContent: string
+  decisionReadError: CtReadError | null
+  towerState: TowerStateLoad | null
+  projectConfig: ProjectConfigLoad | null
+}
+
+function emptyPanelSnapshot(): ControlTowerPanelSnapshot {
+  return {
+    hasCtDir: false,
+    workOrders: [],
+    orderReadErrors: {},
+    bugEntries: [],
+    bugReadError: null,
+    backlogEntries: [],
+    backlogReadError: null,
+    decisions: [],
+    decisionRawContent: '',
+    decisionReadError: null,
+    towerState: null,
+    projectConfig: null,
+  }
+}
 
 interface ControlTowerPanelProps {
   isVisible: boolean
@@ -219,6 +274,11 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   const [hasCtDir, setHasCtDir] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [filterStatus, setFilterStatus] = useState<WorkOrderStatus | 'all'>('all')
+  const [ordersPageSize, setOrdersPageSize] = useState<OrderPageSize>(loadOrderPageSize)
+  const [ordersPage, setOrdersPage] = useState(1)
+  const [dismissedArchiveHints, setDismissedArchiveHints] = useState<ReadonlySet<string>>(() => new Set())
+  const [renderedFolder, setRenderedFolder] = useState<string | null>(workspaceFolderPath)
+  const orderListRef = useRef<HTMLDivElement>(null)
   const [activeTab, setActiveTab] = useState<CtTab>('orders')
   const [sprintStatus, setSprintStatus] = useState<SprintStatus | null>(null)
   const [bugEntries, setBugEntries] = useState<BugEntry[]>([])
@@ -287,22 +347,51 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   currentWorkspaceRef.current = workspaceFolderPath
   const isStale = useCallback((folder: string | null) => currentWorkspaceRef.current !== folder, [])
 
-  // T1141 (PLAN-077 W5): results of CT files that did not change, for the shown workspace only (memory).
-  // A load for a workspace that is no longer shown gets no cache (reads as before); a switch drops it.
-  const readCacheRef = useRef<{ folder: string; cache: CtReadCache } | null>(null)
+  // Synchronously swap or clear workspace state when switching workspaces so the previous
+  // workspace's work orders never linger on screen while the target workspace loads.
+  if (renderedFolder !== workspaceFolderPath) {
+    setRenderedFolder(workspaceFolderPath)
+    const snap = getWorkspacePanelSnapshot<ControlTowerPanelSnapshot>(workspaceFolderPath)
+    setHasCtDir(snap?.hasCtDir ?? false)
+    setWorkOrders(snap?.workOrders ?? [])
+    setOrderReadErrors(snap?.orderReadErrors ?? {})
+    setBugEntries(snap?.bugEntries ?? [])
+    setBugReadError(snap?.bugReadError ?? null)
+    setBacklogEntries(snap?.backlogEntries ?? [])
+    setBacklogReadError(snap?.backlogReadError ?? null)
+    setDecisions(snap?.decisions ?? [])
+    setDecisionRawContent(snap?.decisionRawContent ?? '')
+    setDecisionReadError(snap?.decisionReadError ?? null)
+    setTowerState(snap?.towerState ?? null)
+    setProjectConfig(snap?.projectConfig ?? null)
+    setSprintStatus(null)
+    setSprintReadError(null)
+    setBmadEpics([])
+    setBmadReadErrors([])
+    setBmadDetection(null)
+    setBmadWorkflow(null)
+    setConfigSources(null)
+    setConfigEditUnsupported(false)
+    setShowArchivedOrders(false)
+    setArchivedOrders([])
+    setArchivedOrderReadErrors({})
+    setShowArchivedBugs(false)
+    setArchivedBugs([])
+    setArchivedBugReadErrors([])
+    setShowArchivedBacklog(false)
+    setArchivedBacklog([])
+    setArchivedBacklogReadErrors([])
+    setExpandedId(null)
+    setOrdersPage(1)
+    setLoading(!snap && Boolean(isVisible && workspaceFolderPath))
+  }
+
+  // Shared per-workspace LRU CtReadCache: survives workspace switches and is shared with
+  // InboxDataSource so returning to a visited workspace avoids re-reading unchanged work orders.
   const readCacheFor = useCallback((folder: string | null): CtReadCache | null => {
     if (!folder || currentWorkspaceRef.current !== folder) return null
-    const held = readCacheRef.current
-    if (held?.folder === folder) return held.cache
-    held?.cache.clear()
-    const cache = new CtReadCache()
-    readCacheRef.current = { folder, cache }
-    return cache
+    return getSharedCtReadCache(folder)
   }, [])
-  // Hidden panel: no watcher runs, so start from a full read when it is shown again
-  useEffect(() => {
-    if (!isVisible) readCacheRef.current?.cache.clear()
-  }, [isVisible])
 
   // Toasts belong to the workspace that raised them: clear them on switch
   useEffect(() => {
@@ -422,8 +511,15 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       const read = await readCtFileCached(readCacheFor(folder), bugTrackerPath, '_ct-workorders/_bug-tracker.md')
       if (isStale(folder)) return
       // Always update state: parse content if available, clear if missing / unreadable
-      setBugEntries(read.kind === 'loaded' ? parseBugTracker(read.content) : [])
-      setBugReadError(read.kind === 'error' ? read.error : null)
+      const nextBugs = read.kind === 'loaded' ? parseBugTracker(read.content) : []
+      const nextErr = read.kind === 'error' ? read.error : null
+      setBugEntries(nextBugs)
+      setBugReadError(nextErr)
+      setWorkspacePanelSnapshot<ControlTowerPanelSnapshot>(folder, prev => ({
+        ...(prev ?? emptyPanelSnapshot()),
+        bugEntries: nextBugs,
+        bugReadError: nextErr,
+      }))
     } catch {
       if (isStale(folder)) return
       setBugEntries([])
@@ -461,8 +557,14 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       )
 
       if (isStale(folder)) return
+      const nextErr = read.kind === 'error' ? read.error : null
       setBacklogEntries(enriched)
-      setBacklogReadError(read.kind === 'error' ? read.error : null)
+      setBacklogReadError(nextErr)
+      setWorkspacePanelSnapshot<ControlTowerPanelSnapshot>(folder, prev => ({
+        ...(prev ?? emptyPanelSnapshot()),
+        backlogEntries: enriched,
+        backlogReadError: nextErr,
+      }))
     } catch {
       if (isStale(folder)) return
       setBacklogEntries([])
@@ -479,9 +581,17 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       const read = await readCtFileCached(readCacheFor(folder), decisionPath, '_ct-workorders/_decision-log.md')
       if (isStale(folder)) return
       const content = read.kind === 'loaded' ? read.content : ''
-      setDecisions(read.kind === 'loaded' ? parseDecisionLog(content) : [])
+      const nextDecisions = read.kind === 'loaded' ? parseDecisionLog(content) : []
+      const nextErr = read.kind === 'error' ? read.error : null
+      setDecisions(nextDecisions)
       setDecisionRawContent(content)
-      setDecisionReadError(read.kind === 'error' ? read.error : null)
+      setDecisionReadError(nextErr)
+      setWorkspacePanelSnapshot<ControlTowerPanelSnapshot>(folder, prev => ({
+        ...(prev ?? emptyPanelSnapshot()),
+        decisions: nextDecisions,
+        decisionRawContent: content,
+        decisionReadError: nextErr,
+      }))
     } catch {
       if (isStale(folder)) return
       setDecisions([])
@@ -490,25 +600,33 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     }
   }, [ctDirPath, workspaceFolderPath, isStale, readCacheFor])
 
-  // Load archived work orders from _archive/workorders/
+  // Load archived work orders from _archive/workorders/ (batched stats + shared cache)
   const loadArchivedOrders = useCallback(async () => {
     if (!workspaceFolderPath) return
     const folder = workspaceFolderPath
     const archivePath = `${workspaceFolderPath}/_ct-workorders/_archive/workorders`
     try {
-      const entries = await window.electronAPI.fs.readdir(archivePath)
+      const entries = await window.electronAPI.fs.readdir(archivePath, { withStats: true })
       const orderFiles = entries.filter(e => !e.isDirectory && isWorkOrderFile(e.name))
+      const stamps = stampsFromReaddirEntries(entries)
+      const cache = readCacheFor(folder)
+      const loads = await cachedReadMany<OrderLoad>(cache, 'archived-order', orderFiles.map(f => f.path), async (path, i) => {
+        const file = orderFiles[i]
+        const read = await readCtFile(path, `_ct-workorders/_archive/workorders/${file.name}`)
+        if (read.kind !== 'loaded') return read
+        return { kind: 'loaded', order: { ...parseWorkOrder(file.name, read.content), isArchived: true } }
+      }, load => load.kind === 'loaded', { knownStamps: stamps })
       const orders: WorkOrder[] = []
       const readErrors: Record<string, CtReadError> = {}
-      for (const file of orderFiles) {
-        const read = await readCtFile(file.path, `_ct-workorders/_archive/workorders/${file.name}`)
-        if (read.kind === 'loaded') {
-          orders.push({ ...parseWorkOrder(file.name, read.content), isArchived: true })
-        } else if (read.kind === 'error') {
+      orderFiles.forEach((file, i) => {
+        const load = loads[i]
+        if (load.kind === 'loaded') {
+          orders.push(load.order)
+        } else if (load.kind === 'error') {
           orders.push({ ...unreadableWorkOrder(file.name), isArchived: true })
-          readErrors[file.name] = read.error
+          readErrors[file.name] = load.error
         }
-      }
+      })
       orders.sort((a, b) => b.id.localeCompare(a.id)) // newest first
       if (isStale(folder)) return
       setArchivedOrders(orders)
@@ -626,6 +744,11 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     if (isStale(folder)) return
     setTowerState(nextState)
     setProjectConfig(nextConfig)
+    setWorkspacePanelSnapshot<ControlTowerPanelSnapshot>(folder, prev => ({
+      ...(prev ?? emptyPanelSnapshot()),
+      towerState: nextState,
+      projectConfig: nextConfig,
+    }))
   }, [ctDirPath, workspaceFolderPath, isStale, t, readCacheFor])
 
   // T0701: global + default config layers, read by the host this window is bound to. Outside the
@@ -676,13 +799,16 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     const seq = ++orderLoadSeqRef.current
     // A newer load already applied, or the workspace changed while reading (BUG-127)
     const superseded = () => isStale(folder) || seq < appliedOrderLoadSeqRef.current
-    setLoading(true)
+    const hasCachedOrders = Boolean(getWorkspacePanelSnapshot<ControlTowerPanelSnapshot>(folder)?.hasCtDir)
+    if (!hasCachedOrders) setLoading(true)
     try {
-      const entries = await window.electronAPI.fs.readdir(ctDirPath)
+      const entries = await window.electronAPI.fs.readdir(ctDirPath, { withStats: true })
       const orderFiles = entries.filter(e => !e.isDirectory && isWorkOrderFile(e.name))
+      const stamps = stampsFromReaddirEntries(entries)
 
-      // T1141 (PLAN-077 W5): an order whose file did not change keeps its last parse (no fs:readFile)
+      // T1141 (PLAN-077 W5) + shared LRU + readdir stamps: skip unchanged files with zero extra fs:stat IPC
       const cache = readCacheFor(folder)
+      const orderStats: CtReadStats = { reused: 0, read: 0 }
       const loads = await cachedReadMany<OrderLoad>(cache, 'order', orderFiles.map(f => f.path), async (path, i) => {
         const file = orderFiles[i]
         const read = await readCtFile(path, `_ct-workorders/${file.name}`)
@@ -696,11 +822,10 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
           window.electronAPI.ctDrift.log(file.name, wo.parseWarnings).catch(() => {})
         }
         return { kind: 'loaded', order: wo }
-      }, load => load.kind === 'loaded')
+      }, load => load.kind === 'loaded', { knownStamps: stamps, statsOut: orderStats })
       if (cache) {
-        const { reused, read } = cache.takeStats('order')
         // T1180: a reload that re-read nothing writes no line.
-        if (read > 0) window.electronAPI.debug?.log?.(`[ct-read-cache] panel orders: ${reused} unchanged, ${read} read`)
+        if (orderStats.read > 0) window.electronAPI.debug?.log?.(`[ct-read-cache] panel orders: ${orderStats.reused} unchanged, ${orderStats.read} read`)
       }
 
       const orders: WorkOrder[] = []
@@ -755,6 +880,12 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       setWorkOrders(uniqueOrders)
       setOrderReadErrors(readErrors)
       setHasCtDir(true)
+      setWorkspacePanelSnapshot<ControlTowerPanelSnapshot>(folder, prev => ({
+        ...(prev ?? emptyPanelSnapshot()),
+        hasCtDir: true,
+        workOrders: uniqueOrders,
+        orderReadErrors: readErrors,
+      }))
     } catch {
       if (superseded()) return
       appliedOrderLoadSeqRef.current = seq
@@ -763,6 +894,12 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       setWorkOrders([])
       setOrderReadErrors({})
       setHasCtDir(false)
+      setWorkspacePanelSnapshot<ControlTowerPanelSnapshot>(folder, prev => ({
+        ...(prev ?? emptyPanelSnapshot()),
+        hasCtDir: false,
+        workOrders: [],
+        orderReadErrors: {},
+      }))
     } finally {
       if (!isStale(folder) && seq === orderLoadSeqRef.current) setLoading(false)
     }
@@ -789,7 +926,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       window.electronAPI.fs.resetWatch(bmadOutputPath)
     }
     // Re-read all data fresh from disk (T1141: nothing kept from earlier reads)
-    readCacheRef.current?.cache.clear()
+    clearSharedCtReadCache(workspaceFolderPath)
     reloadAll()
     loadConfigSources()
     if (showArchivedOrders || showArchivedDeliverables) loadArchivedOrders()
@@ -803,13 +940,16 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     reloadAll()
   }, [isVisible, ctDirPath, reloadAll])
 
-  // T0701: a workspace switch drops the previous workspace's overview inputs
+  // BUG-127: on any workspace switch, reset the toast baseline so changes made while another
+  // workspace was shown are absorbed silently by the first reload of the target workspace.
   useEffect(() => {
-    setTowerState(null)
-    setProjectConfig(null)
-    setConfigSources(null)
-    setConfigEditUnsupported(false)
+    orderBaselineRef.current = null
   }, [workspaceFolderPath])
+
+  // Reset pagination when filter, archive toggle, or page size changes
+  useEffect(() => {
+    setOrdersPage(1)
+  }, [filterStatus, showArchivedOrders, ordersPageSize])
 
   // PLAN-073 W2 / T1071: the overview's *config edit dialog. BAT only writes the file: a running
   // Tower applies it at its next start or `*rescan`; `auto-session` changes the tab mode only after
@@ -953,6 +1093,20 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   const displayOrders = filterStatus === 'all'
     ? allOrders
     : allOrders.filter(o => o.status === filterStatus)
+  const totalOrderPages = Math.max(1, Math.ceil(displayOrders.length / ordersPageSize))
+  const safeOrderPage = Math.min(ordersPage, totalOrderPages)
+  const orderStart = (safeOrderPage - 1) * ordersPageSize
+  const pagedOrders = displayOrders.slice(orderStart, orderStart + ordersPageSize)
+  const archiveHint = useMemo(() => evaluateWorkOrderArchiveHint(workOrders), [workOrders])
+
+  const changeOrdersPage = (next: number) => {
+    setOrdersPage(Math.max(1, Math.min(totalOrderPages, next)))
+    if (orderListRef.current) orderListRef.current.scrollTop = 0
+  }
+  const changeOrdersPageSize = (next: OrderPageSize) => {
+    setOrdersPageSize(next)
+    try { localStorage.setItem(ORDER_PAGE_SIZE_KEY, String(next)) } catch { /* a preference */ }
+  }
 
   const activeCount = workOrders.filter(o => o.status === 'IN_PROGRESS' || o.status === 'URGENT').length
   const pendingCount = workOrders.filter(o => o.status === 'PENDING').length
@@ -1138,13 +1292,30 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
           ))}
         </div>
 
+        {archiveHint.suggest && ctDirPath && !dismissedArchiveHints.has(ctDirPath) && (
+          <div className="ct-archive-hint-banner" data-ct-archive-hint="" role="status">
+            <span className="ct-archive-hint-text">
+              📦 {t('controlTower.archiveHint', { total: archiveHint.total, closed: archiveHint.closed })}
+            </span>
+            <button
+              type="button"
+              className="ct-archive-hint-dismiss"
+              aria-label={t('common.close')}
+              title={t('common.close')}
+              onClick={() => setDismissedArchiveHints(prev => new Set(prev).add(ctDirPath))}
+            >
+              ×
+            </button>
+          </div>
+        )}
+
         {/* Work order list */}
-        <div className="ct-order-list">
+        <div className="ct-order-list" ref={orderListRef}>
           {loading && <div className="ct-loading">{t('controlTower.loading')}</div>}
           {!loading && displayOrders.length === 0 && (
             <div className="ct-empty-list">{t('controlTower.noOrders')}</div>
           )}
-          {displayOrders.map(order => (
+          {pagedOrders.map(order => (
             <div
               key={order.isArchived ? `arch-${order.id}` : order.id}
               className={`ct-order-card ${statusColor(order.status)}${expandedId === order.id ? ' expanded' : ''}${order.isArchived ? ' ct-archived-item' : ''}`}
@@ -1233,6 +1404,35 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
             </div>
           ))}
         </div>
+
+        {(displayOrders.length > ORDER_PAGE_SIZES[0] || totalOrderPages > 1) && (
+          <div className="ct-deliv-pager ct-orders-pager" data-ct-orders-pager="">
+            <span className="deliv-muted">
+              {t('controlTower.ordersRange', { start: orderStart + 1, end: orderStart + pagedOrders.length, total: displayOrders.length })}
+            </span>
+            {totalOrderPages > 1 && (
+              <div className="ct-deliv-pager-controls">
+                <button type="button" className="inbox-btn deliv-page-btn" disabled={safeOrderPage <= 1} aria-label={t('deliverables.firstPage')} onClick={() => changeOrdersPage(1)}>«</button>
+                <button type="button" className="inbox-btn deliv-page-btn" disabled={safeOrderPage <= 1} aria-label={t('deliverables.prevPage')} onClick={() => changeOrdersPage(safeOrderPage - 1)}>‹</button>
+                <span className="deliv-page-num" data-ct-orders-page={`${safeOrderPage}/${totalOrderPages}`}>{safeOrderPage} / {totalOrderPages}</span>
+                <button type="button" className="inbox-btn deliv-page-btn" disabled={safeOrderPage >= totalOrderPages} aria-label={t('deliverables.nextPage')} onClick={() => changeOrdersPage(safeOrderPage + 1)}>›</button>
+                <button type="button" className="inbox-btn deliv-page-btn" disabled={safeOrderPage >= totalOrderPages} aria-label={t('deliverables.lastPage')} onClick={() => changeOrdersPage(totalOrderPages)}>»</button>
+              </div>
+            )}
+            <select
+              className="deliv-pagesize"
+              aria-label={t('deliverables.perPage')}
+              data-ct-orders-pagesize=""
+              value={ordersPageSize}
+              onChange={e => {
+                const n = Number(e.target.value)
+                changeOrdersPageSize(n === 100 ? 100 : n === 200 ? 200 : 50)
+              }}
+            >
+              {ORDER_PAGE_SIZES.map(size => <option key={size} value={size}>{t('controlTower.ordersPageSize', { count: size })}</option>)}
+            </select>
+          </div>
+        )}
       </div>
 
       {/* PLAN-075 / T1113: mounted only while shown — its fs:stat pass runs only then */}

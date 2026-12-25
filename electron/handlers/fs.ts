@@ -301,15 +301,33 @@ export function registerFsHandlers(register: HandlerRegistrar, deps: FsHandlerDe
     return true
   })
 
-  register('fs:readdir', async (_ctx, dirPath: string) => {
+  register('fs:readdir', async (_ctx, dirPath: string, options?: unknown) => {
     if (!isPathAllowed(dirPath)) return []
+    const withStats = !!options && typeof options === 'object' && (options as { withStats?: unknown }).withStats === true
     const IGNORED = new Set(['.git', 'node_modules', '.next', 'dist', 'dist-electron', '.cache', '__pycache__', '.DS_Store'])
     try {
       const entries = await fs.readdir(dirPath, { withFileTypes: true })
-      return entries
+      const mapped: Array<{ name: string; path: string; isDirectory: boolean; mtimeMs?: number; size?: number }> = entries
         .filter(e => !IGNORED.has(e.name))
         .sort((a, b) => { if (a.isDirectory() !== b.isDirectory()) return a.isDirectory() ? -1 : 1; return a.name.localeCompare(b.name) })
         .map(e => ({ name: e.name, path: path.join(dirPath, e.name), isDirectory: e.isDirectory() }))
+      if (!withStats || mapped.length === 0) return mapped
+      // Populate mtimeMs & size inside the host with bounded concurrency (avoids thousands of per-file fs:stat IPC calls)
+      const CONCURRENCY = 32
+      let next = 0
+      const worker = async () => {
+        while (next < mapped.length) {
+          const item = mapped[next++]
+          if (item.isDirectory) continue
+          try {
+            const st = await fs.stat(item.path)
+            item.mtimeMs = st.mtimeMs
+            item.size = st.size
+          } catch { /* file vanished mid-scan; omit stats */ }
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, mapped.length) }, worker))
+      return mapped
     } catch { return [] }
   })
   // T1139 (PLAN-077 W1): optional `{ maxBytes }`, clamped here (`clampFileReadLimit`); only a call
