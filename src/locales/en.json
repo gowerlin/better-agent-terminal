@@ -1148,6 +1148,9 @@
       }
     },
     "includeArchived": "Include Archived",
+    "archiveHint": "{{total}} hot-zone work orders ({{closed}} closed). Consider running *archive in the Tower to archive older orders for faster loading and lower token usage.",
+    "ordersRange": "{{start}}–{{end}} of {{total}}",
+    "ordersPageSize": "{{count}} / page",
     "readError": {
       "tooLarge": "Cannot read {{file}}: file too large to display ({{kb}} KB, limit {{limitKb}} KB)",
       "tooLargeShort": "file too large, {{kb}} KB, limit {{limitKb}} KB",

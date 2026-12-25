@@ -37,6 +37,7 @@ import {
 } from '../lib/inbox-model'
 import { BAT_CONTRACT_VERSION } from '../lib/tower-contract'
 import { towerStateBatContract } from '../lib/ct-tower-overview'
+import { clearSharedCtReadCache } from '../lib/ct-read-cache'
 import { isCodexTower } from '../lib/tower-card-view'
 import { getTowerContract } from '../stores/tower-contract-store'
 import '../styles/inbox.css'
@@ -82,6 +83,7 @@ export function InboxPanel({ workspaceId, workspaceFolderPath }: Readonly<InboxP
   const refresh = useCallback(() => {
     if (!workspaceFolderPath) return
     const folder = workspaceFolderPath
+    clearSharedCtReadCache(folder)
     void window.electronAPI.fs.resetWatch?.(`${folder}/_ct-workorders`)?.catch?.(() => false)
     void loadInboxFiles(folder, { reloadGlobal: true }).then(next => setInboxFiles(folder, next))
   }, [workspaceFolderPath])

@@ -1147,6 +1147,9 @@
       }
     },
     "includeArchived": "包含封存",
+    "archiveHint": "熱區已有 {{total}} 張工單（其中 {{closed}} 張已結案），建議在塔台執行 *archive 歸檔舊工單，可加快讀取並減少 token 消耗。",
+    "ordersRange": "第 {{start}}–{{end}} 張，共 {{total}} 張",
+    "ordersPageSize": "每頁 {{count}} 張",
     "readError": {
       "tooLarge": "無法讀取 {{file}}：檔案太大，無法顯示（{{kb}} KB，上限 {{limitKb}} KB）",
       "tooLargeShort": "檔案太大，{{kb}} KB，上限 {{limitKb}} KB",
