@@ -10,9 +10,9 @@ source_globs:
 exclude_globs:
   - _ct-workorders/_archive/**
   - _ct-workorders/examples/**
-total: 20
+total: 21
 breakdown:
-  OPEN: 1
+  OPEN: 2
   FIXING: 0
   FIXED: 2
   VERIFY: 0
@@ -26,12 +26,13 @@ breakdown:
 > 最後同步：2026-12-22 15:31 (UTC+8) — *sync：依現行格式整檔重建（補「相關工單」欄、標題改取單據 frontmatter；*archive 後熱區 BUG 20 / PLAN 19）
 
 ## 統計
-- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 17 | ⛔ Won't Fix: 0 | **Total: 20**
+- 🔴 Open: 2 | ⏳ Fixing: 0 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 17 | ⛔ Won't Fix: 0 | **Total: 21**
 
 ## 🔴 Open / 處理中
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
+| BUG-288 | 回答 Terminal Server Recovery 提示後，helper 派工仍持續回 `RECOVERY_PENDING`（exit 1、不建分頁），主程式沒有重開；新開的終端主畫面空白 | 🔴 High | 2026-12-27 17:35 | T1182 | [BUG-288](BUG-288-recovery-pending-persists-after-answer.md) |
 | BUG-273 | macOS 偶發 11～14 秒無回應（spindump `slow hid response`），卡住時各程序 CPU 不高，原因未明 | 🟡 Medium | 2026-12-10 20:10 |  | [BUG-273](BUG-273-macos-main-process-unresponsive-11-14s.md) |
 
 ## ⏳ 修復中 (FIXING)
