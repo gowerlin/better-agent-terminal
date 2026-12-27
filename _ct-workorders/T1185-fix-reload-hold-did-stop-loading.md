@@ -4,10 +4,10 @@ schema_kind: workorder
 id: T1185
 title: "BUG-288 殘留缺口：reload hold 補 `did-stop-loading` 放行＋probe 期間保護、抽成純模組（參考 PR #44）；更正 `did-fail-provisional-load` 的註解與文件"
 type: bugfix
-status: FIXED
+status: DONE
 created_at: "2026-12-27T18:49:56+08:00"
 started_at: "2026-12-27T18:52:30+08:00"
-updated_at: "2026-12-27T19:02:31+08:00"
+updated_at: "2026-12-27T19:03:08+08:00"
 completed_at: "2026-12-27T19:02:31+08:00"
 session_ids:
   - "4a409507-d642-4091-ac2f-ded7ec7c4888"
@@ -17,6 +17,7 @@ sizing: S
 isolation: worktree
 credit: api
 api_max_budget_usd: 11.27
+api_cost_usd: 3.71
 depends_on: []
 related:
   - "U-281：B（D1101）；BUG-288〈殘留缺口〉；T1183〈#44 對照結論〉第 3 點（最小修改、7 個測試情境、Electron 45.2.1 原始碼與實測 S1～S7）"
@@ -53,7 +54,7 @@ memory_overrides:
 
 - **工單編號**：T1185
 - **類型**：bugfix
-- **狀態**：FIXED
+- **狀態**：DONE（Worker 回報 FIXED；塔台收單改 DONE，BUG-288 維持 FIXED）
 - **優先級**：P2
 - **對應**：BUG-288（殘留缺口）
 - **建立時間**：2026-12-27 18:49 (UTC+8)
@@ -155,3 +156,12 @@ T1182 讓 reload hold 只在主框架換頁時開始，主框架失敗才放行�
 ### 互動紀錄
 
 - 無（`CT_RUN_MODE=print`，沒有提問、沒有塔台補充）。
+
+## 塔台收單補記（2026-12-27 19:03 (UTC+8)，D1105）
+
+- 核對：`ct/T1185` 一個 commit `9332e18e` = `validated_sha`；7 檔都在 `affects_files`；`bat_worktree_status` `outOfScopeFiles` []、`conflicts` []、`dirty` []；`main.ts` diff 已讀（純模組只判斷、hold／放行呼叫與原因字串留在 `main.ts`；`beginProbe` 在第一個 `await` 之前、`finally` 結束；probe 丟例外也放行＝比修正前好）。
+- 接受：T1182 source guard 的調整（守同一件事、另加直接測 `takeFailedRelease` 的案例）；CLAUDE.md 99,994 字元；為守上限刪去 T0861 行「；其他情況照舊提示」（docs 原文保留）。
+- 突變測試 a / b / c 證明三個新防線各自有測試守住。
+- 〔Worker 推論，未處理〕re-probe 期間又按 View→Reload 的競態是 T1006 原有情況 → 記為低優先候選，不開單。
+- API 額度：`apiCost` USD 3.71（上限 11.27，55 回合，`final: true`）。
+- 合併：base `27faa164` 之後 main 已有 T1184 的產品檔，直接合併判準第 1 條不成立 → 派合併工單 T1188（模式 ② `conflict`；`merge-tree` 無衝突）。

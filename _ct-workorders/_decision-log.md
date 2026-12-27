@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-27 18:56 (UTC+8)（第一百八十 session D1104：T1184 收單、合併）
+> 最後更新：2026-12-27 19:03 (UTC+8)（第一百八十 session D1105：T1185 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1105 | 2026-12-27 | T1185 收單 DONE（BUG-288 殘留缺口 `did-stop-loading`＋probe 保護）；main 已前進產品檔 → 合併工單 T1188（模式 ②） | T1185 |
 | D1104 | 2026-12-27 | T1184 收單 DONE（PR #42 採用），模式 ① 合併進 main，#42 留言關閉 | T1184 |
 | D1103 | 2026-12-27 | A-64：略過：BUG-288 安裝版驗收併到下一版 | T1182 |
 | D1102 | 2026-12-27 | U-282：A：#44 / #43 現在留言關閉，#42 進 main 後留言關閉 | T1183 |
@@ -1082,6 +1083,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1105 2026-12-27 19:03 — T1185 收單 DONE，派合併工單 T1188
+
+- `ct/T1185` `9332e18e`：純模組 `electron/reload-recovery-hold.ts`（`isPageLoadNavigation` 移入、`handlers/pty.ts` 轉出），`main.ts` 加 `did-stop-loading` 放行、`did-finish-load` 在第一個 `await` 前 `beginProbe()`、`finally` 結束（probe 丟例外也放行）；`did-fail-*` 經 `takeFailedRelease`（冪等）；註解與 docs 更正 `did-fail-provisional-load` 只在已提交錯誤頁送出。新測試 15 / 15，突變 a / b / c 各自讓對應情境失敗；既有 recovery 測試未改通過；T1182 source guard 改成守同一件事；typecheck 0 / 0、`test:unit` 703 檔、vite build 過；CLAUDE.md 99,994。API 額度 USD 3.71 / 11.27。
+- Worker 報 FIXED → 工單 DONE；BUG-288 維持 FIXED，打包版驗收併下一版（D1103）。
+- 合併：base `27faa164` 之後 main 有 T1184 的產品檔（設定視窗），直接合併判準第 1 條不成立；`merge-tree` 無衝突 → 合併工單 T1188 模式 ② `conflict`（Worker 合併＋專案完整驗收），ff 前照斷點 E 由塔台確認。
+- 低優先候選（不開單）：re-probe 期間又按 View→Reload 時第二頁 `pty:create` 可能早於 re-probe（T1006 原有）。
 
 ---
 
