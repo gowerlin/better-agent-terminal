@@ -2,6 +2,39 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.5-pre.5（2026-12-27）
+
+版號 0.8.5-pre.5，接續 `v0.8.5-pre.4`。
+
+## 新增
+
+- 指揮塔的「史詩」「工作流程」頁支援 BMad v7.3.0 的票證樹。
+  - 史詩頁：每個 `epic-*` 一列，依 program／initiative 分組，目前的 initiative（`active_initiative`）排第一並標「目前」；故事數與完成數取各票的 result 檔。
+  - 工作流程頁：依看板狀態分組（backlog、進行中、審查、完成、捨棄），`backlog/` 的獨立票與票證樹以外的 spec 各自一組；`blocked` 的票有標示。
+  - `built` 顯示成「待驗收」，不算完成；`dropped` 另外標示。
+  - 大型票證樹只顯示前一部分並註明，不會讓指揮塔卡住；v6 經典流程與 spec 流程的畫面不變。
+
+## 修正
+
+- 塔台派工偶爾一直回 `RECOVERY_PENDING`、不開分頁，新開的終端也停在空白畫面，畫面上卻找不到要回答的 Recovery 提示（BUG-288）。
+  - 原因：BAT 把頁面裡的子框架（例如 Files 分頁的 PDF 預覽）載入，誤判成視窗重新載入，暫停建立終端後就再也沒有放行，直到結束 BAT。
+  - 現在只有主視窗真的重新載入時才暫停；View→Reload 時，有存活終端照常跳出 Recovery 提示。
+  - 真的在等 Recovery 提示時，錯誤訊息會指出提示在第一個 BAT 視窗。
+  - 同一個問題也由 PR #44 回報並提出修正，感謝。
+
+## 已知事項
+
+- 舊版遇到 BUG-288 的情況時，結束 BAT 再重開即可解除。
+- BMad v7 票證樹的列表只用自製的範例專案實測過，尚未在實際專案驗證。
+- 待驗收：BUG-288（本版安裝後以自動化驗收）；BUG-282（從「被中斷的 agent 分頁」恢復後的 session 紀錄，要靠 Windows 關機情境的日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- API 額度 Worker 需搭配 Control Tower 6.12.0 以上。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.5-pre.4...v0.8.5-pre.5
+
 ## v0.8.5-pre.4（2026-12-25）
 
 版號 0.8.5-pre.4，接續 `v0.8.5-pre.3`。

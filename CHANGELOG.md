@@ -4,6 +4,21 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.5-pre.5] — 2026-12-27
+
+### Added
+- 指揮塔「史詩」「工作流程」頁支援 BMad v7.3.0 票證樹：史詩＝`epic-*`（依 program／initiative 分組，`active_initiative` 排第一並標「目前」），故事＝`tickets.toml` `[[entry]]`、狀態取 result 檔；工作流程頁依看板狀態分組，`backlog/` 獨立票與票證樹外的 spec 各一組；`built` 顯示「待驗收」、不算完成；讀檔有上限（`V7_MAX_*`）；v6 經典與 spec 流程不變（T1181）
+
+### Fixed
+- 塔台派工持續回 `RECOVERY_PENDING`、新分頁停在空白畫面，卻沒有 Recovery 提示可回答：`did-start-loading` 對子框架（推論 Files 分頁 PDF 預覽）也觸發，T1006 的 reload hold 開始後等不到主框架的 `did-finish-load`、直到結束 BAT 都不放行。hold 改在 `did-start-navigation` 主框架換頁（`isPageLoadNavigation`）才開始，主框架失敗才放行（含 `did-fail-provisional-load`）；`RECOVERY_PENDING` 訊息改指「第一個 BAT 視窗」，code 與 exit 1 不變；同一問題亦由 PR #44 回報（BUG-288 / T1182）
+
+### Tests
+- `src/types/__tests__/bmad-v7-ticket-tree.test.ts`、`src/components/__tests__/control-tower-bmad-v7.test.tsx`（v7 票證樹、計數與列表一致、v6 不回歸）（T1181）
+- `electron/__tests__/recovery-reload-hold-iframe-t1182.test.ts`（修正前 7 / 7 失敗）（T1182）
+
+### Docs
+- `docs/agent-guide/bmad-epics-workflow.md` v7 讀法（T1181）；`docs/agent-guide/recovery-create-hold.md`「reload 的 hold 只從主框架換頁開始」；CLAUDE.md 對應兩節（T1181 / T1182）
+
 ## [0.8.5-pre.4] — 2026-12-25
 
 ### Fixed
