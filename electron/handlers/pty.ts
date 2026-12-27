@@ -117,6 +117,16 @@ export function rebuiltWorkerCreateLogLine(
   return `${head} → not created (${why}; not applied: ${role})`
 }
 
+/**
+ * BUG-288 / T1182: whether a `did-start-navigation` of the main window is a load of a new page there (View→Reload) —
+ * the only start that may hold `pty:create` for the T1006 re-probe. `did-start-loading` also fires for an iframe (the
+ * Files tab PDF preview), and no `did-finish-load` follows one, so a hold started there stayed on until quit and every
+ * dispatch answered RECOVERY_PENDING with no prompt to answer. A same-document navigation (hash, pushState) keeps the page.
+ */
+export function isPageLoadNavigation(details: { isMainFrame?: unknown; isSameDocument?: unknown } | null | undefined): boolean {
+  return details?.isMainFrame === true && details.isSameDocument === false
+}
+
 export function registerPtyHandlers(register: HandlerRegistrar, deps: PtyHandlerDeps): void {
   const rejectShell = (channel: string, shell: unknown): boolean => {
     if (!deps.validateShell) return false

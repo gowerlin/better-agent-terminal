@@ -54,7 +54,7 @@ import { DETACHED_WAITING_MAX_ID, sanitizeDetachedWaitingReport } from '../src/l
 import { trayWindowLabels } from '../src/lib/tray-window-labels'
 import { WizardOperationRegistry } from '../src/components/setup-wizard/wizard-operation-registry'
 import { savedWorkerOwnership, withSavedWorkerOwnership } from './worker-ownership'
-import { registerPtyHandlers } from './handlers/pty'
+import { isPageLoadNavigation, registerPtyHandlers } from './handlers/pty'
 import { registerClaudeHandlers } from './handlers/claude'
 import { registerGitHandlers } from './handlers/git'
 import { registerFsHandlers } from './handlers/fs'
@@ -2696,12 +2696,16 @@ app.whenReady().then(async () => {
       let reloadHold = false
       win.webContents.on('did-start-loading', () => {
         logger.log(`[startup] did-start-loading: +${Date.now() - t0}ms from whenReady`)
+      })
+      // BUG-288 / T1182: the hold starts on the main frame's new-page navigation only — `did-start-loading` also fires
+      // for an iframe (Files tab PDF preview), no `did-finish-load` follows, and the hold stayed on until quit.
+      win.webContents.on('did-start-navigation', (details) => {
         // BUG-244 / T1006: View→Reload — the reloaded page re-sends `pty:create` for its tabs, and without a hold they
         // answer `created: false` from the old server's PTYs, so a "fresh start" left the tabs without a shell. T1006
         // measured them ~110 ms after the re-probe below (6 / 6); a slower probe (its hello may take up to 3 s) puts
         // them before it, so hold from the start of the load, like the prompt at startup (T0578): "keep" releases
         // them on the PTY list, "fresh start" on the new server (new shells). Only when the re-probe will run.
-        if (loadedOnce && !pendingRecovery && ptyManager && !ptyManager.isCreateHeld()) {
+        if (loadedOnce && !pendingRecovery && ptyManager && !ptyManager.isCreateHeld() && isPageLoadNavigation(details)) {
           const userDataPath = app.getPath('userData')
           if (readPortFile(userDataPath) !== null && isServerRunning(userDataPath)) {
             ptyManager.holdCreates('reload: probing the Terminal Server for live PTYs')
@@ -2709,13 +2713,16 @@ app.whenReady().then(async () => {
           }
         }
       })
-      // BUG-244 / T1006: a reload that never finishes does not keep the creates held
-      win.webContents.on('did-fail-load', () => {
-        if (reloadHold && !pendingRecovery) {
+      // BUG-244 / T1006: a reload that never finishes does not keep the creates held. BUG-288 / T1182: only the main
+      // frame's failure ends it, and a cancelled one (ERR_ABORTED: `did-fail-provisional-load` only) ends it too.
+      const releaseFailedReload = (isMainFrame: boolean) => {
+        if (isMainFrame && reloadHold && !pendingRecovery) {
           reloadHold = false
           ptyManager?.releaseCreates('reload failed to load')
         }
-      })
+      }
+      win.webContents.on('did-fail-load', (_e, _code, _desc, _url, isMainFrame) => releaseFailedReload(isMainFrame))
+      win.webContents.on('did-fail-provisional-load', (_e, _code, _desc, _url, isMainFrame) => releaseFailedReload(isMainFrame))
       win.webContents.on('dom-ready', () => {
         logger.log(`[startup] dom-ready: +${Date.now() - t0}ms from whenReady`)
       })
