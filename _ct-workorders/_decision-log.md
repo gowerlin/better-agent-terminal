@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-27 17:46 (UTC+8)（第一百八十 session D1096：T1182 收單）
+> 最後更新：2026-12-27 17:49 (UTC+8)（第一百八十 session D1097：U-279：A）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1097 | 2026-12-27 | U-279：A：T1182 模式 ① 合併進 main `0190df8c`，發 `0.8.5-pre.5`（T1181＋T1182） | T1182 |
 | D1096 | 2026-12-27 | T1182 收單 DONE：BUG-288 根因＝iframe 載入觸發 T1006 reload hold、永不放行；BUG-288 FIXED | T1182 |
 | D1095 | 2026-12-25 | A-63：完成：專案B TextChat 史詩頁實機核對通過（T1178） | T1178 |
 | D1094 | 2026-12-25 | U-278：A：T1181 模式 ① 合併進 main `c47fe13e`，不發版 | T1181 |
@@ -1074,6 +1075,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1097 2026-12-27 17:49 — U-279：A：T1182 合併進 main，發 0.8.5-pre.5
+
+- 使用者回答 U-279：A（合併、和 T1181 一起發 `0.8.5-pre.5`，發版後自動化驗收 BUG-288）。
+- 合併前 `bat_worktree_status`（`source: exited`）：head `4934b9f3` = `validated_sha`、`outOfScopeFiles` []、`touchesCtWorkorders` false、`conflicts` []、`dirty` []；base `44ccd72a` 之後 main 只動 `_ct-workorders/**` → 模式 ①。
+- integration worktree：`ct-merge/T1182` `--no-ff` → `0190df8c`（parent1 `88be1752` = main、parent2 `4934b9f3`），非 CT 檔與 head 相同；main `--ff-only`；integration `switch --detach`；T1182 worktree 移除；`ct/T1182`、`ct-merge/T1182` 已刪（`-d`，沿用 D1088 / D1091 / D1094 的做法）。
+- push 前 `.private/` 檢查樣式＋金鑰掃描（要推的 commit 新增行）0 筆。
 
 ---
 
