@@ -20,6 +20,7 @@ import { TowerCardsSection, type TowerCardsSource } from './inbox/TowerCardsSect
 import { InboxDeliverablesSection } from './inbox/InboxDeliverablesSection'
 import { InboxHooksHint } from './inbox/InboxHooksHint'
 import { loadInboxFiles } from './inbox/InboxDataSource'
+import { clearSharedCtReadCache, getSharedCtReadCache } from '../lib/ct-read-cache'
 import { ActionList, AwaitingList, RecentlyClosedList, ReminderList } from './inbox/InboxLists'
 import { requestControlTowerTab, setInboxFiles, setSelectedInboxTower } from '../stores/inbox-store'
 import { workspaceStore } from '../stores/workspace-store'
@@ -83,7 +84,10 @@ export function InboxPanel({ workspaceId, workspaceFolderPath }: Readonly<InboxP
     if (!workspaceFolderPath) return
     const folder = workspaceFolderPath
     void window.electronAPI.fs.resetWatch?.(`${folder}/_ct-workorders`)?.catch?.(() => false)
-    void loadInboxFiles(folder, { reloadGlobal: true }).then(next => setInboxFiles(folder, next))
+    // T1187: ↻ clears the folder's shared cache in place (every file is read again; the slot stays
+    // shared with the Control Tower panel) and reads into it
+    clearSharedCtReadCache(folder)
+    void loadInboxFiles(folder, { reloadGlobal: true, cache: getSharedCtReadCache(folder) }).then(next => setInboxFiles(folder, next))
   }, [workspaceFolderPath])
 
   if (!workspaceId || !workspaceFolderPath) {

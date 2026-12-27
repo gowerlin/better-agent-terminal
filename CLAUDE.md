@@ -597,9 +597,9 @@
 - 唯一實作：解析 `src/lib/ct-tower-overview.ts`、畫面 `src/components/TowerOverview.tsx`、讀檔與監看 `ControlTowerPanel.tsx`；global / 預設兩層經 proxied `ct:read-config-sources`（`electron/handlers/ct-config.ts`，路徑固定在回答主機的家目錄）。🔴 遠端工作區不得讀本機檔案冒充；舊 bat-server 沒有 handler → 顯示無法讀取。
 - 編輯設定（PLAN-073，T1070 / T1071）：每列「✎」與「＋ 新增設定」開 Dialog，可改值或移除該層設定。🔴 必守：一次只寫一個鍵；逐行改寫＋寫回前以 `CORE_SCHEMA` 重新解析，只有目標鍵改變才寫；雜湊比對顯示時所讀內容（不符 `CONFLICT`、重讀）；`ct:update-config` 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；日誌不記值；只寫檔、不通知塔台；舊 bat-server 沒有 handler → 兩層都停用、不退回本機寫。唯一實作：`src/lib/ct-config-edit.ts`、`updateCtConfig`（`electron/handlers/ct-config.ts`）、`src/components/TowerConfigEditDialog.tsx`。
 - 沒有狀態欄位的工單檔（報告）= `UNKNOWN`（`no status`），不算 pending；同編號時有狀態的檔優先（`loadWorkOrders` 去重）。
-- CT 讀檔上限（PLAN-077 W1 / T1139）：`fs:readFile(path, { maxBytes })` 主機端夾在 512 KiB～8 MiB（`clampFileReadLimit`）；CT 讀取帶 `CT_FILE_READ_LIMIT_BYTES` = 4 MiB（`src/lib/file-read-limit.ts`）。🔴 不帶參數的讀取逐字不變（512 KiB、`{ error, size }`、不回 `limit`），非 CT 讀取不帶參數；見 docs「讀檔上限（T1139）」。
-- 決策頁（PLAN-077 W3 / W4，T1140）：只畫前 `DECISIONS_PAGE_SIZE` = 300 列＋「顯示更多」；封存決策的詳情才讀熱檔 `## 封存` 區連結的封存檔（路徑須仍在 `_ct-workorders/` 之下）。🔴 `parseDecisionLog` 輸出與順序不變、不寫 CT 檔；唯一實作 `src/types/decision-log.ts` 與 `DecisionsView.tsx`，見 docs「決策頁：分批顯示與封存決策的詳情」。
-- 重讀時跳過沒變的檔（PLAN-077 W5 / T1141）：mtime 與 size 都沒變就用上次結果，唯一實作 `CtReadCache`（`src/lib/ct-read-cache.ts`）；stamp 取自 `fs:readdir(…, { withStats: true })`（T1186，`electron/handlers/fs.ts`），否則 `fs:stat`。🔴 stamp 失敗 / 形狀不符 / 檔案不見 / 上次錯誤 → 重讀；↻ 全部重讀；只在記憶體。見 docs 同名節。
+- CT 讀檔上限（PLAN-077 W1 / T1139）：`fs:readFile(path, { maxBytes })` 主機端夾在 512 KiB～8 MiB（`clampFileReadLimit`）；CT 讀取帶 `CT_FILE_READ_LIMIT_BYTES` = 4 MiB（`src/lib/file-read-limit.ts`）。🔴 不帶參數的讀取逐字不變（512 KiB、`{ error, size }`、不回 `limit`），非 CT 讀取不帶參數；見 docs。
+- 決策頁（PLAN-077 W3 / W4，T1140）：只畫前 `DECISIONS_PAGE_SIZE` = 300 列＋「顯示更多」；封存決策的詳情才讀熱檔 `## 封存` 區連結的封存檔（路徑須仍在 `_ct-workorders/` 之下）。🔴 `parseDecisionLog` 輸出與順序不變、不寫 CT 檔；唯一實作 `src/types/decision-log.ts` 與 `DecisionsView.tsx`，見 docs「決策頁」節。
+- 重讀時跳過沒變的檔（PLAN-077 W5 / T1141）：mtime 與 size 都沒變就用上次結果；stamp 取自 `fs:readdir(…, { withStats: true })`（T1186），否則 `fs:stat`。指揮塔與待辦共用、保留最近 8 個工作區（T1187），切回先顯示快照。唯一實作 `src/lib/ct-read-cache.ts`（`getSharedCtReadCache`）。🔴 stamp 失敗 / 形狀不符 / 檔案不見 / 上次錯誤 → 重讀；↻ 全部重讀；只在記憶體、不跨視窗。見 docs 同名節。
 - 自動更新：`_ct-workorders/` 內的來源跟既有 `fs.watch` 的 `reloadAll`；`_ct-workorders/` 外的兩層在總覽變成可見與按 ↻ 時重讀，不另監看、不輪詢。
 - 完整說明：[docs/agent-guide/ct-tower-overview.md](docs/agent-guide/ct-tower-overview.md)
 

@@ -13,6 +13,15 @@ export function toPathKey(p: string): string {
   return p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
 }
 
+// T1187: a workspace folder as a key that two different folders never share. Same separator /
+// trailing-slash rules as `toPathKey`, but lowercased only for a Windows path (drive letter `C:/…` or
+// UNC `//server/…`): on a case-sensitive host (Linux, a remote POSIX workspace) `/home/u/Proj` and
+// `/home/u/proj` are two folders. `toPathKey` itself is unchanged for its other callers.
+export function toFolderIdentityKey(p: string): string {
+  const key = p.replace(/\\/g, '/').replace(/\/+$/, '')
+  return /^[A-Za-z]:(\/|$)/.test(key) || key.startsWith('//') ? key.toLowerCase() : key
+}
+
 // Promote a raw IPC entry to a full FileEntry by computing pathKey.
 export function withPathKey(raw: RawFileEntry): FileEntry {
   return { ...raw, pathKey: toPathKey(raw.path) }

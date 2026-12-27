@@ -32,9 +32,23 @@ import { type BmadDetection, type BmadReader, DEFAULT_BMAD_OUTPUT_FOLDER, loadBm
 import { TowerOverview, type TowerStateLoad, type ProjectConfigLoad, type ConfigSourcesLoad, type ConfigEditBinding } from './TowerOverview'
 import { parseTowerState, towerStateBatContract, towerStateSummaryLog, type SummaryErrorLogState } from '../lib/ct-tower-overview'
 import { unsupportedRemoteChannel } from '../lib/remote-unsupported'
-import { CT_FILE_READ_LIMIT_BYTES, DEFAULT_FILE_READ_LIMIT_BYTES } from '../lib/file-read-limit'
+import { DEFAULT_FILE_READ_LIMIT_BYTES } from '../lib/file-read-limit'
 import { acquireDirWatch } from '../stores/ct-dir-watch'
-import { CtReadCache, cachedRead, cachedReadMany, stampsFromReaddirEntries } from '../lib/ct-read-cache'
+import {
+  CT_READ_OPTIONS,
+  type CtReadCache,
+  type CtReadError,
+  type CtReadStats,
+  cachedRead,
+  clearSharedCtReadCache,
+  getSharedCtReadCache,
+  peekWorkspacePanelSnapshot,
+  readCtFile,
+  readCtFileCached,
+  readCtWorkOrdersCached,
+  setWorkspacePanelSnapshot,
+  stampsFromReaddirEntries,
+} from '../lib/ct-read-cache'
 import { OPEN_CONTROL_TOWER_TAB_EVENT, requestOpenInbox, takeControlTowerTabRequest, takeDeliverablesCategoryRequest, type ControlTowerTabRequest } from '../stores/inbox-store'
 import { useInboxVerdict } from './inbox/useInboxModel'
 import { CtFrontmatterTable } from './CtFrontmatterTable'
@@ -106,23 +120,10 @@ export function diffWorkOrders(
   return { baseline: next, notices }
 }
 
-/**
- * T0708 (BUG-172): a CT file that exists but could not be read — `fs:readFile` refuses files over
- * its limit (`File too large`, with `size`). Shown as an error, never as an empty list.
- * T1139 (PLAN-077 W1): CT reads ask for `CT_FILE_READ_LIMIT_BYTES` (4 MiB); the host answers the
- * limit it applied as `limit` (an older bat-server ignores the option: 512 KiB, no `limit`).
- */
-export interface CtReadError {
-  /** Path shown to the user, relative to the workspace folder */
-  file: string
-  error: string
-  size?: number
-  /** T1139: the limit the host applied (absent from an older bat-server ⇒ 512 KiB) */
-  limit?: number
-}
-
-/** T1139: every CT read passes this (one place; see src/lib/file-read-limit.ts). */
-const CT_READ_OPTIONS = { maxBytes: CT_FILE_READ_LIMIT_BYTES } as const
+// T0708 / T1139: `CtReadError`, `CtFileRead`, `readCtFile` and the CT read options moved to
+// src/lib/ct-read-cache.ts (T1187), where the Inbox reads through the same functions; re-exported here.
+export type { CtReadError, CtFileRead } from '../lib/ct-read-cache'
+export { readCtFile } from '../lib/ct-read-cache'
 
 /** T1139: the limit in KB a `File too large` answer reports; 512 KB when the host did not say (older bat-server). */
 export function ctReadLimitKb(limit: number | undefined): number {
@@ -141,49 +142,58 @@ function overviewReadError(t: TFunction, result: { error?: string; size?: number
   return t('controlTower.readError.tooLargeShort', { kb: Math.round((result.size ?? 0) / 1024), limitKb: ctReadLimitKb(result.limit) })
 }
 
-export type CtFileRead =
-  | { kind: 'loaded'; content: string }
-  | { kind: 'missing' }
-  | { kind: 'error'; error: CtReadError }
-
 /**
- * Read a CT file and tell "missing" apart from "unreadable". `fs:readFile` reports a missing file
- * as `Failed to read file`, so any error other than `File too large` is checked with `fs:stat`
- * (as loadTowerOverview does): no stat → missing, keeping the empty-list behaviour.
+ * T1187 (refs PR #43): what the panel showed for a folder, kept in the shared pool (src/lib/ct-read-cache.ts)
+ * and shown at once when switching back to it; the re-read that follows corrects it. Written after a
+ * load applied its result (never during render). Not kept: archived lists (loaded on their toggles),
+ * the global config layers (read again when the overview shows), the expanded card.
  */
-export async function readCtFile(path: string, file: string): Promise<CtFileRead> {
-  let result: { content?: string | null; error?: string; size?: number; limit?: number }
-  try {
-    result = await window.electronAPI.fs.readFile(path, CT_READ_OPTIONS)
-  } catch (err) {
-    result = { error: err instanceof Error ? err.message : 'Failed to read file' }
-  }
-  if (result.content != null) return { kind: 'loaded', content: result.content }
-  if (result.error === 'File too large') {
-    return { kind: 'error', error: { file, error: result.error, size: result.size, ...(typeof result.limit === 'number' ? { limit: result.limit } : {}) } }
-  }
-  let exists = false
-  try {
-    exists = !!(await window.electronAPI.fs.stat(path))
-  } catch {
-    exists = false
-  }
-  return exists ? { kind: 'error', error: { file, error: result.error ?? 'Failed to read file' } } : { kind: 'missing' }
+interface PanelSnapshot {
+  hasCtDir: boolean
+  workOrders: WorkOrder[]
+  orderReadErrors: Record<string, CtReadError>
+  sprintStatus: SprintStatus | null
+  sprintReadError: CtReadError | null
+  bugEntries: BugEntry[]
+  bugReadError: CtReadError | null
+  backlogEntries: BacklogEntry[]
+  backlogReadError: CtReadError | null
+  decisions: DecisionEntry[]
+  decisionRawContent: string
+  decisionReadError: CtReadError | null
+  bmadWorkflow: BmadWorkflow | null
+  bmadEpics: BmadEpic[]
+  bmadReadErrors: CtReadError[]
+  bmadDetection: BmadDetection | null
+  towerState: TowerStateLoad | null
+  projectConfig: ProjectConfigLoad | null
 }
 
-/**
- * T1141 (PLAN-077 W5): `readCtFile`, skipped when the file did not change since the last successful read
- * (src/lib/ct-read-cache.ts). `cache` null = the plain read.
- */
-function readCtFileCached(cache: CtReadCache | null, path: string, file: string): Promise<CtFileRead> {
-  return cachedRead(cache, 'ct-file', path, () => readCtFile(path, file), read => read.kind === 'loaded')
+const EMPTY_PANEL_SNAPSHOT: PanelSnapshot = {
+  hasCtDir: false,
+  workOrders: [],
+  orderReadErrors: {},
+  sprintStatus: null,
+  sprintReadError: null,
+  bugEntries: [],
+  bugReadError: null,
+  backlogEntries: [],
+  backlogReadError: null,
+  decisions: [],
+  decisionRawContent: '',
+  decisionReadError: null,
+  bmadWorkflow: null,
+  bmadEpics: [],
+  bmadReadErrors: [],
+  bmadDetection: null,
+  towerState: null,
+  projectConfig: null,
 }
 
-/** T1141: one hot work order as the order list needs it — parsed once per file change. */
-type OrderLoad =
-  | { kind: 'loaded'; order: WorkOrder }
-  | { kind: 'missing' }
-  | { kind: 'error'; error: CtReadError }
+/** T1187: merge `patch` into the snapshot of `folder`. */
+function rememberSnapshot(folder: string | null, patch: Partial<PanelSnapshot>): void {
+  if (folder) setWorkspacePanelSnapshot<PanelSnapshot>(folder, prev => ({ ...(prev ?? EMPTY_PANEL_SNAPSHOT), ...patch }))
+}
 
 export function formatCtReadError(t: TFunction, e: CtReadError): string {
   return e.error === 'File too large'
@@ -289,29 +299,33 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
 
   // T1186 (refs PR #43): a workspace switch clears what the panel shows in the same render (React's
   // "adjust state when a prop changes"), so the previous workspace's data never shows while the new one
-  // loads; the order baseline restarts silently (BUG-127). No snapshot of the new workspace (T1187).
+  // loads; the order baseline restarts silently (BUG-127).
+  // T1187: a folder shown before (its snapshot is still in the shared pool) shows that snapshot instead,
+  // and the re-read corrects it (the silent baseline means it raises no toast). Peeking is pure, so a
+  // StrictMode double render has no side effect; without a snapshot this is T1186's clearing.
   const [shownFolder, setShownFolder] = useState(workspaceFolderPath)
   if (shownFolder !== workspaceFolderPath) {
     setShownFolder(workspaceFolderPath)
     orderBaselineRef.current = null
-    setWorkOrders([])
-    setOrderReadErrors({})
-    setHasCtDir(false)
+    const snap = peekWorkspacePanelSnapshot<PanelSnapshot>(workspaceFolderPath) ?? EMPTY_PANEL_SNAPSHOT
+    setWorkOrders(snap.workOrders)
+    setOrderReadErrors(snap.orderReadErrors)
+    setHasCtDir(snap.hasCtDir)
     setLoading(!!workspaceFolderPath) // the next load (now, or when the panel is shown) ends it
     setExpandedId(null)
-    setSprintStatus(null)
-    setSprintReadError(null)
-    setBugEntries([])
-    setBugReadError(null)
-    setBacklogEntries([])
-    setBacklogReadError(null)
-    setDecisions([])
-    setDecisionRawContent('')
-    setDecisionReadError(null)
-    setBmadWorkflow(null)
-    setBmadEpics([])
-    setBmadReadErrors([])
-    setBmadDetection(null)
+    setSprintStatus(snap.sprintStatus)
+    setSprintReadError(snap.sprintReadError)
+    setBugEntries(snap.bugEntries)
+    setBugReadError(snap.bugReadError)
+    setBacklogEntries(snap.backlogEntries)
+    setBacklogReadError(snap.backlogReadError)
+    setDecisions(snap.decisions)
+    setDecisionRawContent(snap.decisionRawContent)
+    setDecisionReadError(snap.decisionReadError)
+    setBmadWorkflow(snap.bmadWorkflow)
+    setBmadEpics(snap.bmadEpics)
+    setBmadReadErrors(snap.bmadReadErrors)
+    setBmadDetection(snap.bmadDetection)
     setArchivedOrders([])
     setArchivedOrderReadErrors({})
     setArchivedBugs([])
@@ -319,28 +333,20 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     setArchivedBacklog([])
     setArchivedBacklogReadErrors([])
     // T0701: the overview's inputs (cleared by an effect before T1186)
-    setTowerState(null)
-    setProjectConfig(null)
+    setTowerState(snap.towerState)
+    setProjectConfig(snap.projectConfig)
     setConfigSources(null)
     setConfigEditUnsupported(false)
   }
 
-  // T1141 (PLAN-077 W5): results of CT files that did not change, for the shown workspace only (memory).
-  // A load for a workspace that is no longer shown gets no cache (reads as before); a switch drops it.
-  const readCacheRef = useRef<{ folder: string; cache: CtReadCache } | null>(null)
+  // T1141 (PLAN-077 W5): results of CT files that did not change (memory). A load for a workspace that is
+  // no longer shown gets no cache (reads as before). T1187: the folder's shared cache (kept across
+  // switches and while the panel is hidden — every reuse is checked against the file's stamp — LRU 8,
+  // the same one the Inbox uses), asked for at each load.
   const readCacheFor = useCallback((folder: string | null): CtReadCache | null => {
     if (!folder || currentWorkspaceRef.current !== folder) return null
-    const held = readCacheRef.current
-    if (held?.folder === folder) return held.cache
-    held?.cache.clear()
-    const cache = new CtReadCache()
-    readCacheRef.current = { folder, cache }
-    return cache
+    return getSharedCtReadCache(folder)
   }, [])
-  // Hidden panel: no watcher runs, so start from a full read when it is shown again
-  useEffect(() => {
-    if (!isVisible) readCacheRef.current?.cache.clear()
-  }, [isVisible])
 
   // Toasts belong to the workspace that raised them: clear them on switch
   useEffect(() => {
@@ -389,6 +395,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       setBmadEpics(project.epics)
       setBmadWorkflow(project.workflow)
       setBmadReadErrors(project.readErrors)
+      rememberSnapshot(folder, { bmadDetection: project.detection, bmadEpics: project.epics, bmadWorkflow: project.workflow, bmadReadErrors: project.readErrors })
       setConfiguredBmadOutput(prev => (prev?.folder === folder && prev.path === project.detection.paths.outputFolder
         ? prev
         : { folder, path: project.detection.paths.outputFolder }))
@@ -404,6 +411,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       setBmadEpics([])
       setBmadWorkflow(null)
       setBmadReadErrors([])
+      rememberSnapshot(folder, { bmadEpics: [], bmadWorkflow: null, bmadReadErrors: [] })
     }
   }, [workspaceFolderPath, isStale, readCacheFor])
 
@@ -431,6 +439,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
               : parsed
             setSprintStatus(withMtime)
             setSprintReadError(null)
+            rememberSnapshot(folder, { sprintStatus: withMtime, sprintReadError: null })
             return
           }
         }
@@ -441,6 +450,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     if (isStale(folder)) return
     setSprintStatus(null)
     setSprintReadError(firstError)
+    rememberSnapshot(folder, { sprintStatus: null, sprintReadError: firstError })
   }, [workspaceFolderPath, isStale, readCacheFor])
 
   // Keep sprintStatus ref in sync and reload epics when sprint data changes
@@ -460,12 +470,16 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       const read = await readCtFileCached(readCacheFor(folder), bugTrackerPath, '_ct-workorders/_bug-tracker.md')
       if (isStale(folder)) return
       // Always update state: parse content if available, clear if missing / unreadable
-      setBugEntries(read.kind === 'loaded' ? parseBugTracker(read.content) : [])
-      setBugReadError(read.kind === 'error' ? read.error : null)
+      const nextBugs = read.kind === 'loaded' ? parseBugTracker(read.content) : []
+      const nextBugError = read.kind === 'error' ? read.error : null
+      setBugEntries(nextBugs)
+      setBugReadError(nextBugError)
+      rememberSnapshot(folder, { bugEntries: nextBugs, bugReadError: nextBugError })
     } catch {
       if (isStale(folder)) return
       setBugEntries([])
       setBugReadError(null)
+      rememberSnapshot(folder, { bugEntries: [], bugReadError: null })
     }
   }, [ctDirPath, workspaceFolderPath, isStale, readCacheFor])
 
@@ -499,12 +513,15 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       )
 
       if (isStale(folder)) return
+      const nextBacklogError = read.kind === 'error' ? read.error : null
       setBacklogEntries(enriched)
-      setBacklogReadError(read.kind === 'error' ? read.error : null)
+      setBacklogReadError(nextBacklogError)
+      rememberSnapshot(folder, { backlogEntries: enriched, backlogReadError: nextBacklogError })
     } catch {
       if (isStale(folder)) return
       setBacklogEntries([])
       setBacklogReadError(null)
+      rememberSnapshot(folder, { backlogEntries: [], backlogReadError: null })
     }
   }, [ctDirPath, workspaceFolderPath, isStale, readCacheFor])
 
@@ -517,14 +534,18 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       const read = await readCtFileCached(readCacheFor(folder), decisionPath, '_ct-workorders/_decision-log.md')
       if (isStale(folder)) return
       const content = read.kind === 'loaded' ? read.content : ''
-      setDecisions(read.kind === 'loaded' ? parseDecisionLog(content) : [])
+      const nextDecisions = read.kind === 'loaded' ? parseDecisionLog(content) : []
+      const nextDecisionError = read.kind === 'error' ? read.error : null
+      setDecisions(nextDecisions)
       setDecisionRawContent(content)
-      setDecisionReadError(read.kind === 'error' ? read.error : null)
+      setDecisionReadError(nextDecisionError)
+      rememberSnapshot(folder, { decisions: nextDecisions, decisionRawContent: content, decisionReadError: nextDecisionError })
     } catch {
       if (isStale(folder)) return
       setDecisions([])
       setDecisionRawContent('')
       setDecisionReadError(null)
+      rememberSnapshot(folder, { decisions: [], decisionRawContent: '', decisionReadError: null })
     }
   }, [ctDirPath, workspaceFolderPath, isStale, readCacheFor])
 
@@ -664,6 +685,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     if (isStale(folder)) return
     setTowerState(nextState)
     setProjectConfig(nextConfig)
+    rememberSnapshot(folder, { towerState: nextState, projectConfig: nextConfig })
   }, [ctDirPath, workspaceFolderPath, isStale, t, readCacheFor])
 
   // T0701: global + default config layers, read by the host this window is bound to. Outside the
@@ -720,26 +742,15 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       const entries = await window.electronAPI.fs.readdir(ctDirPath, { withStats: true })
       const orderFiles = entries.filter(e => !e.isDirectory && isWorkOrderFile(e.name))
 
-      // T1141 (PLAN-077 W5): an order whose file did not change keeps its last parse (no fs:readFile)
+      // T1141 (PLAN-077 W5): an order whose file did not change keeps its last parse (no fs:readFile).
+      // T1187: the reader shared with the Inbox (`loadCtWorkOrder`); the drift telemetry (T0348 / BUG-078)
+      // is sent there when the file is parsed — once per change, whichever of the two parsed it first.
       const cache = readCacheFor(folder)
-      const loads = await cachedReadMany<OrderLoad>(cache, 'order', orderFiles.map(f => f.path), async (path, i) => {
-        const file = orderFiles[i]
-        const read = await readCtFile(path, `_ct-workorders/${file.name}`)
-        if (read.kind !== 'loaded') return read
-        const wo = parseWorkOrder(file.name, read.content)
-        // T0348 / BUG-078 — silent fire-and-forget drift telemetry.
-        // IO + log path live in main process (D090). One caller is enough
-        // for Sprint 5 wiring; full ParseWarning fan-out is Sprint 6 polish.
-        // T1141: sent when the file is parsed, i.e. once per change of the file.
-        if (wo.parseWarnings && wo.parseWarnings.length > 0 && window.electronAPI?.ctDrift) {
-          window.electronAPI.ctDrift.log(file.name, wo.parseWarnings).catch(() => {})
-        }
-        return { kind: 'loaded', order: wo }
-      }, load => load.kind === 'loaded', stampsFromReaddirEntries(orderFiles))
+      const orderStats: CtReadStats = { reused: 0, read: 0 }
+      const loads = await readCtWorkOrdersCached(cache, orderFiles, stampsFromReaddirEntries(orderFiles), orderStats)
       if (cache) {
-        const { reused, read } = cache.takeStats('order')
-        // T1180: a reload that re-read nothing writes no line.
-        if (read > 0) window.electronAPI.debug?.log?.(`[ct-read-cache] panel orders: ${reused} unchanged, ${read} read`)
+        // T1180: a reload that re-read nothing writes no line. T1187: this load's own counts (the cache is shared)
+        if (orderStats.read > 0) window.electronAPI.debug?.log?.(`[ct-read-cache] panel orders: ${orderStats.reused} unchanged, ${orderStats.read} read`)
       }
 
       const orders: WorkOrder[] = []
@@ -794,6 +805,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       setWorkOrders(uniqueOrders)
       setOrderReadErrors(readErrors)
       setHasCtDir(true)
+      rememberSnapshot(folder, { hasCtDir: true, workOrders: uniqueOrders, orderReadErrors: readErrors })
     } catch {
       if (superseded()) return
       appliedOrderLoadSeqRef.current = seq
@@ -802,6 +814,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       setWorkOrders([])
       setOrderReadErrors({})
       setHasCtDir(false)
+      rememberSnapshot(folder, { hasCtDir: false, workOrders: [], orderReadErrors: {} })
     } finally {
       if (!isStale(folder) && seq === orderLoadSeqRef.current) setLoading(false)
     }
@@ -827,8 +840,9 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     if (bmadOutputPath) {
       window.electronAPI.fs.resetWatch(bmadOutputPath)
     }
-    // Re-read all data fresh from disk (T1141: nothing kept from earlier reads)
-    readCacheRef.current?.cache.clear()
+    // Re-read all data fresh from disk (T1141: nothing kept from earlier reads). T1187: the folder's shared
+    // cache is cleared in place and its snapshot dropped; the Inbox keeps sharing the same slot.
+    clearSharedCtReadCache(workspaceFolderPath)
     reloadAll()
     loadConfigSources()
     if (showArchivedOrders || showArchivedDeliverables) loadArchivedOrders()
