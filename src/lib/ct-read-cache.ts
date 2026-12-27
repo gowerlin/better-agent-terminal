@@ -18,6 +18,12 @@
  *   - memory only; no new IPC (`fs:stat` / `fs:readFile` / `fs:readdir` as before); nothing about file
  *     content or paths is logged here.
  *
+ * T1186 (refs PR #43): a caller that listed the directory with `fs:readdir(dir, { withStats: true })`
+ * passes the entries' stamps (`stampsFromReaddirEntries` → `knownStamps`); a usable one replaces the
+ * `fs:stat` call (the listing also happens before the read, so the rule above holds). An entry without
+ * a usable stamp (an older bat-server ignores the option, the file vanished, another shape) → `fs:stat`
+ * as before.
+ *
  * Without a cache (`null`) the helpers just run `load` — the result is exactly the uncached path.
  */
 
@@ -34,6 +40,22 @@ export function fileStampOf(stat: unknown): FileStamp | null {
   if (typeof mtimeMs !== 'number' || !Number.isFinite(mtimeMs)) return null
   if (typeof size !== 'number' || !Number.isFinite(size) || size < 0) return null
   return { mtimeMs, size }
+}
+
+/**
+ * T1186: `path → stamp` from `fs:readdir(dir, { withStats: true })` entries; entries without a usable
+ * `mtimeMs` / `size` (an older bat-server, a file whose stat failed, a directory) are left out.
+ */
+export function stampsFromReaddirEntries(
+  entries: ReadonlyArray<{ path: string; isDirectory?: boolean; mtimeMs?: unknown; size?: unknown }>,
+): Map<string, FileStamp> {
+  const stamps = new Map<string, FileStamp>()
+  for (const entry of entries) {
+    if (entry.isDirectory) continue
+    const stamp = fileStampOf(entry)
+    if (stamp) stamps.set(entry.path, stamp)
+  }
+  return stamps
 }
 
 /** Counts per `kind` since the last `takeStats(kind)` (tests and the one-line debug log). */
@@ -87,14 +109,23 @@ export class CtReadCache {
    * The last result for (`kind`, `path`) when the file did not change, else `load()`.
    * `kind` keeps different results for the same path apart (e.g. a parsed work order vs. raw text).
    */
-  async read<T>(kind: string, path: string, load: () => Promise<T>, keep: (value: T) => boolean): Promise<T> {
+  async read<T>(
+    kind: string,
+    path: string,
+    load: () => Promise<T>,
+    keep: (value: T) => boolean,
+    knownStamp?: unknown,
+  ): Promise<T> {
     const key = `${kind}\u0000${path}`
     const generation = this.generation
-    let stamp: FileStamp | null
-    try {
-      stamp = fileStampOf(await this.stat(path))
-    } catch {
-      stamp = null
+    // T1186: a usable stamp from `fs:readdir` `{ withStats: true }` replaces `fs:stat`
+    let stamp: FileStamp | null = fileStampOf(knownStamp)
+    if (!stamp) {
+      try {
+        stamp = fileStampOf(await this.stat(path))
+      } catch {
+        stamp = null
+      }
     }
     const entry = this.entries.get(key)
     if (stamp && entry && entry.stamp.mtimeMs === stamp.mtimeMs && entry.stamp.size === stamp.size) {
@@ -132,13 +163,15 @@ export function cachedRead<T>(
   path: string,
   load: () => Promise<T>,
   keep: (value: T) => boolean,
+  knownStamp?: unknown,
 ): Promise<T> {
-  return cache ? cache.read(kind, path, load, keep) : load()
+  return cache ? cache.read(kind, path, load, keep, knownStamp) : load()
 }
 
 /**
  * `cachedRead` for many files, `CT_READ_CONCURRENCY` at a time; results in the order of `paths`.
  * With a cache, results of `kind` for paths not in this call are forgotten afterwards.
+ * T1186: `knownStamps` (`stampsFromReaddirEntries`) saves the `fs:stat` of each path it has.
  */
 export async function cachedReadMany<T>(
   cache: CtReadCache | null | undefined,
@@ -146,13 +179,14 @@ export async function cachedReadMany<T>(
   paths: readonly string[],
   load: (path: string, index: number) => Promise<T>,
   keep: (value: T) => boolean,
+  knownStamps?: ReadonlyMap<string, FileStamp>,
 ): Promise<T[]> {
   const out = new Array<T>(paths.length)
   let next = 0
   const worker = async () => {
     while (next < paths.length) {
       const i = next++
-      out[i] = await cachedRead(cache, kind, paths[i], () => load(paths[i], i), keep)
+      out[i] = await cachedRead(cache, kind, paths[i], () => load(paths[i], i), keep, knownStamps?.get(paths[i]))
     }
   }
   await Promise.all(Array.from({ length: Math.min(CT_READ_CONCURRENCY, paths.length) }, worker))

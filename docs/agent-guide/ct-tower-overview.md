@@ -288,6 +288,17 @@ T1141 起，這些重讀先以 `fs:stat` 比對上一次讀取時的 mtime / siz
   - 工單一次最多 `CT_READ_CONCURRENCY` = 8 個同時 stat / 讀（原本逐張依序）；結果依檔名順序處理，去重與排序不變。
   - 套用範圍：指揮塔的熱區工單、`_bug-tracker.md`、`_backlog.md`（含補優先級讀的 PLAN 檔）、`_decision-log.md`、`_tower-state.md` / `_tower-config.yaml`、epics、sprint-status；待辦分頁的 `_tower-state.md`、`_bug-tracker.md`、`_backlog.md`、`_tower-config.yaml` 與每張熱區工單、其他工作區的 `InboxStateSource`。封存區（含封存才讀）不經快取（只在切換與 ↻ 時讀）。
   - 🔴 不新增 IPC（`fs:stat` / `fs:readFile` / `fs:readdir` 原有 proxied channel）、不寫任何 CT 檔、快取只在記憶體。
+  - 列目錄一併取 stamp（T1186，參考 PR #43）：指揮塔 `loadWorkOrders` 與待辦分頁 `loadInboxFiles` 列 `_ct-workorders/` 時帶 `fs:readdir(dir, { withStats: true })`；主機端（`electron/handlers/fs.ts` `addReaddirStats`）以 `FS_READDIR_STAT_CONCURRENCY` = 16 個並行 stat，替每個**檔案**加上 `mtimeMs` / `size`（目錄不加；單一檔 stat 失敗 = 那一筆沒有 stats，其他照常；整個目錄讀不到照舊回 `[]`；只有中繼資料、不含內容；沿用 `isPathAllowed`）。不帶參數的呼叫回傳逐字不變；preload 只有傳了 options 才多送第二個參數（其他呼叫者送出的內容不變）。遠端：path-aware 只轉第一個字串參數（`first-string`），回傳的 `path` 照舊轉換、其他欄位原樣保留；不新增 channel、不改 `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`。
+  - 快取怎麼用：`stampsFromReaddirEntries`（`src/lib/ct-read-cache.ts`）把列目錄的結果轉成 `path → stamp`，`cachedReadMany(…, knownStamps)` / `cachedRead(…, knownStamp)` 拿到**可用**的 stamp 就不呼叫 `fs:stat`；沒有 stamp 或形狀不符 → 照舊 `fs:stat`。舊 bat-server 不認得這個參數、回傳沒有 stats → 每檔 `fs:stat`，結果與 T1141 相同（`src/components/__tests__/ct-readdir-withstats-t1186.test.tsx`）。列目錄也發生在讀檔之前，「stamp 在讀取之前取」的規則不變。待辦分頁的 `_tower-state.md` / `_bug-tracker.md` / `_backlog.md` / `_tower-config.yaml` 以檔名從同一份列表取 stamp；指揮塔的這幾個檔各自讀取（不經列表），照舊 `fs:stat`。封存區列目錄不帶參數。
+  - 換工作區清空畫面（T1186，PR #43 的最小版）：`ControlTowerPanel` 在工作區改變的**同一次 render** 清空工單、讀取錯誤、sprint、BUG、Backlog、決策、BMad、封存資料與總覽輸入，`loading` 設為真（下一次載入結束它），工單 baseline 重設（BUG-127：回切時不報離開期間的狀態變化）；新工作區的資料讀到才顯示，不會短暫出現上一個工作區的工單。原本清總覽輸入的 effect 併進這一段。不做快照、不跨工作區共用快取（T1187）。
+  - 實測（T1186，本機 Windows 11，合成工作區：533 張工單各約 18 KB＋狀態檔 35 KB＋決策日誌 91 KB；「沒有檔案變更」一輪 = 列目錄＋每檔 stamp，即 T1141 快取在讀檔前要做的事；暖身 1 次後 7 次中位數；同一份程式在同一次執行裡量新舊兩種呼叫方式）：
+
+| 情境 | 主機 handler 直接呼叫 | localhost WSS（headless bat-server） | 呼叫次數 |
+|---|---|---|---|
+| 修改前：`fs:readdir` ＋ 535 次 `fs:stat`（8 個並行） | 4.3 ms | 13.0 ms | 536 |
+| 修改後：`fs:readdir(dir, { withStats: true })` | 2.8 ms | 3.5 ms | 1 |
+
+    回應總量相近（約 103 KiB）。本機 Electron IPC 沒有量（測試環境沒有 Electron renderer）。〔推論〕真實網路的遠端工作區每輪省下約 535 ÷ 8 ≈ 67 批 stat 往返，指揮塔與待辦分頁各一份。
 - 日誌：每輪工單一行 `[ct-read-cache] panel orders: <N> unchanged, <M> read` / `inbox orders: …`（只有數字，不記路徑與內容）。
 - 行為變化：drift 遙測（`ctDrift.log`，T0348）只在工單被重新解析時送（每次檔案變更一次），不再每輪重送。
 - 實測（T1141，本機 Windows 11，T1137 的合成工作區 `ws-533wo-1300x70-state0.035`：533 張工單＋決策日誌 1,300 列＋狀態檔 35 KB；一輪 = readdir＋每張工單＋決策日誌＋狀態檔；暖身 1 次後 7 次中位數）：
@@ -302,7 +313,7 @@ T1141 起，這些重讀先以 `fs:stat` 比對上一次讀取時的 mtime / siz
   localhost WSS 只含序列化＋TLS＋ws 分框；真實網路要另加每次呼叫的延遲與「位元組 ÷ 頻寬」（〔推論〕修改前 535 次依序往返＋9.8 MB；修改後約 535 ÷ 8 ≈ 67 批 stat 往返＋數十 KB）。
 - 已知限制：
   - mtime 與 size 都不變的改寫（同一毫秒內寫入同樣長度的不同內容、或工具刻意還原 mtime）不會被看到，要按 ↻ 或等下一次變更。
-  - 第一輪多了每檔一次 `fs:stat`（遠端多 535 次小往返；以 8 個並行抵消）。
+  - 第一輪多了每檔一次 `fs:stat`（遠端多 535 次小往返；以 8 個並行抵消）。T1186 起列目錄帶回 stamp 的主機不再 stat 列表裡的檔；舊 bat-server 照舊。
   - 指揮塔與待辦分頁各有一份快取（各自 stat），不共用結果。
 
 ## 已知限制

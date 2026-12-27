@@ -34,7 +34,7 @@ import { parseTowerState, towerStateBatContract, towerStateSummaryLog, type Summ
 import { unsupportedRemoteChannel } from '../lib/remote-unsupported'
 import { CT_FILE_READ_LIMIT_BYTES, DEFAULT_FILE_READ_LIMIT_BYTES } from '../lib/file-read-limit'
 import { acquireDirWatch } from '../stores/ct-dir-watch'
-import { CtReadCache, cachedRead, cachedReadMany } from '../lib/ct-read-cache'
+import { CtReadCache, cachedRead, cachedReadMany, stampsFromReaddirEntries } from '../lib/ct-read-cache'
 import { OPEN_CONTROL_TOWER_TAB_EVENT, requestOpenInbox, takeControlTowerTabRequest, takeDeliverablesCategoryRequest, type ControlTowerTabRequest } from '../stores/inbox-store'
 import { useInboxVerdict } from './inbox/useInboxModel'
 import { CtFrontmatterTable } from './CtFrontmatterTable'
@@ -286,6 +286,44 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   const currentWorkspaceRef = useRef(workspaceFolderPath)
   currentWorkspaceRef.current = workspaceFolderPath
   const isStale = useCallback((folder: string | null) => currentWorkspaceRef.current !== folder, [])
+
+  // T1186 (refs PR #43): a workspace switch clears what the panel shows in the same render (React's
+  // "adjust state when a prop changes"), so the previous workspace's data never shows while the new one
+  // loads; the order baseline restarts silently (BUG-127). No snapshot of the new workspace (T1187).
+  const [shownFolder, setShownFolder] = useState(workspaceFolderPath)
+  if (shownFolder !== workspaceFolderPath) {
+    setShownFolder(workspaceFolderPath)
+    orderBaselineRef.current = null
+    setWorkOrders([])
+    setOrderReadErrors({})
+    setHasCtDir(false)
+    setLoading(!!workspaceFolderPath) // the next load (now, or when the panel is shown) ends it
+    setExpandedId(null)
+    setSprintStatus(null)
+    setSprintReadError(null)
+    setBugEntries([])
+    setBugReadError(null)
+    setBacklogEntries([])
+    setBacklogReadError(null)
+    setDecisions([])
+    setDecisionRawContent('')
+    setDecisionReadError(null)
+    setBmadWorkflow(null)
+    setBmadEpics([])
+    setBmadReadErrors([])
+    setBmadDetection(null)
+    setArchivedOrders([])
+    setArchivedOrderReadErrors({})
+    setArchivedBugs([])
+    setArchivedBugReadErrors([])
+    setArchivedBacklog([])
+    setArchivedBacklogReadErrors([])
+    // T0701: the overview's inputs (cleared by an effect before T1186)
+    setTowerState(null)
+    setProjectConfig(null)
+    setConfigSources(null)
+    setConfigEditUnsupported(false)
+  }
 
   // T1141 (PLAN-077 W5): results of CT files that did not change, for the shown workspace only (memory).
   // A load for a workspace that is no longer shown gets no cache (reads as before); a switch drops it.
@@ -678,7 +716,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     const superseded = () => isStale(folder) || seq < appliedOrderLoadSeqRef.current
     setLoading(true)
     try {
-      const entries = await window.electronAPI.fs.readdir(ctDirPath)
+      // T1186: stamps for the read cache in the same call (an older bat-server ignores the option)
+      const entries = await window.electronAPI.fs.readdir(ctDirPath, { withStats: true })
       const orderFiles = entries.filter(e => !e.isDirectory && isWorkOrderFile(e.name))
 
       // T1141 (PLAN-077 W5): an order whose file did not change keeps its last parse (no fs:readFile)
@@ -696,7 +735,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
           window.electronAPI.ctDrift.log(file.name, wo.parseWarnings).catch(() => {})
         }
         return { kind: 'loaded', order: wo }
-      }, load => load.kind === 'loaded')
+      }, load => load.kind === 'loaded', stampsFromReaddirEntries(orderFiles))
       if (cache) {
         const { reused, read } = cache.takeStats('order')
         // T1180: a reload that re-read nothing writes no line.
@@ -803,13 +842,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     reloadAll()
   }, [isVisible, ctDirPath, reloadAll])
 
-  // T0701: a workspace switch drops the previous workspace's overview inputs
-  useEffect(() => {
-    setTowerState(null)
-    setProjectConfig(null)
-    setConfigSources(null)
-    setConfigEditUnsupported(false)
-  }, [workspaceFolderPath])
+  // T0701: a workspace switch drops the previous workspace's overview inputs — T1186: in the same
+  // render as the rest of the panel's data (`shownFolder` above)
 
   // PLAN-073 W2 / T1071: the overview's *config edit dialog. BAT only writes the file: a running
   // Tower applies it at its next start or `*rescan`; `auto-session` changes the tab mode only after
