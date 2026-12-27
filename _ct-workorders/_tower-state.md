@@ -4,15 +4,24 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.14.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-27T19:03:59+08:00"
-session: "2026-12-27 17:33 第一百八十 session：`v0.8.5-pre.5` 已發佈（D1099）；PR #42～#44 → T1184 已進 main、三個 PR 已留言關閉；T1185 DONE → 合併工單 T1188；T1186 / T1187 待派；A-64 略過（下一版一起驗收）"
+updated_at: "2026-12-27T19:07:39+08:00"
+session: "2026-12-27 17:33 第一百八十 session：`v0.8.5-pre.5` 已發佈（D1099）；PR #42～#44 → T1184 已進 main、三個 PR 已留言關閉；T1185 經合併工單 T1188 合併完成、等 ff（U-283）；T1186 / T1187 待派；A-64 略過（下一版一起驗收）"
 next_ids:
   workorder: "T1189"
-  decision: "D1106"
+  decision: "D1107"
   bug: "BUG-289"
   plan: "PLAN-080"
-  user: "U-283"
+  user: "U-284"
   action: "A-65"
+awaiting_user:
+  - id: "U-283"
+    workorder: "T1188"
+    kind: "decision"
+    source: "tower-question"
+    summary: "斷點 E：T1185（reload hold 補 `did-stop-loading`）已在整合分支合併並驗收全綠，要不要 ff 進 main"
+    options: ["A 現在 ff 進 main 並 push，接著派 T1186（推薦）", "B 先 ff 進 main、不 push", "C 先不合併"]
+    recommended: "A"
+    created_at: "2026-12-27T19:07:39+08:00"
 todo:
   - "GitHub PR #42 / #43 / #44 → T1183 DONE（D1100）→ U-281：B（D1101）開四張：T1184 #42 cherry-pick DONE（D1104，進 main `3ea3c637` 已 push，API 額度 USD 2.03）、T1185 reload hold 補 `did-stop-loading` DONE（D1105，`ct/T1185` `9332e18e`，USD 3.71；main 已有 T1184 產品檔 → 合併工單 T1188 模式 ②，ff 前斷點 E）；T1186 #43 `withStats`＋切換清空（等 T1185 進 main，同改 CLAUDE.md）→ T1187 #43 共用快取＋快照、T1141 規則改跨工作區保留 8 個（等 T1186）；④ 分頁、⑤ archive 橫幅不做；U-282：A（D1102）#44 / #43 / #42 都已留言關閉（#42 在 T1184 進 main 後）；已回 CT 塔台：BAT 不做 archive 提醒"
   - "`v0.8.5-pre.5` 已發佈（2026-12-27 18:37，D1099；T1181 v7 票證樹＋T1182 BUG-288）：macOS runner 排不到 → `rerun --failed` 兩次後全綠；更版重點、CHANGELOG / release-note / README / `npm version` 於 `3bee64b3`；NSIS 不需要；Pages 綠（run `52096476765`）、link-check 1880 / 0 錯、首頁 0.8.5-pre.5；已回訊 CT 塔台版號；A-64 略過（D1103）：BUG-288 安裝版自動化驗收併到下一版（PDF 預覽後派工立即建立、View→Reload 仍跳提示，含 T1185）"
