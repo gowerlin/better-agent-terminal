@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1189
 title: "`v0.8.5-pre.6` 安裝版自動化驗收（A-65）：BUG-288（iframe 不觸發 hold、View→Reload 仍提示、換頁中止後放行）、指揮塔切換工作區（不殘留、快照、↻）、設定分頁列固定"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-27T21:00:00+08:00"
-updated_at: "2026-12-27T21:00:00+08:00"
+started_at: "2026-12-27T21:01:18+08:00"
+updated_at: "2026-12-27T21:01:18+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: M
@@ -46,7 +47,7 @@ memory_overrides:
 
 - **工單編號**：T1189
 - **類型**：verification
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **建立時間**：2026-12-27 21:00 (UTC+8)
 
