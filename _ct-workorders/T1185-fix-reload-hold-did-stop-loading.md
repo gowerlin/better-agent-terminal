@@ -4,9 +4,13 @@ schema_kind: workorder
 id: T1185
 title: "BUG-288 殘留缺口：reload hold 補 `did-stop-loading` 放行＋probe 期間保護、抽成純模組（參考 PR #44）；更正 `did-fail-provisional-load` 的註解與文件"
 type: bugfix
-status: PENDING
+status: FIXED
 created_at: "2026-12-27T18:49:56+08:00"
-updated_at: "2026-12-27T18:49:56+08:00"
+started_at: "2026-12-27T18:52:30+08:00"
+updated_at: "2026-12-27T19:02:31+08:00"
+completed_at: "2026-12-27T19:02:31+08:00"
+session_ids:
+  - "4a409507-d642-4091-ac2f-ded7ec7c4888"
 repo: better-agent-terminal
 priority: P2
 sizing: S
@@ -49,7 +53,7 @@ memory_overrides:
 
 - **工單編號**：T1185
 - **類型**：bugfix
-- **狀態**：PENDING
+- **狀態**：FIXED
 - **優先級**：P2
 - **對應**：BUG-288（殘留缺口）
 - **建立時間**：2026-12-27 18:49 (UTC+8)
@@ -72,4 +76,82 @@ T1182 讓 reload hold 只在主框架換頁時開始，主框架失敗才放行�
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：FIXED（實作與單元驗證完成；打包版驗收併入 BUG-288 既有的待驗收項）
+- **branch**：`ct/T1185`
+- **base_sha**：`27faa16484c637dcec6b9b4776670e4c3001ea96`
+- **validated_sha**：`9332e18edd385433c3832383bdf1ecd14a9553ea`
+- **head_sha**：`9332e18edd385433c3832383bdf1ecd14a9553ea`（與 validated_sha 相同：commit 後重跑全部驗證）
+- **session_id**：4a409507-d642-4091-ac2f-ded7ec7c4888
+
+### 落點檢查
+
+- PASS。C-0：`repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal`。C-1：工單在 `$CT_HOME/_ct-workorders/` 下。C-3：`electron/main.ts` 等存在（informational）。C-2：工單沒有 `branch` 欄位。
+- `CT_HOME` = 主 checkout，`CT_WORKTREE_BRANCH` = `ct/T1185`，`CT_MODE` = `yolo`，`CT_INTERACTIVE` = `0`，`CT_RUN_MODE` = `print`，`BAT_WORKSPACE_ID` = `8f9f46c0-94d8-40b7-88b4-731e5fd88bbf`，`BAT_REMOTE_TOKEN` 已設定。
+- 相依：worktree 沒有 `node_modules`，依 CLAUDE.md 跑 `npm ci`（exit 0；`electron-winstaller` 的 install script 被擋屬預期）。
+
+### 結果摘要
+
+- 新純模組 `electron/reload-recovery-hold.ts`（不 import electron）：`createReloadRecoveryHold({ hasPendingRecovery, isLoadingMainFrame })` 記 hold 與 re-probe 狀態並回答何時放行（`noteHeld` / `takeFailedRelease` / `takeStoppedRelease` / `beginProbe` → `end`）；`isPageLoadNavigation` 移入此模組，`electron/handlers/pty.ts` 以 `export { … } from` 轉出（T1182 測試的 import 不變）。
+- `electron/main.ts`：
+  - 加 `did-stop-loading` → `if (reloadHold.takeStoppedRelease()) ptyManager?.releaseCreates('reload stopped before finish')`（hold 中、不在 probe、沒有 `pendingRecovery`、`!isLoadingMainFrame()`）。
+  - `did-finish-load` 的第一行 `const endProbe = reloadHold.beginProbe()`（在任何 `await` 之前），probe 包在 `try`，`finally` 中 `if (endProbe())` 才走原本的 `if (!pendingRecovery) ptyManager?.releaseCreates('reload: no Recovery prompt')`；probe 丟例外也放行（例外照舊往外丟，行為同修正前）。
+  - `did-fail-load` / `did-fail-provisional-load` 都保留，經 `takeFailedRelease(isMainFrame)`（只主框架、`pendingRecovery` 時不放、同一個 hold 只放一次 → 冪等）。
+  - 註解更正：`did-fail-provisional-load` 只在已提交的錯誤頁送出、與 `did-fail-load` 同送；被取消的換頁 / 換頁途中 renderer 當掉只送 `did-stop-loading`。
+- 設計偏離 PR #44 的一點：PR #44 把 `holdCreates` / `releaseCreates` 與原因字串搬進模組，並改了 `recovery-create-hold.test.ts` 的 source guard。該檔與 `holder-reattach.test.ts` 不在 `affects_files`、工單要求既有測試不改，所以本單讓模組只做狀態與判斷，hold / 放行呼叫與原因字串留在 `main.ts`；兩個既有測試檔一字未改且通過。
+
+### 變更檔案
+
+- `electron/reload-recovery-hold.ts`（新）
+- `electron/main.ts`
+- `electron/handlers/pty.ts`
+- `electron/__tests__/reload-recovery-hold.test.ts`（新）
+- `electron/__tests__/recovery-reload-hold-iframe-t1182.test.ts`（source guard 調整，見下）
+- `CLAUDE.md`
+- `docs/agent-guide/recovery-create-hold.md`
+- `_ct-workorders/BUG-288-recovery-pending-persists-after-answer.md`（〈修正紀錄（T1185）〉、狀態列補 commit，狀態維持 FIXED）
+
+### T1182 source guard 的調整（只改成守同一件事）
+
+- `src.match(/reloadHold = true/g)` 長度 1 → `reloadHold.noteHeld()` 長度 1，且在 `ptyManager.holdCreates('reload: probing` 之後（仍守「main.ts 只有一處開始 reload hold」）。
+- `/if \(isMainFrame && reloadHold && !pendingRecovery\)/` → 守 `if (reloadHold.takeFailedRelease(isMainFrame)) ptyManager?.releaseCreates('reload failed to load')`，並新增一個直接測 `takeFailedRelease` 的案例：iframe 失敗不放、`pendingRecovery` 時不放、主框架失敗放一次（原 regex 守的三個條件）。
+- 該 `it` 的標題把「a cancelled one (did-fail-provisional-load)」改成正確說法；兩個 fail listener 都呼叫 `releaseFailedReload(isMainFrame)` 的斷言不變。
+
+### 驗證
+
+- 7 個情境（`electron/__tests__/reload-recovery-hold.test.ts`，假 webContents＝`EventEmitter`＋`isLoadingMainFrame()`，harness 照 `main.ts` 接線，另有 source guard 守 `main.ts` 的實際接線）：① hold 後只收 `did-stop-loading` → 放行；② `isLoadingMainFrame=true` → 不放；③ probe 中收到 `did-stop-loading` → 不放，probe 結束 0 個 PTY 放行／3 個 PTY 保留給提示（兩案）；④ probe 丟例外 → 仍放行；⑤ 沒 hold 時 iframe 的 `did-stop-loading` → 不動作；⑥ 第二個換頁取代第一個 → 第二個 `did-finish-load` 才放行；⑦ T1182 iframe / 同文件導航不 hold、iframe 失敗不放。另有：錯誤頁兩個 fail 同送只放一次、`pendingRecovery` 時任何載入事件都不放、重疊 probe。15 / 15 通過。
+- 修正前會失敗：
+  - 把產品檔換回 base（`main.ts`、`handlers/pty.ts` 還原、移走新模組）跑新測試與 T1182 測試 → 2 個檔都失敗（`Failed to resolve import "../reload-recovery-hold"`）。這只證明模組不存在，所以另做了下面的突變測試（每次改完就還原，模組 sha1 前後一致）。
+  - 突變 a：`takeStoppedRelease` 永遠 false（等於 T1182 的狀態）→ ① 失敗。
+  - 突變 b：拿掉 probe 保護 → ③（兩案）、④ 失敗。
+  - 突變 c：拿掉 `isLoadingMainFrame` 檢查 → ②、⑥ 失敗。
+- 既有 recovery 測試（未改）：`recovery-create-hold.test.ts`、`holder-reattach.test.ts` 通過；`recovery-reload-hold-iframe-t1182.test.ts`（調整後）通過。
+- 在 `9332e18e` 上（commit 後重跑）：`npm run typecheck` exit 0；`npm run typecheck:electron` exit 0；`npm run test:unit` exit 0（703 files passed / 2 skipped；12362 tests passed / 44 skipped。commit 前在工作樹跑的那次是 12357 passed / 49 skipped，總數 12406 相同，差在依環境跳過的測試）；`npx vite build` exit 0。沒有逾時的檔。
+- CLAUDE.md：99,994 字元（UTF-8 字元數，上限 100,000；原 99,977）。同節 T1182 那行改成 `did-stop-loading` 放行、probe 期間不放、唯一實作 `electron/reload-recovery-hold.ts`；為了不超過上限，同節 T0861 那行刪掉「；其他情況照舊提示」（「條件全成立 → 不跳提示」已經表達；docs 的同節內容沒刪）。
+- 沒寫 Electron e2e（工單說可選）；也沒做實機驗證（渲染程序換頁途中當掉不易重現）。
+
+### 相關通過案例判定
+
+- 工單沒有〈相關通過案例〉節：不適用。
+
+### Commit
+
+- 產品：`9332e18e`（`ct/T1185`，commit 訊息註明參考外部 PR #44，以「PR author」稱呼，不寫名字）。
+- 工單與 BUG-288：在 `$CT_HOME` 以 `git commit --only` 提交（本工單收尾 commit）。
+- 沒有 push、沒有對 GitHub 寫入。
+
+### 遭遇問題
+
+- `CT_RUN_MODE=print`：照規則沒有提問、沒有用 Workflow 或背景子代理。
+- 既有 source guard（`recovery-create-hold.test.ts`、`holder-reattach.test.ts`）綁住 `main.ts` 的原文，所以沒照 PR #44 把原因字串搬進模組，改成上面說明的分工。
+- 暫存檔（編輯用的 python 腳本、commit 訊息、日誌）放在 worktree 外的 `.bat-worktrees/` 下，收尾時已刪除。
+
+### 後續建議
+
+- 打包版驗收照 BUG-288 既有的「待驗收」走；本單不需要另外驗收步驟。
+- 〔推論，未處理〕re-probe 期間使用者又按一次 View→Reload：第二次換頁不會再 hold（已 held），第一次的 probe 結束就放行，第二次頁面的 `pty:create` 可能先於它的 re-probe 到達。這是 T1006 原本就有的情況，不在本單範圍，要不要處理由塔台決定。
+
+### 互動紀錄
+
+- 無（`CT_RUN_MODE=print`，沒有提問、沒有塔台補充）。
