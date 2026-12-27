@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.14.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-27T18:49:56+08:00"
-session: "2026-12-27 17:33 第一百八十 session：`v0.8.5-pre.5` 已發佈（T1181＋T1182 / BUG-288，D1099）；T1183 評估 PR #42～#44 進行中；A-64 略過（下一版一起驗收）；PR 採用單 T1184～T1187"
+updated_at: "2026-12-27T18:56:05+08:00"
+session: "2026-12-27 17:33 第一百八十 session：`v0.8.5-pre.5` 已發佈（D1099）；PR #42～#44 評估（T1183）→ T1184 已進 main、三個 PR 都已留言關閉；T1185 執行中，T1186 / T1187 待派；A-64 略過（下一版一起驗收）"
 next_ids:
   workorder: "T1188"
-  decision: "D1104"
+  decision: "D1105"
   bug: "BUG-289"
   plan: "PLAN-080"
   user: "U-283"
   action: "A-65"
 todo:
-  - "GitHub PR #42 / #43 / #44 → T1183 DONE（D1100）→ U-281：B（D1101）開四張：T1184 #42 cherry-pick（API 額度）、T1185 reload hold 補 `did-stop-loading`（BUG-288 殘留缺口，API 額度）——兩張並行；T1186 #43 `withStats`＋切換清空（等 T1185，同改 CLAUDE.md）→ T1187 #43 共用快取＋快照、T1141 規則改跨工作區保留 8 個（等 T1186）；④ 分頁、⑤ archive 橫幅不做；U-282：A（D1102）#44 / #43 已留言關閉，#42 等 T1184 進 main 後留言關閉；已回 CT 塔台：BAT 不做 archive 提醒"
+  - "GitHub PR #42 / #43 / #44 → T1183 DONE（D1100）→ U-281：B（D1101）開四張：T1184 #42 cherry-pick DONE（D1104，進 main `3ea3c637` 已 push，API 額度 USD 2.03）、T1185 reload hold 補 `did-stop-loading`（BUG-288 殘留缺口，API 額度）——兩張並行；T1186 #43 `withStats`＋切換清空（等 T1185，同改 CLAUDE.md）→ T1187 #43 共用快取＋快照、T1141 規則改跨工作區保留 8 個（等 T1186）；④ 分頁、⑤ archive 橫幅不做；U-282：A（D1102）#44 / #43 / #42 都已留言關閉（#42 在 T1184 進 main 後）；已回 CT 塔台：BAT 不做 archive 提醒"
   - "`v0.8.5-pre.5` 已發佈（2026-12-27 18:37，D1099；T1181 v7 票證樹＋T1182 BUG-288）：macOS runner 排不到 → `rerun --failed` 兩次後全綠；更版重點、CHANGELOG / release-note / README / `npm version` 於 `3bee64b3`；NSIS 不需要；Pages 綠（run `52096476765`）、link-check 1880 / 0 錯、首頁 0.8.5-pre.5；已回訊 CT 塔台版號；A-64 略過（D1103）：BUG-288 安裝版自動化驗收併到下一版（PDF 預覽後派工立即建立、View→Reload 仍跳提示，含 T1185）"
   - "CT 6.15.0 ADVISORY（BMad-Guide D1347 / D1349）：CT 加熱區 `*archive` 提醒（`archive_hint_threshold` 預設 300、歸檔候選 ≥ ⌈門檻÷3⌉）；BAT 已回覆目前不做、PR #43 的橫幅交 T1183 評估是否對齊（已補進 T1183 執行中 #1），結果與使用者裁示後再通知 CT"
   - "BUG-288（high）FIXED（D1096）：專案B TextChat 塔台交辦——派工 `RECOVERY_PENDING`、新分頁空白；根因＝`did-start-loading` 被 iframe（推論 PDF 預覽）觸發 T1006 reload hold、永不放行（兩個執行期都沒有 Recovery 提示，使用者回答的是待辦分頁 A-n）；T1182 DONE → U-279：A 模式 ① 合併進 main `0190df8c`（D1097，分支與 worktree 已刪）→ 發 `0.8.5-pre.5`；打包版驗收（安裝後自動化）：PDF 預覽後派工立即建立、View→Reload 仍跳提示；根因已回訊對方塔台"
