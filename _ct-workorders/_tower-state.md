@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.14.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-27T20:40:04+08:00"
-session: "2026-12-27 17:33 第一百八十 session：PR #42～#44 → T1184～T1187 全部進 main；`v0.8.5-pre.6` 已發佈（D1113）；A-65 等使用者安裝；破音字 SKILL 需求已轉 CT 塔台"
+updated_at: "2026-12-27T21:00:00+08:00"
+session: "2026-12-27 17:33 第一百八十 session：PR #42～#44 → T1184～T1187 全部進 main；`v0.8.5-pre.6` 已發佈（D1113）；A-65 完成 → T1189 安裝版自動化驗收；破音字 SKILL 需求已轉 CT 塔台"
 next_ids:
-  workorder: "T1189"
-  decision: "D1114"
+  workorder: "T1190"
+  decision: "D1115"
   bug: "BUG-289"
   plan: "PLAN-080"
   user: "U-287"
   action: "A-66"
 todo:
-  - "`v0.8.5-pre.6` 已發佈（2026-12-27 20:38，D1113；T1184 設定分頁列、T1185 reload hold `did-stop-loading`、T1186 `withStats`＋切換清空、T1187 共用快取＋快照）：CI 一次全綠；更版重點、CHANGELOG / release-note / `npm version`（README 無需更新）；NSIS 不需要；Pages 綠（run `52110027275`）、link-check 1885 / 0 錯、首頁 0.8.5-pre.6；A-65 安裝後派自動化驗收 BUG-288（PDF 預覽後派工立即建立、有存活 PTY 時 View→Reload 仍跳提示、換頁中止後放行）與指揮塔切換工作區（不殘留、快照、↻）"
+  - "`v0.8.5-pre.6` 已發佈（2026-12-27 20:38，D1113；T1184 設定分頁列、T1185 reload hold `did-stop-loading`、T1186 `withStats`＋切換清空、T1187 共用快取＋快照）：CI 一次全綠；更版重點、CHANGELOG / release-note / `npm version`（README 無需更新）；NSIS 不需要；Pages 綠（run `52110027275`）、link-check 1885 / 0 錯、首頁 0.8.5-pre.6；A-65：完成（D1114，安裝版 exe / helper 皆 0.8.5-pre.6）→ T1189 自動化驗收 BUG-288（PDF 預覽後派工立即建立、有存活 PTY 時 View→Reload 仍跳提示、換頁中止後放行）與指揮塔切換工作區（不殘留、快照、↻）"
   - "使用者需求（2026-12-27 19:4x）：課程／案例影片字幕 TTS 配音的破音字處理技巧做成 SKILL → 素材在 BMad-Guide `courses/ct-bat-bmad-go-sms/tools/tts/`（`polyphone.py`、lexicon / policy TSV），已轉 CT 塔台（BMad-Guide · Tower）處理，BAT 不需動作"
   - "GitHub PR #42 / #43 / #44 → T1183 DONE（D1100）→ U-281：B（D1101）開四張：T1184 #42 cherry-pick DONE（D1104，進 main `3ea3c637` 已 push，API 額度 USD 2.03）、T1185 reload hold 補 `did-stop-loading` DONE（D1105，`ct/T1185` `9332e18e`，USD 3.71；經合併工單 T1188（模式 ②，USD 1.24）→ U-283：A ff 進 main `ad867ce7`（D1107，分支與 worktree 已刪）；T1186 #43 `withStats`＋切換清空 DONE（D1108，`ct/T1186` `0e89d0ab`，訂閱；CLAUDE.md 到 100,000 上限）→ U-284：A 模式 ① 進 main `a7cb2536`（D1109，分支與 worktree 已刪）→ T1187 #43 共用快取＋快照、T1141 規則改跨工作區保留 8 個 DONE（D1110，`ct/T1187` `6e109fa3`，四個缺陷有重現測試；選做未做→低優先候選）→ U-285：A 模式 ① 進 main `28bd9c6e`（D1111，分支與 worktree 已刪）；④ 分頁、⑤ archive 橫幅不做；U-282：A（D1102）#44 / #43 / #42 都已留言關閉（#42 在 T1184 進 main 後）；已回 CT 塔台：BAT 不做 archive 提醒"
   - "`v0.8.5-pre.5` 已發佈（2026-12-27 18:37，D1099；T1181 v7 票證樹＋T1182 BUG-288）：macOS runner 排不到 → `rerun --failed` 兩次後全綠；更版重點、CHANGELOG / release-note / README / `npm version` 於 `3bee64b3`；NSIS 不需要；Pages 綠（run `52096476765`）、link-check 1880 / 0 錯、首頁 0.8.5-pre.5；已回訊 CT 塔台版號；A-64 略過（D1103）：BUG-288 安裝版自動化驗收併到下一版（PDF 預覽後派工立即建立、View→Reload 仍跳提示，含 T1185）"
@@ -54,13 +54,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.5`（`-pre.N` 最多到 pre.9）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-user_actions:
-  - id: "A-65"
-    title: "安裝 BAT 0.8.5-pre.6（BUG-288 補強、指揮塔讀檔快取）"
-    ref: "BUG-288"
-    kind: "run"
-    command: "從 GitHub Release v0.8.5-pre.6 下載 BetterAgentTerminal.Setup.0.8.5-pre.6.exe 安裝；裝好回「A-65：完成」，塔台派自動化驗收"
-    created_at: "2026-12-27T20:40:04+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
