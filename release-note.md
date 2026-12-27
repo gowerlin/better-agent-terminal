@@ -2,6 +2,32 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.5-pre.6（2026-12-27）
+
+版號 0.8.5-pre.6，接續 `v0.8.5-pre.5`。
+
+## 修正
+
+- 設定視窗上方的分頁列（一般／外觀／語音／進階）固定在頂端，捲動內容時不會跟著捲走；切換分頁時內容回到最上面。視窗很窄時，分頁列可以橫向捲動。（PR #42，感謝）
+- BUG-288 補強：View→Reload 換頁途中被中止、或換頁時 renderer 當掉，之前可能讓建立終端一直停在等待，派工回 `RECOVERY_PENDING`。現在這兩種情況也會放行；有存活終端時，View→Reload 照常跳出 Recovery 提示。（參考 PR #44）
+- 切換工作區時，指揮塔不會再短暫顯示上一個工作區的工單。
+
+## 更新
+
+- 指揮塔與待辦分頁重讀工單變快：列目錄時一次帶回每個檔的時間與大小，不再逐檔查詢。遠端工作區（WSL／SSH／Docker）的效果最明顯；舊版 bat-server 照舊逐檔查詢，畫面相同。（參考 PR #43）
+- 切回看過的工作區時，指揮塔先顯示上次的畫面，再在背景確認有沒有變動；沒變的工單不重讀。指揮塔與待辦分頁共用同一份快取，同一個視窗最多保留 8 個工作區。（參考 PR #43）
+
+## 已知事項
+
+- 待驗收：BUG-288（含本版補強，安裝後以自動化驗收）；BUG-282（從「被中斷的 agent 分頁」恢復後的 session 紀錄，要靠 Windows 關機情境的日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- API 額度 Worker 需搭配 Control Tower 6.12.0 以上。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.5-pre.5...v0.8.5-pre.6
+
 ## v0.8.5-pre.5（2026-12-27）
 
 版號 0.8.5-pre.5，接續 `v0.8.5-pre.4`。

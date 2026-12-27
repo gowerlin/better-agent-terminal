@@ -4,6 +4,26 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.5-pre.6] — 2026-12-27
+
+### Fixed
+- 設定視窗分頁列移出可捲動區、切分頁捲回頂端（PR #42 cherry-pick，作者保留）；分頁列窄視窗 `overflow-x: auto`，底線改由分頁列 `box-shadow: inset` 畫（T1184）
+- reload hold 補 `did-stop-loading` 放行：主框架換頁未提交就取消、或換頁途中 renderer 當掉時 Electron 45 只送這個事件；`did-finish-load` 的 re-probe 期間不放行（`beginProbe` / `finally`，probe 丟例外也放行）；判斷抽成純模組 `electron/reload-recovery-hold.ts`（`isPageLoadNavigation` 移入）；更正 `did-fail-provisional-load` 只在已提交錯誤頁送出（BUG-288 殘留缺口 / T1185，參考 PR #44）
+- 切換工作區時指揮塔在同一次 render 清空上一個工作區的工單與總覽（T1186，參考 PR #43）
+
+### Changed
+- `fs:readdir(dir, { withStats: true })` 一次帶回檔案 `mtimeMs` / `size`，`CtReadCache` 以列目錄 stamp 取代逐檔 `fs:stat`；舊 bat-server 忽略參數時照舊逐檔 stat；不帶參數時回傳逐字不變（T1186，參考 PR #43）
+- 指揮塔與待辦分頁在同一 renderer 共用讀檔快取（`getSharedCtReadCache`，LRU 8 個工作區）、同時冷讀去重、切回看過的工作區先顯示快照；T1141 規則改為跨工作區保留，↻ 就地清；修 PR #43 的四個缺陷（錯誤形狀、drift 漏送、↻ 脫離共用池、大小寫鍵）（T1187，參考 PR #43）
+
+### Tests
+- `src/components/__tests__/settings-tabs-fixed.test.tsx`（T1184）
+- `electron/__tests__/reload-recovery-hold.test.ts`（7 個情境、突變測試），調整 `recovery-reload-hold-iframe-t1182.test.ts` 的 source guard（T1185）
+- `electron/__tests__/fs-readdir-with-stats.test.ts`、`src/components/__tests__/ct-readdir-withstats-t1186.test.tsx`（T1186）
+- `src/components/__tests__/ct-shared-read-cache-defects-t1187.test.tsx`（四個缺陷的重現測試）、`ct-shared-read-cache-t1187.test.tsx`（T1187）
+
+### Docs
+- `docs/agent-guide/recovery-create-hold.md`（`did-stop-loading` 與 probe 保護）；`docs/agent-guide/ct-tower-overview.md`（`withStats`、切換清空、跨工作區共用快取與切換快照）；CLAUDE.md 對應兩節（T1185 / T1186 / T1187）
+
 ## [0.8.5-pre.5] — 2026-12-27
 
 ### Added
