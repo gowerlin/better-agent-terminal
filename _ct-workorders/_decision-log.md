@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-27 19:35 (UTC+8)（第一百八十 session D1107：U-283：A）
+> 最後更新：2026-12-27 19:51 (UTC+8)（第一百八十 session D1108：T1186 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1108 | 2026-12-27 | T1186 收單 DONE（PR #43 ③ `withStats`＋① 切換清空）；ff 前斷點 E → U-284 | T1186 |
 | D1107 | 2026-12-27 | U-283：A：T1185 ff 進 main `ad867ce7` 並 push，派 T1186 | T1188, T1185, T1186 |
 | D1106 | 2026-12-27 | T1188 收單 DONE（合併 T1185，無衝突、驗收全綠）；ff 前斷點 E → U-283 | T1188, T1185 |
 | D1105 | 2026-12-27 | T1185 收單 DONE（BUG-288 殘留缺口 `did-stop-loading`＋probe 保護）；main 已前進產品檔 → 合併工單 T1188（模式 ②） | T1185 |
@@ -1085,6 +1086,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1108 2026-12-27 19:51 — T1186 收單 DONE（參考 PR #43 ③ / ①），斷點 E
+
+- `ct/T1186` `0e89d0ab`：`fs:readdir(dir, { withStats: true })` 主機端 16 並行 stat、只替檔案加 `mtimeMs` / `size`，不帶參數時回傳逐字不變；`CtReadCache` 以 readdir stamp 取代 `fs:stat`、沒有或形狀不符照舊 stat（舊 bat-server fallback 有測試）；指揮塔與待辦熱區 readdir 帶 `withStats`；切換工作區同一次 render 清空指揮塔畫面＋`orderBaselineRef` 重設。typecheck 0 / 0、`test:unit` 706 檔、vite build 過；合成 533 張「沒有變更」一輪 WSS 13.0 → 3.5 ms、536 → 1 次呼叫。
+- CLAUDE.md 合併後 100,000（= 上限）→ T1187 已註明改 CLAUDE.md 前先精簡；指揮塔根目錄檔沿用熱區 stamp 列為 T1187 選做。
+- 直接合併判準五條成立（模式 ①）；非 yolo → 斷點 E → U-284（ff＋push＋派 T1187）。
 
 ---
 

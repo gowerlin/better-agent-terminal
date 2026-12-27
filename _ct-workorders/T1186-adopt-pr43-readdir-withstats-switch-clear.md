@@ -163,3 +163,12 @@ memory_overrides:
 
 - T1187（共用快取）可一併讓指揮塔根目錄檔（`_bug-tracker.md` 等）沿用熱區列表的 stamp。
 - 本機 Electron IPC 的耗時可在 T1187 實機時一起量。
+
+## 塔台收單補記（2026-12-27 19:51 (UTC+8)，D1108）
+
+- 核對：`ct/T1186` 一個 commit `0e89d0ab` = `validated_sha`；11 檔都在 `affects_files`；`bat_worktree_status` `outOfScopeFiles` []、`conflicts` []、`dirty` []；main 自 base `9a1a803f` 只動 `_ct-workorders/**` → 直接合併判準五條成立（模式 ①）。
+- 驗證：typecheck 0 / 0、`test:unit` 706 檔過、vite build 過；T1141 / T1139 既有測試未改且通過；切換清空的測試有反向檢查（停用清空區塊時失敗）。不帶參數的 `fs:readdir` 回傳鍵集合有測試釘住。
+- 效能（合成 533 張，「沒有檔案變更」一輪）：主機直接 4.3 → 2.8 ms；localhost WSS 13.0 → 3.5 ms；呼叫 536 → 1 次。本機 Electron IPC 未量測。
+- 🔴 CLAUDE.md 合併後 100,000 字元（= 上限）：T1187 改 CLAUDE.md 時必須先精簡，已寫進 T1187。
+- 交給 T1187：指揮塔根目錄檔（`_bug-tracker.md` 等）沿用熱區列表的 stamp（Worker 建議）。
+- 合併：非 yolo → 斷點 E，ff 交使用者確認（U-284）。
