@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-288
 title: "回答 Terminal Server Recovery 提示後，helper 派工仍持續回 `RECOVERY_PENDING`（exit 1、不建分頁），主程式沒有重開；同時新開的終端主畫面空白（`v0.8.5-pre.4`）"
-status: OPEN
+status: FIXED
 severity: high
 reproducibility: "未知：2026-12-27 一天內 3 次（16:40、17:23、17:25），第 1 次回答後放行，第 2、3 次在使用者說已回答後仍被擋"
 created_at: "2026-12-27T17:35:06+08:00"
-updated_at: "2026-12-27T17:35:06+08:00"
+updated_at: "2026-12-27T17:46:11+08:00"
 impact:
   - helper-dispatch
   - recovery-create-hold
@@ -22,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🔴 high（塔台派工被擋、看不到要回答的提示；照 CT 規則塔台不重試，只能請使用者手動開分頁） |
 | 可重現 | 未知（2026-12-27 一天 3 次） |
-| **狀態** | 📂 OPEN（T1182 診斷中） |
+| **狀態** | 🔧 FIXED（T1182，`ct/T1182` `4934b9f3`；待打包版驗收） |
 | 回報者 | 專案B TextChat 塔台（交辦檔在該 repo `_ct-workorders/_handover-2026-12-27-bat-recovery-pending-stuck.md`，截圖 `_ct-workorders/_attachments/2026-12-27-bat-new-terminal-blank.png`） |
 
 ## 現象
@@ -50,6 +50,22 @@ links:
 ## 修正方向
 
 T1182 先由日誌找出根因，再決定修法。
+
+## 根因（T1182，日誌為證）
+
+- 〔事實〕這兩次 BAT 執行期都**沒有** Recovery 提示：16:48 的啟動清掉的是孤兒 server（`orphan PID … detected`、`no surviving Terminal Server`）後開新 server；整份日誌沒有 `reload detected … offering recovery`，也沒有 `terminal-server:recover` 的回答。
+- 〔事實〕卡住的 hold 是 T1006 的 reload hold：17:04:48 主視窗記了兩行 `did-start-loading`（相隔約 0.1 s）＋ `pty:create held (reload: probing the Terminal Server for live PTYs)`，之後**沒有** `did-finish-load` / `did-fail-load`，所以 hold 一直到 17:33 結束 BAT 都沒放行。前一個執行期（`debug-20261226-155842.log`）16:14:51 一模一樣，16:40 的 `RECOVERY_PENDING` 就是它，到 16:45 Windows 關機才結束。
+- 〔事實〕那不是頁面重新載入：之後 renderer 的 render 計數（`TerminalPanel render #46 → #48`）與讀檔快取（`122 unchanged`）照常延續。〔推論〕是 iframe 的載入：Electron 的 `did-start-loading` 對子框架也觸發、`did-finish-load` 只對主框架送；renderer 裡會載入的 iframe 是 Files 分頁的 PDF 預覽（`<iframe src="file://…">`，Chromium PDF 檢視器多開兩個 renderer 程序 = 17:04:48 多出的兩個程序）。
+- 〔事實〕使用者 16:50 / 17:24 / 17:37 的「回答」都是待辦分頁的 `A-15`、`A-16`、`A-17`、`A-18`（`[tower-inbox] answer … id=A-n`），不是 Recovery 提示；16:50 放行其實是 16:45 關機重開。
+- 〔事實〕新分頁主畫面空白＝同一個 hold：17:26～17:31 每個新分頁 / ⏻ 都記 `pty:create id=… held until the Recovery prompt is answered`，沒有 `released`。
+
+## 修正紀錄（T1182）
+
+- `electron/main.ts`：reload hold 改在 `did-start-navigation` 開始，條件加 `isPageLoadNavigation(details)`（`electron/handlers/pty.ts`：主框架且非同文件導航）；`did-start-loading` 只記日誌。`did-fail-load` 只在主框架失敗時放行，另加 `did-fail-provisional-load`（主框架換頁被取消時 Electron 只送這個）。
+- `electron/terminal-command-handlers.ts`：`RECOVERY_PENDING` 訊息改成「BAT was reopened, or its first window reloaded」並指出提示在第一個 BAT 視窗；code 與 exit 1 不變。
+- 不變：T0578（提示回答前不 spawn direct shell）、T0580（2 s 後 `RECOVERY_PENDING`、之後不建立）、T1006（真的 reload 從開始載入就 hold、re-probe 決定保留或放行）、T0861 的 hold 與放行。
+- 測試：`electron/__tests__/recovery-reload-hold-iframe-t1182.test.ts`（修正前 7 / 7 失敗、修正後通過）；文件：CLAUDE.md 同節、`docs/agent-guide/recovery-create-hold.md`。
+- 待驗收：打包版開 Files 分頁的 PDF 預覽後派工，應立即建立（不再 `RECOVERY_PENDING`）；View→Reload 仍跳提示（有存活 PTY 時）。
 
 ## 驗收
 
