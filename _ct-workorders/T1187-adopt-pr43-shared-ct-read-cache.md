@@ -217,3 +217,12 @@ memory_overrides:
 
 - 選做項（指揮塔根目錄檔沿用列目錄 stamp）可另開小單：在 `reloadAll` 先列一次目錄，再把 stamp 傳給 `loadBugs` / `loadBacklog` / `loadDecisions` / `loadTowerOverview`，每輪省 4～6 次 `fs:stat`，需要調整以 stat 次數斷言的測試。
 - 本機 Electron 與遠端工作區的實機量測（切回工作區的第一輪）尚未做。
+
+## 塔台收單補記（2026-12-27 20:12 (UTC+8)，D1110）
+
+- 核對：`ct/T1187` 一個 commit `6e109fa3` = `validated_sha`；9 檔都在 `affects_files`（+1,024 / −186）；`bat_worktree_status` `outOfScopeFiles` []、`conflicts` []、`dirty` []；main 自 base `ae9af781` 只動 `_ct-workorders/**` → 直接合併判準五條成立（模式 ①）。
+- 四個缺陷：重現測試在 PR #43 head 上 5 / 5 失敗、修正後 5 / 5 通過；其他 12 項（LRU、去重、快照、StrictMode、隱藏不重讀）通過；T1141 / T1186 / T1139 等既有 94 項一項未改通過。typecheck 0 / 0、`test:unit` 708 檔、vite build 過；CLAUDE.md 99,999。
+- 規則改變（U-281：B）已同步 CLAUDE.md 與 docs：同一 renderer 跨工作區保留 8 個、指揮塔與待辦共用、↻ 就地清；`InboxStateSource` 不進共用池（不擠掉正在看的工作區）。
+- 效能（jsdom、零延遲 mock）：切回看過的工作區第一輪讀檔 1,080 → 11 次、19.9 MB → 0；本機 Electron 與遠端未量測。
+- 接受：選做（指揮塔根目錄檔沿用列目錄 stamp）未做，理由成立（要改 `reloadAll` 的 loader 順序與 stat 次數斷言）→ 低優先候選，不開單。行為變化：drift 遙測改由共用函式送（待辦先解析也送）。記憶體：最多 8 個工作區的解析結果留在 renderer（docs 已知限制）。
+- 合併：非 yolo → 斷點 E（U-285）；發版另問（U-286）。
