@@ -4,10 +4,13 @@ schema_kind: workorder
 id: T1186
 title: "參考 PR #43：`fs:readdir` 選用 `{ withStats }` 一次帶回 `mtimeMs` / `size`（`CtReadCache` 少打 `fs:stat`）＋切換工作區時同步清空指揮塔畫面（防殘影最小版）"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 created_at: "2026-12-27T18:49:56+08:00"
 started_at: "2026-12-27T19:36:16+08:00"
-updated_at: "2026-12-27T19:36:16+08:00"
+updated_at: "2026-12-27T19:47:19+08:00"
+completed_at: "2026-12-27T19:47:19+08:00"
+session_ids:
+  - "a63575b0-a861-46ac-a066-fcd6dd6c68c7"
 repo: better-agent-terminal
 priority: P3
 sizing: M
@@ -55,7 +58,7 @@ memory_overrides:
 
 - **工單編號**：T1186
 - **類型**：implementation
-- **狀態**：IN_PROGRESS
+- **狀態**：DONE
 - **優先級**：P3
 - **建立時間**：2026-12-27 18:49 (UTC+8)
 
@@ -77,4 +80,86 @@ memory_overrides:
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：DONE
+- **完成時間**：2026-12-27T19:47:19+08:00
+- **session_id**：a63575b0-a861-46ac-a066-fcd6dd6c68c7
+- **branch**：`ct/T1186`
+- **base_sha**：`9a1a803f06d90917f9457a59041b759397eccf68`
+- **validated_sha**：`0e89d0aba80b1c88c25e19fa52caf62b495032b5`
+- **head_sha**：`0e89d0aba80b1c88c25e19fa52caf62b495032b5`（= validated_sha；驗證在 commit 後於 HEAD 重跑）
+
+### 落點檢查
+
+- 結果：PASS
+- C-0：工單 `repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal` → PASS
+- C-1：工單在 `$CT_HOME/_ct-workorders/` 之下 → PASS
+- C-3：抽查 `electron/handlers/fs.ts`、`electron/preload.ts`、`src/types/file.ts`、`src/types/electron.d.ts`、`src/lib/ct-read-cache.ts` 皆存在 → PASS
+- C-2：工單無 `branch` 欄位，不適用
+- 證據：`CT_HOME` = `D:\ForgejoGit\@Gower_Labs\BMad-Guide\better-agent-terminal\better-agent-terminal`、`CT_WORKTREE_BRANCH` = `ct/T1186`、`CT_MODE` = `yolo`、`CT_INTERACTIVE` = `0`、`CT_RUN_MODE` 未設、`BAT_WORKSPACE_ID` = `8f9f46c0-94d8-40b7-88b4-731e5fd88bbf`
+- 依賴：worktree 沒有 `node_modules`，依專案慣例跑 `npm ci`（exit 0）後才驗證。
+
+### 結果摘要
+
+1. **③ `withStats`**：`fs:readdir(dirPath, options?)` 認得 `{ withStats: true }`（只有 `=== true` 才算），主機端 `addReaddirStats` 以 `FS_READDIR_STAT_CONCURRENCY` = 16 並行 stat，替**檔案**加 `mtimeMs` / `size`（目錄不加；單檔 stat 失敗 = 該筆沒有 stats；整體例外照舊回 `[]`；沿用 `isPathAllowed`；只有中繼資料）。不帶參數的回傳逐字不變（測試釘住鍵集合）。preload 只有傳 options 才送第二個參數。沒有新增 channel、沒改 `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES` / path-aware 規則（`first-string`；結果的 `path` 照舊轉換、`mtimeMs` / `size` 原樣保留，有測試）。
+2. **`CtReadCache`**：新增 `stampsFromReaddirEntries`；`read(…, knownStamp)` / `cachedRead(…, knownStamp)` / `cachedReadMany(…, knownStamps)`——可用的 stamp 取代 `fs:stat`，沒有或形狀不符 → 照舊 `fs:stat`。T1141 規則（讀前取 stamp、失敗 / 形狀不符 / 不見 / 上次錯誤 → 重讀、↻ 全讀、只在記憶體、切換 / 隱藏 / 卸載清掉）都沒改。
+3. **呼叫端**：指揮塔 `loadWorkOrders` 與待辦 `loadInboxFiles` 的熱區 readdir 帶 `{ withStats: true }`；待辦另以檔名從同一列表取 `_tower-state.md` / `_bug-tracker.md` / `_backlog.md` / `_tower-config.yaml` 的 stamp（路徑分隔字元與列表不同，所以以檔名對）。指揮塔的這幾個根目錄檔各自讀取，照舊 `fs:stat`；封存區 readdir 不帶參數。
+4. **① 切換清空最小版**：`ControlTowerPanel` 以 `shownFolder` state 在工作區改變的**同一次 render** 清空工單 / 讀取錯誤 / sprint / BUG / Backlog / 決策 / BMad / 封存資料 / 總覽輸入，`loading` 設真（下次載入結束它，面板隱藏時也一樣），`orderBaselineRef` 重設。原本清總覽輸入的 `useEffect` 併進這段（行為只是提早到同一次 render）。封存勾選、目前頁籤等使用者選擇不動。沒做快照（T1187）。
+5. **文件**：CLAUDE.md「指揮塔總覽」節的 T1141 句改寫為含 `withStats` 與唯一實作位置，並精簡同節兩句（「自動更新」一詞、最後一行改「完整說明：」）；總長 **100,000** 字元（UTF-8 字元數，= 上限）。`docs/agent-guide/ct-tower-overview.md`「重讀時跳過沒變的檔」補 `withStats`、fallback、切換清空與實測表，已知限制補一句。
+
+### 修改檔案
+
+- `electron/handlers/fs.ts`、`electron/preload.ts`、`src/types/file.ts`、`src/types/electron.d.ts`
+- `src/lib/ct-read-cache.ts`、`src/components/ControlTowerPanel.tsx`、`src/components/inbox/InboxDataSource.tsx`
+- 新增測試：`electron/__tests__/fs-readdir-with-stats.test.ts`（7）、`src/components/__tests__/ct-readdir-withstats-t1186.test.tsx`（9）
+- `CLAUDE.md`、`docs/agent-guide/ct-tower-overview.md`
+
+### 驗證
+
+- 原始碼 / 文件：CLAUDE.md 100,000 字元（≤ 100,000）；讀 CLAUDE.md 的 11 個測試檔 438 項通過。
+- `npm run typecheck` = 0、`npm run typecheck:electron` = 0（於 `0e89d0ab`）。
+- `npm run test:unit`：706 檔通過、2 檔略過；12,382 項通過、44 項略過（於 `0e89d0ab`）。T1141（`ct-reload-skip-unchanged-t1141.test.tsx`）、T1139（`ct-read-limit-t1139.test.tsx`、`fs-read-limit-t1139.test.ts`）既有測試未改且通過。
+- `npx vite build`：exit 0（於 `0e89d0ab`）。
+- 新測試涵蓋：`withStats` 預設相容（無 stats 鍵）、其他選項值被忽略、帶回欄位且目錄沒有、子項目 stat 失敗、整體失敗 / 路徑不允許回 `[]`、並行上限、遠端路徑轉換保留參數與欄位；`CtReadCache` 用 readdir stamp 跳過 `fs:stat`、stamp 形狀不符 / 沒有時仍 stat；指揮塔與待辦在舊 server（無 stats）逐檔 `fs:stat`、畫面 / 資料相同；切換工作區同一次 render 不出現上一個工作區的工單（反向檢查：暫時停用清空區塊，此測試失敗；還原後通過）、回切不報離開期間的狀態變化。
+- 執行期 smoke（實際 Electron 視窗）：未做；測試環境沒有 Electron renderer。
+
+### 效能量測
+
+本機 Windows 11，合成工作區（533 張工單各約 18 KB＋狀態檔 35 KB＋決策日誌 91 KB，暫時目錄）；「沒有檔案變更」一輪 = 列目錄＋每檔 stamp（T1141 快取在讀檔前要做的事）；暖身 1 次後 7 次中位數；同一次執行量新舊兩種呼叫方式。量測檔是暫時檔，已刪除、未 commit。
+
+| 情境 | 主機 handler 直接呼叫 | localhost WSS（headless bat-server harness） | 呼叫次數 |
+|---|---|---|---|
+| 修改前：`fs:readdir` ＋ 535 次 `fs:stat`（8 並行） | 4.3 ms | 13.0 ms | 536 |
+| 修改後：`fs:readdir(dir, { withStats: true })` | 2.8 ms | 3.5 ms | 1 |
+
+回應總量相近（約 103 KiB）。本機 Electron IPC 未量測（沒有 Electron renderer 環境）。〔推論〕遠端每輪省約 67 批 stat 往返，指揮塔與待辦各一份。
+
+### 相關通過案例判定
+
+- 工單沒有〈相關通過案例〉段落，不適用。
+
+### Commit
+
+- 產品：`0e89d0ab`（`ct/T1186`，worktree），訊息註明參考 PR #43。
+- 工單：本次收尾 commit 於 `$CT_HOME`（只含本工單檔）。
+- 未 push、未對 GitHub 寫入（只 `git fetch origin pull/43/head` 到本機 ref `refs/ct-ref/pr43` 參考，未 cherry-pick）。
+
+### 偏離與注意
+
+- CLAUDE.md 開工時已是 99,994 字元，加一句必須同時精簡同節；結果剛好 100,000，之後任何增加都要先精簡。
+- 指揮塔的 `_bug-tracker.md` / `_backlog.md` / `_decision-log.md` / `_tower-state.md` 各由自己的 loader 讀，不經熱區列表，所以這幾檔仍各 `fs:stat` 一次（每輪 4～6 次）；要省掉需要改 loader 結構，留給 T1187 一起考慮。
+- 切換清空在面板隱藏時也會把 `loading` 設真；面板顯示後第一次載入結束它（沒有工作區時設假）。
+
+### 遭遇問題
+
+- 無。
+
+### 互動紀錄
+
+- [19:36] 開工；yolo、無提問。
+
+### 後續建議
+
+- T1187（共用快取）可一併讓指揮塔根目錄檔（`_bug-tracker.md` 等）沿用熱區列表的 stamp。
+- 本機 Electron IPC 的耗時可在 T1187 實機時一起量。
