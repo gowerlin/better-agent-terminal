@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.14.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-27T18:32:12+08:00"
-session: "2026-12-27 17:33 第一百八十 session：BUG-288 / T1182 已合併進 main `0190df8c`，正在發 `0.8.5-pre.5`（T1181＋T1182）"
+updated_at: "2026-12-27T18:41:19+08:00"
+session: "2026-12-27 17:33 第一百八十 session：`v0.8.5-pre.5` 已發佈（T1181＋T1182 / BUG-288，D1099）；T1183 評估 PR #42～#44 進行中；A-64 等使用者安裝"
 next_ids:
   workorder: "T1184"
-  decision: "D1099"
+  decision: "D1100"
   bug: "BUG-289"
   plan: "PLAN-080"
   user: "U-281"
-  action: "A-64"
+  action: "A-65"
 todo:
   - "GitHub PR #42 / #43 / #44（外部貢獻者，2026-12-25 送出，CI 未跑）→ U-280：A（D1098）→ T1183 評估（研究、唯讀、不對 GitHub 寫入）；#44 與 BUG-288 同根因，已由 T1182 修，更版重點註明，發版後留言"
-  - "`0.8.5-pre.5` 發佈中：run `52090566458`，macOS runner 排不到 → `rerun --failed` 兩次（第二次只剩 `server-bundle (darwin-arm64, macos-15)`）；綠後 `gh release edit`（草稿在 scratchpad）→ CHANGELOG / release-note / README 第 70 行（v7 票證樹 `>= 0.8.5-pre.5`）/ `npm version` → Pages / link-check → 回訊 CT 塔台（BMad-Guide · Tower）確認 BUG-288 版號（CT 6.15.0 auto-session.md 第 6 點要用）、#44 留言"
+  - "`v0.8.5-pre.5` 已發佈（2026-12-27 18:37，D1099；T1181 v7 票證樹＋T1182 BUG-288）：macOS runner 排不到 → `rerun --failed` 兩次後全綠；更版重點、CHANGELOG / release-note / README / `npm version` 於 `3bee64b3`；NSIS 不需要；Pages / link-check 待確認；已回訊 CT 塔台版號；A-64 安裝後派 BUG-288 安裝版自動化驗收（PDF 預覽後派工立即建立、View→Reload 仍跳提示）；#44 留言待 T1183"
   - "CT 6.15.0 ADVISORY（BMad-Guide D1347 / D1349）：CT 加熱區 `*archive` 提醒（`archive_hint_threshold` 預設 300、歸檔候選 ≥ ⌈門檻÷3⌉）；BAT 已回覆目前不做、PR #43 的橫幅交 T1183 評估是否對齊（已補進 T1183 執行中 #1），結果與使用者裁示後再通知 CT"
   - "BUG-288（high）FIXED（D1096）：專案B TextChat 塔台交辦——派工 `RECOVERY_PENDING`、新分頁空白；根因＝`did-start-loading` 被 iframe（推論 PDF 預覽）觸發 T1006 reload hold、永不放行（兩個執行期都沒有 Recovery 提示，使用者回答的是待辦分頁 A-n）；T1182 DONE → U-279：A 模式 ① 合併進 main `0190df8c`（D1097，分支與 worktree 已刪）→ 發 `0.8.5-pre.5`；打包版驗收（安裝後自動化）：PDF 預覽後派工立即建立、View→Reload 仍跳提示；根因已回訊對方塔台"
   - "A-63 完成（D1095）：使用者在 0.8.5-pre.4 實機核對專案B TextChat 史詩頁，補齊故事檔後 M2 18/18 Done、0 個未建檔，T1178 以真實資料驗收通過"
@@ -52,6 +52,13 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.5`（`-pre.N` 最多到 pre.9）。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+user_actions:
+  - id: "A-64"
+    title: "安裝 BAT 0.8.5-pre.5（BUG-288 修正）"
+    ref: "BUG-288"
+    kind: "run"
+    command: "從 GitHub Release v0.8.5-pre.5 下載 BetterAgentTerminal.Setup.0.8.5-pre.5.exe 安裝；裝好回「A-64：完成」，塔台派自動化驗收"
+    created_at: "2026-12-27T18:41:19+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"

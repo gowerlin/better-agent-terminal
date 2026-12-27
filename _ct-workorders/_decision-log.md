@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-27 18:34 (UTC+8)（第一百八十 session D1098：U-280：A）
+> 最後更新：2026-12-27 18:44 (UTC+8)（第一百八十 session D1099：`v0.8.5-pre.5` 發佈）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1099 | 2026-12-27 | `v0.8.5-pre.5` 發佈（T1181 v7 票證樹、T1182 BUG-288） | T1181, T1182 |
 | D1098 | 2026-12-27 | U-280：A：外部 PR #42 / #43 / #44 開一張評估工單 T1183 | T1183 |
 | D1097 | 2026-12-27 | U-279：A：T1182 模式 ① 合併進 main `0190df8c`，發 `0.8.5-pre.5`（T1181＋T1182） | T1182 |
 | D1096 | 2026-12-27 | T1182 收單 DONE：BUG-288 根因＝iframe 載入觸發 T1006 reload hold、永不放行；BUG-288 FIXED | T1182 |
@@ -1076,6 +1077,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1099 2026-12-27 18:44 — `v0.8.5-pre.5` 發佈
+
+- `gh workflow run pre-release.yml -f version=0.8.5-pre.5`（run `52090566458`，`d0dd6909`）：第一輪兩個 macOS job（`server-bundle (darwin-arm64, macos-15)`、`build (macos-latest, mac)`）各等 15 分鐘、0 步驟被取消（runner 排不到，同 D1092）；`rerun --failed` 後 mac build 過、`macos-15` 又排不到；第二次 `rerun --failed` 全綠。release 2026-12-27 18:37:50（UTC+8），4 個安裝檔（與 pre.4 同）；`server-bundle-v0.8.5-pre.5` 7 個檔。
+- 更版重點已以 `gh release edit --notes-file` 寫入（新增 T1181、修正 BUG-288 並註明 PR #44）；CHANGELOG / release-note / README（BMad 史詩／工作流程一行補 v7 票證樹 `>= 0.8.5-pre.5`）/ `npm version 0.8.5-pre.5` 於 `3bee64b3`。
+- NSIS 重裝驗收：本版不需要（未改安裝程式路徑），直接以 .exe 安裝即可。
 
 ---
 
