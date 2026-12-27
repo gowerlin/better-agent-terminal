@@ -4,16 +4,26 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.14.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-27T21:00:00+08:00"
-session: "2026-12-27 17:33 第一百八十 session：PR #42～#44 → T1184～T1187 全部進 main；`v0.8.5-pre.6` 已發佈（D1113）；A-65 完成 → T1189 安裝版自動化驗收；破音字 SKILL 需求已轉 CT 塔台"
+updated_at: "2026-12-27T21:11:19+08:00"
+session: "2026-12-27 17:33 第一百八十 session：PR #42～#44 → T1184～T1187 全部進 main；`v0.8.5-pre.6` 已發佈（D1113）；T1189 安裝版驗收全 PASS → BUG-288 CLOSED（D1115）；spec 合併 U-287；破音字 SKILL 需求已轉 CT 塔台"
 next_ids:
   workorder: "T1190"
-  decision: "D1115"
+  decision: "D1116"
   bug: "BUG-289"
   plan: "PLAN-080"
-  user: "U-287"
+  user: "U-288"
   action: "A-66"
+awaiting_user:
+  - id: "U-287"
+    workorder: "T1189"
+    kind: "decision"
+    source: "tower-question"
+    summary: "斷點 E：T1189 的驗收 spec `e2e/t1189-acceptance-pre6.spec.ts`（三次 10 / 10 PASS）要不要合併進 main"
+    options: ["A 現在模式 ① 合併進 main 並 push，留著日後回歸用（推薦）", "B 合併進 main、不 push", "C 不合併，分支留著"]
+    recommended: "A"
+    created_at: "2026-12-27T21:11:19+08:00"
 todo:
+  - "BUG-288 CLOSED（D1115）：`0.8.5-pre.6` 安裝版自動化驗收 T1189（`ct/T1189` `96e30149`）A～E 三次 10 / 10 PASS；spec 合併 → U-287"
   - "`v0.8.5-pre.6` 已發佈（2026-12-27 20:38，D1113；T1184 設定分頁列、T1185 reload hold `did-stop-loading`、T1186 `withStats`＋切換清空、T1187 共用快取＋快照）：CI 一次全綠；更版重點、CHANGELOG / release-note / `npm version`（README 無需更新）；NSIS 不需要；Pages 綠（run `52110027275`）、link-check 1885 / 0 錯、首頁 0.8.5-pre.6；A-65：完成（D1114，安裝版 exe / helper 皆 0.8.5-pre.6）→ T1189 自動化驗收 BUG-288（PDF 預覽後派工立即建立、有存活 PTY 時 View→Reload 仍跳提示、換頁中止後放行）與指揮塔切換工作區（不殘留、快照、↻）"
   - "使用者需求（2026-12-27 19:4x）：課程／案例影片字幕 TTS 配音的破音字處理技巧做成 SKILL → 素材在 BMad-Guide `courses/ct-bat-bmad-go-sms/tools/tts/`（`polyphone.py`、lexicon / policy TSV），已轉 CT 塔台（BMad-Guide · Tower）處理，BAT 不需動作"
   - "GitHub PR #42 / #43 / #44 → T1183 DONE（D1100）→ U-281：B（D1101）開四張：T1184 #42 cherry-pick DONE（D1104，進 main `3ea3c637` 已 push，API 額度 USD 2.03）、T1185 reload hold 補 `did-stop-loading` DONE（D1105，`ct/T1185` `9332e18e`，USD 3.71；經合併工單 T1188（模式 ②，USD 1.24）→ U-283：A ff 進 main `ad867ce7`（D1107，分支與 worktree 已刪）；T1186 #43 `withStats`＋切換清空 DONE（D1108，`ct/T1186` `0e89d0ab`，訂閱；CLAUDE.md 到 100,000 上限）→ U-284：A 模式 ① 進 main `a7cb2536`（D1109，分支與 worktree 已刪）→ T1187 #43 共用快取＋快照、T1141 規則改跨工作區保留 8 個 DONE（D1110，`ct/T1187` `6e109fa3`，四個缺陷有重現測試；選做未做→低優先候選）→ U-285：A 模式 ① 進 main `28bd9c6e`（D1111，分支與 worktree 已刪）；④ 分頁、⑤ archive 橫幅不做；U-282：A（D1102）#44 / #43 / #42 都已留言關閉（#42 在 T1184 進 main 後）；已回 CT 塔台：BAT 不做 archive 提醒"

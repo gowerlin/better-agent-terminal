@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-27 21:00 (UTC+8)（第一百八十 session D1114：A-65：完成）
+> 最後更新：2026-12-27 21:11 (UTC+8)（第一百八十 session D1115：T1189 收單、BUG-288 CLOSED）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1115 | 2026-12-27 | T1189 收單 DONE：`0.8.5-pre.6` 安裝版驗收 A～E 全 PASS → BUG-288 CLOSED；spec 合併 → U-287 | T1189 |
 | D1114 | 2026-12-27 | A-65：完成（安裝 0.8.5-pre.6，已核對）→ T1189 安裝版自動化驗收 | T1189 |
 | D1113 | 2026-12-27 | `v0.8.5-pre.6` 發佈（T1184～T1187），A-65 安裝後自動化驗收 | T1184, T1185, T1186, T1187 |
 | D1112 | 2026-12-27 | U-286：A：發 `0.8.5-pre.6`（T1184～T1187），發版後安裝、自動化驗收 | T1184, T1185, T1186, T1187 |
@@ -1092,6 +1093,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1115 2026-12-27 21:11 — T1189 收單 DONE，BUG-288 CLOSED
+
+- T1189：新 spec `e2e/t1189-acceptance-pre6.spec.ts`（`ct/T1189` `96e30149`）對已安裝 `0.8.5-pre.6` 跑三次，10 / 10 case PASS：A（PDF iframe 不 hold、新終端約 90 ms 有 shell）、B（View→Reload 有存活 PTY 仍跳 Recovery 提示、恢復後放行）、C（`reload()`＋`stop()`、不回應的 http `loadURL`＋`stop()` 都只有 `did-stop-loading`，「reload stopped before finish」放行）、D（指揮塔切換不殘留、切回先顯示快照、↻ 更新）、E（設定分頁列捲動不動、切分頁 `scrollTop` 0）。使用者的 BAT 未被動到、無殘留。
+- BUG-288 FIXED → CLOSED（`closed_reason: verified: v0.8.5-pre.6 installed-build acceptance T1189 PASS`）；`_bug-tracker.md` 移到 CLOSED（Open 1 / Fixed 2 / Closed 18）。
+- spec 合併進 main → U-287（斷點 E）。
 
 ---
 

@@ -158,3 +158,10 @@ memory_overrides:
 
 - [21:01] 啟動：`CT_MODE=yolo`、`CT_INTERACTIVE=0`；沒有需要問塔台的問題。
 - [21:07] 第 1 次執行全 PASS；[21:08] 第 2 次全 PASS；[21:09] commit spec 後第 3 次全 PASS。
+
+## 塔台收單補記（2026-12-27 21:11 (UTC+8)，D1115）
+
+- 核對：`ct/T1189` 一個 commit `96e30149` = `validated_sha`，只有 `e2e/t1189-acceptance-pre6.spec.ts`；`bat_worktree_status` `outOfScopeFiles` []、`conflicts` []、`dirty` []；三次執行 10 / 10 PASS；使用者的 BAT 未被動到、無殘留。
+- BUG-288 → CLOSED（A、B、C 全 PASS）；`_bug-tracker.md` 已移到 CLOSED、parser 測試 12 / 12。
+- D / E（T1186 / T1187 / T1184）安裝版驗收通過。
+- spec 合併進 main → U-287（斷點 E；main 自 base 只動 `_ct-workorders/**`，模式 ①）。

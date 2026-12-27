@@ -14,9 +14,9 @@ total: 21
 breakdown:
   OPEN: 1
   FIXING: 0
-  FIXED: 3
+  FIXED: 2
   VERIFY: 0
-  CLOSED: 17
+  CLOSED: 18
   WONTFIX: 0
 ---
 
@@ -26,7 +26,7 @@ breakdown:
 > 最後同步：2026-12-22 15:31 (UTC+8) — *sync：依現行格式整檔重建（補「相關工單」欄、標題改取單據 frontmatter；*archive 後熱區 BUG 20 / PLAN 19）
 
 ## 統計
-- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 3 | 🧪 Verify: 0 | 🚫 Closed: 17 | ⛔ Won't Fix: 0 | **Total: 21**
+- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 18 | ⛔ Won't Fix: 0 | **Total: 21**
 
 ## 🔴 Open / 處理中
 
@@ -44,7 +44,6 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
-| BUG-288 | 回答 Terminal Server Recovery 提示後，helper 派工仍持續回 `RECOVERY_PENDING`（exit 1、不建分頁），主程式沒有重開；新開的終端主畫面空白 | 🔴 High | 2026-12-27 17:35 | T1182 | [BUG-288](BUG-288-recovery-pending-persists-after-answer.md) |
 | BUG-282 | 從「被中斷的 agent 分頁」一鍵恢復的 claude 分頁若沒回報 SessionStart，下次關機的結束紀錄仍沒有 session id | 🟢 Low | 2026-12-18 10:07 |  | [BUG-282](BUG-282-resumed-tab-no-session-id-on-shutdown.md) |
 | BUG-269 | macOS 預設的 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成整個退回軟體繪圖，視窗開著時 GPU 程序持續 76～100% CPU | 🟡 Medium | 2026-12-09 12:20 |  | [BUG-269](BUG-269-macos-disable-skia-graphite-forces-software-compositing.md) |
 
@@ -58,6 +57,7 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 關閉時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
+| BUG-288 | 回答 Terminal Server Recovery 提示後，helper 派工仍持續回 `RECOVERY_PENDING`（exit 1、不建分頁），主程式沒有重開；新開的終端主畫面空白 | 🔴 High | 2026-12-27 21:11 | T1182, T1185, T1189 | [BUG-288](BUG-288-recovery-pending-persists-after-answer.md) |
 | BUG-287 | Codex 面板預設模型 `gpt-6.3-astra` 在 ChatGPT 登入的帳號不能用：Settings「Codex 預設模型」留空時新對話第一則就失敗（`v0.8.5-pre.2`，T1174） | 🔴 High | 2026-12-22 15:11 |  | [BUG-287](BUG-287-codex-panel-default-model-unsupported.md) |
 | BUG-286 | 從 BAT 工作區以 VS Code 開啟資料夾，約 10 秒後 VS Code 被關閉（`execFile` 10 秒逾時；當下沒開著 VS Code 時任何資料夾都會，使用者在專案C 遇到） | 🟡 Medium | 2026-12-21 15:22 |  | [BUG-286](BUG-286-vscode-open-closes-immediately.md) |
 | BUG-285 | bat-batch `--dry-run` 與預算檢查低估輸入 token（實測估 39,074、實際 61,981），「最壞情況」花費比實際還低 | 🟢 Low | 2026-12-20 21:22 |  | [BUG-285](BUG-285-bat-batch-dry-run-underestimates-input.md) |

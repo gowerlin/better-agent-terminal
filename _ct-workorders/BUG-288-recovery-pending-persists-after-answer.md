@@ -3,15 +3,16 @@ schema_version: 1
 schema_kind: bug
 id: BUG-288
 title: "回答 Terminal Server Recovery 提示後，helper 派工仍持續回 `RECOVERY_PENDING`（exit 1、不建分頁），主程式沒有重開；同時新開的終端主畫面空白（`v0.8.5-pre.4`）"
-status: FIXED
+status: CLOSED
 severity: high
 reproducibility: "未知：2026-12-27 一天內 3 次（16:40、17:23、17:25），第 1 次回答後放行，第 2、3 次在使用者說已回答後仍被擋"
 created_at: "2026-12-27T17:35:06+08:00"
-updated_at: "2026-12-27T19:01:39+08:00"
+updated_at: "2026-12-27T21:11:19+08:00"
 impact:
   - helper-dispatch
   - recovery-create-hold
   - terminal-create
+closed_reason: "verified: v0.8.5-pre.6 installed-build acceptance T1189 PASS (D1115)"
 links:
   discovered_in: "專案B TextChat 塔台交辦（2026-12-27 17:29，使用者轉交＋跨 session 訊息）"
   related: [T0578, T0580, T1006, BUG-146, BUG-244, T0861]
@@ -22,7 +23,7 @@ links:
 |------|------|
 | 嚴重度 | 🔴 high（塔台派工被擋、看不到要回答的提示；照 CT 規則塔台不重試，只能請使用者手動開分頁） |
 | 可重現 | 未知（2026-12-27 一天 3 次） |
-| **狀態** | 🔧 FIXED（T1182，`ct/T1182` `4934b9f3`；殘留缺口 T1185，`ct/T1185` `9332e18e`；待打包版驗收） |
+| **狀態** | 🚫 CLOSED（T1182＋T1185 隨 `0.8.5-pre.6` 發佈；安裝版自動化驗收 T1189 PASS，D1115） |
 | 回報者 | 專案B TextChat 塔台（交辦檔在該 repo `_ct-workorders/_handover-2026-12-27-bat-recovery-pending-stuck.md`，截圖 `_ct-workorders/_attachments/2026-12-27-bat-new-terminal-blank.png`） |
 
 ## 現象
@@ -84,3 +85,11 @@ T1182 先由日誌找出根因，再決定修法。
 ## 驗收
 
 - 回答 Recovery 提示後，同一個主程式的生命期內（含另開視窗 / 重新載入）helper 派工不再回 `RECOVERY_PENDING`；真的還在等回答時，錯誤訊息說得出提示在哪裡。
+
+## 驗收紀錄（T1189，D1115）
+
+- 2026-12-27 21:01～21:10：已安裝的 `0.8.5-pre.6` 上跑新 spec `e2e/t1189-acceptance-pre6.spec.ts`（隔離 runtime `e2e-t1189-*`）三次，三次 10 / 10 case PASS。
+- A（T1182）：有存活 PTY 時 Files 分頁預覽 PDF，iframe 的 `did-start-loading` ×2 都是 `isMainFrame=false`，沒有 `pty:create held (reload: probing`；新終端約 90 ms 有 shell。
+- B（T1006 不回歸）：主視窗 `reload()` → hold → 「reload detected 2 live PTYs — offering recovery」→ Recovery 提示；選「恢復 session」→ 2 個 held create 放行、分頁照常。
+- C（T1185）：`reload()` 後立刻 `stop()`、以及不回應的本機 http `loadURL` 後 `stop()`，兩種都只有 `did-stop-loading`，日誌「released (reload stopped before finish)」，新終端 73～114 ms 有 shell。
+- 使用者正在用的 BAT 前後都沒被動到；沒有殘留程序與 runtime 目錄。→ CLOSED。
