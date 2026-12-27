@@ -39,6 +39,7 @@ links:
   - stderr 三次一字不差：`Error: Failed to create terminal (RECOVERY_PENDING): BAT is waiting for the answer to its Terminal Server recovery prompt (BAT was reopened while its Terminal Server kept the terminals running). Not created: answer the prompt in the BAT window, then dispatch again.`
   - 17:25 之後使用者截圖：視窗標題 `Better Agent Terminal - Default:1`，另一個工作區新開的 `New Terminal` 主畫面只有空心游標、沒有提示字元，縮圖卻顯示 `$ _`；右側待辦分頁「沒有已宣告的塔台分頁」。
   - 17:33:03 BAT 再次啟動（日誌 `debug-20261227-173303.log`），之後本塔台分頁正常。
+  - 17:36:48 本塔台派 T1182 exit 0（沒被擋）；使用者 17:37 又回答一次提示；17:37:20 專案B TextChat 重派 TC-T0127 exit 0，BAT 沒有自己補開分頁。提示畫面和 hold 狀態可能不同步（T1182 補充 #1）。
 
 ## 已知 / 推測
 
