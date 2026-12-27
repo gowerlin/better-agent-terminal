@@ -229,8 +229,8 @@
 - 放行：「保留」→ `releaseCreatesOnReplayList()`（存活 id 冪等 skip）；「重新開始」→ 舊 server 結束、fork 新 server 後 `releaseCreates(...)`。
 - helper 派工（T0580）：`createWithCommand` 最多等 `HELPER_CREATE_HOLD_WAIT_MS` = 2 s，仍未放行 → `RECOVERY_PENDING`，之後也不建立。🔴 不要改成無限等待（逾時後才建立 → 塔台重派 → 同一工單兩個 Worker）。
 - View→Reload 後的「重新開始」（BUG-244 / T1006）：fresh-start 先 `ptyManager.releaseServerForFreshStart()` 再 shutdown，只等該 server 的 pid（`waitForServerPidExit`）。🔴 只有 fresh-start 呼叫它，真的當機照舊 recovery，見 [docs](docs/agent-guide/terminal-server-recovery.md)「Recovery「重新開始」不是當機」。
-- reload 的 hold 只從主框架換頁開始（BUG-288 / T1182，`isPageLoadNavigation`，`electron/handlers/pty.ts`）。🔴 不得改回 `did-start-loading`（iframe 也觸發，hold 不會放行）。
-- 安裝程式保留的 PTY holder（PLAN-065 W5 / T0861）：條件全成立（唯一實作 `decideHolderReattach`，`electron/upgrade-interruption.ts`）→ 不跳提示，`holdCreates` 後走「保留」的同一段程式 `reconnectKeptTerminalServer`（`electron/main.ts`）；🔴 hold / 放行 / `RECOVERY_PENDING` 規則不變，接回完成前不 spawn direct shell；其他情況照舊提示。
+- reload 的 hold 只從主框架換頁開始（BUG-288 / T1182），換頁中止時 `did-stop-loading` 放行、probe 期間不放（T1185）；唯一實作 `electron/reload-recovery-hold.ts`。🔴 不得改回 `did-start-loading`（iframe 也觸發）。
+- 安裝程式保留的 PTY holder（PLAN-065 W5 / T0861）：條件全成立（唯一實作 `decideHolderReattach`，`electron/upgrade-interruption.ts`）→ 不跳提示，`holdCreates` 後走「保留」的同一段程式 `reconnectKeptTerminalServer`（`electron/main.ts`）；🔴 hold / 放行 / `RECOVERY_PENDING` 規則不變，接回完成前不 spawn direct shell。
 - 完整流程、T0576 對照、日誌、驗證清單：[docs/agent-guide/recovery-create-hold.md](docs/agent-guide/recovery-create-hold.md)
 
 ## Terminal Server 存活判定與 recovery（T0704 / BUG-171）
