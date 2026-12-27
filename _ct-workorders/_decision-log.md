@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-25 13:47 (UTC+8)（第一百七十八 session D1095：A-63 完成）
+> 最後更新：2026-12-27 17:46 (UTC+8)（第一百八十 session D1096：T1182 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1096 | 2026-12-27 | T1182 收單 DONE：BUG-288 根因＝iframe 載入觸發 T1006 reload hold、永不放行；BUG-288 FIXED | T1182 |
 | D1095 | 2026-12-25 | A-63：完成：專案B TextChat 史詩頁實機核對通過（T1178） | T1178 |
 | D1094 | 2026-12-25 | U-278：A：T1181 模式 ① 合併進 main `c47fe13e`，不發版 | T1181 |
 | D1093 | 2026-12-25 | T1181 收單 DONE（v7 票證樹列表）；T0699 三處更正轉 BMad-Guide；合併待 U-278 | T1181 |
@@ -1073,6 +1074,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1096 2026-12-27 17:46 — T1182 收單 DONE（BUG-288：reload hold 被 iframe 載入觸發、永不放行）
+
+- 來源：專案B TextChat 塔台交辦（2026-12-27 17:29），派工 3 次 `RECOVERY_PENDING`、新分頁主畫面空白。
+- 根因（日誌為證）：兩個執行期都**沒有** Recovery 提示；卡住的是 T1006 的 reload hold。`did-start-loading` 對 iframe（推論：Files 分頁 PDF 預覽）也觸發，`did-finish-load` 只對主框架送，hold 一直開到結束 BAT（2026-12-26 16:14:51 起一次、12-27 17:04:48 起一次）。使用者的「回答」都是待辦分頁 `A-15`～`A-18`，16:50 成功是 Windows 關機後 BAT 重開。
+- 修正 `ct/T1182` `4934b9f3`：hold 改在 `did-start-navigation` 且 `isPageLoadNavigation`（主框架、非同文件）才開始；主框架失敗才放行（含 `did-fail-provisional-load`）；`RECOVERY_PENDING` 訊息改指「第一個 BAT 視窗」，code / exit 1 不變。T0578 / T0580 / T1006 / T0861 不變；新測試修正前 7 / 7 失敗；全套 702 檔過、typecheck 0 / 0、vite build 過。
+- 狀態：T1182 DONE（Worker 報 FIXED，塔台改 DONE）；BUG-288 FIXED 等打包版驗收；合併與發版 → U-279。
 
 ---
 

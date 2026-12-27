@@ -4,17 +4,26 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.14.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-27T17:33:42+08:00"
+updated_at: "2026-12-27T17:46:57+08:00"
 session: "2026-12-27 17:33 第一百八十 session 開工：CT v6.14.0、BAT `0.8.5-pre.4`；無進行中工單、無待決；main 有 T1181 未發版（下一批 pre.5）"
 next_ids:
   workorder: "T1183"
-  decision: "D1096"
+  decision: "D1097"
   bug: "BUG-289"
   plan: "PLAN-080"
-  user: "U-279"
+  user: "U-280"
   action: "A-64"
+awaiting_user:
+  - id: "U-279"
+    workorder: "T1182"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1182（BUG-288 修正）已完成：要不要合併進 main、和 T1181 一起發 0.8.5-pre.5"
+    options: ["A 現在合併進 main，接著發 0.8.5-pre.5（T1181＋T1182），發版後自動化驗收 BUG-288（推薦）", "B 只合併進 main，不發版", "C 先不合併，分支留著"]
+    recommended: "A"
+    created_at: "2026-12-27T17:46:57+08:00"
 todo:
-  - "BUG-288（high，OPEN）：專案B TextChat 塔台交辦——回答 Recovery 提示後派工仍回 `RECOVERY_PENDING`、新終端主畫面空白（2026-12-27 16:40～17:25，主程式 16:48 啟動、17:33 再啟動）→ T1182 診斷（先讀日誌，根因明確且小才修）17:36 派工（worktree `ct/T1182`，`started:` 已確認，派工本身證明 17:33 再啟動後已不擋）；已先回訊對方塔台（收件、判斷、現況），根因結果待 T1182 收單後再回"
+  - "BUG-288（high）FIXED（D1096）：專案B TextChat 塔台交辦——派工 `RECOVERY_PENDING`、新分頁空白；根因＝`did-start-loading` 被 iframe（推論 PDF 預覽）觸發 T1006 reload hold、永不放行（兩個執行期都沒有 Recovery 提示，使用者回答的是待辦分頁 A-n）；T1182 DONE `ct/T1182` `4934b9f3`（worktree 保留）→ U-279；打包版驗收：PDF 預覽後派工立即建立、View→Reload 仍跳提示；根因已回訊對方塔台"
   - "A-63 完成（D1095）：使用者在 0.8.5-pre.4 實機核對專案B TextChat 史詩頁，補齊故事檔後 M2 18/18 Done、0 個未建檔，T1178 以真實資料驗收通過"
   - "T1181 DONE（D1093）：v7.3.0 票證樹列表 → U-278：A 已合併進 main `c47fe13e`（模式 ①，D1094；分支與 worktree 已刪，未 push、未發版，等下一批一起發）；全套 test:unit 701 檔過；自造 v7 樣本實測兩頁計數與列表一致、v6 不回歸；T0699 三處更正已轉 BMad-Guide；後續候選：取得 Amelia 實際產出的 v7 專案後實機驗收"
   - "T1180 DONE（D1091）：日誌降噪＋啟動記版本，合併進 main `2af67770`（模式 ①，分支與 worktree 已刪）；API 額度 Worker USD 4.93；`app-paths-bootstrap.ts` 1 行屬塔台漏列、已接受補列；候選（未開單）：headless bat-server 啟動印版本；下次週清查量實際日誌量（預估少約 7 成）"

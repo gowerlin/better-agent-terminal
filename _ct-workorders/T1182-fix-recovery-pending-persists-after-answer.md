@@ -4,10 +4,10 @@ schema_kind: workorder
 id: T1182
 title: "BUG-288：查明回答 Recovery 提示後派工仍回 `RECOVERY_PENDING`、新終端主畫面空白的根因（讀 2026-12-27 兩份日誌）；根因明確且改動小就修＋測試，否則停下回報修法選項"
 type: bugfix
-status: FIXED
+status: DONE
 created_at: "2026-12-27T17:35:06+0800"
 started_at: "2026-12-27T17:37:07+0800"
-updated_at: "2026-12-27T17:46:11+0800"
+updated_at: "2026-12-27T17:46:57+0800"
 completed_at: "2026-12-27T17:46:11+0800"
 session_ids:
   - "48409861-bdb9-4181-8389-507484f58814"
@@ -55,7 +55,7 @@ memory_overrides:
 
 - **工單編號**：T1182
 - **類型**：bugfix（先診斷）
-- **狀態**：FIXED
+- **狀態**：DONE（Worker 回報 FIXED；工單狀態由塔台收單改 DONE，BUG-288 維持 FIXED 等打包版驗收）
 - **優先級**：P1
 - **對應**：BUG-288
 - **建立時間**：2026-12-27 17:35 (UTC+8)
@@ -203,3 +203,9 @@ memory_overrides:
 
 - [17:39] 📥 塔台補充（執行中 #1）由跨 session 訊息提示，讀到之後：一併查第二份日誌，回報為上面第 7 點。
 - [17:44] 依停止條件判定根因明確、改動只在 hold 開始／放行與錯誤訊息 → 照做（沒有向塔台提問）。
+
+## 塔台收單補記（2026-12-27 17:46 (UTC+8)，D1096）
+
+- 核對：`ct/T1182` 只有 `4934b9f3` 一個 commit，6 檔都在 `affects_files`；worktree 乾淨；CLAUDE.md 99,977 字元；產品 diff 已讀（hold 只在主框架換頁開始、主框架失敗才放行、訊息改字，T0578 / T0580 / T1006 / T0861 不變）。
+- 狀態：Worker 回報 FIXED → 工單 DONE；BUG-288 維持 FIXED，等打包版驗收（PDF 預覽後派工立即建立；有存活 PTY 時 View→Reload 仍跳提示）。
+- 合併回 main 與發版 → U-279。
