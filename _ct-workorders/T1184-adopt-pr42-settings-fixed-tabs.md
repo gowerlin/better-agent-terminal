@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1184
 title: "採用 PR #42：設定視窗上方分頁列固定、切分頁捲回頂端（cherry-pick 保留作者）＋分頁列窄視窗可橫向捲動"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-27T18:49:56+08:00"
-updated_at: "2026-12-27T18:49:56+08:00"
+updated_at: "2026-12-27T18:52:37+08:00"
+started_at: "2026-12-27T18:52:37+08:00"
 repo: better-agent-terminal
 priority: P3
 sizing: S
@@ -43,7 +44,7 @@ memory_overrides:
 
 - **工單編號**：T1184
 - **類型**：implementation
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P3
 - **建立時間**：2026-12-27 18:49 (UTC+8)
 
