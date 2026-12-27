@@ -4,12 +4,13 @@ schema_kind: workorder
 id: T1183
 title: "研究：評估 GitHub PR #42（設定分頁列固定）、#43（指揮塔切換工作區效能）、#44（reload hold 只在主框架換頁，與 BUG-288 同根因）"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 priority: P2
 sizing: M
 created_at: "2026-12-27T18:34:00+08:00"
-updated_at: "2026-12-27T18:34:00+08:00"
+updated_at: "2026-12-27T18:33:59+08:00"
+started_at: "2026-12-27T18:33:59+08:00"
 depends_on: []
 related:
   - "使用者指示（U-280：A，D1098，2026-12-27）"
