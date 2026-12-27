@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1186
 title: "參考 PR #43：`fs:readdir` 選用 `{ withStats }` 一次帶回 `mtimeMs` / `size`（`CtReadCache` 少打 `fs:stat`）＋切換工作區時同步清空指揮塔畫面（防殘影最小版）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-27T18:49:56+08:00"
-updated_at: "2026-12-27T18:49:56+08:00"
+started_at: "2026-12-27T19:36:16+08:00"
+updated_at: "2026-12-27T19:36:16+08:00"
 repo: better-agent-terminal
 priority: P3
 sizing: M
@@ -54,7 +55,7 @@ memory_overrides:
 
 - **工單編號**：T1186
 - **類型**：implementation
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P3
 - **建立時間**：2026-12-27 18:49 (UTC+8)
 
