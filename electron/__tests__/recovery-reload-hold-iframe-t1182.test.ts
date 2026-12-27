@@ -18,6 +18,7 @@ vi.mock('electron', () => {
 })
 
 import { isPageLoadNavigation } from '../handlers/pty'
+import { createReloadRecoveryHold } from '../reload-recovery-hold'
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'main.ts'), 'utf8')
 
@@ -70,14 +71,29 @@ describe('main.ts: where the reload hold starts and ends (BUG-288 / T1182)', () 
     expect(gate).toBeLessThan(body.indexOf("ptyManager.holdCreates('reload: probing"))
     // the only place in main.ts that starts the reload hold
     expect(src.match(/holdCreates\('reload: probing/g)).toHaveLength(1)
-    expect(src.match(/reloadHold = true/g)).toHaveLength(1)
+    // T1185: the hold's state lives in electron/reload-recovery-hold.ts; main.ts tells it here, and only here
+    expect(src.match(/reloadHold\.noteHeld\(\)/g)).toHaveLength(1)
+    expect(body.indexOf('reloadHold.noteHeld()')).toBeGreaterThan(body.indexOf("ptyManager.holdCreates('reload: probing"))
   })
 
-  it('a main-frame load failure ends it, a cancelled one (did-fail-provisional-load) too; an iframe failure does not', () => {
+  it('a main-frame load failure ends it (did-fail-load; did-fail-provisional-load comes with it for a committed error page); an iframe failure does not', () => {
     const release = src.slice(src.indexOf('const releaseFailedReload'), src.indexOf("win.webContents.on('dom-ready'"))
-    expect(release).toMatch(/if \(isMainFrame && reloadHold && !pendingRecovery\)/)
-    expect(release).toContain("ptyManager?.releaseCreates('reload failed to load')")
+    // T1185: the main-frame / pending-Recovery decision moved to takeFailedRelease (checked below and in
+    // reload-recovery-hold.test.ts); main.ts releases only on its answer
+    expect(release).toContain("if (reloadHold.takeFailedRelease(isMainFrame)) ptyManager?.releaseCreates('reload failed to load')")
     expect(listener('did-fail-load')).toMatch(/releaseFailedReload\(isMainFrame\)/)
     expect(listener('did-fail-provisional-load')).toMatch(/releaseFailedReload\(isMainFrame\)/)
+  })
+
+  it('takeFailedRelease: an iframe failure or a pending Recovery prompt never ends the hold; a main-frame failure does, once', () => {
+    let pending = false
+    const hold = createReloadRecoveryHold({ hasPendingRecovery: () => pending, isLoadingMainFrame: () => false })
+    hold.noteHeld()
+    expect(hold.takeFailedRelease(false)).toBe(false)
+    pending = true
+    expect(hold.takeFailedRelease(true)).toBe(false)
+    pending = false
+    expect(hold.takeFailedRelease(true)).toBe(true)
+    expect(hold.takeFailedRelease(true)).toBe(false)
   })
 })
