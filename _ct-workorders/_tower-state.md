@@ -4,19 +4,28 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.14.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-27T18:56:05+08:00"
-session: "2026-12-27 17:33 第一百八十 session：`v0.8.5-pre.5` 已發佈（D1099）；PR #42～#44 評估（T1183）→ T1184 已進 main、三個 PR 都已留言關閉；T1185 執行中，T1186 / T1187 待派；A-64 略過（下一版一起驗收）"
+updated_at: "2026-12-27T19:07:39+08:00"
+session: "2026-12-27 17:33 第一百八十 session：`v0.8.5-pre.5` 已發佈（D1099）；PR #42～#44 → T1184 已進 main、三個 PR 已留言關閉；T1185 經合併工單 T1188 合併完成、等 ff（U-283）；T1186 / T1187 待派；A-64 略過（下一版一起驗收）"
 next_ids:
-  workorder: "T1188"
-  decision: "D1105"
+  workorder: "T1189"
+  decision: "D1107"
   bug: "BUG-289"
   plan: "PLAN-080"
-  user: "U-283"
+  user: "U-284"
   action: "A-65"
+awaiting_user:
+  - id: "U-283"
+    workorder: "T1188"
+    kind: "decision"
+    source: "tower-question"
+    summary: "斷點 E：T1185（reload hold 補 `did-stop-loading`）已在整合分支合併並驗收全綠，要不要 ff 進 main"
+    options: ["A 現在 ff 進 main 並 push，接著派 T1186（推薦）", "B 先 ff 進 main、不 push", "C 先不合併"]
+    recommended: "A"
+    created_at: "2026-12-27T19:07:39+08:00"
 todo:
-  - "GitHub PR #42 / #43 / #44 → T1183 DONE（D1100）→ U-281：B（D1101）開四張：T1184 #42 cherry-pick DONE（D1104，進 main `3ea3c637` 已 push，API 額度 USD 2.03）、T1185 reload hold 補 `did-stop-loading`（BUG-288 殘留缺口，API 額度）——兩張並行；T1186 #43 `withStats`＋切換清空（等 T1185，同改 CLAUDE.md）→ T1187 #43 共用快取＋快照、T1141 規則改跨工作區保留 8 個（等 T1186）；④ 分頁、⑤ archive 橫幅不做；U-282：A（D1102）#44 / #43 / #42 都已留言關閉（#42 在 T1184 進 main 後）；已回 CT 塔台：BAT 不做 archive 提醒"
+  - "GitHub PR #42 / #43 / #44 → T1183 DONE（D1100）→ U-281：B（D1101）開四張：T1184 #42 cherry-pick DONE（D1104，進 main `3ea3c637` 已 push，API 額度 USD 2.03）、T1185 reload hold 補 `did-stop-loading` DONE（D1105，`ct/T1185` `9332e18e`，USD 3.71；main 已有 T1184 產品檔 → 合併工單 T1188 模式 ②，ff 前斷點 E）；T1186 #43 `withStats`＋切換清空（等 T1185 進 main，同改 CLAUDE.md）→ T1187 #43 共用快取＋快照、T1141 規則改跨工作區保留 8 個（等 T1186）；④ 分頁、⑤ archive 橫幅不做；U-282：A（D1102）#44 / #43 / #42 都已留言關閉（#42 在 T1184 進 main 後）；已回 CT 塔台：BAT 不做 archive 提醒"
   - "`v0.8.5-pre.5` 已發佈（2026-12-27 18:37，D1099；T1181 v7 票證樹＋T1182 BUG-288）：macOS runner 排不到 → `rerun --failed` 兩次後全綠；更版重點、CHANGELOG / release-note / README / `npm version` 於 `3bee64b3`；NSIS 不需要；Pages 綠（run `52096476765`）、link-check 1880 / 0 錯、首頁 0.8.5-pre.5；已回訊 CT 塔台版號；A-64 略過（D1103）：BUG-288 安裝版自動化驗收併到下一版（PDF 預覽後派工立即建立、View→Reload 仍跳提示，含 T1185）"
-  - "CT 6.15.0 ADVISORY（BMad-Guide D1347 / D1349）：CT 加熱區 `*archive` 提醒（`archive_hint_threshold` 預設 300、歸檔候選 ≥ ⌈門檻÷3⌉）；BAT 已回覆目前不做、PR #43 的橫幅交 T1183 評估是否對齊（已補進 T1183 執行中 #1），結果與使用者裁示後再通知 CT"
+  - "CT 6.15.0 已發佈（2026-12-27 19:27，MINOR，契約不變、BAT 不需升級；BMad-Guide 通知）：熱區 `*archive` 提醒只由 CT 做（`archive_hint_threshold` 預設 300，與 BAT 定案一致）；工單最終態加 ABANDONED、熱區數含前綴工單；`auto-session.md` 第 6 點寫 BAT `>= 0.8.5-pre.5` 的 `RECOVERY_PENDING` 訊息；bmad7 adapter 0.2.2、pstack 0.2.7。本機 CT 仍 6.14.0，要不要升由使用者決定（新塔台 session 生效）；README CT 欄不需改"
   - "BUG-288（high）FIXED（D1096）：專案B TextChat 塔台交辦——派工 `RECOVERY_PENDING`、新分頁空白；根因＝`did-start-loading` 被 iframe（推論 PDF 預覽）觸發 T1006 reload hold、永不放行（兩個執行期都沒有 Recovery 提示，使用者回答的是待辦分頁 A-n）；T1182 DONE → U-279：A 模式 ① 合併進 main `0190df8c`（D1097，分支與 worktree 已刪）→ 發 `0.8.5-pre.5`；打包版驗收（安裝後自動化）：PDF 預覽後派工立即建立、View→Reload 仍跳提示；根因已回訊對方塔台"
   - "A-63 完成（D1095）：使用者在 0.8.5-pre.4 實機核對專案B TextChat 史詩頁，補齊故事檔後 M2 18/18 Done、0 個未建檔，T1178 以真實資料驗收通過"
   - "T1181 DONE（D1093）：v7.3.0 票證樹列表 → U-278：A 已合併進 main `c47fe13e`（模式 ①，D1094；分支與 worktree 已刪，未 push、未發版，等下一批一起發）；全套 test:unit 701 檔過；自造 v7 樣本實測兩頁計數與列表一致、v6 不回歸；T0699 三處更正已轉 BMad-Guide；後續候選：取得 Amelia 實際產出的 v7 專案後實機驗收"
