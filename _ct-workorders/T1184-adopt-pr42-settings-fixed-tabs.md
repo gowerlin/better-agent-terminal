@@ -17,6 +17,7 @@ sizing: S
 isolation: worktree
 credit: api
 api_max_budget_usd: 15.21
+api_cost_usd: 2.03
 depends_on: []
 related:
   - "U-281：B（D1101）；T1183〈#42 檢查〉〈建議與拆單〉第 1 點"
@@ -124,3 +125,10 @@ memory_overrides:
 ### 後續建議
 
 - 無。
+
+## 塔台收單補記（2026-12-27 18:56 (UTC+8)，D1104）
+
+- 核對：`ct/T1184` 兩個 commit（`5cf5cf9d` PR 原 commit、作者保留、`-x` 出處；`dac211b7` 本單），3 檔都在 `affects_files`；`bat_worktree_status` head = `validated_sha`、`outOfScopeFiles` []、`conflicts` []、`dirty` []；main 自 base 只動 `_ct-workorders/**` → 模式 ① 合併。
+- 接受偏離：按鈕拿掉 `margin-bottom: -1px`、改以分頁列 `box-shadow: inset` 畫底線（加了 overflow 後負 margin 會被裁、出現垂直捲動），外觀意圖與 PR 相同。
+- API 額度：`apiCost` USD 2.03（上限 15.21，33 回合，`final: true`）。
+- 之後：合併進 main，#42 照 U-282：A 留言關閉。
