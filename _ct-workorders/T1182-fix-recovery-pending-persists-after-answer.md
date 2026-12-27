@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1182
 title: "BUG-288：查明回答 Recovery 提示後派工仍回 `RECOVERY_PENDING`、新終端主畫面空白的根因（讀 2026-12-27 兩份日誌）；根因明確且改動小就修＋測試，否則停下回報修法選項"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-27T17:35:06+0800"
-updated_at: "2026-12-27T17:35:06+0800"
+started_at: "2026-12-27T17:37:07+0800"
+updated_at: "2026-12-27T17:37:07+0800"
 repo: better-agent-terminal
 priority: P1
 sizing: M
@@ -51,7 +52,7 @@ memory_overrides:
 
 - **工單編號**：T1182
 - **類型**：bugfix（先診斷）
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P1
 - **對應**：BUG-288
 - **建立時間**：2026-12-27 17:35 (UTC+8)
