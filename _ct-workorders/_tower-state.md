@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.15.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-27T21:22:53+08:00"
-session: "2026-12-27 21:22 第一百八十一 session 開工：CT v6.15.0、BAT `0.8.5-pre.6`；無進行中工單、無待決；T1171 FIXED → DONE 收尾補記"
+updated_at: "2026-12-27T23:29:56+08:00"
+session: "2026-12-27 23:29 第一百八十二 session 開工：CT v6.15.0、BAT `0.8.5-pre.6`；無進行中工單、無待決"
 next_ids:
   workorder: "T1190"
   decision: "D1117"
@@ -65,7 +65,9 @@ reminders:
 
 > 🛏 **第一百八十 session 收工**（2026-12-27 21:18 (UTC+8)，CT v6.14.0、BAT `0.8.5-pre.6`；塔台 session `4bd2577b-135d-4553-bda0-c6a3611d17b6`）：BUG-288 修正＋補強 → CLOSED；PR #42～#44 評估、採用（T1184～T1187）、留言關閉；`v0.8.5-pre.5` / `pre.6` 已發佈；封存 Session 176～177 快照；已 push。
 
-> 最後更新:2026-12-27 21:22 (UTC+8) — **第一百八十一 session 開工**：CT v6.15.0、BAT `0.8.5-pre.6`；塔台 session `05c36fad-e4c2-4d94-90ec-6427a81c3412`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 101 / BUG 21 / PLAN 19 / EXP 1，無非終態工單；T1171 FIXED → DONE（R-G003 收尾補記，BUG-286 已 CLOSED）。
+> 最後更新:2026-12-27 23:29 (UTC+8) — **第一百八十二 session 開工**：CT v6.15.0、BAT `0.8.5-pre.6`；塔台 session `8a3a44a5-c071-480c-8254-74f4afb09974`（新分頁 `5db45a09…`）；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 101 / BUG 21 / PLAN 19 / EXP 1，無非終態工單；熱檔都在 3 MiB 預算內。
+>
+> 前次:2026-12-27 21:22 (UTC+8) — **第一百八十一 session 開工**：CT v6.15.0、BAT `0.8.5-pre.6`；塔台 session `05c36fad-e4c2-4d94-90ec-6427a81c3412`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 101 / BUG 21 / PLAN 19 / EXP 1，無非終態工單；T1171 FIXED → DONE（R-G003 收尾補記，BUG-286 已 CLOSED）。
 >
 > 前次:2026-12-27 21:18 (UTC+8) — **第一百八十 session 收工**：交接見起手式「第一百八十一 session 起手」。
 >
@@ -191,7 +193,7 @@ reminders:
 | **PLAN 最大編號** | **PLAN-079** DONE（API 額度 Worker，D1055）；IN_PROGRESS 1（PLAN-067 常設）；IDEA 3；DONE 38 |
 | **決策最大編號** | **D1116**（T1189 spec 合併） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
-| **塔台版本** | Control Tower **v6.14.0**（第一百七十九 session 起；本機 skill 檔已是 6.15.0，下個 session 生效） |
+| **塔台版本** | Control Tower **v6.15.0**（第一百八十一 session 起） |
 | **unit test 基線** | `main`：**12,255 passed / 694 files**（T1173 `38d0cd64`；T1174 同全套、只有 `CT_RUN_MODE` 繼承 1 檔，已修 `72ee286e`）；typecheck 0 / 0 |
 | **舊值** | 瘦身前的長版本見 [`_archive/state-snapshots/2026-Q4-b.md`](_archive/state-snapshots/2026-Q4-b.md)〈基本資訊舊值〉 |
 
