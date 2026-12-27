@@ -225,11 +225,11 @@
 
 ## Recovery 提示期間的 `pty:create`（T0578 / BUG-146）
 
-- BAT 重開、Terminal Server 存活且有 PTY 時，main `ptyManager.holdCreates(...)`，`pty:create`（`electron/handlers/pty.ts`）在 hold 中等 `whenCreatesReleased`。🔴 Recovery 提示回答前不得 spawn direct shell：此時 PtyManager 尚未連上任何 Terminal Server，T0578 前的 create 走 direct node-pty，同 id 在 Electron 主程序下另起一個 shell（選「保留」後仍存活，輸出併入同 id；T0578 隔離實例實測 `pwsh.exe` 1 個）。
+- BAT 重開、Terminal Server 存活且有 PTY 時，main `ptyManager.holdCreates(...)`，`pty:create`（`electron/handlers/pty.ts`）在 hold 中等 `whenCreatesReleased`。🔴 Recovery 提示回答前不得 spawn direct shell：此時 PtyManager 尚未連上任何 Terminal Server，create 會在 Electron 主程序下為同 id 另起一個 shell。
 - 放行：「保留」→ `releaseCreatesOnReplayList()`（存活 id 冪等 skip）；「重新開始」→ 舊 server 結束、fork 新 server 後 `releaseCreates(...)`。
-- helper 派工（T0580）：`createWithCommand` 最多等 `HELPER_CREATE_HOLD_WAIT_MS` = 2 s，仍未放行 → `RECOVERY_PENDING`，之後也不建立。🔴 不要改成無限等待：helper 逾時 exit 1 後 Worker 仍會在回答後建立，塔台以為失敗而重派 → 同一工單兩個 Worker。
-- 沒有 hold 時（無存活 server / 0 個 PTY / direct / headless）行為不變。
+- helper 派工（T0580）：`createWithCommand` 最多等 `HELPER_CREATE_HOLD_WAIT_MS` = 2 s，仍未放行 → `RECOVERY_PENDING`，之後也不建立。🔴 不要改成無限等待（逾時後才建立 → 塔台重派 → 同一工單兩個 Worker）。
 - View→Reload 後的「重新開始」（BUG-244 / T1006）：fresh-start 先 `ptyManager.releaseServerForFreshStart()` 再 shutdown，只等該 server 的 pid（`waitForServerPidExit`）。🔴 只有 fresh-start 呼叫它，真的當機照舊 recovery，見 [docs](docs/agent-guide/terminal-server-recovery.md)「Recovery「重新開始」不是當機」。
+- reload 的 hold 只從主框架換頁開始（BUG-288 / T1182，`isPageLoadNavigation`，`electron/handlers/pty.ts`）。🔴 不得改回 `did-start-loading`（iframe 也觸發，hold 不會放行）。
 - 安裝程式保留的 PTY holder（PLAN-065 W5 / T0861）：條件全成立（唯一實作 `decideHolderReattach`，`electron/upgrade-interruption.ts`）→ 不跳提示，`holdCreates` 後走「保留」的同一段程式 `reconnectKeptTerminalServer`（`electron/main.ts`）；🔴 hold / 放行 / `RECOVERY_PENDING` 規則不變，接回完成前不 spawn direct shell；其他情況照舊提示。
 - 完整流程、T0576 對照、日誌、驗證清單：[docs/agent-guide/recovery-create-hold.md](docs/agent-guide/recovery-create-hold.md)
 

@@ -799,8 +799,9 @@ export function registerTerminalCommandHandlers(deps: TerminalCommandHandlerDeps
         return {
           ok: false,
           code: RECOVERY_PENDING,
-          error: 'BAT is waiting for the answer to its Terminal Server recovery prompt (BAT was reopened while its Terminal Server kept the terminals running). '
-            + 'Not created: answer the prompt in the BAT window, then dispatch again.',
+          // BUG-288 / T1182: the prompt only comes at startup or after a reload of the first window, and shows there
+          error: 'BAT is waiting for the answer to its Terminal Server recovery prompt (BAT was reopened, or its first window reloaded, while its Terminal Server kept the terminals running). '
+            + 'Not created: answer the prompt in the first BAT window, then dispatch again.',
         } satisfies DispatchRefusal
       }
       // after a recover the surviving ids are registered; after a fresh start none are
