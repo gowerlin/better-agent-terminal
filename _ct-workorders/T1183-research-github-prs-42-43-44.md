@@ -67,7 +67,12 @@ memory_overrides:
 - 回報區：〈#44 對照結論〉〈#43 功能塊與不變式檢查〉〈#42 檢查〉〈驗證結果〉〈建議與拆單〉〈留言草稿〉〈給 CT 塔台的摘要草稿（#43 的 *archive 提醒）〉。
 - 沒有對 GitHub 做任何寫入；沒有改產品程式；暫存 worktree 已移除。
 
----
+## 塔台補充（執行中 #1）
+
+> 2026-12-27 18:37 (UTC+8)，CT 塔台 ADVISORY（BMad-Guide D1347 / D1349，CT 6.15.0 製作中、未發布）；範圍與驗收不變。
+
+- CT 6.15.0 會自己提醒熱區過多（CT issue #3 就是這件事），定案如下：設定鍵 `archive_hint_threshold`（`_tower-config.yaml` 或全域 config，整數 0～10000，預設 300，0 = 關閉）；條件 = 熱區 `_ct-workorders/T*.md` 數 **>** 門檻，**且**歸檔候選（最終態＋超過 `archive_days`）≥ ⌈門檻÷3⌉（預設 100）；位置 = 塔台開工面板一行＋`*clear`／收工清單的非阻擋項；文字草案「📦 熱區已有 N 張工單，其中 M 張可歸檔；建議執行 *archive，減少掃描範圍與 token 消耗。」；不自動 `*archive`、不寫 `awaiting_user` / `user_actions` / `reminders` / `_tower-state.md`。
+- 評估 #43 的功能塊 ⑤（`*archive` 提示橫幅）時請對照上面這套：PR 的條件（總數 ≥ 300、已結 ≥ 100，不看 `archive_days`、門檻寫死）與 CT 的差在哪裡；BAT 該不該做（同一件事兩邊各提醒一次的問題），要做的話怎麼和 CT 對齊（讀同一個 `archive_hint_threshold`／`archive_days`、同一套計數、文字一致，或只在 CT 沒提醒時才顯示）。建議寫進〈建議與拆單〉，〈給 CT 塔台的摘要草稿〉改成回應這份定案。
 
 ## 回報區
 
