@@ -599,9 +599,9 @@
 - 沒有狀態欄位的工單檔（報告）= `UNKNOWN`（`no status`），不算 pending；同編號時有狀態的檔優先（`loadWorkOrders` 去重）。
 - CT 讀檔上限（PLAN-077 W1 / T1139）：`fs:readFile(path, { maxBytes })` 主機端夾在 512 KiB～8 MiB（`clampFileReadLimit`）；CT 讀取帶 `CT_FILE_READ_LIMIT_BYTES` = 4 MiB（`src/lib/file-read-limit.ts`）。🔴 不帶參數的讀取逐字不變（512 KiB、`{ error, size }`、不回 `limit`），非 CT 讀取不帶參數；見 docs「讀檔上限（T1139）」。
 - 決策頁（PLAN-077 W3 / W4，T1140）：只畫前 `DECISIONS_PAGE_SIZE` = 300 列＋「顯示更多」；封存決策的詳情才讀熱檔 `## 封存` 區連結的封存檔（路徑須仍在 `_ct-workorders/` 之下）。🔴 `parseDecisionLog` 輸出與順序不變、不寫 CT 檔；唯一實作 `src/types/decision-log.ts` 與 `DecisionsView.tsx`，見 docs「決策頁：分批顯示與封存決策的詳情」。
-- 重讀時跳過沒變的檔（PLAN-077 W5 / T1141）：先 `fs:stat`，mtime 與 size 都沒變就沿用上一次的結果；唯一實作 `CtReadCache`（`src/lib/ct-read-cache.ts`）。🔴 stat 失敗 / 形狀不符 / 檔案不見 / 上次是錯誤 → 重讀；↻ 一律全部重讀；只在記憶體。見 docs「重讀時跳過沒變的檔（T1141）」。
-- 自動更新：`_ct-workorders/` 內的來源跟既有 `fs.watch` 的 `reloadAll`；`_ct-workorders/` 外的兩層在總覽變成可見與按 ↻ 時重讀，不另外監看、不輪詢。
-- 完整契約、合併規則、分類表、編輯設定（寫入格式、值的檢查、channel、衝突、畫面）、遠端行為、已知限制、驗證清單：[docs/agent-guide/ct-tower-overview.md](docs/agent-guide/ct-tower-overview.md)
+- 重讀時跳過沒變的檔（PLAN-077 W5 / T1141）：mtime 與 size 都沒變就用上次結果，唯一實作 `CtReadCache`（`src/lib/ct-read-cache.ts`）；stamp 取自 `fs:readdir(…, { withStats: true })`（T1186，`electron/handlers/fs.ts`），否則 `fs:stat`。🔴 stamp 失敗 / 形狀不符 / 檔案不見 / 上次錯誤 → 重讀；↻ 全部重讀；只在記憶體。見 docs 同名節。
+- 自動更新：`_ct-workorders/` 內的來源跟既有 `fs.watch` 的 `reloadAll`；`_ct-workorders/` 外的兩層在總覽變成可見與按 ↻ 時重讀，不另監看、不輪詢。
+- 完整說明：[docs/agent-guide/ct-tower-overview.md](docs/agent-guide/ct-tower-overview.md)
 
 ## 右側欄「待辦」分頁（PLAN-068 W4 / T0906）
 

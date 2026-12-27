@@ -1018,7 +1018,8 @@ interface ElectronAPI {
     claim: () => Promise<Array<'ANTHROPIC_API_KEY' | 'ANTHROPIC_AUTH_TOKEN'> | null>
   }
   fs: {
-    readdir: (dirPath: string) => Promise<import('./file').FileEntry[]>
+    /** T1186: `{ withStats: true }` adds `mtimeMs` / `size` to file entries (an older bat-server ignores it) */
+    readdir: (dirPath: string, options?: import('./file').FsReaddirOptions) => Promise<import('./file').FileEntry[]>
     /**
      * T1139: `options.maxBytes` is clamped by the host into 512 KiB … 8 MiB (src/lib/file-read-limit.ts);
      * without options 512 KiB. `limit` (the applied limit) comes back with `File too large` only when

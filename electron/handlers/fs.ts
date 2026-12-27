@@ -93,6 +93,39 @@ function dirIdentity(p: string): string | null {
   } catch { return null }
 }
 
+/** T1186: `fs:readdir(dir, { withStats: true })` (src/types/file.ts `FsReaddirOptions`). */
+interface ReaddirEntry {
+  name: string
+  path: string
+  isDirectory: boolean
+  mtimeMs?: number
+  size?: number
+}
+
+/** T1186: how many files `fs:readdir` `{ withStats: true }` stats at the same time. */
+export const FS_READDIR_STAT_CONCURRENCY = 16
+
+function readdirWithStats(options: unknown): boolean {
+  return !!options && typeof options === 'object' && (options as { withStats?: unknown }).withStats === true
+}
+
+/** Adds `mtimeMs` / `size` to the file entries; a file whose stat fails keeps none (never throws). */
+async function addReaddirStats(entries: ReaddirEntry[]): Promise<void> {
+  const files = entries.filter(e => !e.isDirectory)
+  let next = 0
+  const worker = async () => {
+    while (next < files.length) {
+      const entry = files[next++]
+      try {
+        const st = await fs.stat(entry.path)
+        entry.mtimeMs = st.mtimeMs
+        entry.size = st.size
+      } catch { /* vanished between readdir and stat: no stats */ }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(FS_READDIR_STAT_CONCURRENCY, files.length) }, worker))
+}
+
 export const SYNC_ROOTS_HOST_MANAGED_ERROR =
   'this host builds its fs sandbox from its own workspace registry; synced roots are not used'
 
@@ -301,15 +334,22 @@ export function registerFsHandlers(register: HandlerRegistrar, deps: FsHandlerDe
     return true
   })
 
-  register('fs:readdir', async (_ctx, dirPath: string) => {
+  // T1186 (refs PR #43): optional `{ withStats: true }` adds `mtimeMs` / `size` to each file entry
+  // (stat-ed here, `FS_READDIR_STAT_CONCURRENCY` at a time), so the CT read cache needs no `fs:stat`
+  // per file. A file whose stat fails (it vanished) just has no stats; directories never have them.
+  // Without the option the answer is exactly as before. Only metadata, never content.
+  register('fs:readdir', async (_ctx, dirPath: string, options?: unknown) => {
     if (!isPathAllowed(dirPath)) return []
+    const withStats = readdirWithStats(options)
     const IGNORED = new Set(['.git', 'node_modules', '.next', 'dist', 'dist-electron', '.cache', '__pycache__', '.DS_Store'])
     try {
       const entries = await fs.readdir(dirPath, { withFileTypes: true })
-      return entries
+      const mapped: ReaddirEntry[] = entries
         .filter(e => !IGNORED.has(e.name))
         .sort((a, b) => { if (a.isDirectory() !== b.isDirectory()) return a.isDirectory() ? -1 : 1; return a.name.localeCompare(b.name) })
         .map(e => ({ name: e.name, path: path.join(dirPath, e.name), isDirectory: e.isDirectory() }))
+      if (withStats) await addReaddirStats(mapped)
+      return mapped
     } catch { return [] }
   })
   // T1139 (PLAN-077 W1): optional `{ maxBytes }`, clamped here (`clampFileReadLimit`); only a call

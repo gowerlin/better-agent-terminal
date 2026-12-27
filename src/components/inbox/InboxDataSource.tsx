@@ -21,7 +21,7 @@ import { parseBacklog } from '../../types/backlog'
 import { isWorkOrderFile, parseWorkOrder, type WorkOrderStatus } from '../../types/control-tower'
 import type { DeliverableOrder } from '../../lib/ct-deliverables'
 import { CT_FILE_READ_LIMIT_BYTES } from '../../lib/file-read-limit'
-import { CtReadCache, cachedRead, cachedReadMany } from '../../lib/ct-read-cache'
+import { CtReadCache, cachedRead, cachedReadMany, stampsFromReaddirEntries } from '../../lib/ct-read-cache'
 
 type Read = { kind: 'loaded'; content: string } | { kind: 'missing' } | { kind: 'error'; error: string }
 
@@ -42,9 +42,12 @@ async function readOptional(path: string): Promise<Read> {
   return stat ? { kind: 'error', error: result.error ?? 'Failed to read file' } : { kind: 'missing' }
 }
 
-/** T1141: `readOptional`, skipped when the file did not change since its last successful read. */
-function readOptionalCached(cache: CtReadCache | null | undefined, path: string): Promise<Read> {
-  return cachedRead(cache, 'ct-file', path, () => readOptional(path), read => read.kind === 'loaded')
+/**
+ * T1141: `readOptional`, skipped when the file did not change since its last successful read.
+ * T1186: `knownStamp` — the file's stamp from the `{ withStats: true }` listing (else `fs:stat`).
+ */
+function readOptionalCached(cache: CtReadCache | null | undefined, path: string, knownStamp?: unknown): Promise<Read> {
+  return cachedRead(cache, 'ct-file', path, () => readOptional(path), read => read.kind === 'loaded', knownStamp)
 }
 
 /** T1141: one work order as the Inbox needs it — parsed once per file change. */
@@ -74,9 +77,10 @@ async function globalConfigLayer(folder: string, reload: boolean): Promise<Reado
  */
 export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: boolean; cache?: CtReadCache | null } = {}): Promise<InboxFiles> {
   const ctDir = `${folder}/_ct-workorders`
-  let entries: Array<{ name: string; path: string; isDirectory: boolean }>
+  let entries: Array<{ name: string; path: string; isDirectory: boolean; mtimeMs?: number; size?: number }>
   try {
-    entries = await window.electronAPI.fs.readdir(ctDir)
+    // T1186: stamps for the read cache in the same call (an older bat-server ignores the option)
+    entries = await window.electronAPI.fs.readdir(ctDir, { withStats: true })
   } catch {
     return { hasCtDir: false, state: null, bugs: [], plans: [], orderStatuses: [], readErrors: [] }
   }
@@ -84,11 +88,17 @@ export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: bool
   const readErrors: string[] = []
 
   const cache = opts.cache
+  // T1186: listing stamps by path (work orders) and by name (the four files read by a fixed path)
+  const stamps = stampsFromReaddirEntries(entries)
+  const stampOf = (name: string) => {
+    const entry = entries.find(e => !e.isDirectory && e.name === name)
+    return entry ? stamps.get(entry.path) : undefined
+  }
   const [stateRead, bugRead, backlogRead, configRead, globalLayer] = await Promise.all([
-    readOptionalCached(cache, `${ctDir}/_tower-state.md`),
-    readOptionalCached(cache, `${ctDir}/_bug-tracker.md`),
-    readOptionalCached(cache, `${ctDir}/_backlog.md`),
-    readOptionalCached(cache, `${ctDir}/_tower-config.yaml`),
+    readOptionalCached(cache, `${ctDir}/_tower-state.md`, stampOf('_tower-state.md')),
+    readOptionalCached(cache, `${ctDir}/_bug-tracker.md`, stampOf('_bug-tracker.md')),
+    readOptionalCached(cache, `${ctDir}/_backlog.md`, stampOf('_backlog.md')),
+    readOptionalCached(cache, `${ctDir}/_tower-config.yaml`, stampOf('_tower-config.yaml')),
     globalConfigLayer(folder, opts.reloadGlobal === true),
   ])
   const projectLayer = configRead.kind === 'loaded' ? parseTowerConfigYaml(configRead.content).values : null
@@ -112,7 +122,7 @@ export async function loadInboxFiles(folder: string, opts: { reloadGlobal?: bool
   const loads = await cachedReadMany<OrderLoad>(cache, 'order', orderFiles.map(file => file.path), async (path, i) => {
     const read = await readOptional(path)
     return read.kind === 'loaded' ? { kind: 'loaded', order: parseWorkOrder(orderFiles[i].name, read.content) } : { kind: read.kind }
-  }, load => load.kind === 'loaded')
+  }, load => load.kind === 'loaded', stamps)
   if (cache) {
     const { reused, read } = cache.takeStats('order')
     // T1180: a reload that re-read nothing writes no line.
