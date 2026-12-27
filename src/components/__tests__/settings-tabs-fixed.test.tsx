@@ -112,4 +112,15 @@ describe('SettingsPanel fixed tab bar', () => {
     expect(contentRule).toMatch(/overflow-y:\s*auto/)
     expect(contentRule).toMatch(/min-height:\s*0/)
   })
+
+  it('lets .settings-tabs scroll horizontally in a narrow window (T1184)', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, '../../styles/settings.css'), 'utf8')
+    const tabsRule = css.match(/\.settings-tabs\s*\{[^}]*\}/)?.[0] ?? ''
+    const buttonRule = css.match(/\.settings-tabs button\s*\{[^}]*\}/)?.[0] ?? ''
+
+    expect(tabsRule).toMatch(/overflow-x:\s*auto/)
+    expect(buttonRule).toMatch(/white-space:\s*nowrap/)
+    // overflow clips at the padding box, so the button must not reach past it with a negative margin
+    expect(buttonRule).not.toMatch(/margin-bottom:\s*-/)
+  })
 })
