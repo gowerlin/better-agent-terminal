@@ -4,35 +4,19 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.14.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-27T20:12:48+08:00"
-session: "2026-12-27 17:33 第一百八十 session：`v0.8.5-pre.5` 已發佈（D1099）；PR #42～#44 → T1184～T1186 已進 main、T1187 DONE 等 ff（U-285）、發版 U-286；三個 PR 已留言關閉；破音字 SKILL 需求已轉 CT 塔台；A-64 略過（下一版一起驗收）"
+updated_at: "2026-12-27T20:13:54+08:00"
+session: "2026-12-27 17:33 第一百八十 session：PR #42～#44 → T1184～T1187 全部進 main（T1187 `28bd9c6e`，U-285：A）；正在發 `0.8.5-pre.6`（U-286：A）；破音字 SKILL 需求已轉 CT 塔台"
 next_ids:
   workorder: "T1189"
-  decision: "D1111"
+  decision: "D1113"
   bug: "BUG-289"
   plan: "PLAN-080"
   user: "U-287"
   action: "A-65"
-awaiting_user:
-  - id: "U-285"
-    workorder: "T1187"
-    kind: "decision"
-    source: "tower-question"
-    summary: "斷點 E：T1187（跨工作區共用快取＋快照，四個缺陷修好）驗收全綠、五條判準成立，要不要合併進 main"
-    options: ["A 現在模式 ① 合併進 main 並 push（推薦）", "B 合併進 main、不 push", "C 先不合併"]
-    recommended: "A"
-    created_at: "2026-12-27T20:12:48+08:00"
-  - id: "U-286"
-    workorder: "—"
-    kind: "decision"
-    source: "tower-question"
-    summary: "PR 採用批次（T1184～T1187）完成：要不要發 0.8.5-pre.6"
-    options: ["A 合併後發 0.8.5-pre.6（設定分頁列、reload hold 補強、指揮塔讀檔加速與共用快取），發版後安裝、自動化驗收 BUG-288（含 T1185）與指揮塔切換（推薦）", "B 先不發，等下一批", "C 發，但不做驗收"]
-    recommended: "A"
-    created_at: "2026-12-27T20:12:48+08:00"
 todo:
+  - "`0.8.5-pre.6` 發佈中（U-286：A，D1112）：T1184 設定分頁列、T1185 reload hold `did-stop-loading`、T1186 `withStats`＋切換清空、T1187 共用快取＋快照；綠後更版重點 → CHANGELOG / release-note / README / `npm version` → Pages；發版後 A-65 安裝 → 自動化驗收 BUG-288（PDF 預覽後派工、View→Reload 提示、換頁中止）與指揮塔切換工作區"
   - "使用者需求（2026-12-27 19:4x）：課程／案例影片字幕 TTS 配音的破音字處理技巧做成 SKILL → 素材在 BMad-Guide `courses/ct-bat-bmad-go-sms/tools/tts/`（`polyphone.py`、lexicon / policy TSV），已轉 CT 塔台（BMad-Guide · Tower）處理，BAT 不需動作"
-  - "GitHub PR #42 / #43 / #44 → T1183 DONE（D1100）→ U-281：B（D1101）開四張：T1184 #42 cherry-pick DONE（D1104，進 main `3ea3c637` 已 push，API 額度 USD 2.03）、T1185 reload hold 補 `did-stop-loading` DONE（D1105，`ct/T1185` `9332e18e`，USD 3.71；經合併工單 T1188（模式 ②，USD 1.24）→ U-283：A ff 進 main `ad867ce7`（D1107，分支與 worktree 已刪）；T1186 #43 `withStats`＋切換清空 DONE（D1108，`ct/T1186` `0e89d0ab`，訂閱；CLAUDE.md 到 100,000 上限）→ U-284：A 模式 ① 進 main `a7cb2536`（D1109，分支與 worktree 已刪）→ T1187 #43 共用快取＋快照、T1141 規則改跨工作區保留 8 個 DONE（D1110，`ct/T1187` `6e109fa3`，四個缺陷有重現測試；選做未做→低優先候選）→ U-285；④ 分頁、⑤ archive 橫幅不做；U-282：A（D1102）#44 / #43 / #42 都已留言關閉（#42 在 T1184 進 main 後）；已回 CT 塔台：BAT 不做 archive 提醒"
+  - "GitHub PR #42 / #43 / #44 → T1183 DONE（D1100）→ U-281：B（D1101）開四張：T1184 #42 cherry-pick DONE（D1104，進 main `3ea3c637` 已 push，API 額度 USD 2.03）、T1185 reload hold 補 `did-stop-loading` DONE（D1105，`ct/T1185` `9332e18e`，USD 3.71；經合併工單 T1188（模式 ②，USD 1.24）→ U-283：A ff 進 main `ad867ce7`（D1107，分支與 worktree 已刪）；T1186 #43 `withStats`＋切換清空 DONE（D1108，`ct/T1186` `0e89d0ab`，訂閱；CLAUDE.md 到 100,000 上限）→ U-284：A 模式 ① 進 main `a7cb2536`（D1109，分支與 worktree 已刪）→ T1187 #43 共用快取＋快照、T1141 規則改跨工作區保留 8 個 DONE（D1110，`ct/T1187` `6e109fa3`，四個缺陷有重現測試；選做未做→低優先候選）→ U-285：A 模式 ① 進 main `28bd9c6e`（D1111，分支與 worktree 已刪）；④ 分頁、⑤ archive 橫幅不做；U-282：A（D1102）#44 / #43 / #42 都已留言關閉（#42 在 T1184 進 main 後）；已回 CT 塔台：BAT 不做 archive 提醒"
   - "`v0.8.5-pre.5` 已發佈（2026-12-27 18:37，D1099；T1181 v7 票證樹＋T1182 BUG-288）：macOS runner 排不到 → `rerun --failed` 兩次後全綠；更版重點、CHANGELOG / release-note / README / `npm version` 於 `3bee64b3`；NSIS 不需要；Pages 綠（run `52096476765`）、link-check 1880 / 0 錯、首頁 0.8.5-pre.5；已回訊 CT 塔台版號；A-64 略過（D1103）：BUG-288 安裝版自動化驗收併到下一版（PDF 預覽後派工立即建立、View→Reload 仍跳提示，含 T1185）"
   - "CT 6.15.0 已發佈（2026-12-27 19:27，MINOR，契約不變、BAT 不需升級；BMad-Guide 通知）：熱區 `*archive` 提醒只由 CT 做（`archive_hint_threshold` 預設 300，與 BAT 定案一致）；工單最終態加 ABANDONED、熱區數含前綴工單；`auto-session.md` 第 6 點寫 BAT `>= 0.8.5-pre.5` 的 `RECOVERY_PENDING` 訊息；bmad7 adapter 0.2.2、pstack 0.2.7。本機 CT 仍 6.14.0，要不要升由使用者決定（新塔台 session 生效）；README CT 欄不需改"
   - "BUG-288（high）FIXED（D1096）：專案B TextChat 塔台交辦——派工 `RECOVERY_PENDING`、新分頁空白；根因＝`did-start-loading` 被 iframe（推論 PDF 預覽）觸發 T1006 reload hold、永不放行（兩個執行期都沒有 Recovery 提示，使用者回答的是待辦分頁 A-n）；T1182 DONE → U-279：A 模式 ① 合併進 main `0190df8c`（D1097，分支與 worktree 已刪）→ 發 `0.8.5-pre.5`；打包版驗收（安裝後自動化）：PDF 預覽後派工立即建立、View→Reload 仍跳提示；根因已回訊對方塔台"
