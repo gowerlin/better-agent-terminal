@@ -283,14 +283,15 @@ T1141 起，這些重讀先以 `fs:stat` 比對上一次讀取時的 mtime / siz
   - 讀之前先 `fs:stat`；`mtimeMs` 與 `size` 都等於上一次讀取前取得的值 → 沿用上一次的結果（工單沿用 `parseWorkOrder` 的結果，其他檔沿用讀到的內容），不呼叫 `fs:readFile`。
   - stamp 在讀取**之前**取：兩者之間檔案被寫，下一輪 stamp 不同，會再讀。
   - `fs:stat` 丟例外、回 `null`（檔案不見）、回傳不是 `{ mtimeMs: number, size: number }`（舊 bat-server 的形狀若不同）→ 照舊讀、不留結果。上一次讀取是錯誤 / 檔案不見（`keep` 為假）→ 下一輪照舊讀（所以不存在的 sprint-status 候選、epics 等每輪仍會問一次）。
-  - `clear()`：指揮塔 ↻（`forceRefresh`）、換工作區（`readCacheFor` 只給目前顯示的工作區，切換時丟掉舊的）、面板隱藏（隱藏時沒有監看）；待辦分頁的快取跟著 `InboxDataSource` / `InboxStateSource` 的 effect（換資料夾、卸載就沒有）；待辦分頁的 ↻ 呼叫 `loadInboxFiles` 時不帶快取 = 全部重讀。`clear()` 之前開始的讀取不會把結果放回快取。
+  - ~~`clear()`：指揮塔 ↻（`forceRefresh`）、換工作區（`readCacheFor` 只給目前顯示的工作區，切換時丟掉舊的）、面板隱藏（隱藏時沒有監看）；待辦分頁的快取跟著 `InboxDataSource` / `InboxStateSource` 的 effect（換資料夾、卸載就沒有）；待辦分頁的 ↻ 呼叫 `loadInboxFiles` 時不帶快取 = 全部重讀。~~（T1141 原文；T1187 起改為下一點「跨工作區共用」，U-281：B）`clear()` 之前開始的讀取不會把結果放回快取，也不會分給 `clear()` 之後的讀取。
+  - 跨工作區共用（T1187，參考 PR #43，U-281：B / D1101）：見下方「跨工作區共用快取與切換快照（T1187）」。換工作區、面板隱藏、待辦資料來源卸載都**不再**清快取；↻（指揮塔與待辦分頁）就地清掉該工作區的快取＝全部重讀。`InboxStateSource`（其他工作區的 `⏸N`）仍是自己掛載期間的一份，不進共用池。
   - 檔案離開目錄 → 該檔的結果被丟掉（`cachedReadMany` 後 `retain`）。
   - 工單一次最多 `CT_READ_CONCURRENCY` = 8 個同時 stat / 讀（原本逐張依序）；結果依檔名順序處理，去重與排序不變。
   - 套用範圍：指揮塔的熱區工單、`_bug-tracker.md`、`_backlog.md`（含補優先級讀的 PLAN 檔）、`_decision-log.md`、`_tower-state.md` / `_tower-config.yaml`、epics、sprint-status；待辦分頁的 `_tower-state.md`、`_bug-tracker.md`、`_backlog.md`、`_tower-config.yaml` 與每張熱區工單、其他工作區的 `InboxStateSource`。封存區（含封存才讀）不經快取（只在切換與 ↻ 時讀）。
   - 🔴 不新增 IPC（`fs:stat` / `fs:readFile` / `fs:readdir` 原有 proxied channel）、不寫任何 CT 檔、快取只在記憶體。
   - 列目錄一併取 stamp（T1186，參考 PR #43）：指揮塔 `loadWorkOrders` 與待辦分頁 `loadInboxFiles` 列 `_ct-workorders/` 時帶 `fs:readdir(dir, { withStats: true })`；主機端（`electron/handlers/fs.ts` `addReaddirStats`）以 `FS_READDIR_STAT_CONCURRENCY` = 16 個並行 stat，替每個**檔案**加上 `mtimeMs` / `size`（目錄不加；單一檔 stat 失敗 = 那一筆沒有 stats，其他照常；整個目錄讀不到照舊回 `[]`；只有中繼資料、不含內容；沿用 `isPathAllowed`）。不帶參數的呼叫回傳逐字不變；preload 只有傳了 options 才多送第二個參數（其他呼叫者送出的內容不變）。遠端：path-aware 只轉第一個字串參數（`first-string`），回傳的 `path` 照舊轉換、其他欄位原樣保留；不新增 channel、不改 `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`。
   - 快取怎麼用：`stampsFromReaddirEntries`（`src/lib/ct-read-cache.ts`）把列目錄的結果轉成 `path → stamp`，`cachedReadMany(…, knownStamps)` / `cachedRead(…, knownStamp)` 拿到**可用**的 stamp 就不呼叫 `fs:stat`；沒有 stamp 或形狀不符 → 照舊 `fs:stat`。舊 bat-server 不認得這個參數、回傳沒有 stats → 每檔 `fs:stat`，結果與 T1141 相同（`src/components/__tests__/ct-readdir-withstats-t1186.test.tsx`）。列目錄也發生在讀檔之前，「stamp 在讀取之前取」的規則不變。待辦分頁的 `_tower-state.md` / `_bug-tracker.md` / `_backlog.md` / `_tower-config.yaml` 以檔名從同一份列表取 stamp；指揮塔的這幾個檔各自讀取（不經列表），照舊 `fs:stat`。封存區列目錄不帶參數。
-  - 換工作區清空畫面（T1186，PR #43 的最小版）：`ControlTowerPanel` 在工作區改變的**同一次 render** 清空工單、讀取錯誤、sprint、BUG、Backlog、決策、BMad、封存資料與總覽輸入，`loading` 設為真（下一次載入結束它），工單 baseline 重設（BUG-127：回切時不報離開期間的狀態變化）；新工作區的資料讀到才顯示，不會短暫出現上一個工作區的工單。原本清總覽輸入的 effect 併進這一段。不做快照、不跨工作區共用快取（T1187）。
+  - 換工作區清空畫面（T1186，PR #43 的最小版）：`ControlTowerPanel` 在工作區改變的**同一次 render** 清空工單、讀取錯誤、sprint、BUG、Backlog、決策、BMad、封存資料與總覽輸入，`loading` 設為真（下一次載入結束它），工單 baseline 重設（BUG-127：回切時不報離開期間的狀態變化）；新工作區的資料讀到才顯示，不會短暫出現上一個工作區的工單。原本清總覽輸入的 effect 併進這一段。T1187 起：切回看過的工作區（共用池裡還有它的快照）時改為先顯示快照，沒有快照時照這裡清空。
   - 實測（T1186，本機 Windows 11，合成工作區：533 張工單各約 18 KB＋狀態檔 35 KB＋決策日誌 91 KB；「沒有檔案變更」一輪 = 列目錄＋每檔 stamp，即 T1141 快取在讀檔前要做的事；暖身 1 次後 7 次中位數；同一份程式在同一次執行裡量新舊兩種呼叫方式）：
 
 | 情境 | 主機 handler 直接呼叫 | localhost WSS（headless bat-server） | 呼叫次數 |
@@ -300,7 +301,7 @@ T1141 起，這些重讀先以 `fs:stat` 比對上一次讀取時的 mtime / siz
 
     回應總量相近（約 103 KiB）。本機 Electron IPC 沒有量（測試環境沒有 Electron renderer）。〔推論〕真實網路的遠端工作區每輪省下約 535 ÷ 8 ≈ 67 批 stat 往返，指揮塔與待辦分頁各一份。
 - 日誌：每輪工單一行 `[ct-read-cache] panel orders: <N> unchanged, <M> read` / `inbox orders: …`（只有數字，不記路徑與內容）。
-- 行為變化：drift 遙測（`ctDrift.log`，T0348）只在工單被重新解析時送（每次檔案變更一次），不再每輪重送。
+- 行為變化：drift 遙測（`ctDrift.log`，T0348）只在工單被重新解析時送（每次檔案變更一次），不再每輪重送。T1187 起改在共用的 `loadCtWorkOrder` 裡送：誰先解析（指揮塔或待辦分頁）都送一次；同一 renderer 內換工作區再回來、沒有變更的檔不再送。
 - 實測（T1141，本機 Windows 11，T1137 的合成工作區 `ws-533wo-1300x70-state0.035`：533 張工單＋決策日誌 1,300 列＋狀態檔 35 KB；一輪 = readdir＋每張工單＋決策日誌＋狀態檔；暖身 1 次後 7 次中位數）：
 
 | 情境 | Electron 45.2.1 IPC | 讀到的內容 | localhost WSS | WSS 回應 frame |
@@ -314,7 +315,35 @@ T1141 起，這些重讀先以 `fs:stat` 比對上一次讀取時的 mtime / siz
 - 已知限制：
   - mtime 與 size 都不變的改寫（同一毫秒內寫入同樣長度的不同內容、或工具刻意還原 mtime）不會被看到，要按 ↻ 或等下一次變更。
   - 第一輪多了每檔一次 `fs:stat`（遠端多 535 次小往返；以 8 個並行抵消）。T1186 起列目錄帶回 stamp 的主機不再 stat 列表裡的檔；舊 bat-server 照舊。
-  - 指揮塔與待辦分頁各有一份快取（各自 stat），不共用結果。
+  - ~~指揮塔與待辦分頁各有一份快取（各自 stat），不共用結果。~~ T1187 起共用（見下一節）。
+
+## 跨工作區共用快取與切換快照（T1187）
+
+- 用途：回到看過的工作區時不重讀沒變的檔、畫面先顯示上次的內容（參考外部 PR #43 的 ②；T1183 認同方向並找到四個缺陷；U-281：B 採用並改 T1141 規則，D1101）。
+- 🔴 規則（T1141 規則改變，其餘不變）：
+  - 同一個 renderer 內，指揮塔與待辦分頁對同一個工作區用**同一份** `CtReadCache`（`getSharedCtReadCache(folder)`），保留最近 `CT_SHARED_CACHE_MAX_WORKSPACES` = 8 個工作區（LRU；第 9 個擠掉最久沒用的，被擠掉的那份就地 `clear()`）。每次載入時才向池子要快取、不持有，所以被擠掉後拿到的是新的一份、不會拿著脫離池子的那份。
+  - 不同視窗（detached、遠端 profile）各自一個 renderer、各自一份模組狀態，不跨視窗共用。
+  - 其餘 T1141 規則不變：stamp 在讀取前取得；stat / stamp 失敗、形狀不符、檔案不見、上次是錯誤 → 重讀；↻ 一律全部重讀；只在記憶體（不持久化）。T1139 讀檔上限、`acquireDirWatch`、`inboxVerdict`、「唯讀、不新增 channel」、T1186 的 `withStats` fallback 不變。
+  - 同時冷讀：同一個 (kind, 路徑, stamp) 已在讀時，後到的呼叫者拿同一個 promise（每檔只讀、只解析一次）；`clear()` 之後的讀取不會拿到 `clear()` 之前的那個。每次載入的 `[ct-read-cache] … unchanged, … read` 用自己的計數（`statsOut`），兩個呼叫者不互相吃掉。
+- 快照：指揮塔每個載入在套用結果後把結果存進該工作區的快照（工單、讀取錯誤、sprint、BUG、Backlog、決策、BMad、總覽的狀態檔 / project 設定）；換到看過的工作區時，在同一次 render 先顯示快照，`loading` 照舊為真，重讀完成後更正。工單 baseline 重設，這次重讀不跳 toast（BUG-127）。沒有快照（沒看過、被 LRU 擠掉、↻ 後）→ T1186 的同步清空。不存：封存清單（跟著「含封存」開關讀）、global / 預設設定層（總覽顯示時重讀）、展開的卡片。🔴 讀快照（`peekWorkspacePanelSnapshot`）是純讀取、不改 LRU 順序，在 render 期間呼叫；寫快照只在載入完成後（不在 render 期間），StrictMode 雙 render 沒有副作用。
+- PR #43 的四個缺陷與修法（T1183 指出；重現測試 `src/components/__tests__/ct-shared-read-cache-defects-t1187.test.tsx`，在 PR #43 head `0b862cf5` 上 5 項全部失敗，修正後通過）：
+  1. **同一個 kind 兩種結果形狀**：指揮塔與待辦分頁都用 `ct-file` / `order` 讀同一路徑，但錯誤形狀不同（指揮塔 `{ kind: 'error', error: CtReadError }`，待辦分頁字串或沒有）；共用（in-flight）時對方的錯誤交過來，指揮塔失去「檔案太大」的訊息。修法：**兩邊共用同一個讀檔＋解析函式**（`readCtFile` / `readCtFileCached` 給 `ct-file`，`loadCtWorkOrder` / `readCtWorkOrdersCached` 給 `order`，都在 `src/lib/ct-read-cache.ts`），一個 kind 只有一種形狀；待辦分頁需要字串時取 `error.error`。取捨：kind 分開比較簡單，但同時冷讀時兩邊各讀一次、也不能沿用對方的結果，失去共用的意義。錯誤標籤一律 `_ct-workorders/<檔名>`。`readCtFile` 自 `ControlTowerPanel.tsx` 移到這裡，原名照舊從面板 re-export。
+  2. **drift 遙測漏送**：`ctDrift.log` 原本寫在指揮塔自己的載入裡，待辦分頁先解析、指揮塔沿用時就不送。修法：移到共用的 `loadCtWorkOrder`，以「解析結果第一次產生」為準送一次。
+  3. **↻ 刪掉整個槽**：PR 的 `clearSharedCtReadCache(folder)` 把槽從池子刪掉，待辦資料來源拿著的那份脫離共用池，下一次變更時全部重讀、也不再與指揮塔共用。修法：↻ 就地 `clear()` 並丟掉快照，槽留在池子裡；呼叫者每次載入才向池子要快取。
+  4. **池子的鍵一律小寫**：`toPathKey` 轉小寫讓大小寫敏感主機上的 `/home/u/Proj` 與 `/home/u/proj` 共用一槽（也共用快照，切換時會短暫顯示另一個資料夾的工單）。修法：新增 `toFolderIdentityKey`（`src/utils/filePathKey.ts`）：分隔字元與尾端斜線的處理同 `toPathKey`，只在 Windows 路徑（磁碟代號 `C:/…`、UNC `//server/…`）轉小寫；`toPathKey` 本身與其他呼叫者不變。
+- 測試：上述缺陷檔；`src/components/__tests__/ct-shared-read-cache-t1187.test.tsx`（LRU 第 9 個擠掉最舊的、↻ 就地清、讀快照不改 LRU、同時冷讀每檔一次、待辦資料來源卸載後再掛載不重讀、切回顯示快照且不讀不 stat 沒變的工單、重讀更正快照且不跳 toast、沒看過的工作區照 T1186 清空、StrictMode 下 A → B → A → B、面板隱藏後再顯示不重讀）。T1141 / T1186 / T1139 既有測試不改照過。
+- 實測（T1187，jsdom＋零延遲的 mock fs，合成工作區 533 張工單各約 18 KB＋狀態檔 35 KB＋決策日誌 91 KB；指揮塔＋待辦資料來源同時掛載，A → B → 切回 A 的第一輪；暖身 1 次後 7 次中位數；同一份量測測試在修改前 `ae9af781` 與修改後各跑一次）：
+
+| 情境 | `fs:readFile` 次數 | 讀到的內容 | `fs:stat` 次數 | A 的工單第一次出現 | 到不再 loading |
+|---|---|---|---|---|---|
+| 修改前（T1186：切換即清、兩邊各一份） | 1,080 | 19.9 MB | 24 | 36 ms | 108.5 ms |
+| 修改後（共用、保留、快照） | 11（都是不存在、每輪照規則會問的檔） | 0 | 24 | 28.1 ms（同一次 render 的快照） | 123.5 ms |
+
+  時間只反映 jsdom 裡 render 533 張卡片的成本（mock fs 沒有延遲，兩版的總時間在雜訊內）；本機 Electron IPC 與遠端工作區沒有量。〔推論〕遠端工作區切回時省下約 1,080 次讀檔往返與約 20 MB 傳輸（指揮塔與待辦分頁各一份），畫面在送出任何 IPC 之前就有內容。24 次 `fs:stat` 是指揮塔各自讀取的根目錄檔與不存在的候選檔（選做「沿用列目錄的 stamp」未做，見 T1187 回報區）。
+- 已知限制：
+  - 記憶體：最多 8 個工作區的解析結果與 `ct-file` 原文（含決策日誌）留在 renderer，換工作區不釋放；被擠掉或關窗才釋放。
+  - 快照是上次離開時的內容：離開期間的變更在重讀完成前看不到（`loading` 為真期間）。
+  - 測試換一個 `window.electronAPI`（不同的 `fs.readFile`）時池子重來（`syncBinding`），讓測試彼此隔離；app 內同一 renderer 不會換。
 
 ## 已知限制
 
