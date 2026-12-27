@@ -4,16 +4,27 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.14.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-27T17:49:27+08:00"
+updated_at: "2026-12-27T18:32:12+08:00"
 session: "2026-12-27 17:33 第一百八十 session：BUG-288 / T1182 已合併進 main `0190df8c`，正在發 `0.8.5-pre.5`（T1181＋T1182）"
 next_ids:
   workorder: "T1183"
   decision: "D1098"
   bug: "BUG-289"
   plan: "PLAN-080"
-  user: "U-280"
+  user: "U-281"
   action: "A-64"
+awaiting_user:
+  - id: "U-280"
+    workorder: "—"
+    kind: "decision"
+    source: "tower-question"
+    summary: "GitHub 外部 PR #42（設定分頁列固定）、#43（指揮塔切換工作區效能）、#44（與 BUG-288 同根因的修正）要怎麼處理"
+    options: ["A 開一張評估工單一次看三個（#44 對照 T1182 看兩個防呆有沒有漏；#43 / #42 看能否收、怎麼收），評估後逐一決定（推薦）", "B #44 現在留言關閉（已由 T1182 修），#42 / #43 開評估工單", "C 先不處理"]
+    recommended: "A"
+    created_at: "2026-12-27T18:32:12+08:00"
 todo:
+  - "GitHub PR #42 / #43 / #44（外部貢獻者，2026-12-25 送出，CI 未跑）→ U-280；#44 與 BUG-288 同根因，已由 T1182 修，更版重點註明"
+  - "`0.8.5-pre.5` 發佈中：run `52090566458`，macOS runner 排不到 → `rerun --failed` 兩次（第二次只剩 `server-bundle (darwin-arm64, macos-15)`）；綠後 `gh release edit`（草稿在 scratchpad）→ CHANGELOG / release-note / README 第 70 行（v7 票證樹 `>= 0.8.5-pre.5`）/ `npm version` → Pages / link-check"
   - "BUG-288（high）FIXED（D1096）：專案B TextChat 塔台交辦——派工 `RECOVERY_PENDING`、新分頁空白；根因＝`did-start-loading` 被 iframe（推論 PDF 預覽）觸發 T1006 reload hold、永不放行（兩個執行期都沒有 Recovery 提示，使用者回答的是待辦分頁 A-n）；T1182 DONE → U-279：A 模式 ① 合併進 main `0190df8c`（D1097，分支與 worktree 已刪）→ 發 `0.8.5-pre.5`；打包版驗收（安裝後自動化）：PDF 預覽後派工立即建立、View→Reload 仍跳提示；根因已回訊對方塔台"
   - "A-63 完成（D1095）：使用者在 0.8.5-pre.4 實機核對專案B TextChat 史詩頁，補齊故事檔後 M2 18/18 Done、0 個未建檔，T1178 以真實資料驗收通過"
   - "T1181 DONE（D1093）：v7.3.0 票證樹列表 → U-278：A 已合併進 main `c47fe13e`（模式 ①，D1094；分支與 worktree 已刪，未 push、未發版，等下一批一起發）；全套 test:unit 701 檔過；自造 v7 樣本實測兩頁計數與列表一致、v6 不回歸；T0699 三處更正已轉 BMad-Guide；後續候選：取得 Amelia 實際產出的 v7 專案後實機驗收"
