@@ -4,9 +4,9 @@ schema_kind: workorder
 id: T1171
 title: "修 BUG-286：「以 VS Code 開啟」不再 10 秒後關掉 VS Code；Windows 預設 `code`／`.cmd` 能用、失敗都提示、設定說明更正、補測試"
 type: bugfix
-status: FIXED
+status: DONE
 started_at: "2026-12-21T14:39:32+0800"
-updated_at: "2026-12-21T14:51:28+0800"
+updated_at: "2026-12-27T21:22:53+0800"
 completed_at: "2026-12-21T14:51:28+0800"
 session_ids:
   - "375622ea-e4ed-4027-bd6a-63b96926995e"
@@ -49,7 +49,7 @@ memory_overrides:
 
 - **工單編號**：T1171
 - **類型**：bugfix
-- **狀態**：FIXED
+- **狀態**：DONE（原 FIXED，2026-12-27 塔台收尾補記）
 - **優先級**：P2
 - **對應**：BUG-286
 - **建立時間**：2026-12-21 14:38 (UTC+8)
@@ -177,3 +177,7 @@ T1170 查明（D1058）：`shell:open-in-editor`（`electron/main.ts:4066-4085`�
 
 - **狀態**：FIXED（實作完成，待 BAT 內實機驗收：側欄右鍵「以 VS Code 開啟」）
 - **session_id**：375622ea-e4ed-4027-bd6a-63b96926995e
+
+## 塔台收尾補記（2026-12-27 21:22 (UTC+8)，第一百八十一 session）
+
+- 狀態 FIXED → DONE（R-G003）：BUG-286 已於 `v0.8.5-pre.1` 實機驗收通過並 CLOSED（A-60，D1065）；`ct/T1171`、`ct-merge/T1171` 已刪（U-269：A，D1066）。不需再做任何事。
