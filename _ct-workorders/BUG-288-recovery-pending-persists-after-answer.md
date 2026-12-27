@@ -67,6 +67,12 @@ T1182 先由日誌找出根因，再決定修法。
 - 測試：`electron/__tests__/recovery-reload-hold-iframe-t1182.test.ts`（修正前 7 / 7 失敗、修正後通過）；文件：CLAUDE.md 同節、`docs/agent-guide/recovery-create-hold.md`。
 - 待驗收：打包版開 Files 分頁的 PDF 預覽後派工，應立即建立（不再 `RECOVERY_PENDING`）；View→Reload 仍跳提示（有存活 PTY 時）。
 
+## 殘留缺口（T1183，D1100）
+
+- T1182 沒涵蓋：主框架換頁在提交前被取消，或換頁途中 renderer 當掉時，Electron 45.2.1 兩個 fail 事件都不送、只送 `did-stop-loading`，reload hold 一樣不放（T1183 實測 S1 / S5～S7）。`main.ts` 註解「a cancelled one (ERR_ABORTED: `did-fail-provisional-load` only)」在 Electron 45 不成立（`did-fail-provisional-load` 只在已提交的錯誤頁送出）。
+- BAT 主視窗目前沒有呼叫 `webContents.stop()`，所以會遇到的只有「View→Reload 途中 renderer 當掉」；卡住後再做一次 View→Reload 就會放行。嚴重度低於原 BUG-288（iframe 每次都會觸發）。
+- 修法（參考 PR #44）：加 `did-stop-loading` 放行，並在 probe 期間加保護（否則一般 reload 會在 `await probe` 時被提前放行），同時更正註解與 docs。→ U-281。
+
 ## 驗收
 
 - 回答 Recovery 提示後，同一個主程式的生命期內（含另開視窗 / 重新載入）helper 派工不再回 `RECOVERY_PENDING`；真的還在等回答時，錯誤訊息說得出提示在哪裡。

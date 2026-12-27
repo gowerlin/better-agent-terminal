@@ -283,3 +283,9 @@ PR head `42597218`（3 檔 +139／−10）。改動：`.settings-tabs` 移出 `.
 ### Commit
 
 - 只 commit 本工單檔：開工 `e5763d1c`（`chore: T1183 start (ct)`）；收工 commit 見本工單的最後一個 commit（`chore: T1183 closeout … (ct)`）。沒有產品 commit、沒有 push。
+
+## 塔台收單補記（2026-12-27 18:46 (UTC+8)，D1100）
+
+- 核對：收工 `451bbee5` 只改本工單檔；主 checkout 乾淨；暫存 worktree 與 `refs/ct-review/*` 已清；沒有對 GitHub 寫入。七節齊全。
+- 塔台採信：#44 指出 T1182 的真實缺口（主框架換頁未提交就取消、換頁途中 renderer 當掉 → Electron 45.2.1 只送 `did-stop-loading`），附 Electron 原始碼與實測 S1～S7；已補記進 BUG-288。#43 ② 的去重缺陷屬推論（未實機重現），採用前修。
+- 下一步交使用者：採用範圍 U-281、PR 留言與關閉 U-282。
