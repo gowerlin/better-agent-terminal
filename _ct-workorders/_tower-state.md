@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.14.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-27T11:59:30+08:00"
-session: "2026-12-27 11:59 第一百七十九 session 開工：CT v6.14.0、BAT `0.8.5-pre.4`；無進行中工單、無待決；main 有 T1181 未發版（下一批 pre.5）"
+updated_at: "2026-12-27T17:33:42+08:00"
+session: "2026-12-27 17:33 第一百八十 session 開工：CT v6.14.0、BAT `0.8.5-pre.4`；無進行中工單、無待決；main 有 T1181 未發版（下一批 pre.5）"
 next_ids:
   workorder: "T1182"
   decision: "D1096"
@@ -57,6 +57,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🌅 **第一百八十 session 開工**（2026-12-27 17:33 (UTC+8)，CT v6.14.0、BAT `0.8.5-pre.4`；塔台 session `4bd2577b-135d-4553-bda0-c6a3611d17b6`）：宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 93 / BUG 20 / PLAN 19 / EXP 1，無非終態工單；`apiCreditWorker` 剩餘估計 76.3193 / 200（本期到 2027-01-05）；`ctReadLimitBytes` 4 MiB，熱檔都在預算內。
+>
 > 🌅 **第一百七十九 session 開工**（2026-12-27 11:59 (UTC+8)，CT v6.14.0、BAT `0.8.5-pre.4`；塔台 session `a590edcf-05c5-45a5-8897-4405d3aede6b`）：宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 93 / BUG 20 / PLAN 19 / EXP 1，無非終態工單；`apiCreditWorker` 剩餘估計 76.3193 / 200（本期到 2027-01-05）。
 >
 > 🛏 **第一百七十八 session 收工**（2026-12-25 13:50 (UTC+8)，CT v6.13.0、BAT `0.8.5-pre.4`；塔台 session `e3ea513c-9fb6-4111-b80a-3e6c0a736c56`）：T1178～T1181 DONE、已合併；`v0.8.5-pre.4` 已發佈；T1181 未發版；封存 Session 175～176 快照；已 push。
