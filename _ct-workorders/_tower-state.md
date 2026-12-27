@@ -2,10 +2,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.13.0"
+ct_version: "6.14.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-25T13:50:43+08:00"
-session: "2026-12-25 13:50 第一百七十八 session 收工：T1178～T1181 DONE、已合併；`v0.8.5-pre.4` 已發佈（D1092）；T1181 未發版（下一批 pre.5）；無進行中工單、無待決"
+updated_at: "2026-12-27T11:59:30+08:00"
+session: "2026-12-27 11:59 第一百七十九 session 開工：CT v6.14.0、BAT `0.8.5-pre.4`；無進行中工單、無待決；main 有 T1181 未發版（下一批 pre.5）"
 next_ids:
   workorder: "T1182"
   decision: "D1096"
@@ -57,6 +57,8 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
+> 🌅 **第一百七十九 session 開工**（2026-12-27 11:59 (UTC+8)，CT v6.14.0、BAT `0.8.5-pre.4`；塔台 session `a590edcf-05c5-45a5-8897-4405d3aede6b`）：宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 93 / BUG 20 / PLAN 19 / EXP 1，無非終態工單；`apiCreditWorker` 剩餘估計 76.3193 / 200（本期到 2027-01-05）。
+>
 > 🛏 **第一百七十八 session 收工**（2026-12-25 13:50 (UTC+8)，CT v6.13.0、BAT `0.8.5-pre.4`；塔台 session `e3ea513c-9fb6-4111-b80a-3e6c0a736c56`）：T1178～T1181 DONE、已合併；`v0.8.5-pre.4` 已發佈；T1181 未發版；封存 Session 175～176 快照；已 push。
 
 > 最後更新:2026-12-25 13:50 (UTC+8) — **第一百七十八 session 收工**：交接見起手式「第一百七十九 session 起手」。
@@ -128,7 +130,7 @@ reminders:
 ### 第一百七十九 session 起手（第一百七十八 session 收工交接，2026-12-25 13:50 (UTC+8)）
 - 熱區無進行中工單；沒有待你決定 / 待你執行
 - 本機 BAT `0.8.5-pre.4`（最新預覽版，D1092）；main 另有 T1181（`c47fe13e`，v7 票證樹列表）未發版 → 下一批一起發 `0.8.5-pre.5`（U-278：A）
-- CT 6.14.0 已發佈（BMad-Guide D1338，MINOR、`bat_contract` 2 不變、BAT 不需升級）；本機 CT 6.13.0，要不要升由使用者決定（新塔台 session 才生效）
+- CT 6.14.0 已發佈（BMad-Guide D1338，MINOR、`bat_contract` 2 不變、BAT 不需升級）；本機 CT 已升 6.14.0（第一百七十九 session 起生效）
 - BMad 史詩／工作流程頁：v6 經典＋spec（T1178，專案B TextChat 真實資料驗收通過 D1095）、v7 票證樹（T1181，自造樣本實測）；後續候選：有 Amelia 實際產出的 v7 專案時實機驗收、經典流程史詩狀態改讀 sprint-status `epic-N`（會改畫面，要決策）、headless bat-server 啟動印版本
 - worktree 工單的執行中補充寫在 `$CT_HOME` 的工單，不寫 worktree 副本（L188）
 - 同改 `package.json` / lock / CLAUDE.md 的 worktree 工單依序派（D1067）；CLAUDE.md 目前 99,996 字元，再加內容要同時精簡
