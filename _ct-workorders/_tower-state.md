@@ -15,7 +15,8 @@ next_ids:
   action: "A-64"
 todo:
   - "GitHub PR #42 / #43 / #44（外部貢獻者，2026-12-25 送出，CI 未跑）→ U-280：A（D1098）→ T1183 評估（研究、唯讀、不對 GitHub 寫入）；#44 與 BUG-288 同根因，已由 T1182 修，更版重點註明，發版後留言"
-  - "`0.8.5-pre.5` 發佈中：run `52090566458`，macOS runner 排不到 → `rerun --failed` 兩次（第二次只剩 `server-bundle (darwin-arm64, macos-15)`）；綠後 `gh release edit`（草稿在 scratchpad）→ CHANGELOG / release-note / README 第 70 行（v7 票證樹 `>= 0.8.5-pre.5`）/ `npm version` → Pages / link-check"
+  - "`0.8.5-pre.5` 發佈中：run `52090566458`，macOS runner 排不到 → `rerun --failed` 兩次（第二次只剩 `server-bundle (darwin-arm64, macos-15)`）；綠後 `gh release edit`（草稿在 scratchpad）→ CHANGELOG / release-note / README 第 70 行（v7 票證樹 `>= 0.8.5-pre.5`）/ `npm version` → Pages / link-check → 回訊 CT 塔台（BMad-Guide · Tower）確認 BUG-288 版號（CT 6.15.0 auto-session.md 第 6 點要用）、#44 留言"
+  - "CT 6.15.0 ADVISORY（BMad-Guide D1347 / D1349）：CT 加熱區 `*archive` 提醒（`archive_hint_threshold` 預設 300、歸檔候選 ≥ ⌈門檻÷3⌉）；BAT 已回覆目前不做、PR #43 的橫幅交 T1183 評估是否對齊（已補進 T1183 執行中 #1），結果與使用者裁示後再通知 CT"
   - "BUG-288（high）FIXED（D1096）：專案B TextChat 塔台交辦——派工 `RECOVERY_PENDING`、新分頁空白；根因＝`did-start-loading` 被 iframe（推論 PDF 預覽）觸發 T1006 reload hold、永不放行（兩個執行期都沒有 Recovery 提示，使用者回答的是待辦分頁 A-n）；T1182 DONE → U-279：A 模式 ① 合併進 main `0190df8c`（D1097，分支與 worktree 已刪）→ 發 `0.8.5-pre.5`；打包版驗收（安裝後自動化）：PDF 預覽後派工立即建立、View→Reload 仍跳提示；根因已回訊對方塔台"
   - "A-63 完成（D1095）：使用者在 0.8.5-pre.4 實機核對專案B TextChat 史詩頁，補齊故事檔後 M2 18/18 Done、0 個未建檔，T1178 以真實資料驗收通過"
   - "T1181 DONE（D1093）：v7.3.0 票證樹列表 → U-278：A 已合併進 main `c47fe13e`（模式 ①，D1094；分支與 worktree 已刪，未 push、未發版，等下一批一起發）；全套 test:unit 701 檔過；自造 v7 樣本實測兩頁計數與列表一致、v6 不回歸；T0699 三處更正已轉 BMad-Guide；後續候選：取得 Amelia 實際產出的 v7 專案後實機驗收"
