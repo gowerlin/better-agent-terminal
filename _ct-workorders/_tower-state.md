@@ -15,7 +15,7 @@ next_ids:
   action: "A-65"
 todo:
   - "GitHub PR #42 / #43 / #44（外部貢獻者，2026-12-25 送出，CI 未跑）→ U-280：A（D1098）→ T1183 評估（研究、唯讀、不對 GitHub 寫入）；#44 與 BUG-288 同根因，已由 T1182 修，更版重點註明，發版後留言"
-  - "`v0.8.5-pre.5` 已發佈（2026-12-27 18:37，D1099；T1181 v7 票證樹＋T1182 BUG-288）：macOS runner 排不到 → `rerun --failed` 兩次後全綠；更版重點、CHANGELOG / release-note / README / `npm version` 於 `3bee64b3`；NSIS 不需要；Pages / link-check 待確認；已回訊 CT 塔台版號；A-64 安裝後派 BUG-288 安裝版自動化驗收（PDF 預覽後派工立即建立、View→Reload 仍跳提示）；#44 留言待 T1183"
+  - "`v0.8.5-pre.5` 已發佈（2026-12-27 18:37，D1099；T1181 v7 票證樹＋T1182 BUG-288）：macOS runner 排不到 → `rerun --failed` 兩次後全綠；更版重點、CHANGELOG / release-note / README / `npm version` 於 `3bee64b3`；NSIS 不需要；Pages 綠（run `52096476765`）、link-check 1880 / 0 錯、首頁 0.8.5-pre.5；已回訊 CT 塔台版號；A-64 安裝後派 BUG-288 安裝版自動化驗收（PDF 預覽後派工立即建立、View→Reload 仍跳提示）；#44 留言待 T1183"
   - "CT 6.15.0 ADVISORY（BMad-Guide D1347 / D1349）：CT 加熱區 `*archive` 提醒（`archive_hint_threshold` 預設 300、歸檔候選 ≥ ⌈門檻÷3⌉）；BAT 已回覆目前不做、PR #43 的橫幅交 T1183 評估是否對齊（已補進 T1183 執行中 #1），結果與使用者裁示後再通知 CT"
   - "BUG-288（high）FIXED（D1096）：專案B TextChat 塔台交辦——派工 `RECOVERY_PENDING`、新分頁空白；根因＝`did-start-loading` 被 iframe（推論 PDF 預覽）觸發 T1006 reload hold、永不放行（兩個執行期都沒有 Recovery 提示，使用者回答的是待辦分頁 A-n）；T1182 DONE → U-279：A 模式 ① 合併進 main `0190df8c`（D1097，分支與 worktree 已刪）→ 發 `0.8.5-pre.5`；打包版驗收（安裝後自動化）：PDF 預覽後派工立即建立、View→Reload 仍跳提示；根因已回訊對方塔台"
   - "A-63 完成（D1095）：使用者在 0.8.5-pre.4 實機核對專案B TextChat 史詩頁，補齊故事檔後 M2 18/18 Done、0 個未建檔，T1178 以真實資料驗收通過"
