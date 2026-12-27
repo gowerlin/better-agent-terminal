@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import QRCode from 'qrcode'
@@ -158,6 +158,13 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
   const [slImporting, setSlImporting] = useState(false)
   const [slImportText, setSlImportText] = useState('')
   const [activeTab, setActiveTab] = useState<'general' | 'appearance' | 'voice' | 'advanced'>('general')
+  const contentRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (contentRef.current) {
+      contentRef.current.scrollTop = 0
+    }
+  }, [activeTab])
 
   // Custom CLI state
   const [customClis, setCustomClis] = useState<CustomCliDefinition[]>([])
@@ -456,13 +463,14 @@ export function SettingsPanel({ onClose, targetOS }: SettingsPanelProps) {
           <button className="close-btn" aria-label={t('common.close')} onClick={onClose}>×</button>
         </div>
 
-        <div className="settings-content">
-          <div className="settings-tabs" role="tablist">
-            <button role="tab" aria-selected={activeTab === 'general'} className={activeTab === 'general' ? 'active' : ''} onClick={() => setActiveTab('general')}>{t('settings.tab.general')}</button>
-            <button role="tab" aria-selected={activeTab === 'appearance'} className={activeTab === 'appearance' ? 'active' : ''} onClick={() => setActiveTab('appearance')}>{t('settings.tab.appearance')}</button>
-            <button role="tab" aria-selected={activeTab === 'voice'} className={activeTab === 'voice' ? 'active' : ''} onClick={() => setActiveTab('voice')}>{t('settings.tab.voice')}</button>
-            <button role="tab" aria-selected={activeTab === 'advanced'} className={activeTab === 'advanced' ? 'active' : ''} onClick={() => setActiveTab('advanced')}>{t('settings.tab.advanced')}</button>
-          </div>
+        <div className="settings-tabs" role="tablist">
+          <button role="tab" aria-selected={activeTab === 'general'} className={activeTab === 'general' ? 'active' : ''} onClick={() => setActiveTab('general')}>{t('settings.tab.general')}</button>
+          <button role="tab" aria-selected={activeTab === 'appearance'} className={activeTab === 'appearance' ? 'active' : ''} onClick={() => setActiveTab('appearance')}>{t('settings.tab.appearance')}</button>
+          <button role="tab" aria-selected={activeTab === 'voice'} className={activeTab === 'voice' ? 'active' : ''} onClick={() => setActiveTab('voice')}>{t('settings.tab.voice')}</button>
+          <button role="tab" aria-selected={activeTab === 'advanced'} className={activeTab === 'advanced' ? 'active' : ''} onClick={() => setActiveTab('advanced')}>{t('settings.tab.advanced')}</button>
+        </div>
+
+        <div className="settings-content" ref={contentRef}>
           {activeTab === 'general' && (<>
           <div className="settings-section">
             <h3>{t('settings.language')}</h3>
