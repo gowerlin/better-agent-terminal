@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1122 | 2026-12-29 | T1194 收單 DONE（合併 T1190，`860bb49f`，無衝突、驗收全綠）；ff 前斷點 E → U-288 | T1194, T1190 |
 | D1121 | 2026-12-29 | T1193 收單 DONE（`a6ddccce`）：bat-batch 一般估計假設輸出 1,800；派合併工單 T1194（T1190，模式 ②） | T1193, T1190, T1194 |
 | D1120 | 2026-12-29 | T1192 收單 DONE（`309f6134`）：headless bat-server 啟動行尾 `version=`，解析端都不受影響；派 T1193 | T1192, T1193 |
 | D1119 | 2026-12-29 | T1190 收單 DONE（`ct/T1190` `da344186`）：指揮塔根目錄 5 檔沿用列表 stamp，每輪 `fs:stat` 5 → 0；合併等 T1192 / T1193 後派合併工單（模式 ②） | T1190 |
@@ -1099,6 +1100,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1122 2026-12-29 13:32 — T1194 收單 DONE（合併 T1190），斷點 E
+
+- 合併工單 T1194（模式 ②，API 額度 USD 1.28 / 3.27，18 回合）：整合 worktree `ct-merge/T1190` merge commit `860bb49f`（parent1 `8b3deb0b` = `base_main_sha`、parent2 `da344186` = T1190 `validated_sha`），`ort` 直接合併、無衝突；在 merge commit 上 typecheck 0 / 0、`test:unit` 711 檔 / 12,412 通過、T1190 相關 3 檔 27 項過、vite build 過；CLAUDE.md 99,999；範圍外檔案無；整合 worktree 已清乾淨。
+- 收單 SHA 比對 ①②③ 成立（parent 正確；`da344186..860bb49f` 的非 CT 差異只有 main 在 `b9d7addc` 之後的 T1191～T1193 檔）；⑤ main 前進到 `acdbe3e5` 只有 `_ct-workorders/**` → ff 前在整合分支再合併 main 一次（同 D1107）。
+- 非 yolo → 斷點 E：`--ff-only` 交使用者確認（U-288）。收單：快照已寫、`--close-worker` exit 0。
 
 ---
 

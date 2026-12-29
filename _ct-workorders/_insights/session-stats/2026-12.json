@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-29T13:27:52+08:00",
+ "generated_at": "2026-12-29T13:32:13+08:00",
  "generator": {
   "script": "ct-session-stats.py",
   "version": "0.2.0"
@@ -62,13 +62,13 @@
    "output": 295636
   },
   "2026-12-29": {
-   "api_requests": 65,
-   "cache_read": 15793299,
-   "cache_write": 269837,
-   "cache_write_1h": 269837,
+   "api_requests": 76,
+   "cache_read": 19248350,
+   "cache_write": 293421,
+   "cache_write_1h": 293421,
    "cache_write_5m": 0,
-   "input": 138,
-   "output": 46132
+   "input": 160,
+   "output": 55407
   }
  },
  "workorders": [
@@ -4209,6 +4209,81 @@
     "2.1.358"
    ],
    "workorder": "T1193"
+  },
+  {
+   "agents_invoked": {},
+   "attribution": {
+    "conflict": false,
+    "source": "frontmatter",
+    "sources": {
+     "frontmatter": 1
+    }
+   },
+   "by_mcp_server": {},
+   "by_tool": {
+    "Bash": 15,
+    "Edit": 1,
+    "Read": 1
+   },
+   "counts": {
+    "api_requests": 17,
+    "failures": 0,
+    "same_file_read_ge3": 0,
+    "subagent_files": 0,
+    "tool_calls": 17
+   },
+   "end": "2026-12-29T05:31:44Z",
+   "est_usd": 1.2829,
+   "failures_by_tool": {},
+   "renews": 0,
+   "sessions": 1,
+   "skills_invoked": {
+    "ct-exec": 1
+   },
+   "start": "2026-12-29T05:29:10Z",
+   "stuck": {
+    "max_consecutive_failures": 0,
+    "max_failures_in_10_calls": 0,
+    "near_repeat_fail_pairs_j50": 0,
+    "repeat_fail_groups_norm": 0
+   },
+   "stuck_signal": false,
+   "subagent_tokens": {
+    "cache_read": 0,
+    "cache_write": 0,
+    "cache_write_1h": 0,
+    "cache_write_5m": 0,
+    "input": 0,
+    "output": 0
+   },
+   "tokens": {
+    "cache_read": 2375065,
+    "cache_write": 134596,
+    "cache_write_1h": 0,
+    "cache_write_5m": 134596,
+    "input": 34,
+    "output": 6739
+   },
+   "top_tools": [
+    [
+     "Bash",
+     15
+    ],
+    [
+     "Edit",
+     1
+    ],
+    [
+     "Read",
+     1
+    ]
+   ],
+   "type": "chore",
+   "unpriced_tokens": 0,
+   "versions": [
+    "2.1.358"
+   ],
+   "workorder": "T1194"
   }
  ]
 }
