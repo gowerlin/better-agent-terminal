@@ -1,6 +1,6 @@
 # State Snapshot INDEX
 
-> Last archived: 2026-12-27（Session 180 收工 — Session 176～177 收工快照 → 2026-Q4-d.md）
+> Last archived: 2026-12-29（Session 183 收工 — Session 178 收工快照 → 2026-Q4-d.md）
 > Hot path retains: session 132 收工快照、session 131 摘要 + Quick Recovery / 基本資訊 / 進度快照 / 環境快照 / YOLO 歷程
 > Archive root: `_ct-workorders/_archive/state-snapshots/`
 > Total archived entries: 166 (27 in Q2-a / 31 in Q2-b / 5 in Q2-c / 2 in Q3 / 27 in Q4-a / 36 in Q4-b / 19 in Q4-c / 19 in Q4-d)
@@ -200,3 +200,4 @@
 | 191 | 第一百七十三～一百七十四 session | 2026-12-21 | 2026-Q4-d.md | 第一百七十三～一百七十四 session 收工快照, PLAN-079 DONE, v0.8.4 正式版, v0.8.5-pre.1, BUG-286 CLOSED |
 | 192 | 第一百七十五～一百七十六 session | 2026-12-22 | 2026-Q4-d.md | 第一百七十五～一百七十六 session 收工快照, Claude 5.6 / codex 0.179.0, v0.8.5-pre.2 |
 | 193 | 第一百七十六延續～一百七十七 session | 2026-12-22 | 2026-Q4-d.md | 第一百七十六延續～一百七十七 session 收工快照, BUG-287 CLOSED, v0.8.5-pre.3, *archive 641 張 |
+| 194 | 第一百七十八 session | 2026-12-25 | 2026-Q4-d.md | 第一百七十八 session 收工快照, T1178 史詩／工作流程頁 v6.12 spec 流程, T1180 日誌降噪, v0.8.5-pre.4, T1181 v7 票證樹 |
