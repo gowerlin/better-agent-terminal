@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1119 | 2026-12-29 | T1190 收單 DONE（`ct/T1190` `da344186`）：指揮塔根目錄 5 檔沿用列表 stamp，每輪 `fs:stat` 5 → 0；合併等 T1192 / T1193 後派合併工單（模式 ②） | T1190 |
 | D1118 | 2026-12-29 | T1191 收單 DONE（`5eb4834b`）：tarball 抽查清單改讀 `serverBundleHelperScripts`，補 5 個漏列 helper；派 T1192 | T1191, T1192 |
 | D1117 | 2026-12-29 | 塔台安排低優先候選：開 T1190～T1193；wsl-keepalive session end 後排重啟屬設計（T1047），移出候選 | T1190, T1191, T1192, T1193 |
 | D1116 | 2026-12-27 | U-287：A：T1189 spec 模式 ① 合併進 main `f6c658ca` 並 push | T1189 |
@@ -1096,6 +1097,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1119 2026-12-29 13:21 — T1190 收單 DONE，合併延到 S 單之後
+
+- T1190（訂閱，worktree）：`ct/T1190` `da344186`（= `validated_sha` = head，base `b9d7addc`）只動 `src/lib/ct-read-cache.ts`（`CtDirListing` / `createCtDirListing` / `ctDirListingFor`）、`src/components/ControlTowerPanel.tsx`、新測試 `ct-root-files-listing-stamp-t1190.test.tsx`（7 項）、`docs/agent-guide/ct-tower-overview.md`，都在 `affects_files`。`reloadAll` 每輪列一次目錄、交給各 loader 取 stamp；單獨呼叫與舊 bat-server 照舊 `fs:stat`。`_tower-config.yaml` 一併沿用（與 `_tower-state.md` 同 loader、同在根目錄，比照 T1186，接受）。既有斷言都沒改；typecheck 0、`test:unit` 709 檔 / 12,401 通過、vite build。CLAUDE.md 沒改。
+- 合併：base 之後 `main` 已有產品檔（T1191 `5eb4834b`），直接合併判準第 1 條不成立 → 合併工單模式 ②。T1192 / T1193 還要直接在 `main` commit，所以合併工單等這兩張收單後再派（避免整合分支 ff 時 `main` 又前進）。
+- Worker 後續建議（`_backlog.md` 補優先級讀的根目錄 PLAN 檔也可沿用列表）→ 低優先候選，不開單。
+- 收單：session id 已有、快照已寫、`--close-worker --worktree keep` exit 0。
 
 ---
 
