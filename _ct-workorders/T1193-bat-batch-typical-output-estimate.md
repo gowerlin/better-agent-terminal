@@ -10,6 +10,8 @@ updated_at: "2026-12-29T13:11:41+08:00"
 repo: better-agent-terminal
 priority: P3
 sizing: S
+credit: api
+api_max_budget_usd: 15.21
 depends_on: []
 related:
   - "T1163 回報區第 187 行：一般估計假設每筆輸出 800（`ASSUMED_OUTPUT_PER_ITEM`），實測平均 1,818 token（10 筆中 4 筆寫滿 2048），建議調到約 1,500～2,000；A-58 真送 12 筆平均 1,674（D1035）"
@@ -20,6 +22,7 @@ affects_files:
   - docs/agent-guide/api-credit-mode.md
   - _ct-workorders/T1193-bat-batch-typical-output-estimate.md
 renew_count: 0
+worker_question_timeout: 0
 interaction:
   mode_hint: yolo
   interactive: false

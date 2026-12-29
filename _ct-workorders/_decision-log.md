@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1120 | 2026-12-29 | T1192 收單 DONE（`309f6134`）：headless bat-server 啟動行尾 `version=`，解析端都不受影響；派 T1193 | T1192, T1193 |
 | D1119 | 2026-12-29 | T1190 收單 DONE（`ct/T1190` `da344186`）：指揮塔根目錄 5 檔沿用列表 stamp，每輪 `fs:stat` 5 → 0；合併等 T1192 / T1193 後派合併工單（模式 ②） | T1190 |
 | D1118 | 2026-12-29 | T1191 收單 DONE（`5eb4834b`）：tarball 抽查清單改讀 `serverBundleHelperScripts`，補 5 個漏列 helper；派 T1192 | T1191, T1192 |
 | D1117 | 2026-12-29 | 塔台安排低優先候選：開 T1190～T1193；wsl-keepalive session end 後排重啟屬設計（T1047），移出候選 | T1190, T1191, T1192, T1193 |
@@ -1097,6 +1098,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1120 2026-12-29 13:24 — T1192 收單 DONE，派 T1193
+
+- T1192（API 額度 Worker，USD 1.85，29 回合）：`309f6134` 只動 `scripts/bat-server.mjs`、新測試 `scripts/__tests__/bat-server-startup-version.test.mjs`（3 項）、`docs/agent-guide/logging.md`，都在 `affects_files`。啟動行改成 `… (fingerprint: <前 16 碼>...) version=<版號>`（行尾），版號取 `resolveVersion()`（與 `--version` 同值，缺 `version` → `0.0.0`），印版本失敗不讓 server exit。
+- 解析端逐一核對：`docker-lifecycle.ts`、`ssh-start-server.ts` 實際不解析 bat-server 輸出（只有註解或自己 echo 的行）；e2e 只比對 `listening on 127\.0\.0\.1:` 開頭或只等待文字 → 都不受影響，未改。`typecheck:electron` 0、`test:unit` 710 檔 / 12,410 通過。
+- 接受。收單：`api_cost_usd: 1.85`、快照已寫、`--close-worker` exit 0。`bat_whoami` 剩餘估計 USD 65.27 → T1193 派 API 額度 Worker（上限 USD 15.21）。
 
 ---
 
