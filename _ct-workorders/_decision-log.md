@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1118 | 2026-12-29 | T1191 收單 DONE（`5eb4834b`）：tarball 抽查清單改讀 `serverBundleHelperScripts`，補 5 個漏列 helper；派 T1192 | T1191, T1192 |
 | D1117 | 2026-12-29 | 塔台安排低優先候選：開 T1190～T1193；wsl-keepalive session end 後排重啟屬設計（T1047），移出候選 | T1190, T1191, T1192, T1193 |
 | D1116 | 2026-12-27 | U-287：A：T1189 spec 模式 ① 合併進 main `f6c658ca` 並 push | T1189 |
 | D1115 | 2026-12-27 | T1189 收單 DONE：`0.8.5-pre.6` 安裝版驗收 A～E 全 PASS → BUG-288 CLOSED；spec 合併 → U-287 | T1189 |
@@ -1095,6 +1096,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1118 2026-12-29 13:19 — T1191 收單 DONE，派 T1192
+
+- T1191（API 額度 Worker，USD 2.22，30 回合）：`5eb4834b` 只動 `scripts/verify-server-bundle.js`、新測試 `scripts/__tests__/verify-server-bundle-helpers.test.mjs`（7 個）、`docs/agent-guide/packaging-release-checks.md`（1 行），都在 `affects_files`。抽查清單改成執行時解析 `build-server-bundle.mjs` 的 `serverBundleHelperScripts`（不 import，避免跑 `main()`）＋原 5 個當下限；實際漏列 5 個：`bat-hook.mjs`、`_bat-connect-retry.mjs`、`bat-batch.mjs`、`_bat-batches.mjs`、`bat-p-worker.mjs`。CLI 文字與其他檢查不變；唯一差異是多個缺檔時第一個報出的檔名可能不同（可接受）。`test:unit` 709 檔 / 12,407 通過；舊 tarball（早於 T1044）被正確擋下 `_bat-connect-retry.mjs`。
+- 接受。Worker 後續建議（失敗時解壓暫存目錄殘留，既有行為）→ 低優先候選，不開單。
+- 收單：`api_cost_usd: 2.22`、session 快照已寫、`--close-worker` exit 0（10 s）。`bat_whoami` 剩餘估計 USD 67.12 → T1192 派 API 額度 Worker（上限 USD 15.21）。
 
 ---
 

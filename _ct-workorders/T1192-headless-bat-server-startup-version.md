@@ -10,6 +10,8 @@ updated_at: "2026-12-29T13:11:41+08:00"
 repo: better-agent-terminal
 priority: P3
 sizing: S
+credit: api
+api_max_budget_usd: 15.21
 depends_on: []
 related:
   - "T1180 回報區：headless bat-server 不用 `electron/logger.ts`、日誌寫到 `console`，所以沒有加版本；它自己有 `--version` 與 `resolveVersion()`，要印需另開單"
@@ -20,6 +22,7 @@ affects_files:
   - docs/agent-guide/logging.md
   - _ct-workorders/T1192-headless-bat-server-startup-version.md
 renew_count: 0
+worker_question_timeout: 0
 interaction:
   mode_hint: yolo
   interactive: false

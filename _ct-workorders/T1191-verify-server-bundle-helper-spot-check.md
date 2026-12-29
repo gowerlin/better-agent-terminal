@@ -14,6 +14,7 @@ priority: P3
 sizing: S
 credit: api
 api_max_budget_usd: 15.21
+api_cost_usd: 2.22
 depends_on: []
 related:
   - "T1044 回報區〈後續建議〉1：抽查清單只有 `bat-terminal` / `bat-notify` / `bat-mcp` / `_bat-cert` / `_bat-logger`，沒有 `_bat-connect-retry.mjs`、`bat-hook.mjs`"
