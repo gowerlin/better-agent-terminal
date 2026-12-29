@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-27 21:14 (UTC+8)（第一百八十 session D1116：U-287：A）
+> 最後更新：2026-12-29 13:11 (UTC+8)（第一百八十三 session D1117：低優先候選開 T1190～T1193）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1117 | 2026-12-29 | 塔台安排低優先候選：開 T1190～T1193；wsl-keepalive session end 後排重啟屬設計（T1047），移出候選 | T1190, T1191, T1192, T1193 |
 | D1116 | 2026-12-27 | U-287：A：T1189 spec 模式 ① 合併進 main `f6c658ca` 並 push | T1189 |
 | D1115 | 2026-12-27 | T1189 收單 DONE：`0.8.5-pre.6` 安裝版驗收 A～E 全 PASS → BUG-288 CLOSED；spec 合併 → U-287 | T1189 |
 | D1114 | 2026-12-27 | A-65：完成（安裝 0.8.5-pre.6，已核對）→ T1189 安裝版自動化驗收 | T1189 |
@@ -1094,6 +1095,19 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1117 2026-12-29 13:11 — 塔台安排低優先候選，開 T1190～T1193
+
+- 使用者指示「從低優先候選挑幾項開單，由塔台安排」。塔台挑範圍明確、不碰剛結案的 BUG-288 路徑的四項：
+  - T1190（M、worktree、訂閱）：指揮塔根目錄檔沿用同一輪 `readdir { withStats: true }` 的 stamp（T1187 選做）
+  - T1191（S、API）：`verify-server-bundle.js` 抽查清單補 `_bat-connect-retry.mjs` / `bat-hook.mjs`，並以測試守住（T1044 後續）
+  - T1192（S、API）：headless bat-server 啟動行加 `version=`（T1180 後續；先確認 docker / ssh 解析端）
+  - T1193（S、API）：bat-batch 一般估計的假設輸出 800 → 1,800（D1030 / D1035）
+- 排程：T1190 在 worktree 與其他三張並行；三張 S 單不隔離、直接在 main 依序跑（避免平行 worktree 合併後要再派模式 ② 合併工單），T1190 收單時 main 已前進產品檔 → 預期走合併工單模式 ②。派工 per-dispatch `--mode yolo --no-interactive`（沿用前幾個 session 的做法）。
+- 移出候選（R-G003，設計如此）：wsl-keepalive 收到 `0x40010004` 後仍排 30 s 重啟計時（T1050 觀察）→ T1047 刻意設計：關機被取消時 30 s 後恢復持有（`electron/wsl-keepalive.ts` `SESSION_END_RESTART_DELAY_MS` 註解）。
+- 暫不安排：re-probe 期間又 View→Reload 的競態（T1185 推論、T1006 原有情況；BUG-288 剛結案，要動 reload hold 另案決定）；「API 額度 Worker 設定區塊標題轉大寫」在工單與決策中找不到出處，保留候選待補來源；決策日誌 D110～D118 補詳細（原始資料不足）。
 
 ---
 
