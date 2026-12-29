@@ -24,6 +24,10 @@
  * a usable stamp (an older bat-server ignores the option, the file vanished, another shape) → `fs:stat`
  * as before.
  *
+ * T1190: the panel's `reloadAll` lists `_ct-workorders/` once (`createCtDirListing`) and hands that listing
+ * to the work orders and to the root files read by a fixed path (`stampOf(name)`), so one round needs no
+ * `fs:stat` for them; a loader called on its own (no listing) stats as before.
+ *
  * T1187 (refs PR #43, U-281: B, D1101) — one cache per workspace, shared and kept across switches:
  *   - `getSharedCtReadCache(folder)`: the panel and the Inbox of one renderer use the same cache for a
  *     folder; the last `CT_SHARED_CACHE_MAX_WORKSPACES` (8) folders are kept (LRU), so returning to a
@@ -78,6 +82,74 @@ export function stampsFromReaddirEntries(
     if (stamp) stamps.set(entry.path, stamp)
   }
   return stamps
+}
+
+/** An entry of `fs:readdir` as the CT readers use it (`mtimeMs` / `size` only with `{ withStats: true }`). */
+export interface CtListedEntry {
+  name: string
+  path: string
+  isDirectory: boolean
+  mtimeMs?: number
+  size?: number
+}
+
+/**
+ * T1190: one round's listing of `_ct-workorders/` (`fs:readdir(dir, { withStats: true })`), shared by the
+ * panel's loaders of one `reloadAll`: the work orders use `entries`, the files read by a fixed path at the
+ * directory root (`_bug-tracker.md`, `_backlog.md`, `_decision-log.md`, `_tower-state.md`,
+ * `_tower-config.yaml`) use `stampOf(name)` instead of their own `fs:stat`.
+ *
+ * 🔴 `stampOf` never throws: a failed listing, an answer that is not an array, a name not listed (or listed
+ * as a directory), or an entry without a usable stamp (an older bat-server ignores `withStats`) → `undefined`,
+ * and the reader falls back to `fs:stat` as before. The listing is asked for before any of the reads, so the
+ * "stamp before the read" rule of T1141 holds.
+ */
+export interface CtDirListing {
+  /** The directory listed (`<folder>/_ct-workorders`). */
+  readonly dir: string
+  /** `fs:readdir`'s answer as is (rejects when it rejects). */
+  readonly entries: Promise<unknown>
+  /** The listed stamp of the root file `name`, or `undefined` ("unknown: `fs:stat` it"). */
+  stampOf(name: string): Promise<FileStamp | undefined>
+}
+
+/** T1190: a `CtDirListing` over the promise of one `fs:readdir(dir, { withStats: true })`. */
+export function createCtDirListing(dir: string, entries: Promise<unknown>): CtDirListing {
+  // the loaders that await it handle a rejection; this only keeps it from being reported as unhandled
+  entries.catch(() => {})
+  let byName: Promise<Map<string, FileStamp>> | null = null
+  const stamps = () => {
+    byName ??= entries.then(
+      value => {
+        const out = new Map<string, FileStamp>()
+        if (!Array.isArray(value)) return out
+        for (const entry of value as ReadonlyArray<Partial<CtListedEntry> | null>) {
+          if (!entry || typeof entry !== 'object' || entry.isDirectory || typeof entry.name !== 'string') continue
+          const stamp = fileStampOf(entry)
+          if (stamp) out.set(entry.name, stamp)
+        }
+        return out
+      },
+      () => new Map<string, FileStamp>(),
+    )
+    return byName
+  }
+  return {
+    dir,
+    entries,
+    stampOf: async name => (await stamps()).get(name),
+  }
+}
+
+/**
+ * T1190: `value` is a `CtDirListing` of `dir` (a loader may also be called with no argument, or as an
+ * event handler with an event: those get `null`, i.e. `fs:stat` as before).
+ */
+export function ctDirListingFor(value: unknown, dir: string | null | undefined): CtDirListing | null {
+  if (!value || typeof value !== 'object' || !dir) return null
+  const listing = value as Partial<CtDirListing>
+  if (listing.dir !== dir || typeof listing.stampOf !== 'function' || typeof (listing.entries as { then?: unknown } | undefined)?.then !== 'function') return null
+  return listing as CtDirListing
 }
 
 /** Counts per `kind` since the last `takeStats(kind)` (tests and the one-line debug log). */

@@ -40,7 +40,7 @@
 | 設定寫入（主機端，權威檢查） | `electron/handlers/ct-config.ts`（`ct:update-config`，`updateCtConfig`；本機 main 與 headless 共用） |
 | 編輯 Dialog | `src/components/TowerConfigEditDialog.tsx`；各層可否寫入 `configEditLayers`（`src/components/TowerOverview.tsx`）；寫入後的 toast 與重讀 `ControlTowerPanel.tsx`（`configEdit`） |
 | 讀檔上限（常數、主機端夾值） | `src/lib/file-read-limit.ts`（`CT_FILE_READ_LIMIT_BYTES`、`clampFileReadLimit`）；handler `electron/handlers/fs.ts`（`fs:readFile`，本機 main 與 headless 共用） |
-| 重讀時跳過沒變的檔（指揮塔與待辦分頁共用） | `src/lib/ct-read-cache.ts`（`CtReadCache`、`cachedRead`、`cachedReadMany`、`fileStampOf`）；接線 `ControlTowerPanel.tsx`（`readCacheFor`、`readCtFileCached`）、`inbox/InboxDataSource.tsx`（`loadInboxFiles` 的 `cache`） |
+| 重讀時跳過沒變的檔（指揮塔與待辦分頁共用） | `src/lib/ct-read-cache.ts`（`CtReadCache`、`cachedRead`、`cachedReadMany`、`fileStampOf`；T1190 一輪的列表 `createCtDirListing` / `ctDirListingFor`）；接線 `ControlTowerPanel.tsx`（`readCacheFor`、`readCtFileCached`）、`inbox/InboxDataSource.tsx`（`loadInboxFiles` 的 `cache`） |
 | 無狀態工單、`PAUSED`、`TODO` 別名、引用區塊狀態 | `src/types/control-tower.ts`（`WorkOrderStatus` 的 `UNKNOWN` / `PAUSED`、`FRONTMATTER_STATUS_ALIASES`、`extractQuotedField`） |
 
 ## R1 塔台狀態
@@ -290,7 +290,13 @@ T1141 起，這些重讀先以 `fs:stat` 比對上一次讀取時的 mtime / siz
   - 套用範圍：指揮塔的熱區工單、`_bug-tracker.md`、`_backlog.md`（含補優先級讀的 PLAN 檔）、`_decision-log.md`、`_tower-state.md` / `_tower-config.yaml`、epics、sprint-status；待辦分頁的 `_tower-state.md`、`_bug-tracker.md`、`_backlog.md`、`_tower-config.yaml` 與每張熱區工單、其他工作區的 `InboxStateSource`。封存區（含封存才讀）不經快取（只在切換與 ↻ 時讀）。
   - 🔴 不新增 IPC（`fs:stat` / `fs:readFile` / `fs:readdir` 原有 proxied channel）、不寫任何 CT 檔、快取只在記憶體。
   - 列目錄一併取 stamp（T1186，參考 PR #43）：指揮塔 `loadWorkOrders` 與待辦分頁 `loadInboxFiles` 列 `_ct-workorders/` 時帶 `fs:readdir(dir, { withStats: true })`；主機端（`electron/handlers/fs.ts` `addReaddirStats`）以 `FS_READDIR_STAT_CONCURRENCY` = 16 個並行 stat，替每個**檔案**加上 `mtimeMs` / `size`（目錄不加；單一檔 stat 失敗 = 那一筆沒有 stats，其他照常；整個目錄讀不到照舊回 `[]`；只有中繼資料、不含內容；沿用 `isPathAllowed`）。不帶參數的呼叫回傳逐字不變；preload 只有傳了 options 才多送第二個參數（其他呼叫者送出的內容不變）。遠端：path-aware 只轉第一個字串參數（`first-string`），回傳的 `path` 照舊轉換、其他欄位原樣保留；不新增 channel、不改 `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`。
-  - 快取怎麼用：`stampsFromReaddirEntries`（`src/lib/ct-read-cache.ts`）把列目錄的結果轉成 `path → stamp`，`cachedReadMany(…, knownStamps)` / `cachedRead(…, knownStamp)` 拿到**可用**的 stamp 就不呼叫 `fs:stat`；沒有 stamp 或形狀不符 → 照舊 `fs:stat`。舊 bat-server 不認得這個參數、回傳沒有 stats → 每檔 `fs:stat`，結果與 T1141 相同（`src/components/__tests__/ct-readdir-withstats-t1186.test.tsx`）。列目錄也發生在讀檔之前，「stamp 在讀取之前取」的規則不變。待辦分頁的 `_tower-state.md` / `_bug-tracker.md` / `_backlog.md` / `_tower-config.yaml` 以檔名從同一份列表取 stamp；指揮塔的這幾個檔各自讀取（不經列表），照舊 `fs:stat`。封存區列目錄不帶參數。
+  - 快取怎麼用：`stampsFromReaddirEntries`（`src/lib/ct-read-cache.ts`）把列目錄的結果轉成 `path → stamp`，`cachedReadMany(…, knownStamps)` / `cachedRead(…, knownStamp)` 拿到**可用**的 stamp 就不呼叫 `fs:stat`；沒有 stamp 或形狀不符 → 照舊 `fs:stat`。舊 bat-server 不認得這個參數、回傳沒有 stats → 每檔 `fs:stat`，結果與 T1141 相同（`src/components/__tests__/ct-readdir-withstats-t1186.test.tsx`）。列目錄也發生在讀檔之前，「stamp 在讀取之前取」的規則不變。待辦分頁的 `_tower-state.md` / `_bug-tracker.md` / `_backlog.md` / `_tower-config.yaml` 以檔名從同一份列表取 stamp；~~指揮塔的這幾個檔各自讀取（不經列表），照舊 `fs:stat`。~~（T1186 原文；T1190 起見下一點）封存區列目錄不帶參數。
+  - 指揮塔的根目錄檔沿用同一輪的列表 stamp（T1190，T1187 選做）：`reloadAll` 每一輪先發**一次** `fs:readdir(<folder>/_ct-workorders, { withStats: true })`，包成 `CtDirListing`（`createCtDirListing`，`src/lib/ct-read-cache.ts`）交給 `loadWorkOrders`（用 `entries`，不再自己列目錄）與讀固定路徑的根目錄檔的 loader：`loadBugs`（`_bug-tracker.md`）、`loadBacklog`（`_backlog.md`）、`loadDecisions`（`_decision-log.md`）、`loadTowerOverview`（`_tower-state.md`、`_tower-config.yaml`）。這幾個 loader 以檔名 `stampOf(name)` 取 stamp 交給 `readCtFileCached` / `cachedRead`，列表有可用 stamp 時不呼叫 `fs:stat`。所以每一輪列 `_ct-workorders/` 的次數不變（1 次），這 5 個檔的 `fs:stat` 從 5 次變 0 次（列表有 stamp 時）。
+    - 🔴 退回 `fs:stat`（照舊）：列目錄失敗、回傳不是陣列、該檔不在列表裡（或列成目錄）、該筆沒有可用的 `mtimeMs` / `size`（舊 bat-server 不認得 `withStats`）→ `stampOf` 回 `undefined`，`CtReadCache` 照舊 `fs:stat`。`stampOf` 不丟例外；列目錄失敗時 `loadWorkOrders` 照舊進「沒有 `_ct-workorders/`」的分支。
+    - 🔴 loader 單獨被呼叫（沒有列表：例如總覽設定編輯的 `CONFLICT` 重讀 `loadTowerOverview()`）→ `ctDirListingFor` 回 `null`（不是本輪 `CtDirListing`、或是別的目錄的列表、或是事件物件都一樣），照舊 `fs:stat`；`loadWorkOrders` 自己列目錄。
+    - 不變：stamp 在讀取前取得（列目錄先於讀檔）；stat / stamp 失敗、檔案不見、上次是錯誤 → 重讀；↻ 全部重讀；共用快取與 in-flight 去重；只在記憶體；`[ct-read-cache]` 日誌條件；解析結果與錯誤顯示。不經列表的來源照舊：`sprint-status.yaml`、`_bmad` 下的檔、global / 預設兩層、封存子目錄、決策封存檔、`_backlog.md` 補優先級讀的 PLAN 檔；`readCtFile` 分辨「不存在 / 讀不到」的 `fs:stat`（只在讀取失敗時）與總覽「沒有摘要、沒有最後更新」時取修改時間的 `fs:stat` 也照舊。
+    - 取捨：這 4 個 loader 現在要等列目錄回來才讀檔（原本是先 `fs:stat` 再讀，同樣是一次往返）；列目錄的主機端會 stat 整個目錄（T1186 已經在做，指揮塔本來每輪就列一次），所以不多花主機端工作。
+    - 測試：`src/components/__tests__/ct-root-files-listing-stamp-t1190.test.tsx`（一輪列一次、根目錄檔 0 次 stat、沒變不讀、變了只讀變的、舊 server 每檔 stat 且畫面相同、列表缺檔時只 stat 那一檔、`createCtDirListing` 的失敗 / 形狀 / 目錄 / 缺 stamp、`ctDirListingFor` 的單獨呼叫與事件）。
   - 換工作區清空畫面（T1186，PR #43 的最小版）：`ControlTowerPanel` 在工作區改變的**同一次 render** 清空工單、讀取錯誤、sprint、BUG、Backlog、決策、BMad、封存資料與總覽輸入，`loading` 設為真（下一次載入結束它），工單 baseline 重設（BUG-127：回切時不報離開期間的狀態變化）；新工作區的資料讀到才顯示，不會短暫出現上一個工作區的工單。原本清總覽輸入的 effect 併進這一段。T1187 起：切回看過的工作區（共用池裡還有它的快照）時改為先顯示快照，沒有快照時照這裡清空。
   - 實測（T1186，本機 Windows 11，合成工作區：533 張工單各約 18 KB＋狀態檔 35 KB＋決策日誌 91 KB；「沒有檔案變更」一輪 = 列目錄＋每檔 stamp，即 T1141 快取在讀檔前要做的事；暖身 1 次後 7 次中位數；同一份程式在同一次執行裡量新舊兩種呼叫方式）：
 
@@ -339,7 +345,7 @@ T1141 起，這些重讀先以 `fs:stat` 比對上一次讀取時的 mtime / siz
 | 修改前（T1186：切換即清、兩邊各一份） | 1,080 | 19.9 MB | 24 | 36 ms | 108.5 ms |
 | 修改後（共用、保留、快照） | 11（都是不存在、每輪照規則會問的檔） | 0 | 24 | 28.1 ms（同一次 render 的快照） | 123.5 ms |
 
-  時間只反映 jsdom 裡 render 533 張卡片的成本（mock fs 沒有延遲，兩版的總時間在雜訊內）；本機 Electron IPC 與遠端工作區沒有量。〔推論〕遠端工作區切回時省下約 1,080 次讀檔往返與約 20 MB 傳輸（指揮塔與待辦分頁各一份），畫面在送出任何 IPC 之前就有內容。24 次 `fs:stat` 是指揮塔各自讀取的根目錄檔與不存在的候選檔（選做「沿用列目錄的 stamp」未做，見 T1187 回報區）。
+  時間只反映 jsdom 裡 render 533 張卡片的成本（mock fs 沒有延遲，兩版的總時間在雜訊內）；本機 Electron IPC 與遠端工作區沒有量。〔推論〕遠端工作區切回時省下約 1,080 次讀檔往返與約 20 MB 傳輸（指揮塔與待辦分頁各一份），畫面在送出任何 IPC 之前就有內容。24 次 `fs:stat` 是指揮塔各自讀取的根目錄檔與不存在的候選檔（選做「沿用列目錄的 stamp」未做，見 T1187 回報區；T1190 已做，見上一節「指揮塔的根目錄檔沿用同一輪的列表 stamp」）。
 - 已知限制：
   - 記憶體：最多 8 個工作區的解析結果與 `ct-file` 原文（含決策日誌）留在 renderer，換工作區不釋放；被擠掉或關窗才釋放。
   - 快照是上次離開時的內容：離開期間的變更在重讀完成前看不到（`loading` 為真期間）。
