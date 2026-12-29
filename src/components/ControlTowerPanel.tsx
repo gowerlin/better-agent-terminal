@@ -38,9 +38,12 @@ import {
   CT_READ_OPTIONS,
   type CtReadCache,
   type CtReadError,
+  type CtDirListing,
   type CtReadStats,
   cachedRead,
   clearSharedCtReadCache,
+  createCtDirListing,
+  ctDirListingFor,
   getSharedCtReadCache,
   peekWorkspacePanelSnapshot,
   readCtFile,
@@ -462,12 +465,14 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   }, [sprintStatus, isVisible, loadEpics])
 
   // Load bug entries from _bug-tracker.md
-  const loadBugs = useCallback(async () => {
+  // T1190: `listing` = this round's listing of `_ct-workorders/` (from reloadAll); without it → fs:stat as before
+  const loadBugs = useCallback(async (listing?: unknown) => {
     if (!ctDirPath) return
     const folder = workspaceFolderPath
     try {
       const bugTrackerPath = `${ctDirPath}/_bug-tracker.md`
-      const read = await readCtFileCached(readCacheFor(folder), bugTrackerPath, '_ct-workorders/_bug-tracker.md')
+      const knownStamp = await ctDirListingFor(listing, ctDirPath)?.stampOf('_bug-tracker.md')
+      const read = await readCtFileCached(readCacheFor(folder), bugTrackerPath, '_ct-workorders/_bug-tracker.md', knownStamp)
       if (isStale(folder)) return
       // Always update state: parse content if available, clear if missing / unreadable
       const nextBugs = read.kind === 'loaded' ? parseBugTracker(read.content) : []
@@ -484,13 +489,15 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   }, [ctDirPath, workspaceFolderPath, isStale, readCacheFor])
 
   // Load backlog entries from _backlog.md
-  const loadBacklog = useCallback(async () => {
+  const loadBacklog = useCallback(async (listing?: unknown) => {
     if (!ctDirPath) return
     const folder = workspaceFolderPath
     try {
       const backlogPath = `${ctDirPath}/_backlog.md`
+      // T1190: the listed stamp of `_backlog.md` (the PLAN files below are stat-ed as before)
+      const knownStamp = await ctDirListingFor(listing, ctDirPath)?.stampOf('_backlog.md')
       const cache = readCacheFor(folder)
-      const read = await readCtFileCached(cache, backlogPath, '_ct-workorders/_backlog.md')
+      const read = await readCtFileCached(cache, backlogPath, '_ct-workorders/_backlog.md', knownStamp)
       const entries = read.kind === 'loaded' ? parseBacklog(read.content) : []
 
       // Enrich entries whose 優先級 is missing in _backlog.md (e.g. Completed table)
@@ -526,12 +533,14 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   }, [ctDirPath, workspaceFolderPath, isStale, readCacheFor])
 
   // Load decision log from _decision-log.md
-  const loadDecisions = useCallback(async () => {
+  const loadDecisions = useCallback(async (listing?: unknown) => {
     if (!ctDirPath) return
     const folder = workspaceFolderPath
     try {
       const decisionPath = `${ctDirPath}/_decision-log.md`
-      const read = await readCtFileCached(readCacheFor(folder), decisionPath, '_ct-workorders/_decision-log.md')
+      // T1190: the listed stamp (the hot file only; archived decision files are read on demand as before)
+      const knownStamp = await ctDirListingFor(listing, ctDirPath)?.stampOf('_decision-log.md')
+      const read = await readCtFileCached(readCacheFor(folder), decisionPath, '_ct-workorders/_decision-log.md', knownStamp)
       if (isStale(folder)) return
       const content = read.kind === 'loaded' ? read.content : ''
       const nextDecisions = read.kind === 'loaded' ? parseDecisionLog(content) : []
@@ -641,17 +650,21 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
 
   // T0701: `_tower-state.md` + `_tower-config.yaml` (project layer). Both live in `_ct-workorders/`,
   // so the directory watcher's reloadAll keeps them current (R5).
-  const loadTowerOverview = useCallback(async () => {
+  const loadTowerOverview = useCallback(async (listing?: unknown) => {
     if (!ctDirPath) return
     const folder = workspaceFolderPath
     const statePath = `${ctDirPath}/_tower-state.md`
     const configPath = `${ctDirPath}/_tower-config.yaml`
-    // T1141: skipped when unchanged; only a result with content is kept
-    const cache = readCacheFor(folder)
-    const readOverview = (path: string) => cachedRead(cache, 'overview', path, () => readOverviewFile(path), r => r.content != null)
+    // T1141: skipped when unchanged; only a result with content is kept.
+    // T1190: with this round's listing, the listed stamps replace the two fs:stat calls
+    const rootListing = ctDirListingFor(listing, ctDirPath)
+    const readOverview = async (path: string, name: string) => {
+      const knownStamp = await rootListing?.stampOf(name)
+      return cachedRead(readCacheFor(folder), 'overview', path, () => readOverviewFile(path), r => r.content != null, knownStamp)
+    }
     const [stateResult, configResult] = await Promise.all([
-      readOverview(statePath),
-      readOverview(configPath),
+      readOverview(statePath, '_tower-state.md'),
+      readOverview(configPath, '_tower-config.yaml'),
     ])
 
     let nextState: TowerStateLoad
@@ -730,7 +743,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   }, [addToast, t])
 
   // Load work orders from _ct-workorders/
-  const loadWorkOrders = useCallback(async () => {
+  // T1190: `listing` = this round's listing (from reloadAll, shared with the root-file loaders); without it, listed here
+  const loadWorkOrders = useCallback(async (listing?: unknown) => {
     if (!ctDirPath) return
     const folder = workspaceFolderPath
     const seq = ++orderLoadSeqRef.current
@@ -739,7 +753,10 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     setLoading(true)
     try {
       // T1186: stamps for the read cache in the same call (an older bat-server ignores the option)
-      const entries = await window.electronAPI.fs.readdir(ctDirPath, { withStats: true })
+      const shared = ctDirListingFor(listing, ctDirPath)
+      const entries = (await (shared
+        ? shared.entries
+        : window.electronAPI.fs.readdir(ctDirPath, { withStats: true }))) as Awaited<ReturnType<typeof window.electronAPI.fs.readdir>>
       const orderFiles = entries.filter(e => !e.isDirectory && isWorkOrderFile(e.name))
 
       // T1141 (PLAN-077 W5): an order whose file did not change keeps its last parse (no fs:readFile).
@@ -821,15 +838,20 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   }, [ctDirPath, workspaceFolderPath, isStale, detectStatusChanges, readCacheFor])
 
   // Reload all CT data (used by auto-refresh and initial load)
+  // T1190: `_ct-workorders/` is listed once per round (`{ withStats: true }`); the work orders and the root
+  // files read by a fixed path take their stamps from it instead of one fs:stat each
   const reloadAll = useCallback(() => {
-    loadWorkOrders()
+    const listing: CtDirListing | undefined = ctDirPath
+      ? createCtDirListing(ctDirPath, Promise.resolve().then(() => window.electronAPI.fs.readdir(ctDirPath, { withStats: true })))
+      : undefined
+    loadWorkOrders(listing)
     loadSprintStatus()
-    loadBugs()
-    loadBacklog()
-    loadDecisions()
+    loadBugs(listing)
+    loadBacklog(listing)
+    loadDecisions(listing)
     loadEpics()
-    loadTowerOverview()
-  }, [loadWorkOrders, loadSprintStatus, loadBugs, loadBacklog, loadDecisions, loadEpics, loadTowerOverview])
+    loadTowerOverview(listing)
+  }, [ctDirPath, loadWorkOrders, loadSprintStatus, loadBugs, loadBacklog, loadDecisions, loadEpics, loadTowerOverview])
 
   // Force-refresh: destroy + recreate watcher, then re-read all data from disk.
   // This recovers from broken watcher state (e.g. after git mv buffer overflow on Windows).
