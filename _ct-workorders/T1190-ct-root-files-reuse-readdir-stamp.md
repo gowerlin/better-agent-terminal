@@ -4,9 +4,10 @@ schema_kind: workorder
 id: T1190
 title: "指揮塔根目錄檔（`_bug-tracker.md`、`_backlog.md`、`_decision-log.md`、`_tower-state.md`）沿用同一輪 `readdir { withStats: true }` 的 stamp，省掉每輪 `fs:stat`（T1187 選做）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-29T13:11:41+08:00"
-updated_at: "2026-12-29T13:11:41+08:00"
+started_at: "2026-12-29T13:14:23+08:00"
+updated_at: "2026-12-29T13:14:23+08:00"
 repo: better-agent-terminal
 priority: P3
 sizing: M
@@ -44,7 +45,7 @@ memory_overrides:
 
 - **工單編號**：T1190
 - **類型**：implementation
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P3
 - **對應**：T1187 選做（低優先候選，第一百八十三 session 由塔台安排）
 - **建立時間**：2026-12-29 13:11 (UTC+8)
