@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1122 | 2026-12-29 | T1194 收單 DONE（合併 T1190，`860bb49f`，無衝突、驗收全綠）；ff 前斷點 E → U-288 | T1194, T1190 |
+| D1121 | 2026-12-29 | T1193 收單 DONE（`a6ddccce`）：bat-batch 一般估計假設輸出 1,800；派合併工單 T1194（T1190，模式 ②） | T1193, T1190, T1194 |
 | D1120 | 2026-12-29 | T1192 收單 DONE（`309f6134`）：headless bat-server 啟動行尾 `version=`，解析端都不受影響；派 T1193 | T1192, T1193 |
 | D1119 | 2026-12-29 | T1190 收單 DONE（`ct/T1190` `da344186`）：指揮塔根目錄 5 檔沿用列表 stamp，每輪 `fs:stat` 5 → 0；合併等 T1192 / T1193 後派合併工單（模式 ②） | T1190 |
 | D1118 | 2026-12-29 | T1191 收單 DONE（`5eb4834b`）：tarball 抽查清單改讀 `serverBundleHelperScripts`，補 5 個漏列 helper；派 T1192 | T1191, T1192 |
@@ -1098,6 +1100,23 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1122 2026-12-29 13:32 — T1194 收單 DONE（合併 T1190），斷點 E
+
+- 合併工單 T1194（模式 ②，API 額度 USD 1.28 / 3.27，18 回合）：整合 worktree `ct-merge/T1190` merge commit `860bb49f`（parent1 `8b3deb0b` = `base_main_sha`、parent2 `da344186` = T1190 `validated_sha`），`ort` 直接合併、無衝突；在 merge commit 上 typecheck 0 / 0、`test:unit` 711 檔 / 12,412 通過、T1190 相關 3 檔 27 項過、vite build 過；CLAUDE.md 99,999；範圍外檔案無；整合 worktree 已清乾淨。
+- 收單 SHA 比對 ①②③ 成立（parent 正確；`da344186..860bb49f` 的非 CT 差異只有 main 在 `b9d7addc` 之後的 T1191～T1193 檔）；⑤ main 前進到 `acdbe3e5` 只有 `_ct-workorders/**` → ff 前在整合分支再合併 main 一次（同 D1107）。
+- 非 yolo → 斷點 E：`--ff-only` 交使用者確認（U-288）。收單：快照已寫、`--close-worker` exit 0。
+
+---
+
+### D1121 2026-12-29 13:27 — T1193 收單 DONE，派合併工單 T1194
+
+- T1193（API 額度 Worker，USD 1.56，23 回合）：`a6ddccce` 只動 `scripts/bat-batch.mjs`（`ASSUMED_OUTPUT_PER_ITEM` 800 → 1,800＋依據註解）、`scripts/__tests__/bat-batch.test.mjs`（新增 1 個測試：1,800 / `--max-tokens` 1,800 / 500）、`docs/agent-guide/api-credit-mode.md`（1 行），都在 `affects_files`。既有測試沒有以 800 算出的期待值，沒有改舊斷言。`test:unit` 710 檔 / 12,411 通過。最壞情況、預算檢查、exit code 不變。接受。
+- Worker 後續建議：① `release-note.md` 舊版已知限制寫「約 800」→ 下次發版的更版重點寫「一般估計改為 1,800」；② `tools/api-prep/usecases/summarize.mjs` `ASSUMED_OUTPUT_PER_DOC = 800` 可能同樣偏低 → 低優先候選，不開單。
+- 收單：`api_cost_usd: 1.56`、快照已寫、`--close-worker` exit 0。三張 S 單共 USD 5.63。
+- T1190 合併：`--worktree-status T1190` → `conflicts: []`、`outOfScopeFiles: []`、`dirty: []`、behind 12；base `b9d7addc` 之後 main 有產品檔（T1191～T1193，與 T1190 的 4 檔不重疊）→ 判準第 1 條不成立 → 合併工單 T1194（模式 ②，API 額度上限 USD 3.27，剩餘估計 USD 63.71）。`base_main_sha` `8b3deb0b`；之後 main 的塔台記帳 commit 只動 `_ct-workorders/**`，ff 前在整合分支再合併 main 一次（同 D1107）。tower mode `on`（非 yolo）→ ff 前斷點 E 問使用者。
 
 ---
 

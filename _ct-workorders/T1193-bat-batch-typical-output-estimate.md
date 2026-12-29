@@ -16,6 +16,7 @@ priority: P3
 sizing: S
 credit: api
 api_max_budget_usd: 15.21
+api_cost_usd: 1.56
 depends_on: []
 related:
   - "T1163 回報區第 187 行：一般估計假設每筆輸出 800（`ASSUMED_OUTPUT_PER_ITEM`），實測平均 1,818 token（10 筆中 4 筆寫滿 2048），建議調到約 1,500～2,000；A-58 真送 12 筆平均 1,674（D1035）"
