@@ -45,6 +45,42 @@ const targetConfigs = {
   },
 }
 
+// T0433 / T0584: the helpers a headless PTY runs from <installRoot>/scripts (BAT_HELPER_DIR).
+// T1191: the tarball spot check follows `serverBundleHelperScripts` (scripts/build-server-bundle.mjs,
+// the list the bundle copies), so a new helper is checked without editing this file. The build
+// script runs main() at load and cannot be required, so its list is parsed from the source (same
+// parse as verify-helper-bundle.js). These names stay checked even if the parse ever finds fewer.
+const buildServerBundleScript = path.join(projectRoot, 'scripts', 'build-server-bundle.mjs')
+const baselineHelperScripts = ['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', '_bat-cert.mjs', '_bat-logger.mjs']
+
+/** Names in `const serverBundleHelperScripts = [...]`, or null when the list is missing / empty. */
+function parseServerBundleHelperScripts(source) {
+  const match = source.match(/const\s+serverBundleHelperScripts\s*=\s*\[([\s\S]*?)\]/)
+  if (!match) return null
+  const body = match[1].replace(/\/\/.*$/gm, '')
+  const names = [...body.matchAll(/'([^']+)'/g)].map((m) => m[1])
+  return names.length > 0 ? names : null
+}
+
+/** `serverBundleHelperScripts` followed by any baseline name it lacks (no duplicates). */
+function helperScriptsToSpotCheck(listed) {
+  return [...new Set([...listed, ...baselineHelperScripts])]
+}
+
+function readHelperScriptsToSpotCheck() {
+  let source
+  try {
+    source = fs.readFileSync(buildServerBundleScript, 'utf8')
+  } catch (error) {
+    fail(`[verify-server-bundle] ❌ Cannot read scripts/build-server-bundle.mjs for the helper list: ${error.message}`)
+  }
+  const listed = parseServerBundleHelperScripts(source)
+  if (!listed) {
+    fail('[verify-server-bundle] ❌ `const serverBundleHelperScripts = [...]` not found (or empty) in scripts/build-server-bundle.mjs')
+  }
+  return helperScriptsToSpotCheck(listed)
+}
+
 function fail(message) {
   console.error(message)
   process.exit(1)
@@ -195,59 +231,72 @@ function verifyExecutable(filePath, relativePath) {
   }
 }
 
-const tarballs = resolveTarballs()
-// T0503: sharp / @img are build-time only (scripts/generate-icons.js); no target ships them.
-// T0546 (C2b): no target ships the SDK-bundled claude (`claude-agent-sdk-<platform>`); the
-// server runs claude-code's platform binary. The SDK js package (`claude-agent-sdk/`) stays.
-const forbiddenPatterns = ['whisper', '@kutalia/whisper-node-addon', 'sharp', '@img/', 'claude-agent-sdk-']
-for (const tarball of tarballs) {
-  if (!fs.existsSync(tarball)) {
-    fail(`[verify-server-bundle] ❌ Tarball not found: ${tarball}`)
-  }
-
-  const target = inferTargetFromTarball(tarball)
-  const files = listArchiveFiles(tarball)
-  const targetForbiddenPatterns = [...forbiddenPatterns, ...targetConfigs[target].forbiddenPatterns]
-  const violations = files.filter((file) =>
-    targetForbiddenPatterns.some((pattern) => file.toLowerCase().includes(pattern.toLowerCase()))
-  )
-
-  if (violations.length > 0) {
-    console.error('')
-    console.error(`[verify-server-bundle] ❌ Forbidden patterns found in bundle for ${target}`)
-    for (const file of violations) {
-      console.error(`  - ${file}`)
+function main() {
+  const tarballs = resolveTarballs()
+  const helperScripts = readHelperScriptsToSpotCheck()
+  // T0503: sharp / @img are build-time only (scripts/generate-icons.js); no target ships them.
+  // T0546 (C2b): no target ships the SDK-bundled claude (`claude-agent-sdk-<platform>`); the
+  // server runs claude-code's platform binary. The SDK js package (`claude-agent-sdk/`) stays.
+  const forbiddenPatterns = ['whisper', '@kutalia/whisper-node-addon', 'sharp', '@img/', 'claude-agent-sdk-']
+  for (const tarball of tarballs) {
+    if (!fs.existsSync(tarball)) {
+      fail(`[verify-server-bundle] ❌ Tarball not found: ${tarball}`)
     }
-    console.error('')
-    process.exit(1)
-  }
 
-  const absoluteSymlinks = findAbsoluteSymlinks(listArchiveVerbose(tarball))
-  if (absoluteSymlinks.length > 0) {
-    console.error('')
-    console.error(`[verify-server-bundle] ❌ Absolute-path symlinks found in bundle for ${target} (they dangle outside the build machine)`)
-    for (const line of absoluteSymlinks) {
-      console.error(`  - ${line}`)
+    const target = inferTargetFromTarball(tarball)
+    const files = listArchiveFiles(tarball)
+    const targetForbiddenPatterns = [...forbiddenPatterns, ...targetConfigs[target].forbiddenPatterns]
+    const violations = files.filter((file) =>
+      targetForbiddenPatterns.some((pattern) => file.toLowerCase().includes(pattern.toLowerCase()))
+    )
+
+    if (violations.length > 0) {
+      console.error('')
+      console.error(`[verify-server-bundle] ❌ Forbidden patterns found in bundle for ${target}`)
+      for (const file of violations) {
+        console.error(`  - ${file}`)
+      }
+      console.error('')
+      process.exit(1)
     }
-    console.error('')
-    process.exit(1)
-  }
 
-  const extractRoot = extractArchive(tarball)
-  try {
-    const stagingRoot = path.join(extractRoot, 'extract', 'staging')
-    const nodePath = requirePath(stagingRoot, path.join('bin', 'node'))
-    verifyExecutable(nodePath, 'staging/bin/node')
-    requirePath(stagingRoot, path.join('bin', 'bat-server'))
-    requirePath(stagingRoot, path.join('bin', 'bat-server.mjs'))
-    requirePath(stagingRoot, path.join('node_modules', '@lydell', 'node-pty', 'package.json'))
-    // T0433 / T0584: the helpers a headless PTY runs from <installRoot>/scripts (BAT_HELPER_DIR)
-    for (const helper of ['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', '_bat-cert.mjs', '_bat-logger.mjs']) {
-      requirePath(stagingRoot, path.join('scripts', helper))
+    const absoluteSymlinks = findAbsoluteSymlinks(listArchiveVerbose(tarball))
+    if (absoluteSymlinks.length > 0) {
+      console.error('')
+      console.error(`[verify-server-bundle] ❌ Absolute-path symlinks found in bundle for ${target} (they dangle outside the build machine)`)
+      for (const line of absoluteSymlinks) {
+        console.error(`  - ${line}`)
+      }
+      console.error('')
+      process.exit(1)
     }
-  } finally {
-    fs.rmSync(extractRoot, { recursive: true, force: true })
-  }
 
-  console.log(`[verify-server-bundle] ✅ ${path.basename(tarball)} passed`)
+    const extractRoot = extractArchive(tarball)
+    try {
+      const stagingRoot = path.join(extractRoot, 'extract', 'staging')
+      const nodePath = requirePath(stagingRoot, path.join('bin', 'node'))
+      verifyExecutable(nodePath, 'staging/bin/node')
+      requirePath(stagingRoot, path.join('bin', 'bat-server'))
+      requirePath(stagingRoot, path.join('bin', 'bat-server.mjs'))
+      requirePath(stagingRoot, path.join('node_modules', '@lydell', 'node-pty', 'package.json'))
+      // T0433 / T0584 / T1191: every helper a headless PTY runs from <installRoot>/scripts (BAT_HELPER_DIR)
+      for (const helper of helperScripts) {
+        requirePath(stagingRoot, path.join('scripts', helper))
+      }
+    } finally {
+      fs.rmSync(extractRoot, { recursive: true, force: true })
+    }
+
+    console.log(`[verify-server-bundle] ✅ ${path.basename(tarball)} passed`)
+  }
+}
+
+if (require.main === module) {
+  main()
+}
+
+module.exports = {
+  baselineHelperScripts,
+  helperScriptsToSpotCheck,
+  parseServerBundleHelperScripts,
 }
