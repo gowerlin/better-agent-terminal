@@ -26,7 +26,7 @@ import {
   indexResults,
   tallyResults,
 } from '../_bat-batches.mjs'
-import { API_CREDIT_SPEND_REPORT_CHANNEL, DEFAULT_MAX_TOKENS, main, parseArgs, reportBatchSpend } from '../bat-batch.mjs'
+import { API_CREDIT_SPEND_REPORT_CHANNEL, ASSUMED_OUTPUT_PER_ITEM, DEFAULT_MAX_TOKENS, main, parseArgs, reportBatchSpend } from '../bat-batch.mjs'
 import { API_CREDIT_SPEND_REPORT_CHANNEL as LIB_SPEND_CHANNEL } from '../../src/lib/api-credit-worker'
 import { cleanupHelperLogDir, helperLogDir, helperLogEnv } from './_helper-test-env.mjs'
 
@@ -181,6 +181,31 @@ describe('--dry-run', () => {
     expect(r.stdout).toContain('ANTHROPIC_API_KEY：沒有')
     expect(fs.readdirSync(cwd)).toEqual(['notes'])
     expect(r.events.map((e) => e.event)).toEqual(['invoke', 'dry-run'])
+  })
+
+  // T1193: the typical estimate assumes 1,800 output tokens per item (two real runs averaged 1,818
+  // and 1,674 with the default --max-tokens 2048), capped at --max-tokens; the worst case is unchanged.
+  it('typical estimate assumes min(--max-tokens, 1800) output tokens per item (T1193)', async () => {
+    expect(ASSUMED_OUTPUT_PER_ITEM).toBe(1800)
+    const cwd = notesDir(2)
+    const cost = (stdout, label) => stdout.match(new RegExp(`${label}：≈ (USD [^（]+)（`))?.[1]
+
+    const d = await run(['--files', 'notes/*.md', '--dry-run'], { cwd, key: false, fetch: noNetwork })
+    expect(d.code).toBe(0)
+    expect(d.stdout).toContain('每筆假設輸出 1800 token')
+    expect(d.stdout).toContain(`每筆都寫滿 --max-tokens ${DEFAULT_MAX_TOKENS}`)
+    // Same inputs, --max-tokens 1800: its worst case is exactly the default run's typical estimate.
+    const at1800 = await run(['--files', 'notes/*.md', '--dry-run', '--max-tokens', '1800'], { cwd, key: false, fetch: noNetwork })
+    expect(cost(d.stdout, '估計花費')).toBeDefined()
+    expect(cost(d.stdout, '估計花費')).toBe(cost(at1800.stdout, '最壞情況'))
+    expect(cost(at1800.stdout, '估計花費')).toBe(cost(at1800.stdout, '最壞情況'))
+
+    // --max-tokens below 1,800: the typical estimate still takes --max-tokens.
+    const small = await run(['--files', 'notes/*.md', '--dry-run', '--max-tokens', '500'], { cwd, key: false, fetch: noNetwork })
+    expect(small.code).toBe(0)
+    expect(small.stdout).toContain('每筆假設輸出 500 token')
+    expect(small.stdout).not.toContain('每筆假設輸出 1800 token')
+    expect(cost(small.stdout, '估計花費')).toBe(cost(small.stdout, '最壞情況'))
   })
 
   it('warns when the real run would stop (budget, unknown price)', async () => {

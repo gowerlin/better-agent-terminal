@@ -95,8 +95,13 @@ export const DEFAULT_MAX_INPUT_TOKENS = 150_000
 export const DEFAULT_MAX_ITEMS = 1_000
 /** Batches API limit: requests per batch. */
 export const API_MAX_ITEMS = 100_000
-/** Output tokens per item assumed for the typical estimate (the budget uses --max-tokens). */
-export const ASSUMED_OUTPUT_PER_ITEM = 800
+/**
+ * Output tokens per item assumed for the typical estimate; the typical estimate uses
+ * min(--max-tokens, this), and the budget check always uses the worst case (--max-tokens).
+ * T1193: 800 → 1,800. Two real runs with the default --max-tokens 2048 averaged 1,818 output
+ * tokens per item (T1163, 10 items, 4 of them hit 2048) and 1,674 (12 items, D1035).
+ */
+export const ASSUMED_OUTPUT_PER_ITEM = 1_800
 export const DEFAULT_OUT_PARENT = '.bat-batches'
 export const NO_KEY_MESSAGE = '請在 API 額度分頁執行：目前的環境沒有 ANTHROPIC_API_KEY（Settings → 進階「API 額度 key」，再開「終端（API 額度）」分頁或用片段「在新的 API 額度分頁執行」）。'
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:[\]-]{0,127}$/
