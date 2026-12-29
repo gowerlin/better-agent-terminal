@@ -14,7 +14,7 @@ next_ids:
   user: "U-288"
   action: "A-66"
 todo:
-  - "低優先候選批次（D1117，2026-12-29）：T1190 指揮塔根目錄檔沿用列目錄 stamp（M、worktree、訂閱，收單預期合併工單模式 ②）；T1191 `verify-server-bundle.js` 抽查清單、T1192 headless bat-server 啟動行 `version=`、T1193 bat-batch 一般估計 800 → 1,800（S、API、不隔離、main 上依序）；wsl-keepalive session end 重啟計時移出候選（T1047 設計）"
+  - "低優先候選批次（D1117，2026-12-29）：T1190 指揮塔根目錄檔沿用列目錄 stamp（M、worktree、訂閱，收單預期合併工單模式 ②）；T1191 `verify-server-bundle.js` 抽查清單、T1192 headless bat-server 啟動行 `version=`、T1193 bat-batch 一般估計 800 → 1,800（S、API、不隔離、main 上依序）；wsl-keepalive session end 重啟計時移出候選（T1047 設計）。13:14 已派 T1190（`ct/T1190`，base `b9d7addc`）、T1191（API，上限 USD 15.21），皆 `started:`；T1192 / T1193 等 T1191 收單後依序派"
   - "BUG-288 CLOSED（D1115）：`0.8.5-pre.6` 安裝版自動化驗收 T1189 A～E 三次 10 / 10 PASS；spec `e2e/t1189-acceptance-pre6.spec.ts` 經 U-287：A 進 main `f6c658ca`（D1116，分支與 worktree 已刪）"
   - "`v0.8.5-pre.6` 已發佈（2026-12-27 20:38，D1113；T1184 設定分頁列、T1185 reload hold `did-stop-loading`、T1186 `withStats`＋切換清空、T1187 共用快取＋快照）：CI 一次全綠；更版重點、CHANGELOG / release-note / `npm version`（README 無需更新）；NSIS 不需要；Pages 綠（run `52110027275`）、link-check 1885 / 0 錯、首頁 0.8.5-pre.6；A-65：完成（D1114，安裝版 exe / helper 皆 0.8.5-pre.6）→ T1189 自動化驗收 BUG-288（PDF 預覽後派工立即建立、有存活 PTY 時 View→Reload 仍跳提示、換頁中止後放行）與指揮塔切換工作區（不殘留、快照、↻）"
   - "使用者需求（2026-12-27 19:4x）：課程／案例影片字幕 TTS 配音的破音字處理技巧做成 SKILL → 素材在 BMad-Guide `courses/ct-bat-bmad-go-sms/tools/tts/`（`polyphone.py`、lexicon / policy TSV），已轉 CT 塔台（BMad-Guide · Tower）處理，BAT 不需動作"
