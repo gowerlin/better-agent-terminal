@@ -159,10 +159,22 @@ async function main() {
   })
 
   const started = await server.start()
+  // T1192: the version goes at the END of the line, so readers of `listening on <addr>:<port>`
+  // (e2e greps / regexes) see the same prefix as before.
   console.log(
     `[bat-server] listening on ${started.bindAddress}:${started.port} ` +
-      `(fingerprint: ${started.fingerprint.slice(0, 16)}...)`
+      `(fingerprint: ${started.fingerprint.slice(0, 16)}...) version=${startupVersion()}`
   )
+}
+
+// T1192: same value as `--version` (resolveVersion()); a version that cannot be read never
+// stops a server that is already listening — it falls back to resolveVersion()'s own '0.0.0'.
+function startupVersion() {
+  try {
+    return resolveVersion()
+  } catch {
+    return '0.0.0'
+  }
 }
 
 main().catch((error) => {
