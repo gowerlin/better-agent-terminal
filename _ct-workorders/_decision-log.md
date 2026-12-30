@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 21:06 (UTC+8)（第一百八十五 session D1134：U-295：A，發版卡在 GitHub Actions 停用）
+> 最後更新：2026-12-30 21:08 (UTC+8)（第一百八十五 session D1135：A-66 完成，CI 觸發）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1135 | 2026-12-30 | A-66：完成：使用者恢復 GitHub Actions；重新觸發 `pre-release.yml`（`0.8.5-pre.7`）exit 0，run `52756351783` 在 `515abd4b` 排隊 | — |
 | D1134 | 2026-12-30 | U-295：A：去識別化掃描通過、push main `515abd4b`；觸發 `pre-release.yml` 回 HTTP 422「Actions has been disabled for this repository」（repo 權限 enabled、workflow active）→ 不重試，A-66 請使用者查 GitHub | — |
 | D1133 | 2026-12-30 | U-294：A：T1198 合併進 main `369c181b`（未 push），分支與 worktree 已刪；pre.7 內容齊備 → U-295 發版 | T1198 |
 | D1132 | 2026-12-30 | T1198 收單 DONE（`ct/T1198` `97a7ceb8`，8 檔在範圍內、e2e 通過），BUG-290 FIXED；main 在 base 後只有塔台檔 → 直接合併前斷點 E → U-294 | T1198, BUG-290 |
@@ -1112,6 +1113,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1135 2026-12-30 21:08 — A-66：完成，重新觸發 0.8.5-pre.7
+
+- 使用者回答 A-66：完成。查證：重新觸發 `gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.5-pre.7` exit 0，run `52756351783`（`workflow_dispatch`，head `515abd4b`）已排隊 → A-66 結案。
+- 之後照 U-295：A：CI 綠 → `gh release edit` 更版重點 → CHANGELOG / release-note / README（版本對照補 `ctDecisionIndexArchive`）/ `npm version` → push → Pages 與 link-check → 通知 BMad-Guide 塔台版號。
 
 ---
 
