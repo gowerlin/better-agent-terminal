@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 20:27 (UTC+8)（第一百八十五 session D1126：T1195 收單）
+> 最後更新：2026-12-30 20:36 (UTC+8)（第一百八十五 session D1127：T1196 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1127 | 2026-12-30 | T1196 收單 DONE（`ct/T1196` `ff2e4b7f`，8 檔在範圍內），BUG-289 FIXED；與 `ct/T1195` merge-tree 無衝突；U-291 改問兩支一起合併；後續建議 1（renderer 沒收到的分頁事件）→ U-292 | T1196, BUG-289, T1195 |
 | D1126 | 2026-12-30 | T1195 收單 DONE（`ct/T1195` `98be0a5e`，16 檔在範圍內、無衝突）；已正式回覆 CT 鍵名 `ctDecisionIndexArchive: 1`、效能 1.6 ms；合併前斷點 E → U-291 | T1195, PLAN-080 |
 | D1125 | 2026-12-30 | U-290：A：BUG-289（記憶體耗盡後 renderer 卡住不恢復）開修正單 T1196（記錄 unresponsive／responsive、提示重新載入視窗保留終端、查 exitCode=34 與 flush 逾時） | T1196, BUG-289 |
 | D1124 | 2026-12-30 | U-289：A：接受 BMad-Guide HANDOVER（CT 6.17.0 決策日誌索引封存）→ PLAN-080＋T1195（決策頁合併讀索引封存檔、`ctDecisionIndexArchive: 1`、合併標題詳情），隨 0.8.5-pre.7 | T1195, PLAN-080 |
@@ -1104,6 +1105,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1127 2026-12-30 20:36 — T1196 收單 DONE，BUG-289 FIXED
+
+- T1196（訂閱，worktree）：`ct/T1196` `ff2e4b7f`（base `ad8408a6`），`--worktree-status`：8 檔全在 `affects_files`、`outOfScopeFiles: []`、`dirty: []`、`conflicts: []`。新模組 `electron/renderer-unresponsive.ts`（`RendererHangTracker`、`createRendererUnresponsiveWatch`、`forceReloadRenderer`），`main.ts` 以 `browser-window-created` 接線；Chromium 15 s 後發 `unresponsive`，再 5 s 提示（`responsive` 以 `signal` 關掉對話框）；重載＝`forcefullyCrashRenderer()` → 等 `render-process-gone` → `reload()`（實測 Electron 45 立刻 reload 不生效），走 View→Reload 路徑、e2e 接回同一 PTY。typecheck 0 / 0、`test:unit` 712 檔 / 12,439 通過、vite build、e2e 2 次通過（主行程 emit `unresponsive` 替身：CDP 附著時 Chromium 不發）。CLAUDE.md 99,993。接受。
+- 查證：`exitCode=34` = Chromium `RESULT_CODE_GPU_EXIT_ON_CONTEXT_LOST`（不改 GPU 旗標）；flush 逾時為 T0504 設計行為；Worker 分頁沒還原 = 卡住的 renderer 沒處理 `terminal:created-externally`、沒存檔（重載同樣會遺失）→ 後續建議 1，交 U-292。
+- BUG-289 FIXED（等發版後驗收）。收單：`session_ids` Worker 已寫、session 快照已寫、`--close-worker --worktree keep` exit 0。
+- `git merge-tree ct/T1195 ct/T1196` 無衝突（CLAUDE.md 各改別節，合併後估 99,994 字元）→ U-291 改為兩支一起合併的選項。
 
 ---
 
