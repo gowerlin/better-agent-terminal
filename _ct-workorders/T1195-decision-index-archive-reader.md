@@ -4,10 +4,11 @@ schema_kind: workorder
 id: T1195
 title: "決策頁合併讀索引封存檔（`_archive/decisions/_decision-index-D<起>-D<迄>.md`），`bat_whoami` 回報 `ctDecisionIndexArchive: 1`；選做：合併標題 `### D<起>～D<迄>` 的詳情（PLAN-080，CT 6.17.0）"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 created_at: "2026-12-30T20:12:22+08:00"
 started_at: "2026-12-30T20:14:50+08:00"
-updated_at: "2026-12-30T20:14:50+08:00"
+updated_at: "2026-12-30T20:26:56+08:00"
+completed_at: "2026-12-30T20:26:56+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: M
@@ -38,6 +39,8 @@ affects_files:
   - CLAUDE.md
   - _ct-workorders/T1195-decision-index-archive-reader.md
 renew_count: 0
+session_ids:
+  - "57451021-8193-4086-870c-cfbdd07fa679"
 worker_question_timeout: 30
 interaction:
   mode_hint: yolo
@@ -61,7 +64,7 @@ memory_overrides:
 
 - **工單編號**：T1195
 - **類型**：implementation
-- **狀態**：IN_PROGRESS
+- **狀態**：DONE
 - **優先級**：P2
 - **對應**：PLAN-080（BMad-Guide HANDOVER，U-289：A，D1124）
 - **建立時間**：2026-12-30 20:12 (UTC+8)
@@ -91,4 +94,77 @@ CT 6.17.0 打算在決策日誌收斂時，把已封存範圍的索引列從熱�
 
 ## 回報區
 
-（Worker 填寫）
+### 完成狀態
+
+- **狀態**：DONE
+- **session_id**：57451021-8193-4086-870c-cfbdd07fa679
+- **落點檢查**：PASS（C-0 `repo` = `better-agent-terminal`，`basename "$CT_HOME"` = `better-agent-terminal`；C-1 工單在 `$CT_HOME/_ct-workorders/` 下；C-3 `affects_files` 前 5 筆都存在；C-2 無 `branch` 欄位）。`CT_HOME` 已設定、`CT_WORKTREE_BRANCH` = `ct/T1195`、`BAT_WORKSPACE_ID` = `8f9f46c0-94d8-40b7-88b4-731e5fd88bbf`、`CT_MODE` = `yolo`、`CT_INTERACTIVE` = `0`、`CT_RUN_MODE` 未設定
+- **branch**：`ct/T1195`
+- **base_sha**：`ad8408a61d36420fe9f8c048ae862b6574b99131`
+- **validated_sha**：`98be0a5ee0e4b3a69cf99b416b7f14ee14c8b20e`（驗證跑在 base 上未提交的工作樹；驗證後沒有再改任何檔，兩個 commit 的內容與受驗工作樹逐位元相同，`git status --porcelain` 在提交後為空）
+- **head_sha**：`98be0a5ee0e4b3a69cf99b416b7f14ee14c8b20e`
+- **相依安裝**：worktree 沒有 `node_modules`，先 `npm ci`（exit 0）
+
+### 實作方式
+
+- `src/types/decision-log.ts`
+  - `isDecisionIndexArchivePath` / `parseDecisionIndexArchiveLinks`：從熱檔 `## 封存` 段取連結（沿用 T1140 的 `parseDecisionArchiveLinks`：略過 fenced code、`resolveDecisionArchivePath` 解析後必須仍在 `_ct-workorders/` 下），**檔名**以 `_decision-index-` 開頭的才算索引封存檔（資料夾名不算）。
+  - `parseDecisionIndexArchive`：只讀表格（第三欄 `決策` 或 `標題` 都認，原本 `parseFromTable` 就兩者都收），沒有標題 fallback。
+  - `mergeDecisionEntries(熱檔列, [各檔的列])`：以 ID 字串去重（熱檔優先，其次連結順序在前的檔），依 ID 最後一段數字倒序（`D001-D012` 算 12，沒數字排最後），同數字保持原順序。
+  - `decisionArchiveCandidates` 排除索引封存檔（它沒有詳情，不必讀）。
+  - 選做（做了）：`extractDecisionDetail` 先找該編號自己的標題，找不到再找涵蓋它的合併標題 `### D<起>～D<迄>`（`～` / `~` / `〜` / `-` / `--` / `–` / `—`；兩端都要 `D`，避免 `### D030 - 2026-…` 被當範圍；起 > 迄不算）。單一編號標題行為不變。
+  - `parseDecisionLog` 本身沒改：沒有索引封存連結時清單就是它的輸出、順序不變。
+- `src/lib/ct-read-cache.ts`：`readDecisionIndexArchiveCached`（kind `decision-index`，`readCtFile` 帶 `CT_FILE_READ_LIMIT_BYTES`，結果是解析後的列；只保留成功的讀取，讀不到下一輪再讀；不在根目錄，stamp 走 `fs:stat`）。
+- `src/components/ControlTowerPanel.tsx` `loadDecisions`：讀熱檔後若有索引封存連結，`Promise.all` 讀各檔、合併；讀不到的（不存在 / 太大 / 讀取錯誤）記成 `DecisionIndexIssue`，傳給 `DecisionsView` 既有的 `readErrors` 顯示「清單少了一個索引封存檔的決策：<原因>」（一檔一行），熱檔列照常顯示。工作區切換快照（T1187）一併保留。`DecisionsView.tsx` 不需改（徽章、總數、搜尋、分頁本來就作用在傳入的 `decisions`）。
+- 語系 `controlTower.decisions.indexArchiveIssue` / `indexArchiveMissing`（en / zh-TW / zh-CN）。
+- `electron/terminal-query-handlers.ts`：`CT_DECISION_INDEX_ARCHIVE_VERSION = 1`；`terminal:whoami` 在 `info.role === 'tower'` 時多 `ctDecisionIndexArchive: 1`，位置緊接 `ctReadLimitBytes`、條件相同。其他欄位不變（既有 `toEqual` 測試只多這一鍵）。
+- `scripts/bat-mcp.mjs`：`bat_whoami` 描述補一句（有 = 決策頁也讀索引封存檔、CT 可搬索引列；沒有 = 舊 BAT / 舊 bat-server），文字摘要多 `ct-decision-index-archive=<n>`。
+- 不新增 IPC channel、不寫 CT 檔。
+
+### 給 CT 的回覆（三點）
+
+1. **鍵名與值**：`bat_whoami`（`terminal:whoami`）的 `ctDecisionIndexArchive`，整數 `1`；只有**已宣告的塔台分頁**（`--set-role tower`）回這個鍵，Worker / 一般分頁 / 未宣告塔台不回，`list` / `get-state` / `wait` 也不帶。沒有這個鍵 = 舊 BAT（或不在 BAT）→ 索引列留在熱檔。
+2. **從哪一版**：從含 T1195 的 BAT 版本起（D1124 規劃隨 `0.8.5-pre.7`）；本單只在 `ct/T1195`，合併與發版由塔台處理。
+3. **遠端 bat-server**：本機主行程與 headless bat-server 共用同一個 handler，鍵由「回答那個分頁的主機」決定；遠端工作區（WSL / SSH / Docker）要 bat-server 也升到同版才有。同一個塔台在本機有、遠端舊 bat-server 沒有屬預期，CT 照「沒有鍵」處理即可。決策頁的讀檔走既有 `fs:readFile` proxied 路徑，舊 bat-server 沒有 `maxBytes` 時照既有降級（512 KiB）。
+
+### 效能（265 KB 索引封存檔）
+
+- 機器：Intel Core Ultra 7 270K Plus、Windows 11、Node 26.15.1；vitest 內 `performance.now()`，每次執行 20 輪，跑 3 次。
+- 合成索引封存檔 268,222 bytes / 1,500 列＋**本 repo 實際熱檔**（474,424 bytes）：解析熱檔＋取連結＋解析索引＋合併，中位數 1.5～1.6 ms，最小 1.2～1.3 ms，最大 3.4～3.6 ms（合併後 1,501 列）。
+- 同上換成合成熱檔 311,125 bytes：中位數 1.6～1.7 ms、最大 3.5 ms（2,600 列）。
+- 遠低於 100 ms。測試 `src/types/__tests__/decision-index-archive-t1195.test.ts`「performance」（CI 只斷言中位數 < 1000 ms；`T1195_PERF=1` 印數字、`T1195_HOT_FILE=<熱檔>` 改用實際熱檔，實際熱檔不進測試）。
+
+### 驗證
+
+| 項目 | 結果 |
+|---|---|
+| `npm run typecheck` | 0 |
+| `npm run typecheck:electron` | 0 |
+| `npm run test:unit`（全套） | PASS：713 檔通過、2 略過；12,432 項通過、48 略過（68 s） |
+| `npx vite build` | PASS |
+| 新增 / 更新測試 | `src/types/__tests__/decision-index-archive-t1195.test.ts`（11 項：連結判斷、熱檔沒有連結、詳情候選排除索引檔、欄名「決策」與「標題」、去重熱檔優先、倒序、合併標題、效能）；`src/components/__tests__/decisions-index-archive-t1195.test.tsx`（6 項：合併＋徽章＋搜尋、stamp 沒變不重讀 / 變了重讀、缺檔提示、太大與讀取錯誤提示後修好、`_ct-workorders/` 外不讀、沒有連結不多讀且順序不變）；`electron/__tests__/terminal-query-handlers.test.ts`（塔台 `toEqual` 多一鍵＋新測試：只塔台有、server token 查 Worker 沒有、list / get-state 沒有）；`scripts/__tests__/bat-mcp.test.mjs`「T1195」 |
+| CLAUDE.md 字元數 | 改前 99,999 → 改後 **100,000**（≤ 100,000；已無餘裕，T1196 合併時須再精簡等量） |
+| `git diff --stat ad8408a6 HEAD` | 16 檔，全在 `affects_files` 內（`DecisionsView.tsx` 不需改） |
+
+### 產出摘要
+
+- Commit（worktree `ct/T1195`）：`3c4a67a6`（兩個新測試檔）、`98be0a5e`（其餘 14 檔）。第一個 commit 用了不帶路徑的 `git commit`，只收到已 staged 的兩個新檔，所以補第二個 commit；兩個合起來才是完整變更。
+- CLAUDE.md：「指揮塔總覽」節「決策頁」一點與「helper 唯讀查詢 channel」節 `ctReadLimitBytes` 一點各補半句；同節另幾句改短、意思不變（自動更新、編輯設定開頭、sprint 區塊、同編號優先、非 CT 讀取、mtime/size、最後更新行、家目錄、8 個工作區、主機夾值）。改寫前的原句保存在 `docs/agent-guide/ct-tower-overview.md`〈T1195 改寫前的「指揮塔總覽」節原句〉與 `helper-query-channels.md`。
+- docs：`ct-tower-overview.md` 新小節「索引封存檔（PLAN-080 / T1195，CT 6.17.0）」、合併標題、已知限制、驗證清單；`helper-query-channels.md` `ctDecisionIndexArchive` 定義；`bat-mcp-shim.md` T1195 一段。
+
+### D176 檢查
+
+- 新增行與兩個新測試檔掃描家目錄路徑、磁碟代號路徑、使用者名稱、email、`sk-ant-` key：0 筆。fixture 決策內容都是假文字；實際熱檔只在本機量測時以環境變數傳入，不進 repo。
+
+### 遭遇問題
+
+- `scripts/bat-mcp.mjs` 描述是單引號字串，第一次加的英文含 `BAT's` 撇號讓檔案無法解析；改成 `the Decisions tab of BAT`，`node --check` 與測試通過。
+- 已知限制（寫進 docs）：去重以 ID 字串比對，同一決策寫成不同補零（`D001` / `D1`）會出現兩列；CT 6.17.0 一律三位數補零。
+
+### 互動紀錄
+
+- 無（yolo，沒有提問）。
+
+### 後續建議
+
+- 聯合驗收（另開）：CT 6.17.0-pre.1 實際搬出索引列後，以安裝版確認決策頁筆數＝搬移前、`bat_whoami` 在本機與遠端 bat-server 的鍵。
