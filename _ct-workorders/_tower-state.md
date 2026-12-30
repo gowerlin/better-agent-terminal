@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-30T22:15:59+08:00"
-session: "2026-12-30 20:04 第一百八十五 session 開工（CT 6.16.0）：BMad-Guide 塔台送 HANDOVER（CT 6.17.0 決策日誌索引封存）＋ADVISORY（記憶體耗盡後 renderer 卡住 → BUG-289）；U-289：A → PLAN-080＋T1195、U-290：A → T1196（D1124 / D1125），20:14 已派工；20:27 T1195 DONE（D1126）；20:36 T1196 DONE、BUG-289 FIXED（D1127）；U-291：A → 合併工單 T1197、U-292：A → BUG-290＋T1198（D1128 / D1129）；20:42 T1197 DONE（D1130）→ U-293：A ff 進 main `56806322`（D1131）；21:03 T1198 DONE、BUG-290 FIXED（D1132）→ U-294：A 合併進 main `369c181b`（D1133）；U-295：A 已 push `515abd4b`，觸發 CI 回 HTTP 422 Actions 停用（D1134）→ A-66：完成（D1135），CI run `52756351783` 兩次卡在 macOS runner（D1136）→ U-296：B 容量不足、第 3 次也卡住，GitHub Actions 事件（D1138）→ U-297：C 暫停到下個 session（D1139）"
+updated_at: "2026-12-30T22:20:12+08:00"
+session: "2026-12-30 22:20 第一百八十五 session 收工：T1195～T1198 進 main、已 push；BUG-289 / 290 FIXED；pre.7 卡在 GitHub runner 事件，延到下個 session（D1139）"
 next_ids:
   workorder: "T1199"
   decision: "D1140"
@@ -15,8 +15,8 @@ next_ids:
   action: "A-67"
 todo:
   - "🔴 發 `0.8.5-pre.7` 未完成（U-295：A，D1134～D1139）：main 已 push（產品 T1190～T1198）；CI run `52756351783` 三次都只有 `server-bundle (darwin-arm64, macos-15)` 拿不到 runner（GitHub 事件「Delays in Actions runner group updates」），Release 與 `server-bundle-v0.8.5-pre.7` 未建立。下個 session：看 https://www.githubstatus.com/ → `gh run rerun 52756351783 -R gowerlin/better-agent-terminal --failed`（run 不能重跑時重新 `gh workflow run pre-release.yml -f version=0.8.5-pre.7`）→ `gh release edit --notes-file`（草稿 `.private/handoff/notes-0.8.5-pre.7.md`）→ CHANGELOG（草稿 `.private/handoff/changelog-0.8.5-pre.7.md`，日期取 publishedAt）／release-note／README 版本對照補 `ctDecisionIndexArchive` 一列／`npm version` → push → Pages、首頁版號、link-check → 通知 BMad-Guide · Tower 確切版號（CT 6.17.0-pre.1 聯合驗收）；NSIS 不需要"
-  - "BMad-Guide 塔台 2026-12-30 20:05 送兩件（跨 session＋該 repo `_ct-workorders/_handover-2026-12-30-decision-log-index-archive.md`、`_handover-2026-12-30-bat-renderer-hang-after-oom-advisory.md`）：① HANDOVER CT 6.17.0 決策日誌索引封存（需回覆能力鍵名稱與值、版號、效能、遠端 bat-server）→ U-289：A（D1124）PLAN-080＋T1195（決策頁合併讀索引封存檔、`ctDecisionIndexArchive: 1`）；② ADVISORY renderer 卡住 → BUG-289 → U-290：A（D1125）T1196；已 ACK，T1195 收單後正式回覆鍵名、版號、效能、遠端 bat-server；兩張都 worktree、都改 CLAUDE.md 別節，收單後合併；20:14 派 T1195（`ct/T1195`）、T1196（`ct/T1196`），base 皆 `ad8408a6`，皆 `started:`；20:27 T1195 DONE（`98be0a5e`，D1126），已正式回覆 CT（`ctDecisionIndexArchive: 1`、預計 pre.7、效能 1.6 ms），worktree 保留 → U-291；20:36 T1196 DONE（`ff2e4b7f`，D1127），BUG-289 FIXED，worktree 保留；`merge-tree ct/T1195 ct/T1196` 無衝突 → U-291 改問一起合併、後續建議 1 → U-292；20:37 U-291：A → 合併工單 T1197（API，上限 USD 3.27，`ct-merge/T1195`）、U-292：A → BUG-290＋T1198（M、worktree，T1197 進 main 後派）（D1128 / D1129）；20:42 T1197 DONE（`ct-merge/T1195` `c75d9f64`，USD 1.31，D1130）→ U-293：A（D1131）ff 進 main `56806322`、三分支與兩 worktree 已刪、未 push；20:45 派 T1198（`ct/T1198`，base `1f76c68c`，訂閱，`started:`）；20:5x CT 塔台通知：CT 6.17.0-pre.1 已打包（未發布），閘門 `ctDecisionIndexArchive >= 1`，🔴 BAT `0.8.5-pre.7` 發佈後要通知 BMad-Guide · Tower 確切版號，CT 開聯合驗收（PLAN-080 下一步）；21:03 T1198 DONE（`ct/T1198` `97a7ceb8`，D1132），BUG-290 FIXED → U-294：A（D1133）合併進 main `369c181b`、分支與 worktree 已刪、未 push；pre.7 內容齊備 → U-295；21:06 U-295：A（D1134）：掃描通過、push `515abd4b`；`pre-release.yml` 觸發回 HTTP 422 Actions 停用（repo 權限 enabled、workflow active，推論帳號層）→ A-66：完成（D1135），21:08 重新觸發，run `52756351783`；21:48 run 兩次（含 `rerun --failed`）都只有 `server-bundle (darwin-arm64, macos-15)` 被取消、Release 未建立（D1136）→ U-296；21:56 chrome-live 查證：macOS arm64 runner 容量不足（非帳單）→ U-296：B 第 3 次 `rerun --failed`（D1137）；22:12 第 3 次也取消；GitHub Status 進行中事件「Delays in Actions runner group updates」（12:44 UTC 起）→ U-297 等事件解除（D1138）；其餘步驟照常（更版重點、三文件含 README CT 對照表 `ctDecisionIndexArchive`、Pages、通知 BMad-Guide 版號）；低優先候選：BAT 整個重開時補回沒進存檔的 Worker 分頁、晚到的 `pty:create` 通用防護；隨 `0.8.5-pre.7`（與 T1190～T1193 同批）"
-  - "CT 6.16.0 已發佈（2026-12-30 17:54，MINOR，契約不變、BAT 不需升級；BMad-Guide 通知 17:59）：讀取預算 `_tower-state.md` 200 KB／`_decision-log.md` 400 KB（與 `ctReadLimitBytes` 預算取小）、〈立即待辦〉逐筆紀錄收工時搬 `_archive/tower-state/`、Worker 提問新題型 `[需要使用者動手]` → `A-n`、工單範本選填〈允許的連帶修改〉；決策日誌收斂沿用既有格式（BAT 決策頁不受影響）。本 repo `_decision-log.md` 471,591 bytes 已超過新的 400 KB 預算 → 新塔台 session 載入 6.16.0 後依其規則收斂；README CT 欄不需改"
+  - "BMad-Guide 塔台 2026-12-30 20:05 HANDOVER（CT 6.17.0 決策日誌索引封存）→ PLAN-080＋T1195 DONE、已正式回覆 CT（`ctDecisionIndexArchive: 1`、效能 1.6 ms、遠端 bat-server 同版才有）；ADVISORY → BUG-289（T1196）＋BUG-290（T1198）FIXED；T1197 合併；四張都在 main（`369c181b`）、已 push（D1124～D1133）。CT 6.17.0-pre.1 已打包，等 BAT pre.7 版號開聯合驗收。低優先候選：BAT 整個重開時補回沒進存檔的 Worker 分頁、晚到的 `pty:create` 通用防護"
+  - "CT 6.16.0 已生效（第一百八十五 session 起；MINOR，契約不變）：讀取預算 `_tower-state.md` 200 KB／`_decision-log.md` 400 KB；Worker 提問 `[需要使用者動手]` → `A-n`。本 repo `_decision-log.md` 約 0.5 MB，超過 400 KB → 待收斂（`decision-log-system.md` § 收斂；CT 6.17.0 定稿後索引列也可搬）"
   - "低優先候選批次（D1117，2026-12-29）：T1190 指揮塔根目錄檔沿用列目錄 stamp（M、worktree、訂閱，收單預期合併工單模式 ②）；T1191 `verify-server-bundle.js` 抽查清單、T1192 headless bat-server 啟動行 `version=`、T1193 bat-batch 一般估計 800 → 1,800（S、API、不隔離、main 上依序）；wsl-keepalive session end 重啟計時移出候選（T1047 設計）。13:14 已派 T1190（`ct/T1190`，base `b9d7addc`）、T1191（API，上限 USD 15.21），皆 `started:`；13:18 T1191 DONE（`5eb4834b`，USD 2.22，D1118）；13:20 派 T1192（API），T1193 等 T1192 收單後派；13:21 T1190 DONE（`ct/T1190` `da344186`，D1119），worktree 保留，T1192 / T1193 收單後派合併工單（模式 ②）；13:23 T1192 DONE（`309f6134`，USD 1.85，D1120）；13:24 派 T1193（API）；13:27 T1193 DONE（`a6ddccce`，USD 1.56，D1121）；13:31 合併工單 T1194 DONE（`ct-merge/T1190` `860bb49f`，USD 1.28，D1122）→ U-288：A（D1123）ff 進 main `5c855dfc`、`ct/T1190` 與 worktree 已刪、已 push。四張都在 main，未發版；下次發版更版重點寫 bat-batch 一般估計 1,800。低優先候選：verify-server-bundle 失敗時暫存目錄殘留、`_backlog.md` 根目錄 PLAN 檔沿用列表 stamp、`tools/api-prep` summarize 假設輸出 800"
   - "BUG-288 CLOSED（D1115）：`0.8.5-pre.6` 安裝版自動化驗收 T1189 A～E 三次 10 / 10 PASS；spec `e2e/t1189-acceptance-pre6.spec.ts` 經 U-287：A 進 main `f6c658ca`（D1116，分支與 worktree 已刪）"
   - "`v0.8.5-pre.6` 已發佈（2026-12-27 20:38，D1113；T1184 設定分頁列、T1185 reload hold `did-stop-loading`、T1186 `withStats`＋切換清空、T1187 共用快取＋快照）：CI 一次全綠；更版重點、CHANGELOG / release-note / `npm version`（README 無需更新）；NSIS 不需要；Pages 綠（run `52110027275`）、link-check 1885 / 0 錯、首頁 0.8.5-pre.6；A-65：完成（D1114，安裝版 exe / helper 皆 0.8.5-pre.6）→ T1189 自動化驗收 BUG-288（PDF 預覽後派工立即建立、有存活 PTY 時 View→Reload 仍跳提示、換頁中止後放行）與指揮塔切換工作區（不殘留、快照、↻）"
@@ -67,17 +67,41 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
-> 🛏 **第一百八十三 session 收工**（2026-12-29 13:54 (UTC+8)，CT v6.15.0、BAT `0.8.5-pre.6`；塔台 session `2109d2f3-74b7-4097-bfbd-b5609e2ab711`）：低優先候選批次 T1190～T1193＋合併工單 T1194 全部 DONE、進 main（D1117～D1123）；未發版；封存 Session 178 快照；已 push。
+> 🛏 **第一百八十五 session 收工**（2026-12-30 22:20 (UTC+8)，CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `342f936b-9f3f-4fd3-8669-21bf6f993ef6`）：HANDOVER / ADVISORY → T1195～T1198 全部 DONE、進 main、已 push；BUG-289 / 290 FIXED；`0.8.5-pre.7` 卡在 GitHub Actions 事件，延到下個 session。
 >
-> 前次 🛏 **第一百八十二 session 收工**（2026-12-28 22:55 (UTC+8)，CT v6.15.0、BAT `0.8.5-pre.6`；塔台 session `8a3a44a5-c071-480c-8254-74f4afb09974`）：只開工＋回覆 另一個專案的塔台的 Portal 首頁動畫詢問；沒有派工、決策、產品改動；已 push。
+> 前次 🛏 **第一百八十三 session 收工**（2026-12-29 13:54 (UTC+8)）：低優先候選 T1190～T1194 進 main、已 push。
 
-> 最後更新:2026-12-30 20:04 (UTC+8) — **第一百八十五 session 開工**：CT v6.16.0（本 session 起生效）、BAT `0.8.5-pre.6`；Claude Code；塔台 session `342f936b-9f3f-4fd3-8669-21bf6f993ef6`（分頁 `5db45a09…`）；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 106 / BUG 21 / PLAN 19 / EXP 1，無非終態工單；⚠️ `_decision-log.md` 471,591 bytes 超過塔台讀取預算 400 KB；API 額度剩餘估計 USD 44.02（本期到 2027-01-05）；main 比 origin 多 2 個塔台 commit。
->
-> 前次:2026-12-30 16:06 (UTC+8) — **第一百八十四 session 開工**：CT v6.15.0；塔台 session `fa20b72f-5c1a-4eee-abcc-63db20657835`；只開工、記錄 CT 6.16.0 發佈（`424df6fc`），未收工。
+> 最後更新:2026-12-30 22:20 (UTC+8) — **第一百八十五 session 收工**：交接見起手式「第一百八十六 session 起手」。
 
 ---
 
-## 🛏 前 Session 收工快照 (第一百八十三 session, 2026-12-29 12:30 - 13:54)
+## 🛏 前 Session 收工快照 (第一百八十四～一百八十五 session, 2026-12-30 16:06 - 22:20；184 只開工)
+
+### 主軸：BMad-Guide 塔台 HANDOVER（CT 6.17.0 決策日誌索引封存）與 ADVISORY（記憶體耗盡後 renderer 卡住）→ T1195～T1198；`0.8.5-pre.7` 發版卡在 GitHub Actions
+
+#### 重點（時間取自系統 / git）
+- 16:06 第一百八十四 session 開工（只開工）；17:54 CT 6.16.0 發佈（記錄於 `424df6fc`）
+- 20:04 第一百八十五 session 開工：CT v6.16.0 生效、BAT `0.8.5-pre.6`；塔台 session `342f936b-9f3f-4fd3-8669-21bf6f993ef6`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）
+- 20:05 BMad-Guide 塔台送 HANDOVER＋ADVISORY → BUG-289；U-289：A → PLAN-080＋T1195、U-290：A → T1196（D1124 / D1125）；20:14 兩張 worktree 平行派工
+- 20:27 T1195 DONE（決策頁合併讀 `_decision-index-*`、`ctDecisionIndexArchive: 1`，D1126），已正式回覆 CT（鍵名、預計 pre.7、效能 1.6 ms）
+- 20:36 T1196 DONE（`unresponsive` 記錄＋提示重新載入、`exitCode=34` 查證，D1127），BUG-289 FIXED；後續建議 1 → BUG-290
+- 20:37 U-291：A → 合併工單 T1197（API USD 1.31）、U-292：A → T1198（D1128 / D1129）；20:42 T1197 DONE（D1130）→ U-293：A ff 進 main `56806322`（D1131）
+- 21:03 T1198 DONE（補送 renderer 沒處理的分頁事件，D1132），BUG-290 FIXED → U-294：A 合併進 main `369c181b`（D1133）
+- 21:06 U-295：A 發 `0.8.5-pre.7`：掃描通過、push `515abd4b`；觸發 CI 回 HTTP 422 Actions 停用 → A-66：完成（D1134 / D1135）
+- 21:07～22:10 CI run `52756351783` 三次都只有 `server-bundle (darwin-arm64, macos-15)` 拿不到 runner；chrome-live 查證：非帳單，GitHub 事件「Delays in Actions runner group updates」（D1136～D1138）
+- 22:16 U-297：C 發版延到下個 session（D1139）；之後收工 push
+
+### 本輪戰績
+- 工單 4（T1195 / T1196 / T1198 實作、T1197 合併，全部 DONE、已在 main、已 push）；PLAN-080 新開（IN_PROGRESS）；BUG-289 / BUG-290 新開並 FIXED（等發版驗收）；決策 D1124～D1139；API 額度 Worker 1 張 USD 1.31
+- 跨塔台：BMad-Guide（HANDOVER 已正式回覆；ADVISORY 已轉 BUG-289；CT 6.17.0-pre.1 已打包，等 BAT pre.7 版號開聯合驗收）
+- 新低優先候選：BAT 整個重開時補回沒進存檔的 Worker 分頁（T1198 後續 1）；晚到的 `pty:create` 替已關閉 id 起 shell 的通用防護（T1198 後續 2）
+
+### 編號起始（下 session）
+- **T1199** / **BUG-291** / **PLAN-081** / **D1140** / **U-298** / **A-67**
+
+---
+
+## 🛏 前前 Session 收工快照 (第一百八十三 session, 2026-12-29 12:30 - 13:54)
 
 ### 主軸：低優先候選批次 T1190～T1193（由塔台安排）＋合併工單 T1194
 
@@ -102,64 +126,35 @@ reminders:
 
 ---
 
-## 🛏 前前 Session 收工快照 (第一百七十九～一百八十二 session, 2026-12-27 11:59 - 2026-12-28 22:55；179、181 只開工，182 只開工＋跨塔台回覆)
-
-### 主軸：BUG-288（`RECOVERY_PENDING` 卡住）修正與補強；外部 PR #42～#44 評估與採用；`v0.8.5-pre.5` / `pre.6`
-
-#### 重點（時間取自系統 / git）
-- 11:59 第一百七十九 session 開工（只開工）；17:33 第一百八十 session 開工：CT v6.14.0、BAT `0.8.5-pre.4`；塔台 session `4bd2577b-135d-4553-bda0-c6a3611d17b6`
-- 17:35 專案B TextChat 塔台交辦（派工 3 次 `RECOVERY_PENDING`、新分頁空白）→ BUG-288（high）＋T1182 診斷；17:46 收單：根因＝iframe（推論 PDF 預覽）的 `did-start-loading` 觸發 T1006 reload hold、永不放行，兩個執行期都沒有 Recovery 提示（D1096）；U-279：A 合併 `0190df8c`（D1097）
-- 18:37 `v0.8.5-pre.5` 發佈（T1181＋T1182；macOS runner 排不到 → `rerun --failed` 兩次，D1099）；CT 塔台 ADVISORY（CT 6.15.0 熱區 archive 提醒）已回覆 BAT 不做
-- 18:32 外部 PR #42～#44 → U-280：A → T1183 評估（D1100）：#44 找到 T1182 真缺口（換頁未提交就取消只送 `did-stop-loading`）；U-281：B → T1184～T1187；U-282：A 三個 PR 留言關閉（D1101 / D1102）；A-64 略過（D1103）
-- 18:56 T1184（PR #42 cherry-pick，API 額度 USD 2.03）進 main `3ea3c637`（D1104）；19:03 T1185（`did-stop-loading`＋probe 保護，USD 3.71）→ 合併工單 T1188（模式 ②，USD 1.24）→ U-283：A `ad867ce7`（D1105～D1107）
-- 19:27 CT 6.15.0 發佈（BAT 不需升級）；19:51 T1186（`withStats`＋切換清空）→ U-284：A `a7cb2536`（D1108 / D1109）；破音字 SKILL 需求轉 CT 塔台
-- 20:12 T1187（跨工作區共用快取＋快照，修四個缺陷）→ U-285：A `28bd9c6e`（D1110 / D1111）；20:38 `v0.8.5-pre.6` 發佈（U-286：A，D1112 / D1113）
-- 21:00 A-65 完成（安裝版已核對）→ T1189 安裝版自動化驗收 10 / 10 PASS → BUG-288 CLOSED（D1114 / D1115）；U-287：A spec 進 main `f6c658ca`（D1116）
-- 21:17 使用者「收工 push」→ 收尾清單、封存 Session 176～177 快照、push
-- 21:22 第一百八十一 session 開工（CT v6.15.0 生效；T1171 FIXED → DONE 收尾補記）
-- 23:29 第一百八十二 session 開工（塔台 session `8a3a44a5-c071-480c-8254-74f4afb09974`）；之後回覆 另一個專案的塔台兩則：Portal 首頁 TowerDemo 動畫做法（`site/.vitepress/theme/components/TowerDemo.vue`、`custom.css` TowerDemo 區段、`.home-wrap` 加寬、reduced-motion／SSR／CSP 注意事項）與本 repo 的絕對路徑；對方寫進其工單 T0493 當設計參考，BAT 不需動作
-- 2026-12-28 22:55 使用者「收工 push」→ 收尾清單、併入本快照、push
-
-### 本輪戰績
-- 工單 8（T1182 / T1185 修正、T1183 研究、T1184 / T1186 / T1187 實作、T1188 合併、T1189 驗收，全部 DONE、已在 main）；BUG-288 新開並 CLOSED；決策 D1096～D1116；發版 2（`v0.8.5-pre.5`、`pre.6`）；外部 PR 3 個評估、採用、留言關閉；API 額度 Worker 3 張共 USD 6.98
-- 跨塔台：專案B TextChat（交辦已回根因）、CT 塔台（ADVISORY 回覆、版號確認、破音字 SKILL 轉交）
-
-### 編號起始（下 session）
-- **T1190** / **BUG-289** / **PLAN-080** / **D1117** / **U-288** / **A-66**
-
----
-
 ## 🌅 起手式（Quick Recovery）
 
-> 最後更新：2026-12-29 13:54 UTC+8（第一百八十三 session 收工）
+> 最後更新：2026-12-30 22:20 UTC+8（第一百八十五 session 收工）
 
-### 第一百八十四 session 起手（第一百八十三 session 收工交接，2026-12-29 13:54 (UTC+8)）
+### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 熱區無進行中工單；沒有待你決定 / 待你執行
-- 本機 BAT `0.8.5-pre.6`（最新預覽版，D1113）；🔴 main 有**未發版**的產品改動：T1190（指揮塔根目錄檔沿用列表 stamp）、T1191（verify-server-bundle 抽查清單）、T1192（headless bat-server 啟動印 `version=`）、T1193（bat-batch 一般估計 1,800）——下次發版 `0.8.5-pre.7` 一起寫進更版重點
-- CT 6.15.0 已生效（MINOR、契約不變、BAT 不需升級）
+- 🔴 **先發 `0.8.5-pre.7`**（U-295：A，D1134～D1139）：main 已 push（產品 T1190～T1198）；CI run `52756351783` 只差 macOS server-bundle（GitHub runner 事件）→ 看 githubstatus → `gh run rerun 52756351783 -R gowerlin/better-agent-terminal --failed` → 更版重點／三文件（草稿在本機 `.private/handoff/`）→ Pages → 通知 BMad-Guide · Tower 版號；步驟全文在 frontmatter `todo` 第一條；NSIS 不需要
+- PLAN-080：pre.7 發佈後 BMad-Guide 開 CT 6.17.0-pre.1 聯合驗收（BAT 決策頁讀索引封存檔、`ctDecisionIndexArchive`）
+- BUG-289 / BUG-290 FIXED，隨 pre.7 發佈後驗收（畫面卡住提示、重新載入後補送分頁事件）
+- ⚠️ `_decision-log.md` 約 0.5 MB，超過 CT 6.16.0 塔台讀取預算 400 KB → 照 `decision-log-system.md` § 收斂（CT 6.17.0 定稿且 BAT 有 `ctDecisionIndexArchive` 後，索引列也能搬）
+- CLAUDE.md 99,991 字元（上限 100,000）：任何增加都要先在同一節精簡
 - 🔴 `ct/T1137` 是改寫前的舊歷史（含外部專案真名），不得 push（D959）
-- BUG-288 CLOSED；回歸 spec `e2e/t1189-acceptance-pre6.spec.ts`（`BAT_E2E_EXECUTABLE` 指安裝版）
-- CLAUDE.md 99,999 字元（上限 100,000）：任何增加都要先在同一節精簡
-- 破音字 TTS SKILL 需求已轉 CT 塔台（素材在 BMad-Guide `courses/…/tools/tts/`），BAT 不需動作
-- 合併：base 之後 main 有產品檔 → 合併工單模式 ②；非 yolo 的 ff 前一律問使用者（斷點 E）
-- API 額度 Worker：docs／合併／`sizing: S` 實作工單派工前讀 `bat_whoami`，判斷表成立就派 `--credit api`；收單讀 `bat_get_state.apiCost` 寫 `api_cost_usd`（剩餘估計約 USD 62，本期到 2027-01-05）
-- 平行派工：多張 S 單不隔離、在 main 依序跑，只有 M 單開 worktree，最後只需一張合併工單（第一百八十三 session 做法，D1117）
-- 給使用者的 A-n 指令：問 U-n 用文字，不開原生選單；收「A-n：完成」前先查證據（D1034）
-- 下一件排定的事：PLAN-067 週清查 2027-01-01（量 T1180 後實際日誌量、BUG-282、`front=` 加查）
+- 合併：base 之後 main 只有塔台檔 → 直接合併（模式 ①）；有產品檔 → 合併工單（模式 ②）；非 yolo 的 ff 前一律問使用者（斷點 E）
+- API 額度 Worker：合併／docs／`sizing: S` 工單派工前讀 `bat_whoami`（剩餘估計約 USD 43，本期到 2027-01-05）
+- 下一件排定的事：PLAN-067 週清查 2027-01-01
 
 ### 近期完成
-- **第一百八十三 session**（D1117～D1123）：低優先候選 T1190～T1193（指揮塔 stamp、server bundle 抽查、bat-server 版本、bat-batch 估計）＋合併工單 T1194，全部進 main、已 push、未發版
-- **第一百八十 session**（D1096～D1116）：BUG-288 修正（T1182）＋補強（T1185，參考 PR #44）→ CLOSED；PR #42 採用（T1184）、#43 改寫採用（T1186 `withStats`、T1187 共用快取）；`v0.8.5-pre.5` / `pre.6`；T1189 安裝版驗收
-- **第一百七十八 session**（D1084～D1095）：T1178 史詩／工作流程頁 v6.12 spec 流程、T1180 日誌降噪 → `v0.8.5-pre.4`；T1179 週清查；T1181 v7 票證樹列表
-- **`v0.8.5-pre.3`**（D1075～D1082）：BUG-287 Codex 面板預設模型依帳號目錄（T1176）；T1175 / T1177 自動化驗收；`*archive` 641 張（D1083）
-- **`v0.8.5-pre.2`**（D1067～D1074）：Claude 5.6、codex 0.179.0 / `gpt-6.3-astra`、預設 Codex 模型
+- **第一百八十五 session**（D1124～D1139）：T1195 決策頁索引封存（PLAN-080）、T1196 renderer 沒回應提示（BUG-289）、T1198 補送分頁事件（BUG-290）、T1197 合併；pre.7 卡在 GitHub
+- **第一百八十三 session**（D1117～D1123）：低優先候選 T1190～T1193（指揮塔 stamp、server bundle 抽查、bat-server 版本、bat-batch 估計）＋合併工單 T1194
+- **第一百八十 session**（D1096～D1116）：BUG-288 修正與補強 → CLOSED；PR #42 / #43 採用；`v0.8.5-pre.5` / `pre.6`；T1189 安裝版驗收
+- **第一百七十八 session**（D1084～D1095）：T1178 史詩／工作流程頁 v6.12 spec 流程、T1180 日誌降噪 → `v0.8.5-pre.4`；T1181 v7 票證樹列表
 - **PLAN-079 / PLAN-078 DONE**（D1028 / D1055）：API 額度 Worker、訂閱 / API 額度分流
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-1. PLAN-067 週清查 2027-01-01（T1180 後實際日誌量、BUG-282 日誌、`front=` 加查；可先跑 API 預整理 `logs`）
-2. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
-3. 發版時機：main 已有 T1190～T1193 未發版，要發 `0.8.5-pre.7` 時問使用者
-4. 低優先候選：re-probe 期間又 View→Reload 的競態（T1185 推論）；API 額度 Worker 設定區塊標題轉大寫（出處待補）；verify-server-bundle 失敗時暫存目錄殘留（T1191）；`_backlog.md` 根目錄 PLAN 檔沿用列表 stamp（T1190）；`tools/api-prep` 小項（D1019 / D1022，含 summarize 假設輸出 800）；決策日誌 D110～D118 補詳細；其他見 frontmatter `todo`
+1. 發 `0.8.5-pre.7`（見上）→ 通知 BMad-Guide 開聯合驗收
+2. PLAN-067 週清查 2027-01-01（T1180 後實際日誌量、BUG-282 日誌、`front=` 加查）
+3. `_decision-log.md` 收斂（超過 400 KB 塔台讀取預算）
+4. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料
+5. 低優先候選：BAT 整個重開時補回沒進存檔的 Worker 分頁；晚到的 `pty:create` 通用防護；re-probe 期間又 View→Reload 的競態；verify-server-bundle 失敗時暫存目錄殘留；`_backlog.md` 根目錄 PLAN 檔沿用列表 stamp；`tools/api-prep` 小項；其他見 frontmatter `todo`
 
 ### ⚠️ 鐵則
 - **所有 `gh` 指令必須帶 `-R gowerlin/better-agent-terminal`**（L122）
@@ -171,14 +166,14 @@ reminders:
 - 時間戳一律取系統時間（R-G001）；frontmatter 檢查與 commit 串接時以 `PASS` 判斷再 commit（L186）
 
 ### 快速連結
-- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 2 / Closed 18 / WONTFIX 0）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 1 / DONE 14 / DROPPED 1）
-- Decision Log → [_decision-log.md](_decision-log.md)（最大 D1123；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L188）
+- Bug Tracker → [_bug-tracker.md](_bug-tracker.md)（熱區：Open 1 / Fixing 0 / Fixed 4 / Closed 18 / WONTFIX 0）｜ Backlog → [_backlog.md](_backlog.md)（IDEA 3 / PLANNED 0 / IN_PROGRESS 2 / DONE 14 / DROPPED 1）
+- Decision Log → [_decision-log.md](_decision-log.md)（最大 D1139；D001～D860 詳細紀錄分四檔封存在 `_archive/decisions/`，索引完整）｜ Learnings → [_learnings.md](_learnings.md)（最大 L188）
 - PLAN-068 網頁版使用說明 → https://claude.ai/artifact/8mepgGP16ghS3m9hsu2Wst（私人）
 - 網站 → https://gowerlin.github.io/better-agent-terminal/
-- 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（194 entries；最新 `2026-Q4-d.md`）
+- 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（195 entries；最新 `2026-Q4-d.md`）
 
 ### 編號起始
-- **T1195** / **BUG-289** / **PLAN-080** / **D1124** / **U-289** / **A-66** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
+- **T1199** / **BUG-291** / **PLAN-081** / **D1140** / **U-298** / **A-67** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
 
 ---
 
@@ -191,14 +186,14 @@ reminders:
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
 | **目前版號** | `main` `package.json` **0.8.5-pre.6**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.5-pre.N`（下一版 pre.7，發前確認） |
 | **最新 release** | `v0.8.5-pre.6`（2026-12-27 20:38，D1113，prerelease）；`v0.8.5-pre.5`（18:37，D1099）；`v0.8.5-pre.3`（2026-12-22，D1080）；`v0.8.4` 正式版（2026-12-21 13:46，D1054，Latest） |
-| **目前主軸** | 無進行中主軸；PLAN-067 週清查 2027-01-01 |
-| **工單最大編號** | **T1194** DONE（合併 T1190，D1122 / D1123）；熱區全部終態 |
-| **BUG 最大編號** | **BUG-288** CLOSED（D1115）；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 18 / WONTFIX 0 |
-| **PLAN 最大編號** | **PLAN-079** DONE（API 額度 Worker，D1055）；IN_PROGRESS 1（PLAN-067 常設）；IDEA 3；DONE 38 |
-| **決策最大編號** | **D1123**（U-288：A，T1190 進 main） |
+| **目前主軸** | 發 `0.8.5-pre.7`（GitHub runner 事件延後，D1139）→ PLAN-080 聯合驗收；PLAN-067 週清查 2027-01-01 |
+| **工單最大編號** | **T1198** DONE（BUG-290，D1132 / D1133）；熱區全部終態 |
+| **BUG 最大編號** | **BUG-290** FIXED（T1198）；熱區 Open 1（273）/ Fixing 0 / Fixed 4（269 / 282 / 289 / 290）/ Closed 18 / WONTFIX 0 |
+| **PLAN 最大編號** | **PLAN-080** IN_PROGRESS（決策日誌索引封存讀取端，D1124）；IN_PROGRESS 2（PLAN-067 常設、PLAN-080）；IDEA 3；DONE 38 |
+| **決策最大編號** | **D1139**（U-297：C，pre.7 延到下個 session） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
-| **塔台版本** | Control Tower **v6.15.0**（第一百八十一 session 起） |
-| **unit test 基線** | `main`：**12,412 passed / 711 files**（T1194 merge commit `860bb49f`）；typecheck 0 / 0 |
+| **塔台版本** | Control Tower **v6.16.0**（第一百八十五 session 起） |
+| **unit test 基線** | `main`：**12,480 passed / 716 files**（T1198 `97a7ceb8`）；typecheck 0 / 0 |
 | **舊值** | 瘦身前的長版本見 [`_archive/state-snapshots/2026-Q4-b.md`](_archive/state-snapshots/2026-Q4-b.md)〈基本資訊舊值〉 |
 
 ---
