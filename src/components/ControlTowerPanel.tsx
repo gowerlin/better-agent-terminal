@@ -24,7 +24,7 @@ import type { DeliverableOrder } from '../lib/ct-deliverables'
 import { openFileInFilesTab } from '../state/openFileInFilesTab'
 import { type BugEntry, parseBugTracker, parseBugFile } from '../types/bug-tracker'
 import { type BacklogEntry, parseBacklog, parsePlanFile, extractPriorityFromPlanContent } from '../types/backlog'
-import { type DecisionEntry, parseDecisionLog } from '../types/decision-log'
+import { type DecisionEntry, mergeDecisionEntries, parseDecisionIndexArchiveLinks, parseDecisionLog } from '../types/decision-log'
 import { type BmadWorkflow, summarizeWorkflow } from '../types/bmad-workflow'
 import { type BmadEpic, buildSprintStoryMap, summarizeEpics } from '../types/bmad-epic'
 import { BmadEpicsView, BmadEpicsSummaryBadges, BmadDetectionBadge } from './BmadEpicsView'
@@ -49,6 +49,7 @@ import {
   readCtFile,
   readCtFileCached,
   readCtWorkOrdersCached,
+  readDecisionIndexArchiveCached,
   setWorkspacePanelSnapshot,
   stampsFromReaddirEntries,
 } from '../lib/ct-read-cache'
@@ -164,6 +165,7 @@ interface PanelSnapshot {
   decisions: DecisionEntry[]
   decisionRawContent: string
   decisionReadError: CtReadError | null
+  decisionIndexIssues: DecisionIndexIssue[]
   bmadWorkflow: BmadWorkflow | null
   bmadEpics: BmadEpic[]
   bmadReadErrors: CtReadError[]
@@ -185,6 +187,7 @@ const EMPTY_PANEL_SNAPSHOT: PanelSnapshot = {
   decisions: [],
   decisionRawContent: '',
   decisionReadError: null,
+  decisionIndexIssues: [],
   bmadWorkflow: null,
   bmadEpics: [],
   bmadReadErrors: [],
@@ -196,6 +199,22 @@ const EMPTY_PANEL_SNAPSHOT: PanelSnapshot = {
 /** T1187: merge `patch` into the snapshot of `folder`. */
 function rememberSnapshot(folder: string | null, patch: Partial<PanelSnapshot>): void {
   if (folder) setWorkspacePanelSnapshot<PanelSnapshot>(folder, prev => ({ ...(prev ?? EMPTY_PANEL_SNAPSHOT), ...patch }))
+}
+
+/**
+ * PLAN-080 / T1195: a decision index archive file linked from the hot file's `## 封存` section that could not
+ * be read (`error` null = the file is not there); the Decisions tab shows one line for it.
+ */
+export interface DecisionIndexIssue {
+  /** Path shown to the user, relative to the workspace folder */
+  file: string
+  error: CtReadError | null
+}
+
+export function formatDecisionIndexIssue(t: TFunction, issue: DecisionIndexIssue): string {
+  return t('controlTower.decisions.indexArchiveIssue', {
+    reason: issue.error ? formatCtReadError(t, issue.error) : t('controlTower.decisions.indexArchiveMissing', { file: issue.file }),
+  })
 }
 
 export function formatCtReadError(t: TFunction, e: CtReadError): string {
@@ -253,6 +272,8 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
   const [bugReadError, setBugReadError] = useState<CtReadError | null>(null)
   const [backlogReadError, setBacklogReadError] = useState<CtReadError | null>(null)
   const [decisionReadError, setDecisionReadError] = useState<CtReadError | null>(null)
+  // PLAN-080 / T1195: index archive files linked from `## 封存` that could not be read (their rows are missing)
+  const [decisionIndexIssues, setDecisionIndexIssues] = useState<DecisionIndexIssue[]>([])
   // T1178: files of the BMad load (epics.md, spec flow files) that exist but could not be read
   const [bmadReadErrors, setBmadReadErrors] = useState<CtReadError[]>([])
   const [bmadDetection, setBmadDetection] = useState<BmadDetection | null>(null)
@@ -325,6 +346,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
     setDecisions(snap.decisions)
     setDecisionRawContent(snap.decisionRawContent)
     setDecisionReadError(snap.decisionReadError)
+    setDecisionIndexIssues(snap.decisionIndexIssues)
     setBmadWorkflow(snap.bmadWorkflow)
     setBmadEpics(snap.bmadEpics)
     setBmadReadErrors(snap.bmadReadErrors)
@@ -540,21 +562,40 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
       const decisionPath = `${ctDirPath}/_decision-log.md`
       // T1190: the listed stamp (the hot file only; archived decision files are read on demand as before)
       const knownStamp = await ctDirListingFor(listing, ctDirPath)?.stampOf('_decision-log.md')
-      const read = await readCtFileCached(readCacheFor(folder), decisionPath, '_ct-workorders/_decision-log.md', knownStamp)
+      const cache = readCacheFor(folder)
+      const read = await readCtFileCached(cache, decisionPath, '_ct-workorders/_decision-log.md', knownStamp)
       if (isStale(folder)) return
       const content = read.kind === 'loaded' ? read.content : ''
-      const nextDecisions = read.kind === 'loaded' ? parseDecisionLog(content) : []
+      let nextDecisions = read.kind === 'loaded' ? parseDecisionLog(content) : []
       const nextDecisionError = read.kind === 'error' ? read.error : null
+      // PLAN-080 / T1195: index archive files linked from `## 封存` (paths inside `_ct-workorders/` only),
+      // merged with the hot rows; one that cannot be read is listed as an issue, never dropped silently.
+      // No link → the hot file's list exactly as before.
+      const indexLinks = read.kind === 'loaded' ? parseDecisionIndexArchiveLinks(content) : []
+      const nextIndexIssues: DecisionIndexIssue[] = []
+      if (indexLinks.length > 0) {
+        const loads = await Promise.all(indexLinks.map(link =>
+          readDecisionIndexArchiveCached(cache, `${ctDirPath}/${link.path}`, `_ct-workorders/${link.path}`)))
+        if (isStale(folder)) return
+        const archived: DecisionEntry[][] = []
+        loads.forEach((load, i) => {
+          if (load.kind === 'loaded') archived.push(load.entries)
+          else nextIndexIssues.push({ file: `_ct-workorders/${indexLinks[i].path}`, error: load.kind === 'error' ? load.error : null })
+        })
+        nextDecisions = mergeDecisionEntries(nextDecisions, archived)
+      }
       setDecisions(nextDecisions)
       setDecisionRawContent(content)
       setDecisionReadError(nextDecisionError)
-      rememberSnapshot(folder, { decisions: nextDecisions, decisionRawContent: content, decisionReadError: nextDecisionError })
+      setDecisionIndexIssues(nextIndexIssues)
+      rememberSnapshot(folder, { decisions: nextDecisions, decisionRawContent: content, decisionReadError: nextDecisionError, decisionIndexIssues: nextIndexIssues })
     } catch {
       if (isStale(folder)) return
       setDecisions([])
       setDecisionRawContent('')
       setDecisionReadError(null)
-      rememberSnapshot(folder, { decisions: [], decisionRawContent: '', decisionReadError: null })
+      setDecisionIndexIssues([])
+      rememberSnapshot(folder, { decisions: [], decisionRawContent: '', decisionReadError: null, decisionIndexIssues: [] })
     }
   }, [ctDirPath, workspaceFolderPath, isStale, readCacheFor])
 
@@ -1370,7 +1411,7 @@ export function ControlTowerPanel({ isVisible, workspaceFolderPath, workspaceId,
           loading={loading}
           rawContent={decisionRawContent}
           ctDirPath={ctDirPath}
-          readErrors={readErrorTexts(decisionReadError)}
+          readErrors={[...readErrorTexts(decisionReadError), ...decisionIndexIssues.map(issue => formatDecisionIndexIssue(t, issue))]}
         />
       </div>
     </div>

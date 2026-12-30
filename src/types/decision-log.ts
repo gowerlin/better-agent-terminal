@@ -157,13 +157,15 @@ export const DECISIONS_PAGE_SIZE = 300
  * Extract the decision detail block for `decisionId` from a decision log (hot file or archive file).
  * Supports both v3 (### D### date — title) and v4 (## D###：title) heading formats.
  * Range ids such as "D001-D012" never have a detail block ('' is returned).
+ * T1195 (CT 6.17.0): a merged heading `### D<from>～D<to> <date> — <title>` (also `-` / `~`; both ends carry
+ * `D`) is the detail of every id from `from` to `to`; a heading of the id itself is looked for first.
  */
 export function extractDecisionDetail(rawContent: string, decisionId: string): string {
   if (!/^D\d+$/.test(decisionId)) return ''
 
   // Match v3 (### D###) and v4 (## D###) headings
   const startPattern = new RegExp(`^#{2,3}\\s+${decisionId}\\b`, 'm')
-  const startMatch = startPattern.exec(rawContent)
+  const startMatch = startPattern.exec(rawContent) ?? mergedHeadingCovering(rawContent, Number(decisionId.slice(1)))
   if (!startMatch) return ''
 
   const afterStart = rawContent.slice(startMatch.index)
@@ -182,6 +184,17 @@ export function extractDecisionDetail(rawContent: string, decisionId: string): s
     : afterStart
 
   return block.trim()
+}
+
+/** T1195: the first merged heading (`### D<from>～D<to>`) whose range covers `n`, as a match with its index. */
+function mergedHeadingCovering(rawContent: string, n: number): { index: number } | null {
+  const pattern = /^#{2,3}[ \t]+D(\d+)[ \t]*(?:[～~〜]|-{1,2}|[–—])[ \t]*D(\d+)\b/gm
+  for (const m of rawContent.matchAll(pattern)) {
+    const from = Number(m[1])
+    const to = Number(m[2])
+    if (from <= to && n >= from && n <= to) return { index: m.index }
+  }
+  return null
 }
 
 /** One link of the hot decision log's `## 封存` section. */
@@ -264,14 +277,70 @@ export function parseDecisionArchiveLinks(content: string): DecisionArchiveLink[
 /**
  * Archive files that may hold `decisionId`'s detail, in the order to read them: links whose range covers the
  * id first, then links without a range. Empty for range ids such as "D001-D012".
+ * T1195: index archive files (`isDecisionIndexArchivePath`) hold index rows only, never a detail: left out.
  */
 export function decisionArchiveCandidates(links: readonly DecisionArchiveLink[], decisionId: string): DecisionArchiveLink[] {
   const m = /^D(\d+)$/.exec(decisionId)
   if (!m) return []
   const n = Number(m[1])
-  const covering = links.filter(l => l.from !== undefined && l.to !== undefined && n >= l.from && n <= l.to)
-  const unranged = links.filter(l => l.from === undefined)
+  const detailLinks = links.filter(l => !isDecisionIndexArchivePath(l.path))
+  const covering = detailLinks.filter(l => l.from !== undefined && l.to !== undefined && n >= l.from && n <= l.to)
+  const unranged = detailLinks.filter(l => l.from === undefined)
   return [...covering, ...unranged]
+}
+
+// ─── Index archive files (PLAN-080 / T1195, CT 6.17.0) ──────────────────────────────────────────────
+//
+// CT 6.17.0 moves the index rows of archived ranges out of the hot file into
+// `_ct-workorders/_archive/decisions/_decision-index-D<from>-D<to>.md` (two lines of text, then one
+// `| ID | 日期 | 決策 | 相關工單 |` table, newest first, no details) and links each file from the hot file's
+// `## 封存` section. The Decisions tab reads them and shows one list: hot rows + archived rows.
+
+/** A `## 封存` link points at an index archive file when its file name starts with `_decision-index-`. */
+export function isDecisionIndexArchivePath(path: string): boolean {
+  return /^_decision-index-/i.test(path.split('/').pop() ?? '')
+}
+
+/**
+ * Index archive files linked from the hot file's `## 封存` section, in file order (same path rules as
+ * `parseDecisionArchiveLinks`: only paths that resolve inside `_ct-workorders/`). Empty = nothing to merge.
+ */
+export function parseDecisionIndexArchiveLinks(content: string): DecisionArchiveLink[] {
+  return parseDecisionArchiveLinks(content).filter(l => isDecisionIndexArchivePath(l.path))
+}
+
+/**
+ * Rows of an index archive file: its index table only (third column `決策`, or `標題` as the hot file of an
+ * older CT writes it). No heading fallback: an index file holds no detail headings.
+ */
+export function parseDecisionIndexArchive(content: string): DecisionEntry[] {
+  return parseFromTable(extractFrontmatterBlock(content).body)
+}
+
+/** Sort key of a decision id: its last number (`D1124` → 1124, `D001-D012` → 12); none → -1 (listed last). */
+function decisionIdNumber(id: string): number {
+  const all = id.match(/\d+/g)
+  return all ? Number(all[all.length - 1]) : -1
+}
+
+/**
+ * One list from the hot file's rows and the rows of each index archive file (in link order): one row per id
+ * (the hot file's row wins, then the first archive file that has it), newest first by id number; rows with
+ * the same number keep their order (stable sort).
+ */
+export function mergeDecisionEntries(hot: readonly DecisionEntry[], archives: ReadonlyArray<readonly DecisionEntry[]>): DecisionEntry[] {
+  const seen = new Set<string>()
+  const merged: DecisionEntry[] = []
+  for (const list of [hot, ...archives]) {
+    for (const entry of list) {
+      if (seen.has(entry.id)) continue
+      seen.add(entry.id)
+      merged.push(entry)
+    }
+  }
+  const keyed = merged.map((entry, index) => ({ entry, index, n: decisionIdNumber(entry.id) }))
+  keyed.sort((a, b) => (b.n - a.n) || (a.index - b.index))
+  return keyed.map(k => k.entry)
 }
 
 /** Scan body lines after a heading to find **時間**：... or **日期**：... */

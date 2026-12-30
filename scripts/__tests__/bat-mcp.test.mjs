@@ -508,6 +508,25 @@ describe('T1139: ctReadLimitBytes (bat_whoami, still read-only)', () => {
   })
 })
 
+describe('T1195: ctDecisionIndexArchive (bat_whoami, still read-only)', () => {
+  it('described for declared towers only; structuredContent carries it as is; the summary names it; absent = not shown', async () => {
+    const whoami = TOOLS.find(t => t.name === 'bat_whoami')
+    expect(whoami.description).toContain('ctDecisionIndexArchive (declared tower tabs only')
+    expect(whoami.description).toContain('_decision-index-D<from>-D<to>.md')
+    const { call } = setup({
+      'terminal:whoami': { ok: true, result: { ok: true, terminalId: 't1', role: 'tower', yolo: true, towerContract: 2, ctReadLimitBytes: 4194304, ctDecisionIndexArchive: 1 } },
+    })
+    const who = (await call('bat_whoami')).result
+    expect(who.structuredContent.ctDecisionIndexArchive).toBe(1)
+    expect(who.content[0].text).toBe('terminal t1 role=tower yolo bat-contract=2 ct-read-limit=4194304 ct-decision-index-archive=1')
+    // an older host: no key, the summary is the one before T1195
+    const old = setup({ 'terminal:whoami': { ok: true, result: { ok: true, terminalId: 't1', role: 'tower', yolo: true, towerContract: 2, ctReadLimitBytes: 4194304 } } })
+    const plain = (await old.call('bat_whoami')).result
+    expect(plain.structuredContent).not.toHaveProperty('ctDecisionIndexArchive')
+    expect(plain.content[0].text).toBe('terminal t1 role=tower yolo bat-contract=2 ct-read-limit=4194304')
+  })
+})
+
 describe('T1167: apiCreditWorker (bat_whoami, still read-only)', () => {
   it('the description names it and every field; the summary shows it only when present', () => {
     const description = TOOLS.find(t => t.name === 'bat_whoami').description

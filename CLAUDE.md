@@ -424,7 +424,7 @@
 - 身分 = 權杖綁定（`HandlerContext.helper`），不接受參數宣告身分；範圍 `authorizeHelperQueryTarget`、scope `authorizeHelperListScope`（`electron/remote/helper-capability.ts`）；`workspace` / `towers` scope（T0643）只給已宣告的塔台、只有 metadata。
 - read-output 必經遮罩 `redactTerminalSecrets`（`src/lib/terminal-output-redaction.ts`）；wait 上限 45 s、每呼叫者同時 8 個；稽核 `[helper-query]` 不記輸出內容與權杖。
 - 接回的 PTY（BUG-259 / T1067，`PtyManager.isReattached`）沒記錄 `agentPreset` / workorder 時取已存分頁的值（`reattachedAgentPreset` / `reattachedWorkorder`）；🔴 PTY 自己記錄的值優先、不接受請求參數，見 docs「接回的 PTY 的 agent 與工單」。BAT 派出的 Worker（BUG-263 / T1068）的 preset 與 `CT_MODE` / `CT_INTERACTIVE` 存在 `worker-launches.json`（`WorkerLaunchPersistence`，`electron/worker-launch-persistence.ts`），同 pid 接回才以 `restoreWorkerLaunch` 補空值；🔴 不經 renderer、不寫 `customEnv` / `workorder`（`--close-worker` 歸屬不變），見 docs「接回的 Worker 的 preset 與 yolo」。
-- `ctReadLimitBytes`（PLAN-077 W2 / T1139，🔴 欄位名定案）：只在 `terminal:whoami`（`bat_whoami`）對已宣告的塔台回傳（`CT_FILE_READ_LIMIT_BYTES`），見 docs。
+- `ctReadLimitBytes`（PLAN-077 W2 / T1139）、`ctDecisionIndexArchive: 1`（T1195），🔴 欄位名定案：只在 `terminal:whoami`（`bat_whoami`）對已宣告塔台回傳，見 docs。
 - 完整說明：[docs/agent-guide/helper-query-channels.md](docs/agent-guide/helper-query-channels.md)
 
 ## BAT MCP shim（PLAN-047 M1 / T0584）
@@ -592,15 +592,15 @@
 
 ## 指揮塔總覽（T0701，D184）
 
-- 用途：「塔台 › 指揮塔 › 總覽」依序顯示塔台狀態（`_tower-state.md`）、`*config` 生效值與來源（預設 → global → project）、sprint 區塊（只在有 `sprint-status.yaml` 時）。
-- 🔴 唯讀，例外是 `*config` 表經 `ct:update-config` 只寫 project `_tower-config.yaml` 與 global config 的單一鍵（PLAN-073）；`_tower-state.md`、其他 CT 檔、已安裝的 CT 一律不寫。🔴 不切 Markdown 章節：待辦與下一個編號只讀 frontmatter 摘要（契約 v1：`schema_kind: tower-state`、`summary_version` 整數 ≥ 1，CT 依此寫入，不得單方更改），唯一的文字比對是「最後更新」那一行。
-- 唯一實作：解析 `src/lib/ct-tower-overview.ts`、畫面 `src/components/TowerOverview.tsx`、讀檔與監看 `ControlTowerPanel.tsx`；global / 預設兩層經 proxied `ct:read-config-sources`（`electron/handlers/ct-config.ts`，路徑固定在回答主機的家目錄）。🔴 遠端工作區不得讀本機檔案冒充；舊 bat-server 沒有 handler → 顯示無法讀取。
-- 編輯設定（PLAN-073，T1070 / T1071）：每列「✎」與「＋ 新增設定」開 Dialog，可改值或移除該層設定。🔴 必守：一次只寫一個鍵；逐行改寫＋寫回前以 `CORE_SCHEMA` 重新解析，只有目標鍵改變才寫；雜湊比對顯示時所讀內容（不符 `CONFLICT`、重讀）；`ct:update-config` 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；日誌不記值；只寫檔、不通知塔台；舊 bat-server 沒有 handler → 兩層都停用、不退回本機寫。唯一實作：`src/lib/ct-config-edit.ts`、`updateCtConfig`（`electron/handlers/ct-config.ts`）、`src/components/TowerConfigEditDialog.tsx`。
-- 沒有狀態欄位的工單檔（報告）= `UNKNOWN`（`no status`），不算 pending；同編號時有狀態的檔優先（`loadWorkOrders` 去重）。
-- CT 讀檔上限（PLAN-077 W1 / T1139）：`fs:readFile(path, { maxBytes })` 主機端夾在 512 KiB～8 MiB（`clampFileReadLimit`）；CT 讀取帶 `CT_FILE_READ_LIMIT_BYTES` = 4 MiB（`src/lib/file-read-limit.ts`）。🔴 不帶參數的讀取逐字不變（512 KiB、`{ error, size }`、不回 `limit`），非 CT 讀取不帶參數；見 docs。
-- 決策頁（PLAN-077 W3 / W4，T1140）：只畫前 `DECISIONS_PAGE_SIZE` = 300 列＋「顯示更多」；封存決策的詳情才讀熱檔 `## 封存` 區連結的封存檔（路徑須仍在 `_ct-workorders/` 之下）。🔴 `parseDecisionLog` 輸出與順序不變、不寫 CT 檔；唯一實作 `src/types/decision-log.ts` 與 `DecisionsView.tsx`，見 docs「決策頁」節。
-- 重讀時跳過沒變的檔（PLAN-077 W5 / T1141）：mtime 與 size 都沒變就用上次結果；stamp 取自 `fs:readdir(…, { withStats: true })`（T1186），否則 `fs:stat`。指揮塔與待辦共用、保留最近 8 個工作區（T1187），切回先顯示快照。唯一實作 `src/lib/ct-read-cache.ts`（`getSharedCtReadCache`）。🔴 stamp 失敗 / 形狀不符 / 檔案不見 / 上次錯誤 → 重讀；↻ 全部重讀；只在記憶體、不跨視窗。見 docs 同名節。
-- 自動更新：`_ct-workorders/` 內的來源跟既有 `fs.watch` 的 `reloadAll`；`_ct-workorders/` 外的兩層在總覽變成可見與按 ↻ 時重讀，不另監看、不輪詢。
+- 用途：「塔台 › 指揮塔 › 總覽」依序顯示塔台狀態（`_tower-state.md`）、`*config` 生效值與來源（預設 → global → project）、sprint 區塊（有 `sprint-status.yaml` 才顯示）。
+- 🔴 唯讀，例外是 `*config` 表經 `ct:update-config` 只寫 project `_tower-config.yaml` 與 global config 的單一鍵（PLAN-073）；`_tower-state.md`、其他 CT 檔、已安裝的 CT 一律不寫。🔴 不切 Markdown 章節：待辦與下一個編號只讀 frontmatter 摘要（契約 v1：`schema_kind: tower-state`、`summary_version` 整數 ≥ 1，CT 依此寫入，不得單方更改），唯一的文字比對是「最後更新」行。
+- 唯一實作：解析 `src/lib/ct-tower-overview.ts`、畫面 `src/components/TowerOverview.tsx`、讀檔與監看 `ControlTowerPanel.tsx`；global / 預設兩層經 proxied `ct:read-config-sources`（`electron/handlers/ct-config.ts`，路徑固定在回答主機家目錄）。🔴 遠端工作區不得讀本機檔案冒充；舊 bat-server 沒有 handler → 顯示無法讀取。
+- 編輯設定（PLAN-073，T1070 / T1071）：「✎」/「＋ 新增設定」開 Dialog 改值或移除該層設定。🔴 一次只寫一個鍵；逐行改寫＋寫回前以 `CORE_SCHEMA` 重新解析，只有目標鍵改變才寫；雜湊比對顯示時所讀內容（不符 `CONFLICT`、重讀）；`ct:update-config` 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；日誌不記值；只寫檔、不通知塔台；舊 bat-server 沒有 handler → 兩層都停用、不退回本機寫。唯一實作：`src/lib/ct-config-edit.ts`、`updateCtConfig`（`electron/handlers/ct-config.ts`）、`src/components/TowerConfigEditDialog.tsx`。
+- 沒有狀態欄位的工單檔（報告）= `UNKNOWN`（`no status`），不算 pending；同編號以有狀態的檔優先（`loadWorkOrders` 去重）。
+- CT 讀檔上限（PLAN-077 W1 / T1139）：`fs:readFile(path, { maxBytes })` 主機夾在 512 KiB～8 MiB（`clampFileReadLimit`）；CT 讀取帶 `CT_FILE_READ_LIMIT_BYTES` = 4 MiB（`src/lib/file-read-limit.ts`）。🔴 不帶參數的讀取逐字不變（512 KiB、`{ error, size }`、不回 `limit`），非 CT 讀取不帶；見 docs。
+- 決策頁（PLAN-077 W3 / W4，T1140；T1195）：只畫前 `DECISIONS_PAGE_SIZE` = 300 列＋「顯示更多」；`## 封存` 連結（須在 `_ct-workorders/` 下）中 `_decision-index-*` 的列併入清單（熱檔優先、讀不到要提示），詳情展開才讀。🔴 `parseDecisionLog` 輸出與順序不變、不寫 CT 檔；唯一實作 `src/types/decision-log.ts` 與 `DecisionsView.tsx`，見 docs「決策頁」節。
+- 重讀時跳過沒變的檔（PLAN-077 W5 / T1141）：mtime、size 都沒變就用上次結果；stamp 取自 `fs:readdir(…, { withStats: true })`（T1186），否則 `fs:stat`。指揮塔與待辦共用、留最近 8 個工作區（T1187），切回先顯示快照。唯一實作 `src/lib/ct-read-cache.ts`（`getSharedCtReadCache`）。🔴 stamp 失敗 / 形狀不符 / 檔案不見 / 上次錯誤 → 重讀；↻ 全部重讀；只在記憶體、不跨視窗。見 docs 同名節。
+- 自動更新：`_ct-workorders/` 內跟既有 `fs.watch` 的 `reloadAll`；外面兩層在總覽可見與按 ↻ 時重讀，不另監看、不輪詢。
 - 完整說明：[docs/agent-guide/ct-tower-overview.md](docs/agent-guide/ct-tower-overview.md)
 
 ## 右側欄「待辦」分頁（PLAN-068 W4 / T0906）
