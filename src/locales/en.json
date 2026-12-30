@@ -1041,7 +1041,9 @@
       "matches": "Matches: {{count}}",
       "matchesShowing": "Matches: {{count}}, showing the first {{shown}}",
       "showMore": "Show more ({{count}} more)",
-      "loadingDetail": "Reading the archived detail…"
+      "loadingDetail": "Reading the archived detail…",
+      "indexArchiveIssue": "The list is missing the decisions of an index archive file: {{reason}}",
+      "indexArchiveMissing": "{{file}} not found"
     },
     "lane": {
       "TODO": "To Do",

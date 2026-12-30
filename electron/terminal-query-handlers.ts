@@ -59,6 +59,10 @@
  * PLAN-077 W2 / T1139 (U-226: A): `terminal:whoami` of a declared Tower carries `ctReadLimitBytes` — the
  * answering host's `fs:readFile` limit for CT files (`CT_FILE_READ_LIMIT_BYTES`, src/lib/file-read-limit.ts);
  * other tabs never get the key. CT reads it to pick its size budget (no key ⇒ an older host, 512 KiB).
+ * PLAN-080 / T1195 (CT 6.17.0): `terminal:whoami` of a declared Tower also carries `ctDecisionIndexArchive: 1`
+ * (`CT_DECISION_INDEX_ARCHIVE_VERSION`): this BAT's Decisions tab merges the index archive files
+ * (`_archive/decisions/_decision-index-*.md`) linked from `## 封存`; CT moves index rows out of the hot file only
+ * when the key is there. Other tabs never get the key.
  * PLAN-079 W3 / T1167 (C-1, D1045): `terminal:whoami` of a declared Tower carries `apiCreditWorker` (`{ supported,
  * version: 1, enabled, keyStored, remainingUsdEstimate, budgetUsd, periodEndsAt, estimate: true }`,
  * `deps.getApiCreditWorker`); other tabs never get the key. The answer is a Promise only then (reading the key store).
@@ -103,6 +107,12 @@ import {
 import { CT_FILE_READ_LIMIT_BYTES } from '../src/lib/file-read-limit'
 import type { ApiCost } from '../src/lib/credit-mode'
 import type { ApiCreditWorkerWhoami } from '../src/lib/api-credit-worker'
+
+/**
+ * PLAN-080 / T1195: `ctDecisionIndexArchive` of a declared Tower's `terminal:whoami` — the version of the
+ * Decisions tab's reading of decision index archive files (`_archive/decisions/_decision-index-*.md`).
+ */
+export const CT_DECISION_INDEX_ARCHIVE_VERSION = 1
 
 /** No output for this long ⇒ `idle` (the `--close-worker` quiet time; not a setting). */
 export const TERMINAL_QUERY_IDLE_MS = CLOSE_WORKER_IDLE_MS
@@ -699,6 +709,8 @@ export function registerTerminalQueryHandlers(deps: TerminalQueryDeps): Terminal
       // T1139 (PLAN-077 W2, U-226: A): only a declared Tower — this host's `fs:readFile` limit for CT
       // files; CT uses a larger budget only when the key is there (an older host: no key)
       ...(info.role === 'tower' ? { ctReadLimitBytes: CT_FILE_READ_LIMIT_BYTES } : {}),
+      // T1195 (PLAN-080): only a declared Tower — the Decisions tab reads index archive files (version 1)
+      ...(info.role === 'tower' ? { ctDecisionIndexArchive: CT_DECISION_INDEX_ARCHIVE_VERSION } : {}),
     }
     // PLAN-079 W3 / T1167 (C-1): only a declared Tower — whether CT may dispatch an API credit Worker (numbers only)
     if (info.role === 'tower' && deps.getApiCreditWorker) {

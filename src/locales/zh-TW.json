@@ -1040,7 +1040,9 @@
       "matches": "符合 {{count}} 筆",
       "matchesShowing": "符合 {{count}} 筆，顯示前 {{shown}} 筆",
       "showMore": "顯示更多（再 {{count}} 筆）",
-      "loadingDetail": "讀取封存的詳細紀錄中…"
+      "loadingDetail": "讀取封存的詳細紀錄中…",
+      "indexArchiveIssue": "清單少了一個索引封存檔的決策：{{reason}}",
+      "indexArchiveMissing": "找不到 {{file}}"
     },
     "lane": {
       "TODO": "待辦",

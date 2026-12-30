@@ -47,6 +47,7 @@ import { RemoteServer } from '../remote/remote-server'
 import { CT_FILE_READ_LIMIT_BYTES } from '../../src/lib/file-read-limit'
 import type { RemoteFrame } from '../remote/protocol'
 import {
+  CT_DECISION_INDEX_ARCHIVE_VERSION,
   READ_OUTPUT_PARTIAL_LINE_MAX_CHARS,
   readOutput,
   registerTerminalQueryHandlers,
@@ -380,6 +381,7 @@ describe('query handlers (T0582)', () => {
       towerContract: null, // T0903: tower without --bat-contract
       hooksStatus: { state: 'none', reason: 'no-report' }, // T0910: a claude-cli tab, no launch record, no report
       ctReadLimitBytes: 4194304, // T1139 (PLAN-077 W2): a declared Tower only
+      ctDecisionIndexArchive: 1, // T1195 (PLAN-080): a declared Tower only
     })
     expect(h.call('terminal:whoami', h.asHelper('wk'))).toEqual({
       ok: true, terminalId: 'wk', workspaceId: 'ws', role: 'worker', towerTerminalId: 'tw', workorder: 'T0582', yolo: true, cwd: CWD,
@@ -440,6 +442,25 @@ describe('query handlers (T0582)', () => {
     const list = h.call('terminal:list', h.asHelper('tw'), { scope: 'workspace' }) as { terminals: Array<Record<string, unknown>> }
     for (const row of list.terminals) expect(row).not.toHaveProperty('ctReadLimitBytes')
     expect(h.call('terminal:get-state', h.asHelper('tw'))).not.toHaveProperty('ctReadLimitBytes')
+  })
+
+  it('whoami: ctDecisionIndexArchive: 1 only for a declared Tower (T1195, PLAN-080); other fields unchanged', () => {
+    scene()
+    expect(CT_DECISION_INDEX_ARCHIVE_VERSION).toBe(1)
+    const tower = h.call('terminal:whoami', h.asHelper('tw')) as Record<string, unknown>
+    expect(tower.ctDecisionIndexArchive).toBe(1)
+    expect(Number.isInteger(tower.ctDecisionIndexArchive)).toBe(true)
+    for (const id of ['wk', 'sh']) expect(h.call('terminal:whoami', h.asHelper(id))).not.toHaveProperty('ctDecisionIndexArchive')
+    // the other fields are pinned by the toEqual of 'whoami: tower / worker / shell' above
+    expect(tower).toMatchObject({ role: 'tower', ctReadLimitBytes: CT_FILE_READ_LIMIT_BYTES })
+    // a server-token client asking about each tab: the key follows the tab's declaration, not the caller
+    const client: HandlerContext = { windowId: null, connectionId: 'client-1' }
+    expect(h.call('terminal:whoami', client, { terminalId: 'tw' })).toMatchObject({ ctDecisionIndexArchive: 1 })
+    expect(h.call('terminal:whoami', client, { terminalId: 'wk' })).not.toHaveProperty('ctDecisionIndexArchive')
+    // only whoami: list / get-state never carry it
+    const list = h.call('terminal:list', h.asHelper('tw'), { scope: 'workspace' }) as { terminals: Array<Record<string, unknown>> }
+    for (const row of list.terminals) expect(row).not.toHaveProperty('ctDecisionIndexArchive')
+    expect(h.call('terminal:get-state', h.asHelper('tw'))).not.toHaveProperty('ctDecisionIndexArchive')
   })
 
   it('whoami without a capability (server token): terminalId required', () => {

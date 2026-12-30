@@ -50,6 +50,7 @@
  * Without a cache (`null`) the helpers just run `load` — the result is exactly the uncached path.
  */
 import { parseWorkOrder, type WorkOrder } from '../types/control-tower'
+import { parseDecisionIndexArchive, type DecisionEntry } from '../types/decision-log'
 import { CT_FILE_READ_LIMIT_BYTES } from './file-read-limit'
 import { toFolderIdentityKey } from '../utils/filePathKey'
 
@@ -384,6 +385,24 @@ export async function readCtFile(path: string, file: string): Promise<CtFileRead
  */
 export function readCtFileCached(cache: CtReadCache | null | undefined, path: string, file: string, knownStamp?: unknown): Promise<CtFileRead> {
   return cachedRead(cache, 'ct-file', path, () => readCtFile(path, file), read => read.kind === 'loaded', knownStamp)
+}
+
+/** PLAN-080 / T1195: one decision index archive file (`_archive/decisions/_decision-index-*.md`), parsed. */
+export type CtDecisionIndexLoad =
+  | { kind: 'loaded'; entries: DecisionEntry[] }
+  | { kind: 'missing' }
+  | { kind: 'error'; error: CtReadError }
+
+/**
+ * T1195: read and parse one decision index archive file, kind `decision-index`; only a parsed file is kept
+ * (a missing / unreadable one is read again next round). The file is not at the root of `_ct-workorders/`,
+ * so its stamp comes from `fs:stat` (T1141), never from the root listing. `file` = the path shown to the user.
+ */
+export function readDecisionIndexArchiveCached(cache: CtReadCache | null | undefined, path: string, file: string): Promise<CtDecisionIndexLoad> {
+  return cachedRead<CtDecisionIndexLoad>(cache, 'decision-index', path, async () => {
+    const read = await readCtFile(path, file)
+    return read.kind === 'loaded' ? { kind: 'loaded', entries: parseDecisionIndexArchive(read.content) } : read
+  }, load => load.kind === 'loaded')
 }
 
 /** One hot work order as the panel and the Inbox need it — parsed once per file change. */
