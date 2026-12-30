@@ -4,7 +4,7 @@ schema_kind: workorder
 id: T1198
 title: "主行程記住 renderer 還沒處理的外部建立分頁（`terminal:created-externally`）與關閉請求（`terminal:close-requested`），視窗載入完成時補送（BUG-290）"
 type: bugfix
-status: FIXED
+status: DONE
 created_at: "2026-12-30T20:37:52+08:00"
 started_at: "2026-12-30T20:46:17+08:00"
 updated_at: "2026-12-30T21:02:56+08:00"
@@ -178,3 +178,7 @@ T1196 查證：helper 派工的新分頁（`terminal:created-externally`）與 `
 
 - [20:46] 開工；`CT_MODE=yolo`，沒有向塔台提問。
 - [20:54] e2e 第一版失敗（debug log 時間）（補送早於 Recovery 回答 → W1 被重建成孤兒 shell）→ 補送改為等 create hold 放行 → 重跑通過。
+
+### 塔台收尾補記
+
+- 2026-12-30 21:03 塔台收單：工單狀態 FIXED → DONE（工單的最終態用 DONE；BUG-290 維持 FIXED，等發版後驗收）。後續建議 1（BAT 整個重開時補回）、2（晚到的 `pty:create` 替已關閉 id 起 shell）列為低優先候選（D1132）。

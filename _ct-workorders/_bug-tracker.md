@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: index
 id: _bug-tracker
 index_kind: bugs
-generated_at: "2026-12-30T20:37:52+08:00"
+generated_at: "2026-12-30T21:03:19+08:00"
 generator: control-tower-sync
 source_globs:
   - _ct-workorders/BUG-*.md
@@ -12,9 +12,9 @@ exclude_globs:
   - _ct-workorders/examples/**
 total: 23
 breakdown:
-  OPEN: 2
+  OPEN: 1
   FIXING: 0
-  FIXED: 3
+  FIXED: 4
   VERIFY: 0
   CLOSED: 18
   WONTFIX: 0
@@ -23,16 +23,15 @@ breakdown:
 # Bug Tracker
 
 > ⚠️ 此文件由 `*sync` 自動生成，請勿手動編輯。
-> 最後同步：2026-12-30 20:37 (UTC+8) — BUG-289 FIXED（T1196）、新增 BUG-290（OPEN）
+> 最後同步：2026-12-30 21:03 (UTC+8) — BUG-290 FIXED（T1198）
 
 ## 統計
-- 🔴 Open: 2 | ⏳ Fixing: 0 | ✅ Fixed: 3 | 🧪 Verify: 0 | 🚫 Closed: 18 | ⛔ Won't Fix: 0 | **Total: 23**
+- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 4 | 🧪 Verify: 0 | 🚫 Closed: 18 | ⛔ Won't Fix: 0 | **Total: 23**
 
 ## 🔴 Open / 處理中
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
-| BUG-290 | renderer 卡住、當掉或重新載入時，helper 派工的新分頁與 `--close-worker` 的關閉請求沒被處理就遺失（Worker 的 PTY 還在跑但沒有分頁） | 🟡 Medium | 2026-12-30 20:37 | T1198 | [BUG-290](BUG-290-external-tab-events-lost-when-renderer-hangs.md) |
 | BUG-273 | macOS 偶發 11～14 秒無回應（spindump `slow hid response`），卡住時各程序 CPU 不高，原因未明 | 🟡 Medium | 2026-12-10 20:10 |  | [BUG-273](BUG-273-macos-main-process-unresponsive-11-14s.md) |
 
 ## ⏳ 修復中 (FIXING)
@@ -45,6 +44,7 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
+| BUG-290 | renderer 卡住、當掉或重新載入時，helper 派工的新分頁與 `--close-worker` 的關閉請求沒被處理就遺失（Worker 的 PTY 還在跑但沒有分頁） | 🟡 Medium | 2026-12-30 20:37 | T1198 | [BUG-290](BUG-290-external-tab-events-lost-when-renderer-hangs.md) |
 | BUG-289 | 系統認可記憶體用完後 BAT 畫面（renderer）卡住、記憶體恢復也沒自己恢復，只能結束整個 BAT（Windows，`v0.8.5-pre.6`） | 🟡 Medium | 2026-12-30 20:07 | T1196 | [BUG-289](BUG-289-renderer-hang-after-commit-memory-exhaustion.md) |
 | BUG-282 | 從「被中斷的 agent 分頁」一鍵恢復的 claude 分頁若沒回報 SessionStart，下次關機的結束紀錄仍沒有 session id | 🟢 Low | 2026-12-18 10:07 |  | [BUG-282](BUG-282-resumed-tab-no-session-id-on-shutdown.md) |
 | BUG-269 | macOS 預設的 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成整個退回軟體繪圖，視窗開著時 GPU 程序持續 76～100% CPU | 🟡 Medium | 2026-12-09 12:20 |  | [BUG-269](BUG-269-macos-disable-skia-graphite-forces-software-compositing.md) |

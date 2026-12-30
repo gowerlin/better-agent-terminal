@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 20:44 (UTC+8)（第一百八十五 session D1131：U-293：A）
+> 最後更新：2026-12-30 21:03 (UTC+8)（第一百八十五 session D1132：T1198 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1132 | 2026-12-30 | T1198 收單 DONE（`ct/T1198` `97a7ceb8`，8 檔在範圍內、e2e 通過），BUG-290 FIXED；main 在 base 後只有塔台檔 → 直接合併前斷點 E → U-294 | T1198, BUG-290 |
 | D1131 | 2026-12-30 | U-293：A：T1195＋T1196 ff 進 main `56806322`（未 push），分支與 worktree 已刪；派 T1198 | T1197, T1195, T1196, T1198 |
 | D1130 | 2026-12-30 | T1197 收單 DONE（`ct-merge/T1195` `c75d9f64`，無衝突、驗收全綠、CLAUDE.md 99,994，USD 1.31）；ff 前斷點 E → U-293 | T1197, T1195, T1196 |
 | D1129 | 2026-12-30 | U-292：A：開 BUG-290（renderer 沒處理的外部建立分頁與關閉請求會遺失）＋修正單 T1198（主行程記住並在視窗載入完成時補送），T1197 進 main 後派，併進 pre.7 | T1198, BUG-290, T1196 |
@@ -1109,6 +1110,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1132 2026-12-30 21:03 — T1198 收單 DONE，BUG-290 FIXED，斷點 E
+
+- T1198（訂閱，worktree）：`ct/T1198` `97a7ceb8`（base `1f76c68c`），`--worktree-status`：8 檔全在 `affects_files`、`outOfScopeFiles: []`、`dirty: []`、`conflicts: []`、ahead 1 / behind 4。新模組 `electron/pending-tab-events.ts`（`PendingTabEvents`、`withPendingTabEventRecording`、`resendPendingTabEvents`），`main.ts` 只接線：記住 helper 派工的 `terminal:created-externally`（分頁進存檔才確認）與 `--close-worker` 的 `terminal:close-requested`（PTY 結束才確認），在 renderer 既有的就緒呼叫 `terminal:resend-tower-roles`（T1025）時依原順序補送；Recovery create hold 期間先等放行（e2e 第一版抓到的競態）。renderer 端既有 listener 已冪等，未改。typecheck 0 / 0、`test:unit` 716 檔 / 12,480 通過、vite build、e2e t1198＋回歸 t1196 / t0535 通過。CLAUDE.md 99,991。接受。
+- Worker 把工單狀態寫成 FIXED → 塔台改 DONE（BUG-290 維持 FIXED，等發版後驗收）。收單：`session_ids` Worker 已寫、session 快照已寫、`--close-worker --worktree keep` exit 0。
+- 低優先候選（未開單）：BAT 整個重開時把沒進存檔的 Worker 分頁補回（擴充 `worker-launches.json`）；晚到的 `pty:create` 替已關閉 id 起新 shell 的通用防護。
+- 合併：`1f76c68c..main` 只有 `_ct-workorders/**` → 可直接合併（模式 ①）；tower mode `on` → 斷點 E（U-294）。
 
 ---
 
