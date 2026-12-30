@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 20:36 (UTC+8)（第一百八十五 session D1127：T1196 收單）
+> 最後更新：2026-12-30 20:37 (UTC+8)（第一百八十五 session D1128～D1129：U-291：A、U-292：A）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1129 | 2026-12-30 | U-292：A：開 BUG-290（renderer 沒處理的外部建立分頁與關閉請求會遺失）＋修正單 T1198（主行程記住並在視窗載入完成時補送），T1197 進 main 後派，併進 pre.7 | T1198, BUG-290, T1196 |
+| D1128 | 2026-12-30 | U-291：A：派合併工單 T1197（模式 ②、API 額度上限 USD 3.27），整合分支 `ct-merge/T1195` 依序合 `ct/T1195`、`ct/T1196` 並完整驗收；ff 前斷點 E | T1197, T1195, T1196 |
 | D1127 | 2026-12-30 | T1196 收單 DONE（`ct/T1196` `ff2e4b7f`，8 檔在範圍內），BUG-289 FIXED；與 `ct/T1195` merge-tree 無衝突；U-291 改問兩支一起合併；後續建議 1（renderer 沒收到的分頁事件）→ U-292 | T1196, BUG-289, T1195 |
 | D1126 | 2026-12-30 | T1195 收單 DONE（`ct/T1195` `98be0a5e`，16 檔在範圍內、無衝突）；已正式回覆 CT 鍵名 `ctDecisionIndexArchive: 1`、效能 1.6 ms；合併前斷點 E → U-291 | T1195, PLAN-080 |
 | D1125 | 2026-12-30 | U-290：A：BUG-289（記憶體耗盡後 renderer 卡住不恢復）開修正單 T1196（記錄 unresponsive／responsive、提示重新載入視窗保留終端、查 exitCode=34 與 flush 逾時） | T1196, BUG-289 |
@@ -1105,6 +1107,19 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1129 2026-12-30 20:37 — U-292：A：BUG-290＋修正單 T1198
+
+- 使用者回答 U-292：A。T1196 查證：`terminal:created-externally`（helper 派工）與 `terminal:close-requested`（`--close-worker`）要 renderer 處理，renderer 卡住、當掉或重新載入時遺失；T1196 的「重新載入視窗」讓這條路更容易遇到 → BUG-290（OPEN，medium）。
+- T1198（bugfix、M、worktree、訂閱，`depends_on: T1197`）：主行程記住未確認的外部建立分頁與關閉請求（新模組 `electron/pending-tab-events.ts`），視窗載入完成時依序補送，renderer 端冪等；範圍只限 helper 派工與 `--close-worker`；PTY、Recovery、reload hold、歸屬、exit code 不變；評估 BAT 重開時沿用 `worker-launches.json` 補回。T1197 ff 進 main 後再派，避免再一張合併工單。
+
+---
+
+### D1128 2026-12-30 20:37 — U-291：A：派合併工單 T1197
+
+- 使用者回答 U-291：A。T1197（`kind: merge`、模式 ②、API 額度：`bat_whoami` 剩餘估計 USD 44.02 ≥ 上限 3.27）：從 `base_main_sha` `1c46c450` 開 `ct-merge/T1195`，依序 `--no-ff` 合 `ct/T1195`（`98be0a5e`）、`ct/T1196`（`ff2e4b7f`），在第二個 merge commit 上跑 typecheck 0 / 0、`test:unit` 全套、vite build；CLAUDE.md ≤ 100,000（預估 99,994）。整合 worktree `.ct-integration/better-agent-terminal` 乾淨（detached）。tower mode `on` → ff 前斷點 E。
 
 ---
 
