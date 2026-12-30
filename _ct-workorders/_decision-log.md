@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 21:56 (UTC+8)（第一百八十五 session D1137：U-296：B）
+> 最後更新：2026-12-30 22:12 (UTC+8)（第一百八十五 session D1138：GitHub Actions 事件，pre.7 暫停）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1138 | 2026-12-30 | pre.7 CI attempt 3 macOS job 仍取消；GitHub Status 事件「Delays in Actions runner group updates」（12:44 UTC 起、14:01 UTC 仍調查中）→ 等事件解除，U-297 | — |
 | D1137 | 2026-12-30 | U-296：B：查證 macOS job 取消原因為 GitHub macOS arm64 runner 容量不足（非帳單），`rerun --failed` 第 3 次 | — |
 | D1136 | 2026-12-30 | pre.7 CI run `52756351783` 兩次都只有 `server-bundle (darwin-arm64, macos-15)` 被取消（無步驟、等 15 分）；其他 job 綠、Release 未建立 → 不再自行重跑，U-296 | — |
 | D1135 | 2026-12-30 | A-66：完成：使用者恢復 GitHub Actions；重新觸發 `pre-release.yml`（`0.8.5-pre.7`）exit 0，run `52756351783` 在 `515abd4b` 排隊 | — |
@@ -1115,6 +1116,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1138 2026-12-30 22:12 — GitHub Actions 事件，pre.7 等事件解除
+
+- run `52756351783` attempt 3：`server-bundle (darwin-arm64, macos-15)` 13:55:53Z～14:10:53Z `cancelled`（同樣拿不到 runner）；Release 仍未建立。
+- GitHub Status（chrome-live 只讀）：進行中事件「Delays in Actions runner group updates」，12:44 UTC 起調查，14:01 UTC 更新仍在調查 → 三次都落在事件期間，原因在 GitHub 端。
+- 不再自行重跑 → U-297：等事件解除後重跑。
 
 ---
 
