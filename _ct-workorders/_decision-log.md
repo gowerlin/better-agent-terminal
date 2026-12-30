@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 22:12 (UTC+8)（第一百八十五 session D1138：GitHub Actions 事件，pre.7 暫停）
+> 最後更新：2026-12-30 22:15 (UTC+8)（第一百八十五 session D1139：U-297：C）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1139 | 2026-12-30 | U-297：C：pre.7 今天暫停，下個 session 再發（重跑 run `52756351783` 失敗的 job；草稿在 `.private/handoff/`） | — |
 | D1138 | 2026-12-30 | pre.7 CI attempt 3 macOS job 仍取消；GitHub Status 事件「Delays in Actions runner group updates」（12:44 UTC 起、14:01 UTC 仍調查中）→ 等事件解除，U-297 | — |
 | D1137 | 2026-12-30 | U-296：B：查證 macOS job 取消原因為 GitHub macOS arm64 runner 容量不足（非帳單），`rerun --failed` 第 3 次 | — |
 | D1136 | 2026-12-30 | pre.7 CI run `52756351783` 兩次都只有 `server-bundle (darwin-arm64, macos-15)` 被取消（無步驟、等 15 分）；其他 job 綠、Release 未建立 → 不再自行重跑，U-296 | — |
@@ -1116,6 +1117,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1139 2026-12-30 22:15 — U-297：C：pre.7 暫停到下個 session
+
+- 使用者回答 U-297：C。main 已 push（`515abd4b` 起，產品內容 T1190～T1198）；`v0.8.5-pre.7` 與 `server-bundle-v0.8.5-pre.7` 都還沒建立。
+- 下個 session：先看 GitHub Status 事件是否解除 → `gh run rerun 52756351783 -R gowerlin/better-agent-terminal --failed`（只重跑 macOS server-bundle 與之後的 manifest / release；run 太舊無法重跑時改重新 `gh workflow run pre-release.yml -f version=0.8.5-pre.7`）→ 其餘照 U-295：A。更版重點與 CHANGELOG 草稿已存本機 `.private/handoff/notes-0.8.5-pre.7.md`、`changelog-0.8.5-pre.7.md`（gitignore）。
 
 ---
 
