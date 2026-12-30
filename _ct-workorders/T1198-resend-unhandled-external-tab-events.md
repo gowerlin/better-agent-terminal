@@ -4,8 +4,10 @@ schema_kind: workorder
 id: T1198
 title: "主行程記住 renderer 還沒處理的外部建立分頁（`terminal:created-externally`）與關閉請求（`terminal:close-requested`），視窗載入完成時補送（BUG-290）"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-30T20:37:52+08:00"
+started_at: "2026-12-30T20:46:17+08:00"
+updated_at: "2026-12-30T20:46:17+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: M
@@ -55,7 +57,7 @@ memory_overrides:
 
 - **工單編號**：T1198
 - **類型**：bugfix
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：BUG-290（U-292：A，D1129）
 - **建立時間**：2026-12-30 20:37 (UTC+8)
