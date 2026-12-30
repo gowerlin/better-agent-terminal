@@ -87,11 +87,53 @@ T1196 補上：① 每個視窗的沒回應 / 恢復各記一行；② 持續一
    - renderer 卡住時這兩則訊息都留在它的佇列裡沒處理：分頁沒關、新分頁也沒進 store；工作區存檔（視窗 registry / profile 快照）裡沒有那個 Worker 分頁。
    - 結束 BAT 時 renderer 被結束，佇列裡的訊息一起消失。重開後分頁只從存檔還原，所以那個 Worker 分頁不在；當時勾了「結束 Terminal Server」，它的 PTY 也被結束。
    - 主行程沒有重送這兩則訊息的機制，修法不小（要在主行程記住「已送出、還沒被任何 renderer 存檔」的分頁，重載或重開後補送），本單不做，列為後續建議。
+   - **T1198 / BUG-290 起**：主行程記住這兩則訊息，視窗重新載入（含「重新載入視窗」）後補送，見下節。BAT 整個重開仍不補回（見〈已知限制〉）。
+
+## 補送 renderer 沒處理的分頁事件（T1198 / BUG-290）
+
+- 唯一實作 `PendingTabEvents`（`electron/pending-tab-events.ts`，純邏輯、不 import electron），`main.ts` 只接線。
+- **記住**：`createWithCommand` 送出的 `terminal:created-externally` 與 `WorkerCloseScheduler` 送出的 `terminal:close-requested`
+  （main 給兩者的 emit 包一層 `withPendingTabEventRecording`；照常送出，回傳值（close-worker 日誌的 `windows=`）不變）。只在記憶體，不寫檔。
+- **確認（移除）**：
+  - `created`：分頁出現在任何視窗的存檔（每次 `workspace:save` 後，含 detached 視窗的 `saveDetachedWorkspace`，以 `savedTabsFromRegistry` 查）。
+    用「存檔」而不是「renderer 回報已加入」：加進 store 但還沒存檔就又卡住的 renderer，重載後一樣會遺失。
+  - `close`：該 PTY 結束（關分頁會殺 PTY）。存檔不算（還沒補回的分頁本來就不在存檔裡）。
+  - 兩者：PTY 結束（`onPtyExit`）、補送時 PTY 已不在、所有視窗關閉（`window-all-closed`）、上限 `PENDING_TAB_EVENTS_MAX` = 64（最舊的先丟、記一行）。
+- **補送時機**：視窗就緒時 renderer 已經會呼叫 `terminal:resend-tower-roles`（T1025：工作區載入完、listener 都已註冊）；主行程在同一個 handler 內
+  也把未確認的事件依原順序送給這個視窗（`webContents.send`，不經 broadcastHub），由既有的 `onCreatedExternally` / `onCloseRequested` 處理。
+  不新增 IPC channel、不改 preload；handler 的回傳值仍是塔台宣告數。只送給本機視窗（`senderIsLocalWindow`：遠端 profile 視窗的分頁不在這台主機）。
+- 🔴 **Recovery 提示期間先等**：`pty:create` 被 Recovery hold 扣住時（T0578 / T1182），補送等 hold 放行、再讓一輪事件迴圈跑完被放行的 create 才送。
+  e2e 實測：在 hold 期間先送關閉 → PTY 被殺 → 該分頁被扣住的 create 放行後替已關閉的 id 起了新 shell（孤兒）。只等待 hold，不改 hold 與 `RECOVERY_PENDING`。
+- **冪等**（renderer 不改）：`addExternalTerminal` 已持有同 id → 不建立、不存檔；`workspaceResolved` 且本視窗沒有該工作區 → 略過（與第一次送出相同）；
+  關閉對象不在本視窗 → `ownsTerminalForCloseRequest` 為 false、不動作。同一分頁同時有 created 與 close → 先 created 再 close。
+- **正常路徑**：分頁照舊加入並存檔 → 第一次存檔就確認 → 視窗就緒時沒有可補送的（只多一行 `confirmed … by=saved`）。
+- **沒涵蓋**：
+  - 由視窗自己呼叫的建立（`ctx.windowId` 有值：Claude 面板「▶ 執行」、視窗的 create-with-command）本來就不送 `terminal:created-externally`，分頁由那個視窗自己加入。
+  - 遠端 profile 視窗（事件來自它的 bat-server）、headless bat-server 送給 client 的事件。
+  - detached 視窗關閉、父視窗 `workspace:adopt-detached` 之前 detached 沒存到的分頁（照舊遺失）。
+  - BAT 整個重開（下節）。
+
+### 日誌
+
+```
+[pending-tab-events] resend created=<n> close=<n> window=webContents#<id> (<kind>:<id 前 8 碼>[/<工單>],…)
+[pending-tab-events] confirmed <created|close> id=<前 8 碼>[ workorder=<工單>] by=<saved|pty-ended>
+[pending-tab-events] dropped <kind> id=<前 8 碼> … reason=limit
+[pending-tab-events] cleared <n> entries reason=all-windows-closed
+```
+
+只記 terminal id 前 8 碼、工單編號、數量；payload（含命令、cwd）只留在記憶體供補送，不記日誌。
+
+### BAT 整個重開（評估，未做）
+
+`worker-launches.json`（`WorkerLaunchPersistence`，T1068）只存 terminal id、pid、preset 與 `CT_MODE` / `CT_INTERACTIVE`，沒有工作區、cwd、塔台 id、工單。
+要在「Terminal Server 存活、選保留」時把沒進存檔的 Worker 分頁補回，需要：擴充存檔格式（多存工作區 / cwd / 塔台 / 工單）、在接回後對照存檔找出孤兒 PTY、
+再新增一條 renderer 建立分頁的路徑（目前接回只從存檔還原）。三處都會碰到 T1068 的「值只放回同一個程序」規則與 Recovery 流程，不是小而安全的修改，列為後續建議。
 
 ## 已知限制
 
-- **卡住期間派出 / 關閉的 Worker 分頁**（上面第 3 點）：「重新載入視窗」同樣會遺失佇列中的 `terminal:created-externally` / `terminal:close-requested`。
-  重載後那個 Worker 的 PTY 仍在 Terminal Server 上執行，但畫面上沒有分頁；`--close-worker` 也要重送。後續建議見工單回報區。
+- **卡住期間派出 / 關閉的 Worker 分頁**（上面第 3 點）：T1198 起重新載入視窗後補送（上節）。仍會遺失的：BAT 整個重開（主行程結束，記憶體裡的紀錄跟著消失）、
+  遠端 profile 視窗、PTY 在重載前就自己結束的新分頁（補送時 PTY 已不在 → 不補）。
 - **掛著除錯器的視窗不會觸發**：Chromium 在 renderer 掛著 DevTools / CDP 時忽略沒回應（`WebContentsImpl::ShouldIgnoreUnresponsiveRenderer`；
   函式名稱依 Chromium 原始碼的印象，本單未附連結逐行查證，下面的 e2e 實測支持這個行為）。
   開發模式（`npm run dev`）第一個視窗自動開 DevTools，所以開發模式通常看不到提示；打包版只在使用者自己開 DevTools 時受影響。
@@ -110,3 +152,7 @@ T1196 補上：① 每個視窗的沒回應 / 恢復各記一行；② 持續一
   `executeJavaScript('1')` 3 s 內不回 → 主行程對該 webContents `emit('unresponsive')`（理由見已知限制）→ 5 s 後提示（替身回答「重新載入」，確認帶 `signal`）→
   `reload … shared=0`、`end … reason=gone`、`reloaded … via=gone` → 新程序載入、Recovery 選「恢復 session」→ `pty:create SKIP (idempotent)`、
   Terminal Server registry 的 shell pid 不變、寫入 `echo` 後 buffer 看得到輸出。
+- T1198：單元測試 `electron/__tests__/pending-tab-events.test.ts`（記住 / 確認 / 補送順序 / 重複補送 / PTY 結束 / 所有視窗關閉 / 上限 / 日誌不含命令 / main.ts 接線）、
+  `src/stores/__tests__/workspace-store.pendingTabResend.test.ts`（renderer 冪等）；e2e `e2e/t1198-resend-pending-tab-events.spec.ts`：
+  派 W1（正常存檔）→ renderer 忙迴圈 → 卡住期間派 W2、`--close-worker` W1（都 exit 0，存檔沒有 W2、W1 未關）→ `unresponsive` → 重新載入 → Recovery「恢復 session」
+  → `resend created=1 close=1`、W2 存檔且接著同一個 shell pid（寫入 `echo` 看得到輸出）、W1 的分頁與 PTY 都結束。
