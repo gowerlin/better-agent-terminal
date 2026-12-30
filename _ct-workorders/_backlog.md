@@ -10,11 +10,11 @@ source_globs:
 exclude_globs:
   - _ct-workorders/_archive/**
   - _ct-workorders/examples/**
-total: 19
+total: 20
 breakdown:
   IDEA: 3
   PLANNED: 0
-  IN_PROGRESS: 1
+  IN_PROGRESS: 2
   DONE: 14
   DROPPED: 1
 ---
@@ -22,15 +22,16 @@ breakdown:
 # Backlog
 
 > ⚠️ 此文件由 `*sync` 自動生成，請勿手動編輯。
-> 最後同步：2026-12-22 15:31 (UTC+8) — *sync：依現行格式整檔重建（補「相關工單」欄、標題改取單據 frontmatter；*archive 後熱區 BUG 20 / PLAN 19）
+> 最後同步：2026-12-30 20:12 (UTC+8) — 新增 PLAN-080（IN_PROGRESS）
 
 ## 統計
-- 💡 Ideas: 3 | 📋 Planned: 0 | 🔄 In Progress: 1 | ✅ Done: 14 | 🚫 Dropped: 1
+- 💡 Ideas: 3 | 📋 Planned: 0 | 🔄 In Progress: 2 | ✅ Done: 14 | 🚫 Dropped: 1
 
 ## Active
 
 | ID | 標題 | 優先級 | 狀態 | 連結 |
 |----|------|--------|------|------|
+| PLAN-080 | 決策日誌索引封存（CT 6.17.0）：BAT 決策頁合併讀索引封存檔，`bat_whoami` 回報能力鍵 `ctDecisionIndexArchive` | 🟡 Medium | 🔄 IN_PROGRESS | [PLAN-080](PLAN-080-decision-index-archive-reader.md) |
 | PLAN-067 | 每週日誌清查：每週檢查一次 BAT 日誌、程序記憶體與測試穩定度，找出問題並提出改善計畫；塔台開工時超過一週沒清查就提示 | 🟡 Medium | 🔄 IN_PROGRESS | [PLAN-067](PLAN-067-weekly-log-review.md) |
 | PLAN-060 | macOS 安裝檔改用 Apple Developer ID 簽章與公證（Electron 42 起未簽章 app 不顯示系統通知） | 🟢 Low | 💡 IDEA | [PLAN-060](PLAN-060-macos-developer-id-signing.md) |
 | PLAN-051 | BAT 跨塔台傳訊通道：不同專案的塔台（含 codex 塔台）經 BAT 互相送訊息，不依賴 Claude Code 的 SendMessage | 🟢 Low | 💡 IDEA | [PLAN-051](PLAN-051-cross-tower-messaging-channel.md) |

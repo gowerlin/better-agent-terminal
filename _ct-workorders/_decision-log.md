@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-29 13:35 (UTC+8)（第一百八十三 session D1123：U-288：A）
+> 最後更新：2026-12-30 20:12 (UTC+8)（第一百八十五 session D1124～D1125：U-289：A、U-290：A）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1125 | 2026-12-30 | U-290：A：BUG-289（記憶體耗盡後 renderer 卡住不恢復）開修正單 T1196（記錄 unresponsive／responsive、提示重新載入視窗保留終端、查 exitCode=34 與 flush 逾時） | T1196, BUG-289 |
+| D1124 | 2026-12-30 | U-289：A：接受 BMad-Guide HANDOVER（CT 6.17.0 決策日誌索引封存）→ PLAN-080＋T1195（決策頁合併讀索引封存檔、`ctDecisionIndexArchive: 1`、合併標題詳情），隨 0.8.5-pre.7 | T1195, PLAN-080 |
 | D1123 | 2026-12-29 | U-288：A：T1190 ff 進 main `5c855dfc` 並 push（連同 T1191～T1193） | T1194, T1190 |
 | D1122 | 2026-12-29 | T1194 收單 DONE（合併 T1190，`860bb49f`，無衝突、驗收全綠）；ff 前斷點 E → U-288 | T1194, T1190 |
 | D1121 | 2026-12-29 | T1193 收單 DONE（`a6ddccce`）：bat-batch 一般估計假設輸出 1,800；派合併工單 T1194（T1190，模式 ②） | T1193, T1190, T1194 |
@@ -1101,6 +1103,22 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1125 2026-12-30 20:12 — U-290：A：BUG-289 開修正單 T1196
+
+- 來源：BMad-Guide 塔台 ADVISORY（2026-12-30 20:05，該 repo `_ct-workorders/_handover-2026-12-30-bat-renderer-hang-after-oom-advisory.md`，BMad-Guide D1524 / T0744）：系統認可記憶體用完約 1 分鐘後，BAT GPU 程序當掉 3 次（`exitCode=34`）改軟體繪圖，renderer 停住，記憶體恢復後也沒自己恢復；主行程、RemoteServer、Terminal Server 正常。塔台判定 BAT 缺少「renderer 沒回應時的出口」→ BUG-289（OPEN，medium）。
+- 使用者回答 U-290：A → T1196（M、worktree、訂閱）：記錄 `unresponsive`／`responsive`（單調時鐘）、沒回應達門檻時主行程提示「重新載入視窗（終端保留）／繼續等待」（語言經 `readUiLanguageSync`）、重新載入走 View→Reload 同一路並確認接回 PTY、查 `exitCode=34` 與離開時 flush 逾時造成 Worker 分頁沒還原；GPU、quit、派工、recovery 行為不變；單元測試＋e2e 模擬卡住。
+- 隨 `0.8.5-pre.7` 發佈（與 T1190～T1193、T1195 同批）。
+
+---
+
+### D1124 2026-12-30 20:12 — U-289：A：接受 CT 6.17.0 決策日誌索引封存 HANDOVER → PLAN-080＋T1195
+
+- 來源：BMad-Guide 塔台 HANDOVER（2026-12-30 20:05，該 repo `_ct-workorders/_handover-2026-12-30-decision-log-index-archive.md`，BMad-Guide D1522 / D1523、PLAN-040）：CT 收斂時要把已封存範圍的索引列搬到 `_archive/decisions/_decision-index-D<起>-D<迄>.md`，熱檔 `## 封存` 段加連結；請 BAT 決策頁合併讀取、`bat_whoami` 回能力鍵，CT 有鍵才搬。
+- 使用者回答 U-289：A → PLAN-080（IN_PROGRESS）＋T1195（M、worktree、訂閱）：決策頁合併讀索引封存檔（倒序、ID 去重熱檔優先、徽章與搜尋涵蓋全部、沿用讀檔上限與 stamp 快取、讀不到時提示不靜默少列）；`bat_whoami` 在已宣告塔台分頁回 `ctDecisionIndexArchive: 1`（比照 `ctReadLimitBytes`，遠端 bat-server 同版才有）；選做合併標題 `### D<起>～D<迄>` 詳情也做；效能以 265 KB 合成檔實測。
+- 給 CT 的回覆：鍵名 `ctDecisionIndexArchive`、值 `1`，預計自 `0.8.5-pre.7` 起；效能等 T1195 實測後補。流程：BAT pre → CT 6.17.0-pre.1 → 聯合驗收 → CT 定稿。
 
 ---
 
