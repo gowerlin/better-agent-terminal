@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 21:04 (UTC+8)（第一百八十五 session D1133：U-294：A）
+> 最後更新：2026-12-30 21:06 (UTC+8)（第一百八十五 session D1134：U-295：A，發版卡在 GitHub Actions 停用）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1134 | 2026-12-30 | U-295：A：去識別化掃描通過、push main `515abd4b`；觸發 `pre-release.yml` 回 HTTP 422「Actions has been disabled for this repository」（repo 權限 enabled、workflow active）→ 不重試，A-66 請使用者查 GitHub | — |
 | D1133 | 2026-12-30 | U-294：A：T1198 合併進 main `369c181b`（未 push），分支與 worktree 已刪；pre.7 內容齊備 → U-295 發版 | T1198 |
 | D1132 | 2026-12-30 | T1198 收單 DONE（`ct/T1198` `97a7ceb8`，8 檔在範圍內、e2e 通過），BUG-290 FIXED；main 在 base 後只有塔台檔 → 直接合併前斷點 E → U-294 | T1198, BUG-290 |
 | D1131 | 2026-12-30 | U-293：A：T1195＋T1196 ff 進 main `56806322`（未 push），分支與 worktree 已刪；派 T1198 | T1197, T1195, T1196, T1198 |
@@ -1111,6 +1112,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1134 2026-12-30 21:06 — U-295：A：發 0.8.5-pre.7，卡在 GitHub Actions 停用
+
+- 使用者回答 U-295：A。去識別化掃描（`.private/` 檢查樣式＋常見金鑰樣式，對象 `origin/main..main` 新增行）：0 命中（金鑰樣式 1 筆是 T1196 回報區列出檢查項目的文字，不是金鑰）。push `origin main`：`0eef15fd..515abd4b`。
+- `gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.5-pre.7` → `HTTP 422: Actions has been disabled for this repository`。唯讀查證：`actions/permissions` `enabled: true`、`allowed_actions: all`；repo 非 archived / disabled；`pre-release.yml` / `pages.yml` / `tests.yml` 都 `active`；push 後沒有新的 run（最後一次 run 2026-12-27）。推論：停用來自帳號層（帳單／額度或 GitHub 端停用），不是 repo 設定。
+- 依規則不重試、不改設定 → A-66（使用者到 GitHub 查原因並恢復）。恢復後塔台重新觸發一次，其餘發版步驟照 U-295：A。
 
 ---
 
