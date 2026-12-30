@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-29T13:32:13+08:00",
+ "generated_at": "2026-12-30T20:27:34+08:00",
  "generator": {
   "script": "ct-session-stats.py",
   "version": "0.2.0"
@@ -4284,6 +4284,95 @@
     "2.1.358"
    ],
    "workorder": "T1194"
+  },
+  {
+   "agents_invoked": {},
+   "attribution": {
+    "conflict": false,
+    "source": "frontmatter",
+    "sources": {
+     "frontmatter": 1
+    }
+   },
+   "by_mcp_server": {},
+   "by_tool": {
+    "Bash": 61,
+    "Edit": 17,
+    "Glob": 1,
+    "Grep": 2,
+    "PowerShell": 1,
+    "Read": 8,
+    "Write": 4
+   },
+   "counts": {
+    "api_requests": 84,
+    "failures": 3,
+    "same_file_read_ge3": 0,
+    "subagent_files": 0,
+    "tool_calls": 94
+   },
+   "end": "2026-12-30T12:27:14Z",
+   "est_usd": 7.7635,
+   "failures_by_tool": {
+    "Bash": 3
+   },
+   "renews": 0,
+   "sessions": 1,
+   "skills_invoked": {
+    "ct-exec": 1
+   },
+   "start": "2026-12-30T12:14:35Z",
+   "stuck": {
+    "max_consecutive_failures": 1,
+    "max_failures_in_10_calls": 3,
+    "near_repeat_fail_pairs_j50": 0,
+    "repeat_fail_groups_norm": 1
+   },
+   "stuck_signal": true,
+   "subagent_tokens": {
+    "cache_read": 0,
+    "cache_write": 0,
+    "cache_write_1h": 0,
+    "cache_write_5m": 0,
+    "input": 0,
+    "output": 0
+   },
+   "tokens": {
+    "cache_read": 21001021,
+    "cache_write": 281136,
+    "cache_write_1h": 281136,
+    "cache_write_5m": 0,
+    "input": 170,
+    "output": 65677
+   },
+   "top_tools": [
+    [
+     "Bash",
+     61
+    ],
+    [
+     "Edit",
+     17
+    ],
+    [
+     "Read",
+     8
+    ],
+    [
+     "Write",
+     4
+    ],
+    [
+     "Grep",
+     2
+    ]
+   ],
+   "type": "implementation",
+   "unpriced_tokens": 0,
+   "versions": [
+    "2.1.358"
+   ],
+   "workorder": "T1195"
   }
  ]
 }

@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 20:12 (UTC+8)（第一百八十五 session D1124～D1125：U-289：A、U-290：A）
+> 最後更新：2026-12-30 20:27 (UTC+8)（第一百八十五 session D1126：T1195 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1126 | 2026-12-30 | T1195 收單 DONE（`ct/T1195` `98be0a5e`，16 檔在範圍內、無衝突）；已正式回覆 CT 鍵名 `ctDecisionIndexArchive: 1`、效能 1.6 ms；合併前斷點 E → U-291 | T1195, PLAN-080 |
 | D1125 | 2026-12-30 | U-290：A：BUG-289（記憶體耗盡後 renderer 卡住不恢復）開修正單 T1196（記錄 unresponsive／responsive、提示重新載入視窗保留終端、查 exitCode=34 與 flush 逾時） | T1196, BUG-289 |
 | D1124 | 2026-12-30 | U-289：A：接受 BMad-Guide HANDOVER（CT 6.17.0 決策日誌索引封存）→ PLAN-080＋T1195（決策頁合併讀索引封存檔、`ctDecisionIndexArchive: 1`、合併標題詳情），隨 0.8.5-pre.7 | T1195, PLAN-080 |
 | D1123 | 2026-12-29 | U-288：A：T1190 ff 進 main `5c855dfc` 並 push（連同 T1191～T1193） | T1194, T1190 |
@@ -1103,6 +1104,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1126 2026-12-30 20:27 — T1195 收單 DONE，合併前斷點 E
+
+- T1195（訂閱，worktree）：`ct/T1195` `3c4a67a6` ＋ `98be0a5e`（base `ad8408a6`），`--worktree-status`：16 檔全在 `affects_files`、`outOfScopeFiles: []`、`dirty: []`、`conflicts: []`、ahead 2 / behind 4（main 之後只有 `_ct-workorders/**`）。決策頁合併讀 `_decision-index-*`（`parseDecisionIndexArchiveLinks` / `parseDecisionIndexArchive` / `mergeDecisionEntries`，`readDecisionIndexArchiveCached`）、讀不到一檔一行提示；`terminal:whoami` 已宣告塔台回 `ctDecisionIndexArchive: 1`；`bat_whoami` 描述；合併標題詳情。typecheck 0 / 0、`test:unit` 713 檔 / 12,432 通過、vite build 過；效能中位數 1.5～1.6 ms（268 KB 合成索引＋474 KB 實際熱檔）。CLAUDE.md 99,999 → 100,000（已無餘裕，T1196 合併時須再精簡等量）。接受。
+- 收單：`session_ids` 補記、session 快照已寫、`--close-worker --worktree keep` exit 0。
+- 已正式回覆 BMad-Guide 塔台（鍵名與值、預計 `0.8.5-pre.7`、遠端 bat-server 同版才有、效能、讀法、已知限制：ID 字串去重需三位數補零）。
+- 合併：main 在 base 之後只有塔台檔 → 可直接合併（模式 ①）；tower mode `on`（非 yolo）→ 斷點 E 問使用者（U-291）。T1196 之後會因 CLAUDE.md 與 T1195 都改而需要合併工單（模式 ②）。
 
 ---
 
