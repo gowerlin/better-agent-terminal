@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 21:48 (UTC+8)（第一百八十五 session D1136：pre.7 CI macOS runner 兩次排不到）
+> 最後更新：2026-12-30 21:56 (UTC+8)（第一百八十五 session D1137：U-296：B）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1137 | 2026-12-30 | U-296：B：查證 macOS job 取消原因為 GitHub macOS arm64 runner 容量不足（非帳單），`rerun --failed` 第 3 次 | — |
 | D1136 | 2026-12-30 | pre.7 CI run `52756351783` 兩次都只有 `server-bundle (darwin-arm64, macos-15)` 被取消（無步驟、等 15 分）；其他 job 綠、Release 未建立 → 不再自行重跑，U-296 | — |
 | D1135 | 2026-12-30 | A-66：完成：使用者恢復 GitHub Actions；重新觸發 `pre-release.yml`（`0.8.5-pre.7`）exit 0，run `52756351783` 在 `515abd4b` 排隊 | — |
 | D1134 | 2026-12-30 | U-295：A：去識別化掃描通過、push main `515abd4b`；觸發 `pre-release.yml` 回 HTTP 422「Actions has been disabled for this repository」（repo 權限 enabled、workflow active）→ 不重試，A-66 請使用者查 GitHub | — |
@@ -1114,6 +1115,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1137 2026-12-30 21:56 — U-296：B：macOS runner 容量不足，再重跑
+
+- 使用者請塔台用 chrome-live 代看（只讀）：帳單總覽無警告、無應付金額（12 月 Actions 用量 USD 98.32 全數 included usage 折抵，公開 repo）；預算頁 Actions / Codespaces / Git LFS / Packages 都是 `$0 / $0`「Usage blocked」（只擋付費用量，公開 repo 標準 runner 不受影響）。被取消 job 的 annotation：`The job was not acquired by Runner of type hosted even after multiple attempts`、`Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.` → 原因是 GitHub 端容量，不是帳號或額度。
+- 使用者回答 U-296：B → `gh run rerun 52756351783 --failed`（attempt 3）exit 0。
 
 ---
 
