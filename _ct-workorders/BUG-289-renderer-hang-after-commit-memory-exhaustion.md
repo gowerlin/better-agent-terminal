@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-289
 title: "系統認可記憶體用完約 1 分鐘後，BAT 畫面（renderer）卡住、記憶體恢復後也沒自己恢復（打不了字、不能切分頁），只能結束整個 BAT（Windows，`v0.8.5-pre.6`）"
-status: OPEN
+status: FIXED
 severity: medium
 reproducibility: "未重現：2026-12-30 一次；推論條件見下方〈重現條件〉"
 created_at: "2026-12-30T20:07:11+08:00"
-updated_at: "2026-12-30T20:07:11+08:00"
+updated_at: "2026-12-30T20:34:32+08:00"
 impact:
   - renderer
   - gpu-process
@@ -22,7 +22,7 @@ links:
 |------|------|
 | 嚴重度 | 🟡 medium（少見的外部條件才觸發；但觸發後唯一出口是結束整個 BAT，使用者勾了「一併停止 Terminal Server」，4 個 Claude session 被結束、1 個 Worker 分頁沒被還原） |
 | 可重現 | 未重現（2026-12-30 一次） |
-| **狀態** | 📂 OPEN |
+| **狀態** | ✅ FIXED |
 | 回報者 | BMad-Guide 塔台（ADVISORY，D1524） |
 
 ## 現象
@@ -57,3 +57,4 @@ Windows，BAT 開著數個分頁，讓另一個行程把認可記憶體用完約
 
 - 2026-12-30 20:07 開單（OPEN），處理方式待使用者裁示（U-290）。
 - 2026-12-30 20:12 U-290：A（D1125）→ 修正單 T1196（記錄、提示重新載入視窗保留終端、查證 `exitCode=34` 與 flush 逾時）。
+- 2026-12-30 20:34 T1196 修正（`ct/T1196` `ff2e4b7f`）：每個視窗記 `[renderer-unresponsive] start` / `end`（單調毫秒），Chromium `unresponsive` 後 5 s 提示「重新載入視窗（終端保留）／繼續等待」，重載 = `forcefullyCrashRenderer()` 後等 `render-process-gone` 再 `reload()`（View→Reload 路徑，e2e 實測分頁接回同一個 PTY）；離開對話框開啟時記沒回應的視窗。查證：`exitCode=34` = Chromium `RESULT_CODE_GPU_EXIT_ON_CONTEXT_LOST`；flush 逾時是 T0504 設計行為；Worker 分頁沒還原 = 卡住的 renderer 沒處理 `terminal:created-externally`、沒存檔（後續建議見 T1196 回報區）。狀態 FIXED，等發版後驗收。
