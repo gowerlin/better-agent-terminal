@@ -1120,6 +1120,14 @@
 
 ---
 
+### D1141 2026-12-30 23:14 — `v0.8.5-pre.7` 已發佈
+
+- run `52756351783` attempt 4 全綠（macOS server-bundle 拿到 runner）；`v0.8.5-pre.7` 23:07、`server-bundle-v0.8.5-pre.7` 23:10 建立。
+- 更版重點以 `gh release edit --notes-file` 寫入；CHANGELOG（2026-12-30）、release-note、README 版本對照（`ctDecisionIndexArchive`，CT `>= v6.17.0` 預覽中）、`npm version` → `543b0c8f`；push 前去識別化與金鑰掃描 0 命中；Pages run `52777961208` 綠、link-check 1891 / 0 錯、首頁 0.8.5-pre.7。NSIS 重裝驗收不需要（未改安裝程式路徑）。
+- BMad-Guide · Tower 不在 ListAgents 與 `bat_list_terminals scope=towers` → 寫 `_reply-2026-12-30-bat-085-pre7-ct617-joint-acceptance.md`，請使用者轉交（A-67）；安裝 pre.7 後排 BUG-289 / 290 驗收（A-68）。
+
+---
+
 ### D1140 2026-12-30 23:02 — U-298：A：pre.7 CI 再 rerun 一次
 
 - 第一百八十六 session 開工查：run `52756351783` attempt 3 仍 failure，只有 `server-bundle (darwin-arm64, macos-15)` cancelled；githubstatus Actions `degraded_performance`，事件「Delays in Actions runner group updates」仍 investigating。
