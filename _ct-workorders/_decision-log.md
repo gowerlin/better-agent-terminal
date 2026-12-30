@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 20:37 (UTC+8)（第一百八十五 session D1128～D1129：U-291：A、U-292：A）
+> 最後更新：2026-12-30 20:42 (UTC+8)（第一百八十五 session D1130：T1197 收單）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1130 | 2026-12-30 | T1197 收單 DONE（`ct-merge/T1195` `c75d9f64`，無衝突、驗收全綠、CLAUDE.md 99,994，USD 1.31）；ff 前斷點 E → U-293 | T1197, T1195, T1196 |
 | D1129 | 2026-12-30 | U-292：A：開 BUG-290（renderer 沒處理的外部建立分頁與關閉請求會遺失）＋修正單 T1198（主行程記住並在視窗載入完成時補送），T1197 進 main 後派，併進 pre.7 | T1198, BUG-290, T1196 |
 | D1128 | 2026-12-30 | U-291：A：派合併工單 T1197（模式 ②、API 額度上限 USD 3.27），整合分支 `ct-merge/T1195` 依序合 `ct/T1195`、`ct/T1196` 並完整驗收；ff 前斷點 E | T1197, T1195, T1196 |
 | D1127 | 2026-12-30 | T1196 收單 DONE（`ct/T1196` `ff2e4b7f`，8 檔在範圍內），BUG-289 FIXED；與 `ct/T1195` merge-tree 無衝突；U-291 改問兩支一起合併；後續建議 1（renderer 沒收到的分頁事件）→ U-292 | T1196, BUG-289, T1195 |
@@ -1107,6 +1108,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1130 2026-12-30 20:42 — T1197 收單 DONE（合併 T1195＋T1196），斷點 E
+
+- 合併工單 T1197（模式 ②，API 額度 USD 1.31 / 3.27，17 回合）：整合 worktree `ct-merge/T1195`：merge 1 `4d6ab90e`（parent1 `1c46c450` = `base_main_sha`、parent2 `98be0a5e` = T1195 `validated_sha`）、merge 2 `c75d9f64`（parent1 `4d6ab90e`、parent2 `ff2e4b7f` = T1196 `validated_sha`），都無衝突；在 `c75d9f64` 上 typecheck 0 / 0、`test:unit` 714 檔 / 12,458 通過、單跑 4 檔 79 項過、vite build 過；範圍外檔案無；CLAUDE.md 99,994；整合 worktree 已清乾淨。
+- 收單 SHA 比對：parent 正確；`1c46c450..main` 只有 `_ct-workorders/**` → ff 前在整合分支再合併 main 一次（同 D1107 / D1123）。收單：`api_cost_usd: 1.31`、session 快照已寫、`--close-worker` exit 0。
+- 非 yolo → 斷點 E：`--ff-only` 交使用者確認（U-293）。ff 後派 T1198（D1129）。
 
 ---
 
