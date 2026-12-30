@@ -4,34 +4,26 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-30T20:36:15+08:00"
-session: "2026-12-30 20:04 第一百八十五 session 開工（CT 6.16.0）：BMad-Guide 塔台送 HANDOVER（CT 6.17.0 決策日誌索引封存）＋ADVISORY（記憶體耗盡後 renderer 卡住 → BUG-289）；U-289：A → PLAN-080＋T1195、U-290：A → T1196（D1124 / D1125），20:14 已派工；20:27 T1195 DONE（D1126）；20:36 T1196 DONE、BUG-289 FIXED（D1127）→ U-291 / U-292 待決"
+updated_at: "2026-12-30T20:42:55+08:00"
+session: "2026-12-30 20:04 第一百八十五 session 開工（CT 6.16.0）：BMad-Guide 塔台送 HANDOVER（CT 6.17.0 決策日誌索引封存）＋ADVISORY（記憶體耗盡後 renderer 卡住 → BUG-289）；U-289：A → PLAN-080＋T1195、U-290：A → T1196（D1124 / D1125），20:14 已派工；20:27 T1195 DONE（D1126）；20:36 T1196 DONE、BUG-289 FIXED（D1127）；U-291：A → 合併工單 T1197、U-292：A → BUG-290＋T1198（D1128 / D1129）；20:42 T1197 DONE（D1130）→ U-293"
 next_ids:
-  workorder: "T1197"
-  decision: "D1128"
-  bug: "BUG-290"
+  workorder: "T1199"
+  decision: "D1131"
+  bug: "BUG-291"
   plan: "PLAN-081"
-  user: "U-293"
+  user: "U-294"
   action: "A-66"
 awaiting_user:
-  - id: "U-291"
-    workorder: "T1195"
+  - id: "U-293"
+    workorder: "T1197"
     kind: "decision"
     source: "breakpoint-E"
-    summary: "T1195、T1196 都已 DONE、兩支 merge-tree 無衝突：怎麼合併進 main"
-    options: ["A 派一張合併工單 T1197（API 額度）：整合分支 `ct-merge/T1195` 依序合 `ct/T1195`、`ct/T1196`，在合併結果跑全套驗收，ff 前再問一次，不 push（推薦）", "B T1195 先直接合併進 main（模式 ①），T1196 再派合併工單", "C 先不合併"]
+    summary: "T1197 合併結果（`ct-merge/T1195` `c75d9f64`，T1195＋T1196，驗收全綠）要不要 ff 進 main"
+    options: ["A ff 進 main（先在整合分支合併 main 的塔台記帳 commit，再 `--ff-only`），刪 `ct/T1195`、`ct/T1196`、`ct-merge/T1195` 與兩個 worktree，不 push；接著派 T1198（推薦）", "B ff 進 main 並 push", "C 先不合併"]
     recommended: "A"
-    created_at: "2026-12-30T20:36:15+08:00"
-  - id: "U-292"
-    workorder: "T1196"
-    kind: "decision"
-    source: "tower-question"
-    summary: "T1196 後續建議 1：renderer 卡住或重新載入時，沒處理的外部建立分頁與關閉請求會遺失（Worker 分頁不見、`--close-worker` 沒做），要不要修"
-    options: ["A 開 BUG-290＋修正單 T1198：主行程記住已送出但還沒出現在視窗存檔的外部建立分頁與關閉請求，視窗載入完成時補送；範圍只限 helper 派工與 `--close-worker`；併進 pre.7（推薦）", "B 開 BUG-290 先記著，pre.7 先發", "C 只列低優先候選"]
-    recommended: "A"
-    created_at: "2026-12-30T20:36:15+08:00"
+    created_at: "2026-12-30T20:42:55+08:00"
 todo:
-  - "BMad-Guide 塔台 2026-12-30 20:05 送兩件（跨 session＋該 repo `_ct-workorders/_handover-2026-12-30-decision-log-index-archive.md`、`_handover-2026-12-30-bat-renderer-hang-after-oom-advisory.md`）：① HANDOVER CT 6.17.0 決策日誌索引封存（需回覆能力鍵名稱與值、版號、效能、遠端 bat-server）→ U-289：A（D1124）PLAN-080＋T1195（決策頁合併讀索引封存檔、`ctDecisionIndexArchive: 1`）；② ADVISORY renderer 卡住 → BUG-289 → U-290：A（D1125）T1196；已 ACK，T1195 收單後正式回覆鍵名、版號、效能、遠端 bat-server；兩張都 worktree、都改 CLAUDE.md 別節，收單後合併；20:14 派 T1195（`ct/T1195`）、T1196（`ct/T1196`），base 皆 `ad8408a6`，皆 `started:`；20:27 T1195 DONE（`98be0a5e`，D1126），已正式回覆 CT（`ctDecisionIndexArchive: 1`、預計 pre.7、效能 1.6 ms），worktree 保留 → U-291；20:36 T1196 DONE（`ff2e4b7f`，D1127），BUG-289 FIXED，worktree 保留；`merge-tree ct/T1195 ct/T1196` 無衝突 → U-291 改問一起合併、後續建議 1 → U-292；隨 `0.8.5-pre.7`（與 T1190～T1193 同批）"
+  - "BMad-Guide 塔台 2026-12-30 20:05 送兩件（跨 session＋該 repo `_ct-workorders/_handover-2026-12-30-decision-log-index-archive.md`、`_handover-2026-12-30-bat-renderer-hang-after-oom-advisory.md`）：① HANDOVER CT 6.17.0 決策日誌索引封存（需回覆能力鍵名稱與值、版號、效能、遠端 bat-server）→ U-289：A（D1124）PLAN-080＋T1195（決策頁合併讀索引封存檔、`ctDecisionIndexArchive: 1`）；② ADVISORY renderer 卡住 → BUG-289 → U-290：A（D1125）T1196；已 ACK，T1195 收單後正式回覆鍵名、版號、效能、遠端 bat-server；兩張都 worktree、都改 CLAUDE.md 別節，收單後合併；20:14 派 T1195（`ct/T1195`）、T1196（`ct/T1196`），base 皆 `ad8408a6`，皆 `started:`；20:27 T1195 DONE（`98be0a5e`，D1126），已正式回覆 CT（`ctDecisionIndexArchive: 1`、預計 pre.7、效能 1.6 ms），worktree 保留 → U-291；20:36 T1196 DONE（`ff2e4b7f`，D1127），BUG-289 FIXED，worktree 保留；`merge-tree ct/T1195 ct/T1196` 無衝突 → U-291 改問一起合併、後續建議 1 → U-292；20:37 U-291：A → 合併工單 T1197（API，上限 USD 3.27，`ct-merge/T1195`）、U-292：A → BUG-290＋T1198（M、worktree，T1197 進 main 後派）（D1128 / D1129）；20:42 T1197 DONE（`ct-merge/T1195` `c75d9f64`，USD 1.31，D1130）→ U-293（ff）；隨 `0.8.5-pre.7`（與 T1190～T1193 同批）"
   - "CT 6.16.0 已發佈（2026-12-30 17:54，MINOR，契約不變、BAT 不需升級；BMad-Guide 通知 17:59）：讀取預算 `_tower-state.md` 200 KB／`_decision-log.md` 400 KB（與 `ctReadLimitBytes` 預算取小）、〈立即待辦〉逐筆紀錄收工時搬 `_archive/tower-state/`、Worker 提問新題型 `[需要使用者動手]` → `A-n`、工單範本選填〈允許的連帶修改〉；決策日誌收斂沿用既有格式（BAT 決策頁不受影響）。本 repo `_decision-log.md` 471,591 bytes 已超過新的 400 KB 預算 → 新塔台 session 載入 6.16.0 後依其規則收斂；README CT 欄不需改"
   - "低優先候選批次（D1117，2026-12-29）：T1190 指揮塔根目錄檔沿用列目錄 stamp（M、worktree、訂閱，收單預期合併工單模式 ②）；T1191 `verify-server-bundle.js` 抽查清單、T1192 headless bat-server 啟動行 `version=`、T1193 bat-batch 一般估計 800 → 1,800（S、API、不隔離、main 上依序）；wsl-keepalive session end 重啟計時移出候選（T1047 設計）。13:14 已派 T1190（`ct/T1190`，base `b9d7addc`）、T1191（API，上限 USD 15.21），皆 `started:`；13:18 T1191 DONE（`5eb4834b`，USD 2.22，D1118）；13:20 派 T1192（API），T1193 等 T1192 收單後派；13:21 T1190 DONE（`ct/T1190` `da344186`，D1119），worktree 保留，T1192 / T1193 收單後派合併工單（模式 ②）；13:23 T1192 DONE（`309f6134`，USD 1.85，D1120）；13:24 派 T1193（API）；13:27 T1193 DONE（`a6ddccce`，USD 1.56，D1121）；13:31 合併工單 T1194 DONE（`ct-merge/T1190` `860bb49f`，USD 1.28，D1122）→ U-288：A（D1123）ff 進 main `5c855dfc`、`ct/T1190` 與 worktree 已刪、已 push。四張都在 main，未發版；下次發版更版重點寫 bat-batch 一般估計 1,800。低優先候選：verify-server-bundle 失敗時暫存目錄殘留、`_backlog.md` 根目錄 PLAN 檔沿用列表 stamp、`tools/api-prep` summarize 假設輸出 800"
   - "BUG-288 CLOSED（D1115）：`0.8.5-pre.6` 安裝版自動化驗收 T1189 A～E 三次 10 / 10 PASS；spec `e2e/t1189-acceptance-pre6.spec.ts` 經 U-287：A 進 main `f6c658ca`（D1116，分支與 worktree 已刪）"
