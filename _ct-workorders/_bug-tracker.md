@@ -3,16 +3,16 @@ schema_version: 1
 schema_kind: index
 id: _bug-tracker
 index_kind: bugs
-generated_at: "2026-12-22T15:31:43+08:00"
+generated_at: "2026-12-30T20:07:11+08:00"
 generator: control-tower-sync
 source_globs:
   - _ct-workorders/BUG-*.md
 exclude_globs:
   - _ct-workorders/_archive/**
   - _ct-workorders/examples/**
-total: 21
+total: 22
 breakdown:
-  OPEN: 1
+  OPEN: 2
   FIXING: 0
   FIXED: 2
   VERIFY: 0
@@ -23,15 +23,16 @@ breakdown:
 # Bug Tracker
 
 > ⚠️ 此文件由 `*sync` 自動生成，請勿手動編輯。
-> 最後同步：2026-12-22 15:31 (UTC+8) — *sync：依現行格式整檔重建（補「相關工單」欄、標題改取單據 frontmatter；*archive 後熱區 BUG 20 / PLAN 19）
+> 最後同步：2026-12-30 20:07 (UTC+8) — 新增 BUG-289（OPEN）
 
 ## 統計
-- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 18 | ⛔ Won't Fix: 0 | **Total: 21**
+- 🔴 Open: 2 | ⏳ Fixing: 0 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 18 | ⛔ Won't Fix: 0 | **Total: 22**
 
 ## 🔴 Open / 處理中
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
+| BUG-289 | 系統認可記憶體用完後 BAT 畫面（renderer）卡住、記憶體恢復也沒自己恢復，只能結束整個 BAT（Windows，`v0.8.5-pre.6`） | 🟡 Medium | 2026-12-30 20:07 |  | [BUG-289](BUG-289-renderer-hang-after-commit-memory-exhaustion.md) |
 | BUG-273 | macOS 偶發 11～14 秒無回應（spindump `slow hid response`），卡住時各程序 CPU 不高，原因未明 | 🟡 Medium | 2026-12-10 20:10 |  | [BUG-273](BUG-273-macos-main-process-unresponsive-11-14s.md) |
 
 ## ⏳ 修復中 (FIXING)
