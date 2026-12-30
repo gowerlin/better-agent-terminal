@@ -4,8 +4,10 @@ schema_kind: workorder
 id: T1195
 title: "決策頁合併讀索引封存檔（`_archive/decisions/_decision-index-D<起>-D<迄>.md`），`bat_whoami` 回報 `ctDecisionIndexArchive: 1`；選做：合併標題 `### D<起>～D<迄>` 的詳情（PLAN-080，CT 6.17.0）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-30T20:12:22+08:00"
+started_at: "2026-12-30T20:14:50+08:00"
+updated_at: "2026-12-30T20:14:50+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: M
@@ -59,7 +61,7 @@ memory_overrides:
 
 - **工單編號**：T1195
 - **類型**：implementation
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：PLAN-080（BMad-Guide HANDOVER，U-289：A，D1124）
 - **建立時間**：2026-12-30 20:12 (UTC+8)
