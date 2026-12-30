@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-30T22:20:12+08:00"
-session: "2026-12-30 22:20 第一百八十五 session 收工：T1195～T1198 進 main、已 push；BUG-289 / 290 FIXED；pre.7 卡在 GitHub runner 事件，延到下個 session（D1139）"
+updated_at: "2026-12-30T23:02:33+08:00"
+session: "2026-12-30 23:02 第一百八十六 session 開工：pre.7 CI run 52756351783 仍是 attempt 3 失敗（macOS server-bundle 取消），Release 未建立"
 next_ids:
   workorder: "T1199"
   decision: "D1140"
@@ -131,6 +131,7 @@ reminders:
 > 最後更新：2026-12-30 22:20 UTC+8（第一百八十五 session 收工）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
+- 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
 - 熱區無進行中工單；沒有待你決定 / 待你執行
 - 🔴 **先發 `0.8.5-pre.7`**（U-295：A，D1134～D1139）：main 已 push（產品 T1190～T1198）；CI run `52756351783` 只差 macOS server-bundle（GitHub runner 事件）→ 看 githubstatus → `gh run rerun 52756351783 -R gowerlin/better-agent-terminal --failed` → 更版重點／三文件（草稿在本機 `.private/handoff/`）→ Pages → 通知 BMad-Guide · Tower 版號；步驟全文在 frontmatter `todo` 第一條；NSIS 不需要
 - PLAN-080：pre.7 發佈後 BMad-Guide 開 CT 6.17.0-pre.1 聯合驗收（BAT 決策頁讀索引封存檔、`ctDecisionIndexArchive`）
