@@ -56,6 +56,7 @@ import { WizardOperationRegistry } from '../src/components/setup-wizard/wizard-o
 import { savedWorkerOwnership, withSavedWorkerOwnership } from './worker-ownership'
 import { registerPtyHandlers } from './handlers/pty'
 import { createReloadRecoveryHold, isPageLoadNavigation } from './reload-recovery-hold'
+import { createRendererUnresponsiveWatch, forceReloadRenderer, PROMPT_RELOAD_BUTTON, PROMPT_WAIT_BUTTON, type WatchedWindow } from './renderer-unresponsive'
 import { registerClaudeHandlers } from './handlers/claude'
 import { registerGitHandlers } from './handlers/git'
 import { registerFsHandlers } from './handlers/fs'
@@ -1524,6 +1525,55 @@ function getAllWindows(): BrowserWindow[] {
   return wins
 }
 
+// T1196 / BUG-289: renderer hang log + "reload the window" dialog (electron/renderer-unresponsive.ts).
+interface UnresponsiveBrowserWindow extends WatchedWindow { readonly win: BrowserWindow }
+/** webContents ids of remote-profile windows (only for the log's window kind). */
+const remoteProfileWebContents = new Set<number>()
+function rendererUnresponsiveWindow(win: BrowserWindow): UnresponsiveBrowserWindow {
+  const id = win.webContents.id
+  return {
+    win,
+    id,
+    kind: () => ([...detachedWindows.values()].includes(win) ? 'detached' : remoteProfileWebContents.has(id) ? 'remote' : 'main'),
+    isDestroyed: () => win.isDestroyed() || win.webContents.isDestroyed(),
+  }
+}
+async function windowIsRemoteProfile(wc: Electron.WebContents): Promise<boolean> {
+  try {
+    const binding = await getSenderProfileBinding(wc)
+    if (binding.kind === 'unresolved' || !binding.profileId) return false
+    const profile = await profileManager.getProfile(binding.profileId).catch(() => null)
+    return profile?.type === 'remote'
+  } catch {
+    return false
+  }
+}
+const rendererUnresponsiveWatch = createRendererUnresponsiveWatch<UnresponsiveBrowserWindow>({
+  now: () => performance.now(),
+  setTimer: (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); return t },
+  clearTimer: handle => clearTimeout(handle as ReturnType<typeof setTimeout>),
+  log: line => logger.log(line),
+  warn: line => logger.warn(line),
+  language: readUiLanguageSync, // BUG-275 / T1119: the same language rule as the other main-process dialogs
+  prompt: async ({ win }, strings, signal) => (await dialog.showMessageBox(win, {
+    type: 'warning',
+    title: strings.title,
+    message: strings.message,
+    detail: strings.detail,
+    buttons: strings.buttons,
+    defaultId: PROMPT_RELOAD_BUTTON,
+    cancelId: PROMPT_WAIT_BUTTON,
+    noLink: true,
+    signal,
+  })).response,
+  // View→Reload's path (reload hold / Recovery, T1006 / T1182 / T1185); the Terminal Server and its PTYs untouched
+  reload: ({ win }) => forceReloadRenderer(win.webContents, getAllWindows().filter(w => w !== win).map(w => w.webContents), {
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: handle => clearTimeout(handle as ReturnType<typeof setTimeout>),
+    onReloaded: (wc, via) => logger.log(`[renderer-unresponsive] reloaded webContents#${(wc as Electron.WebContents).id} via=${via}`),
+  }),
+})
+
 /**
  * PLAN-036 T0389: Electron host deps for PtyManager — the pre-DI behaviour:
  * events go to every window + broadcastHub, the Terminal Server registry lives
@@ -2405,6 +2455,24 @@ app.whenReady().then(async () => {
     logger.error(`[CRASH] render-process-gone reason=${details.reason} exitCode=${details.exitCode}`)
   })
 
+  // T1196 / BUG-289: every window's `unresponsive` / `responsive` → one log line each (monotonic ms); a hang
+  // still going after the threshold → one dialog: reload the window (crash + reload, terminals kept) / keep
+  // waiting. Logic in electron/renderer-unresponsive.ts; main only wires the events.
+  app.on('browser-window-created', (_event, win) => {
+    const wc = win.webContents
+    const watched = rendererUnresponsiveWindow(win)
+    wc.on('unresponsive', () => rendererUnresponsiveWatch.onUnresponsive(watched))
+    wc.on('responsive', () => rendererUnresponsiveWatch.onResponsive(watched))
+    wc.on('render-process-gone', () => rendererUnresponsiveWatch.onGone(watched))
+    wc.once('destroyed', () => rendererUnresponsiveWatch.onDestroyed(watched))
+    wc.on('did-finish-load', () => {
+      void windowIsRemoteProfile(wc).then((remote) => {
+        if (remote) remoteProfileWebContents.add(watched.id)
+        else remoteProfileWebContents.delete(watched.id)
+      })
+    })
+  })
+
   app.on('child-process-gone', (_event, details) => {
     logger.error(`[CRASH] child-process-gone type=${details.type} reason=${details.reason} exitCode=${details.exitCode}`)
     const gpuCrash = gpuStatusLog.onChildProcessGone(details)
@@ -3159,6 +3227,8 @@ app.on('before-quit', async (e) => {
         logger.log('[installer-quit] quit without confirmation (stopTerminalServer=true)')
       }
     } else try {
+      // T1196 / BUG-289: logging only — which windows were unresponsive when the quit dialog opened
+      rendererUnresponsiveWatch.noteQuitDialog(getAllWindows().map(rendererUnresponsiveWindow))
       const lang = readUiLanguageSync()
       const s = getQuitDialogStrings(lang)
       const parent = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
