@@ -57,6 +57,7 @@ import { savedWorkerOwnership, withSavedWorkerOwnership } from './worker-ownersh
 import { registerPtyHandlers } from './handlers/pty'
 import { createReloadRecoveryHold, isPageLoadNavigation } from './reload-recovery-hold'
 import { createRendererUnresponsiveWatch, forceReloadRenderer, PROMPT_RELOAD_BUTTON, PROMPT_WAIT_BUTTON, type WatchedWindow } from './renderer-unresponsive'
+import { PendingTabEvents, resendPendingTabEvents, withPendingTabEventRecording } from './pending-tab-events'
 import { registerClaudeHandlers } from './handlers/claude'
 import { registerGitHandlers } from './handlers/git'
 import { registerFsHandlers } from './handlers/fs'
@@ -1012,6 +1013,38 @@ const workerLaunchPersistence = new WorkerLaunchPersistence({
   log: logger,
 })
 
+// T1198 / BUG-290: the helper dispatches' `terminal:created-externally` and `--close-worker`'s
+// `terminal:close-requested` no renderer has settled yet (memory only), sent again to a window once it is
+// ready (`terminal:resend-tower-roles`, T1025). Logic in electron/pending-tab-events.ts; main only wires it.
+const pendingTabEvents = new PendingTabEvents({ log: line => logger.log(line) })
+
+/** T1198: after a save — the pending `created` tabs that are now in a saved window entry are settled. */
+function confirmPendingTabsSaved(): void {
+  if (!pendingTabEvents.hasCreated()) return
+  const saved = savedTabsFromRegistry(windowRegistry.getCachedEntries())
+  pendingTabEvents.confirmSaved(id => saved.has(id))
+}
+
+/** T1198: a ready local window (not a remote profile's: these are this machine's PTYs) gets the pending events again. */
+async function resendPendingTabEventsTo(sender: Electron.WebContents): Promise<void> {
+  if (pendingTabEvents.size() === 0) return
+  if (!(await senderIsLocalWindow(sender))) return
+  // The Recovery prompt holds `pty:create` (T0578 / T1182; only waited on here, never changed): the window's
+  // restored tabs reattach when it is answered. A close sent before that kills the PTY, then the tab's held
+  // create spawns a new shell for the closed id (measured in e2e/t1198). So the resend waits for the release,
+  // and one more turn so the released creates run first.
+  if (ptyManager?.isCreateHeld()) {
+    await ptyManager.whenCreatesReleased()
+    await new Promise<void>(resolve => setImmediate(resolve))
+  }
+  if (sender.isDestroyed()) return
+  const saved = savedTabsFromRegistry(windowRegistry.getCachedEntries())
+  resendPendingTabEvents(pendingTabEvents, {
+    isSaved: id => saved.has(id),
+    isAlive: id => ptyManager?.isAlive(id) ?? false,
+  }, (channel, payload) => sender.send(channel, payload), `webContents#${sender.id}`, line => logger.log(line))
+}
+
 // PLAN-078 W1 / T1148: the API credit key (electron/api-credit-key.ts). userData is read lazily (file path
 // getter); the file is written owner-only. `basic_text` (Linux without a keyring) is refused like plaintext.
 const apiCreditKeyStore = new ApiCreditKeyStore({
@@ -1628,6 +1661,7 @@ function createElectronPtyDeps(): PtyManagerDeps {
       workerLaunchPersistence.persist() // BUG-263 / T1068: nor its Worker launch
       ptyUploadDisposer.onPtyExit(id) // T0835: its staged uploads (after the restart grace)
       towerCards?.terminalEnded(id) // T0905: its turn cards (exit / kill, so ⏻ restart too)
+      pendingTabEvents.terminalEnded(id) // T1198: its pending created / close events are settled
     },
     // PLAN-055 B1 / T0766: the tabs the recovery interrupts — taken before it clears their session ids
     onAgentsInterrupted: (rawSources) => {
@@ -2562,6 +2596,10 @@ app.whenReady().then(async () => {
     const sender = event.sender
     const sent = sendTowerRoleChanges(towerRolePersistence.roleChanges(), (channel, change) => sender.send(channel, change))
     if (sent > 0) logger.log(`[tower-role] window ready: sent ${sent} Tower declaration(s)`)
+    // T1198 / BUG-290: the same "window ready" moment — the helper dispatches' new tabs and the close requests
+    // no renderer settled (it hung / crashed / reloaded) go to this window again; its existing listeners apply
+    // them (idempotent). The return value stays the Tower count.
+    void resendPendingTabEventsTo(sender).catch(() => undefined)
     return sent
   })
 
@@ -3327,6 +3365,7 @@ app.on('will-quit', () => {
 })
 
 app.on('window-all-closed', () => {
+  pendingTabEvents.clear('all-windows-closed') // T1198: no window left to send them to
   // If minimizeToTray is active and windows are just hidden, don't quit
   if (isMinimizeToTrayEnabled() && !isAppQuitting) return
 
@@ -3444,6 +3483,8 @@ function registerProxiedHandlers() {
   // headless bat-server (PLAN-036 T0431, electron/handlers/terminal.ts). Events go to every
   // window + broadcastHub (remote clients of this BAT).
   const terminalEmit = createTerminalWindowEmit(() => BrowserWindow.getAllWindows(), (channel, payload) => broadcastHub.broadcast(channel, payload))
+  // T1198 / BUG-290: the same sink, recording `terminal:created-externally` / `terminal:close-requested` until settled
+  const tabEventEmit = withPendingTabEventRecording(terminalEmit, pendingTabEvents, id => ptyManager?.getWorkorder(id))
 
   // T0788 / BUG-196: a helper's text + Enter into a tab that waits for the user is held, then sent
   // (the Enter as the same `terminal:keypress` event). "N held" goes to every window + broadcastHub
@@ -3500,7 +3541,7 @@ function registerProxiedHandlers() {
     getPtyManager: () => ptyManager
       ? withSavedWorkerOwnership(ptyManager, () => savedWorkerOwnership(windowRegistry.getCachedEntries()), logger)
       : null,
-    emit: terminalEmit,
+    emit: tabEventEmit, // T1198
     logger,
     // T0575 (as headless T0536): the candidate must hold a worker capability of the asking tower —
     // or own its ownership to the saved tab (T0537: PTY re-created after BAT reopened).
@@ -3517,7 +3558,7 @@ function registerProxiedHandlers() {
   })
   registerTerminalHandlers(registerHandler, {
     getPtyManager: () => ptyManager,
-    emit: terminalEmit,
+    emit: tabEventEmit, // T1198: records the helper dispatches' created-externally
     readSettings: readPersistedSettingsSync,
     buildAgentPromptCommand,
     resolveDispatchWorkspace,
@@ -3634,6 +3675,7 @@ function registerProxiedHandlers() {
     // T0491: a workspace detached from this window keeps the terminals its detached window saved.
     const entry = await saveWindowWorkspaces(windowRegistry, windowId, parsed, () => detachedTerminalOwners.owned(windowId))
     if (!entry) return false
+    confirmPendingTabsSaved() // T1198
     // PLAN-018 T0183 — refresh path-guard allowlist after every save, so
     // add/remove/rename workspace propagates to the sandbox immediately.
     await syncPathGuardFromRegistry()
@@ -3821,6 +3863,7 @@ async function saveDetachedWorkspace(workspaceId: string, data: unknown): Promis
     return false
   }
   if (entry.profileId) profileManager.save(entry.profileId).catch(() => { /* ignore */ })
+  confirmPendingTabsSaved() // T1198
   return true
 }
 

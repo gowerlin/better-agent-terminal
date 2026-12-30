@@ -87,13 +87,14 @@
 - 唯一實作：`terminal:close-worker` → `WorkerCloseScheduler`（`electron/close-worker.ts`），本機與 headless 共用；只由 helper 經 RemoteServer 呼叫。不加 Settings 開關（D144）。
 - 等安靜（T0545 / D145）：到期後等連續安靜 `CLOSE_WORKER_IDLE_MS` = 5 s，最多再等 `CLOSE_WORKER_MAX_QUIET_WAIT_MS` = 60 s；只有排程後的使用者輸入取消（終端自動回應 `isTerminalAutoReply` 不算，T0551）。
 - 歸屬：Worker 的 `customEnv.BAT_TOWER_TERMINAL_ID`；BAT 重開後經 `withSavedWorkerOwnership`（`electron/worker-ownership.ts`）。歸屬只來自 BAT 視窗存的資料，不接受請求參數宣告。
-- 關閉路徑：`App.tsx` `ownsTerminalForCloseRequest` → `workspaceStore.closeTerminalNow(id, { cleanWorktree: false })`；✕ 與縮圖中鍵（T1054）同樣走 `closeTerminalNow`。🔴 改 ✕ 行為時同步看 `src/stores/__tests__/workspace-store.closeTerminalNow.test.ts`（含 T0535 前邏輯的對照與 source guard）。
+- 關閉路徑：`App.tsx` `ownsTerminalForCloseRequest` → `workspaceStore.closeTerminalNow(id, { cleanWorktree: false })`；✕ 與縮圖中鍵（T1054）同路徑。🔴 改 ✕ 行為時同步看 `src/stores/__tests__/workspace-store.closeTerminalNow.test.ts`（含 source guard）。
 - 已回報比對唯一實作 `findReportingWorkers`（`src/stores/workspace-store.ts`，T0538）；批次關閉的頁內確認 `.worker-batch-close-dialog`（🔴 不得改用 `window.confirm`）。
 - Worker 標籤 ⚠️ / `?` / `✓`（T0609 / BUG-153）：提問與 blocked **不計入**批次關閉；判斷唯一實作 `workerAttention`（`src/lib/terminal-attention.ts`），主行程推送 `terminal:attention-changed`（`TerminalAttentionNotifier`，`electron/terminal-attention.ts`，只含狀態欄位）。
-- 等待使用者提示（T0735 / D200）：⚠️ 擴及所有分頁縮圖與工作區列表，判斷唯一實作 `waitingForUser` / `waitingSummary` / `nextWaitMemory`（`src/lib/terminal-attention.ts`），淡化狀態 `terminal-attention-store.ts`、元件 `WorkspaceWaitingBadge.tsx`；detached 視窗彙總 `DetachedWaitingReporter`（T0761）；遠端重連對帳 `registerAttentionSnapshotHandler` / `reconcileTerminalAttention`（T0749）。Claude 面板權限卡（T0762）經 `claudePanelWaitingReason` → `setPanelWaiting`，🔴 不另寫判斷、不改權限流程，見 docs。claude 資料夾信任提示（BUG-272 / T1097）由 `ClaudeTrustPromptWatcher` 推送 `blockedReason: 'trust'`，🔴 不進查詢回傳，見 docs。
+- 等待使用者提示（T0735 / D200）：⚠️ 擴及所有分頁縮圖與工作區列表，判斷唯一實作 `waitingForUser` / `waitingSummary` / `nextWaitMemory`（`src/lib/terminal-attention.ts`）；元件、detached 彙總（T0761）、重連對帳（T0749）見 docs。Claude 面板權限卡（T0762）經 `claudePanelWaitingReason` → `setPanelWaiting`，🔴 不另寫判斷、不改權限流程，見 docs。claude 資料夾信任提示（BUG-272 / T1097）由 `ClaudeTrustPromptWatcher` 推送 `blockedReason: 'trust'`，🔴 不進查詢回傳，見 docs。
 - 回報後又在執行（T0694 / D180）：`↻`（`resumed`），**不計入**批次關閉；回合信號唯一實作 `TerminalBlockedTracker`，判斷 `isWorkerResumedAfterReport`（`src/stores/terminal-attention-store.ts`，以 renderer 收到事件的順序）。🔴 不得拿主行程 / 遠端主機的時間與 `reportedAt` 比。
 - 外部建立分頁的標題（T0553）唯一實作 `externalTerminalTitle`（`src/lib/external-terminal-title.ts`）；使用者改名後一律不動。
-- 完整契約、取消規則、日誌、已知限制、遠端 headless、驗證清單：[docs/agent-guide/worker-tab-recycle.md](docs/agent-guide/worker-tab-recycle.md)
+- 沒處理的分頁事件（T1198 / BUG-290）：主行程記住派工的 `terminal:created-externally`（到進存檔）與 `terminal:close-requested`（到 PTY 結束），視窗就緒時補送；🔴 renderer 冪等、Recovery hold 放行後才送。唯一實作 `electron/pending-tab-events.ts`。
+- 完整契約、日誌、限制、遠端 headless、驗證：[docs/agent-guide/worker-tab-recycle.md](docs/agent-guide/worker-tab-recycle.md)
 
 ## worktree 隔離派工（PLAN-047 W1 / T0583，D150 / D152）
 
