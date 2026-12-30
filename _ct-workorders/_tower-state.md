@@ -8,10 +8,10 @@ updated_at: "2026-12-30T23:02:33+08:00"
 session: "2026-12-30 23:02 第一百八十六 session 開工：pre.7 CI run 52756351783 仍是 attempt 3 失敗（macOS server-bundle 取消），Release 未建立"
 next_ids:
   workorder: "T1199"
-  decision: "D1140"
+  decision: "D1141"
   bug: "BUG-291"
   plan: "PLAN-081"
-  user: "U-298"
+  user: "U-299"
   action: "A-67"
 todo:
   - "🔴 發 `0.8.5-pre.7` 未完成（U-295：A，D1134～D1139）：main 已 push（產品 T1190～T1198）；CI run `52756351783` 三次都只有 `server-bundle (darwin-arm64, macos-15)` 拿不到 runner（GitHub 事件「Delays in Actions runner group updates」），Release 與 `server-bundle-v0.8.5-pre.7` 未建立。下個 session：看 https://www.githubstatus.com/ → `gh run rerun 52756351783 -R gowerlin/better-agent-terminal --failed`（run 不能重跑時重新 `gh workflow run pre-release.yml -f version=0.8.5-pre.7`）→ `gh release edit --notes-file`（草稿 `.private/handoff/notes-0.8.5-pre.7.md`）→ CHANGELOG（草稿 `.private/handoff/changelog-0.8.5-pre.7.md`，日期取 publishedAt）／release-note／README 版本對照補 `ctDecisionIndexArchive` 一列／`npm version` → push → Pages、首頁版號、link-check → 通知 BMad-Guide · Tower 確切版號（CT 6.17.0-pre.1 聯合驗收）；NSIS 不需要"

@@ -1120,6 +1120,13 @@
 
 ---
 
+### D1140 2026-12-30 23:02 — U-298：A：pre.7 CI 再 rerun 一次
+
+- 第一百八十六 session 開工查：run `52756351783` attempt 3 仍 failure，只有 `server-bundle (darwin-arm64, macos-15)` cancelled；githubstatus Actions `degraded_performance`，事件「Delays in Actions runner group updates」仍 investigating。
+- 使用者回答 U-298：A：現在 `gh run rerun 52756351783 -R gowerlin/better-agent-terminal --failed` 一次；仍排不到 runner 就停下等事件解除，不再重跑。
+
+---
+
 ### D1139 2026-12-30 22:15 — U-297：C：pre.7 暫停到下個 session
 
 - 使用者回答 U-297：C。main 已 push（`515abd4b` 起，產品內容 T1190～T1198）；`v0.8.5-pre.7` 與 `server-bundle-v0.8.5-pre.7` 都還沒建立。
