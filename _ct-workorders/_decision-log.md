@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 21:08 (UTC+8)（第一百八十五 session D1135：A-66 完成，CI 觸發）
+> 最後更新：2026-12-30 21:48 (UTC+8)（第一百八十五 session D1136：pre.7 CI macOS runner 兩次排不到）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1136 | 2026-12-30 | pre.7 CI run `52756351783` 兩次都只有 `server-bundle (darwin-arm64, macos-15)` 被取消（無步驟、等 15 分）；其他 job 綠、Release 未建立 → 不再自行重跑，U-296 | — |
 | D1135 | 2026-12-30 | A-66：完成：使用者恢復 GitHub Actions；重新觸發 `pre-release.yml`（`0.8.5-pre.7`）exit 0，run `52756351783` 在 `515abd4b` 排隊 | — |
 | D1134 | 2026-12-30 | U-295：A：去識別化掃描通過、push main `515abd4b`；觸發 `pre-release.yml` 回 HTTP 422「Actions has been disabled for this repository」（repo 權限 enabled、workflow active）→ 不重試，A-66 請使用者查 GitHub | — |
 | D1133 | 2026-12-30 | U-294：A：T1198 合併進 main `369c181b`（未 push），分支與 worktree 已刪；pre.7 內容齊備 → U-295 發版 | T1198 |
@@ -1113,6 +1114,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1136 2026-12-30 21:48 — pre.7 CI：macOS runner 兩次排不到
+
+- run `52756351783` attempt 1：只有 `server-bundle (darwin-arm64, macos-15)` `cancelled`（無步驟）→ 依 pre.4 / pre.5 前例 `gh run rerun --failed`。attempt 2：同一 job 13:31:51Z 開始、13:46:51Z `cancelled`、無步驟；其他 job 綠，`server-bundle-manifest`、`release` 沒跑，`v0.8.5-pre.7` 與 `server-bundle-v0.8.5-pre.7` 都還沒建立。
+- 剛發生過帳號層 Actions 停用（D1134 / D1135），macOS 分鐘數倍率高，可能仍受額度或帳單限制 → 不再自行重跑，U-296 交使用者決定。
 
 ---
 
