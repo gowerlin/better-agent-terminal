@@ -2,6 +2,39 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.5-pre.7（2026-12-30）
+
+版號 0.8.5-pre.7，接續 `v0.8.5-pre.6`。
+
+## 新增
+
+- 畫面沒有回應時（例如系統記憶體一度用光之後），BAT 會在約 20 秒後跳出提示，可以選「重新載入視窗（終端保留）」或「繼續等待」。重新載入只重開畫面，終端與正在跑的程式都留著，重新接回原本的分頁；畫面自己恢復時提示會自動關掉。日誌另外記下畫面沒回應與恢復的時間。（BUG-289）
+- 指揮塔的「決策」頁會一併讀 Control Tower 6.17.0 搬到封存區的決策索引（`_archive/decisions/_decision-index-*.md`），筆數、搜尋與清單都涵蓋全部；某個封存檔讀不到時，清單照常顯示並逐檔提示，不會悄悄少列。塔台分頁的 `bat_whoami` 多回報 `ctDecisionIndexArchive: 1`，Control Tower 看到它才開始搬索引。舊的合併標題 `### D<起>～D<迄>` 範圍內每個編號也看得到詳情。（PLAN-080）
+
+## 修正
+
+- 畫面卡住、當掉或重新載入時，塔台在這段期間派出的 Worker 分頁不會再消失（Worker 其實在跑，畫面卻沒有它的分頁），`--close-worker` 要關的分頁也會照常關掉：畫面恢復後 BAT 會補送這兩種事件。（BUG-290）
+- server bundle 打包檢查補齊所有 helper 腳本的抽查。
+
+## 更新
+
+- 指揮塔重讀根目錄的狀態檔、決策日誌、BUG／待辦索引時，沿用同一輪列目錄的結果，不再逐檔查詢；遠端工作區更快。
+- 遠端 bat-server 啟動日誌那一行多記版本號（`version=`）。
+- `bat-batch` 的「一般情況」花費估計，改以每筆輸出約 1,800 token 計算（原本約 800，比實測偏低）；最壞情況估計與預算檢查不變。
+
+## 已知事項
+
+- 畫面沒有回應的提示：開發模式（DevTools 開著）時 Chromium 不會判定為沒回應，所以看不到提示。macOS 只核對過程式碼，尚未實機驗證。
+- 畫面卡住時：先等提示出現，或用 View → Reload；要結束 BAT 時建議不要勾「一併停止 Terminal Server」，重開後選「保留」就能接回終端與 Worker。BAT 整個重開時，卡住期間派出、還沒存檔的 Worker 分頁仍不會補回（之後再處理）。
+- 決策索引封存需搭配 Control Tower 6.17.0（預覽中）；舊版 Control Tower 不會搬索引，畫面與之前相同。遠端工作區（WSL／SSH／Docker）的 bat-server 也要升到本版才有 `ctDecisionIndexArchive`。
+- 待驗收：BUG-289、BUG-290（本版）；BUG-282（要靠 Windows 關機情境的日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.5-pre.6...v0.8.5-pre.7
+
 ## v0.8.5-pre.6（2026-12-27）
 
 版號 0.8.5-pre.6，接續 `v0.8.5-pre.5`。

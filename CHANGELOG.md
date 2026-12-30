@@ -4,6 +4,30 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.5-pre.7] — 2026-12-30
+
+### Added
+- renderer 沒有回應時記錄 `[renderer-unresponsive] start` / `end`（單調時鐘毫秒），Chromium `unresponsive` 後 5 s 由主行程提示「重新載入視窗（終端保留）／繼續等待」（語言經 `readUiLanguageSync`）；重新載入＝`forcefullyCrashRenderer()` → 等 `render-process-gone` → `reload()`，走 View→Reload 路徑、接回原本的 PTY；`responsive` 到達時以 `signal` 關掉提示；離開對話框開啟時記錄沒回應的視窗；GPU `exitCode=34` 查證為 `RESULT_CODE_GPU_EXIT_ON_CONTEXT_LOST`（BUG-289 / T1196）
+- 決策頁合併讀熱檔 `## 封存` 段連到的索引封存檔（檔名 `_decision-index-` 開頭、解析後仍在 `_ct-workorders/` 下）：ID 去重熱檔優先、依 ID 倒序，筆數徽章與搜尋涵蓋全部，讀不到一檔一行提示；`terminal:whoami` 在已宣告塔台分頁回 `ctDecisionIndexArchive: 1`（本機與 headless 共用）；`extractDecisionDetail` 認得合併標題 `### D<起>～D<迄>`（PLAN-080 / T1195，CT 6.17.0）
+
+### Fixed
+- renderer 卡住、當掉或重新載入時遺失的 `terminal:created-externally`（helper 派工）與 `terminal:close-requested`（`--close-worker`）：主行程記住（分頁進存檔 / PTY 結束才確認），在 renderer 就緒呼叫（`terminal:resend-tower-roles`）時依原順序補送，Recovery create hold 期間先等放行；renderer 端冪等（BUG-290 / T1198）
+- `verify-server-bundle.js` 抽查清單改讀 `serverBundleHelperScripts`，補 5 個漏列 helper（T1191）
+
+### Changed
+- 指揮塔 `reloadAll` 的根目錄檔（`_bug-tracker.md`、`_backlog.md`、`_decision-log.md`、`_tower-state.md`、`_tower-config.yaml`）沿用同一輪 `readdir { withStats: true }` 的 stamp，每輪 `fs:stat` 5 → 0（T1190）
+- headless bat-server 啟動行尾加 `version=<版本>`（T1192）
+- `bat-batch` 一般估計假設每筆輸出 1,800 token（原 800）；最壞情況與預算檢查不變（T1193）
+
+### Tests
+- `electron/__tests__/renderer-unresponsive.test.ts`、`e2e/t1196-renderer-unresponsive.spec.ts`（T1196）
+- `src/types/__tests__/decision-index-archive-t1195.test.ts`、`src/components/__tests__/decisions-index-archive-t1195.test.tsx`，`terminal-query-handlers.test.ts` / `bat-mcp.test.mjs` 補 `ctDecisionIndexArchive`（T1195）
+- `electron/__tests__/pending-tab-events.test.ts`、`src/stores/__tests__/workspace-store.pendingTabResend.test.ts`、`e2e/t1198-resend-pending-tab-events.spec.ts`（T1198）
+- `src/components/__tests__/ct-root-files-listing-stamp-t1190.test.tsx`（T1190）
+
+### Docs
+- `docs/agent-guide/renderer-unresponsive.md`（新）、`logging.md`、`worker-tab-recycle.md`；`ct-tower-overview.md`「索引封存檔」、`helper-query-channels.md`、`bat-mcp-shim.md`；CLAUDE.md 對應各節（T1195 / T1196 / T1198）
+
 ## [0.8.5-pre.6] — 2026-12-27
 
 ### Fixed
