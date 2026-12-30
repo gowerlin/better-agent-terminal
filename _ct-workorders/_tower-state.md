@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.15.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-29T13:54:47+08:00"
-session: "2026-12-29 13:54 第一百八十三 session 收工：低優先候選 T1190～T1193＋合併 T1194 全部 DONE、進 main 並 push（D1117～D1123）；未發版；無待決"
+updated_at: "2026-12-30T16:06:59+08:00"
+session: "2026-12-30 16:06 第一百八十四 session 開工：熱區無進行中工單；無待決；main 有 T1190～T1193 未發版"
 next_ids:
   workorder: "T1195"
   decision: "D1124"
@@ -68,11 +68,9 @@ reminders:
 >
 > 前次 🛏 **第一百八十二 session 收工**（2026-12-28 22:55 (UTC+8)，CT v6.15.0、BAT `0.8.5-pre.6`；塔台 session `8a3a44a5-c071-480c-8254-74f4afb09974`）：只開工＋回覆 另一個專案的塔台的 Portal 首頁動畫詢問；沒有派工、決策、產品改動；已 push。
 
-> 最後更新:2026-12-29 13:54 (UTC+8) — **第一百八十三 session 收工**：交接見起手式「第一百八十四 session 起手」。
+> 最後更新:2026-12-30 16:06 (UTC+8) — **第一百八十四 session 開工**：CT v6.15.0、BAT `0.8.5-pre.6`；塔台 session `fa20b72f-5c1a-4eee-abcc-63db20657835`（分頁 `5db45a09…`）；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 106 / BUG 21 / PLAN 19 / EXP 1，無非終態工單；熱檔都在 3 MiB 預算內；API 額度剩餘估計 USD 51.23（本期到 2027-01-05）。
 >
-> 前次:2026-12-29 12:30 (UTC+8) — **第一百八十三 session 開工**：CT v6.15.0、BAT `0.8.5-pre.6`；塔台 session `2109d2f3-74b7-4097-bfbd-b5609e2ab711`（分頁 `5db45a09…`）；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 101 / BUG 21 / PLAN 19 / EXP 1，無非終態工單；熱檔都在 3 MiB 預算內。
->
-> 前次:2026-12-28 22:55 (UTC+8) — **第一百八十二 session 收工**：交接見起手式（已由本 session 收工改寫）。
+> 前次:2026-12-29 13:54 (UTC+8) — **第一百八十三 session 收工**：交接見起手式「第一百八十四 session 起手」。
 
 ---
 
