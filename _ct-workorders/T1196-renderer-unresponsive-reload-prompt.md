@@ -4,8 +4,10 @@ schema_kind: workorder
 id: T1196
 title: "renderer 沒回應時記錄 `unresponsive`／`responsive`，持續一段時間後由主行程提示「重新載入視窗（終端保留）／繼續等待」；查 GPU `exitCode=34` 與離開時 flush 逾時造成 Worker 分頁沒還原（BUG-289）"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 created_at: "2026-12-30T20:12:22+08:00"
+started_at: "2026-12-30T20:14:58+08:00"
+updated_at: "2026-12-30T20:14:58+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: M
@@ -50,7 +52,7 @@ memory_overrides:
 
 - **工單編號**：T1196
 - **類型**：implementation
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **對應**：BUG-289（BMad-Guide ADVISORY，U-290：A，D1125）
 - **建立時間**：2026-12-30 20:12 (UTC+8)
