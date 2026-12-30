@@ -2,10 +2,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.15.0"
+ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-30T16:06:59+08:00"
-session: "2026-12-30 16:06 第一百八十四 session 開工：熱區無進行中工單；無待決；main 有 T1190～T1193 未發版"
+updated_at: "2026-12-30T20:04:44+08:00"
+session: "2026-12-30 20:04 第一百八十五 session 開工（CT 6.16.0）：熱區無進行中工單；無待決；main 有 T1190～T1193 未發版；`_decision-log.md` 超過塔台讀取預算 400 KB"
 next_ids:
   workorder: "T1195"
   decision: "D1124"
@@ -69,9 +69,9 @@ reminders:
 >
 > 前次 🛏 **第一百八十二 session 收工**（2026-12-28 22:55 (UTC+8)，CT v6.15.0、BAT `0.8.5-pre.6`；塔台 session `8a3a44a5-c071-480c-8254-74f4afb09974`）：只開工＋回覆 另一個專案的塔台的 Portal 首頁動畫詢問；沒有派工、決策、產品改動；已 push。
 
-> 最後更新:2026-12-30 16:06 (UTC+8) — **第一百八十四 session 開工**：CT v6.15.0、BAT `0.8.5-pre.6`；塔台 session `fa20b72f-5c1a-4eee-abcc-63db20657835`（分頁 `5db45a09…`）；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 106 / BUG 21 / PLAN 19 / EXP 1，無非終態工單；熱檔都在 3 MiB 預算內；API 額度剩餘估計 USD 51.23（本期到 2027-01-05）。
+> 最後更新:2026-12-30 20:04 (UTC+8) — **第一百八十五 session 開工**：CT v6.16.0（本 session 起生效）、BAT `0.8.5-pre.6`；Claude Code；塔台 session `342f936b-9f3f-4fd3-8669-21bf6f993ef6`（分頁 `5db45a09…`）；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；熱區 T 106 / BUG 21 / PLAN 19 / EXP 1，無非終態工單；⚠️ `_decision-log.md` 471,591 bytes 超過塔台讀取預算 400 KB；API 額度剩餘估計 USD 44.02（本期到 2027-01-05）；main 比 origin 多 2 個塔台 commit。
 >
-> 前次:2026-12-29 13:54 (UTC+8) — **第一百八十三 session 收工**：交接見起手式「第一百八十四 session 起手」。
+> 前次:2026-12-30 16:06 (UTC+8) — **第一百八十四 session 開工**：CT v6.15.0；塔台 session `fa20b72f-5c1a-4eee-abcc-63db20657835`；只開工、記錄 CT 6.16.0 發佈（`424df6fc`），未收工。
 
 ---
 
