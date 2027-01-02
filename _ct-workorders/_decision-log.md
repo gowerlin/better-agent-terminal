@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1149 | 2027-01-02 | U-300：A：T1200 spec ff 進 main `3f242b10`，`ct/T1200`、`ct-merge/T1200` 與 worktree 已刪 | T1200 |
 | D1148 | 2027-01-02 | U-299：C：現在開 PoC → PLAN-081 IN_PROGRESS、T1202（移植 `git.ts`，Git 面板 stage / unstage / commit） | T1202 / PLAN-081 |
 | D1147 | 2027-01-02 | T1200 收單 DONE：pre.7 安裝版 A / B / C PASS → BUG-289 / BUG-290 CLOSED；模式 ① 合併到 `ct-merge/T1200` `5db648e5`，ff 待 U-300 | T1200 / BUG-289 / BUG-290 |
 | D1146 | 2027-01-02 | T1199 收單 DONE：直接用不划算、只移植 `git.ts` 划算、MIT 無阻礙；推薦短期維持現狀 → U-299 | T1199 / PLAN-081 |
@@ -1126,6 +1127,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1149 2027-01-02 15:01 — U-300：A：T1200 合併進 main
+
+- 使用者回答 U-300：A。SHA 比對第 5 步：`main` 在 `7edb85a3` 之後前進，`git diff --name-only 7edb85a3..main` 只有 `_ct-workorders/**` → 整合分支 `ct-merge/T1200` 再 `--no-ff` 合併 main → `3f242b10`（與 main 差異只有 `e2e/t1200-acceptance-pre7.spec.ts`），`git merge --ff-only ct-merge/T1200` → main = `3f242b10`（第 4 步成立，`13f6046c` 是 main 的祖先）。不重跑驗收（產品樹與 `validated_sha` 相同）。
+- 清理：`git worktree remove` T1200 worktree（不加 `--force`）、`git branch -d ct/T1200 ct-merge/T1200`；整合 worktree 改為 detached 在 main。未 push。
 
 ---
 
