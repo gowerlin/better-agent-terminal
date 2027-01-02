@@ -289,7 +289,7 @@ T1220（BUG-292）的改動（檔內以 `BAT (T1220)` 標示）：
 - 🔴 host 全程處理原始 bytes：`git.ts` 加 `Git.execBuffer` / `Repository.execBuffer`（標 `BAT (T1213)`：Buffer stdin / stdout、`maxStdoutBytes` 超過即結束子程序 `OutputTooLarge`），`_exec` 不變；給畫面的文字另外 UTF-8 解碼（解不開的 byte 顯示 U+FFFD，去掉行尾 `\r`，不影響寫入結果）。
 - 🔴 取 diff 固定 `--no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/`（`GIT_FILE_DIFF_ARGS`），pathspec 以 `GIT_LITERAL_PATHSPECS=1` 當字面；路徑在 `--` 後並經 `resolveRepoPaths`（只收一個）。`diff.suppressBlankEmpty` 的空白 context 行照 context 處理。
 - 🔴 日誌只記 `[git-write] file-diff|stage-hunks|unstage-hunks files=1 <ms>ms <result>`，不記路徑與內容。
-- 🔴 未追蹤檔不得先 `git add -N`（使用者取消時 index 會留空項目）；P1 一律只能整檔。
+- 🔴 未追蹤檔不得先 `git add -N`（使用者取消時 index 會留空項目）；P1 一律只能整檔（T1219 起以空內容為基底，見下節）。
 
 ### Channel（T1213）
 
@@ -310,13 +310,13 @@ T1220（BUG-292）的改動（檔內以 `BAT (T1220)` 標示）：
 | 原因 | 條件 |
 |---|---|
 | `conflict` | index 有 stage 1–3 的項目 |
-| `untracked` | `unstaged` 側且不在 index（或 diff 是 intent-to-add 的 `new file`） |
+| `untracked` | `unstaged` 側且不在 index，而且被忽略、不是一般檔案（符號連結等）或是空檔；或 diff 是 intent-to-add 的 `new file`（T1219 起一般的未追蹤文字檔可逐段 / 逐行） |
 | `too-large` | diff 超過 5 MB（`GIT_FILE_DIFF_MAX_BYTES`，同 `git:diff`）；也不送 hunk |
 | `unparsable` | diff 不是單一檔案、hunk 行數對不上 |
 | `binary` | `Binary files … differ` / `GIT binary patch`，或基底 blob 前 8,000 bytes 有 NUL（UTF-16 等）；不送 hunk |
 | `submodule` | index mode `160000` 或 `Subproject commit` |
-| `rename` | diff 出現 `rename from` / `copy from` |
-| `new-file` | `staged` 側且 HEAD 沒有這個路徑（新增、`git mv` 後的新路徑）——部分 unstage rename 需要舊路徑當基底，P1 不做 |
+| `rename` | diff 出現 `rename from` / `copy from`，但不是 T1219 偵測到的 `staged` 側 rename；或偵測到的 rename 沒有 hunk（100 % 相似） |
+| `new-file` | `staged` 側、HEAD 沒有這個路徑，也找不到 rename 的舊路徑（T1219 起 `git mv` 後的新路徑以 `HEAD:<舊路徑>` 為基底） |
 | `deleted` | 這一側刪除了檔案 |
 | `mode-only` | 沒有 hunk、只有 `old mode` / `new mode` |
 | `filter` / `encoding` | `git check-attr filter working-tree-encoding` 有值（Git LFS、UTF-16 等） |
@@ -337,20 +337,76 @@ T1220（BUG-292）的改動（檔內以 `BAT (T1220)` 標示）：
 | 補換行時跟基底的 CRLF | ✅ | — |
 | Big5 | ✅ | ✅（bytes 相同、顯示 U+FFFD） |
 | 二進位拒絕 | ✅（`looksBinary`） | ✅（`WHOLE_FILE_ONLY`） |
-| `git mv` 後改內容 | — | ✅（新路徑 stage；staged 側 `new-file`） |
+| `git mv` 後改內容 | — | ✅（新路徑 stage；staged 側 T1219 起可逐段） |
 | `100755` 保留 | — | ✅ |
 | 部分 unstage | ✅（反向選取） | ✅（工作檔不變） |
 | 過期 STALE | ✅（context / 刪除行 / 換行 / 位置不符） | ✅（diffId 不符、索引超出） |
-| 未追蹤 / 新檔 / 刪除 / 只改 mode / LFS filter / 超過 5 MB / 衝突 | — | ✅ |
+| 空的未追蹤檔 / 新檔 / 刪除 / 只改 mode / LFS filter / 超過 5 MB / 衝突 | — | ✅ |
 
 ### 已知限制（T1213）
 
-- 只能整個 hunk；逐行選取（P2）、語法上色 / 並排 / 虛擬捲動（P3）不在本單。長 diff 一次 render 全部行。
-- rename 的部分 unstage、未追蹤檔的部分 stage 只能整檔（P2 再補：未追蹤檔以空內容為基底、`update-index --add`）。
+- 只能整個 hunk（T1219 補逐行）；語法上色 / 並排 / 虛擬捲動（P3）不在本單。長 diff 一次 render 全部行。
+- rename 的部分 unstage、未追蹤檔的部分 stage 只能整檔（T1219 已補，見下節）。
 - `diffId` 在 host 算，兩次讀取之間工作檔被改、但 diff bytes 剛好相同時視為沒變（內容也相同，不影響結果）。
 - 讀 diff 與寫 index 之間另一個程式改了 index：寫入照 BAT 算出的 blob 覆蓋（與 VS Code 相同的競態窗口，只有毫秒級）。
 - `update-index --cacheinfo` 寫的項目沒有 stat 資訊，下一次 `git status` 會重新比對內容（結果正確、稍慢一次）。
 - 沒有實機與 e2e 驗證（工單範圍）；遠端只靠 channel 配置與 path-aware 的測試。
+
+## 逐行 stage / unstage（T1219）
+
+依據 T1210 研究 §4.4、§5、§6 P2。在逐段的 diff 裡選 `+` / `-` 行，按「暫存選取的行」（`unstaged` 側）或「取消暫存選取的行」（`staged` 側）；hunk 標頭的「暫存此段」/「取消暫存此段」照舊。同時打開 P1 只能整檔的兩種情況：未追蹤檔的部分 stage、rename 的部分 unstage。
+
+### 必守規則（T1219）
+
+- 🔴 新 channel `git:stage-lines`，`git:stage-hunks` / `git:file-diff` 的參數與回傳不變（舊呼叫逐字照舊）。配置同 T1213：`PROXIED_CHANNELS`、`path-aware-channels.ts` `first-string`、headless 上線，**不**進 `HELPER_CHANNEL_ROLES`，handler 另拒 `ctx.helper`。
+- 🔴 只送索引與 `diffId`，不送內容；host 在 `RepoQueue` 內重跑 diff 比對 `diffId`，不符 / hunk 或行索引超出 → `STALE`；指到 context 行 → `INVALID_ARGS`。
+- 🔴 重建沿用 `rebuildBlob`（方案 C）：`take(hunk, line)` 改成「這一行有沒有被選」（unstage 反向）；context / `-` 行一律和基底比對，不符 `STALE`；`hash-object -w --stdin` 不帶 `--path`。
+- 🔴 未追蹤檔：不得 `git add -N`。基底是空內容；工作檔內容取 clean 形式（先 `hash-object -- <path>`（不寫入）和工作檔 bytes 的 blob id 比對，相同就用工作檔 bytes；不同（clean filter / eol 轉換）才 `hash-object -w -- <path>` 再 `cat-file` 讀回——只多一個 loose object，與 `git add` 相同、不進 index、不動 ref）；寫入 `update-index --add --cacheinfo <mode>,<hash>,<path>`，mode：Windows 或 `core.filemode=false` → `100644`，其他平台依執行位元 `100755` / `100644`。
+- 🔴 rename：`staged` 側、HEAD 沒有這個路徑時，以 `git diff --cached -M --diff-filter=R --name-status -z`（整個 repo、不帶 pathspec）找出舊路徑，diff 改用 `git diff --cached -M -- <舊> <新>`，基底 = `HEAD:<舊路徑>`，結果寫回新路徑（mode 取 index 的）；舊路徑在 index 的刪除不動。
+- 🔴 日誌只記 `[git-write] stage-lines|unstage-lines files=1 <ms>ms <result>`。子程序規則同 T1202 / T1213。
+
+### Channel（T1219）
+
+| channel | 參數 | 成功回傳 |
+|---|---|---|
+| `git:stage-lines` | `(cwd, path, side, diffId, selection: [{ hunk, lines: number[] }])` | `{ ok: true }`；`side` = `unstaged` 是暫存、`staged` 是取消暫存 |
+
+- `selection`：1～`GIT_STAGE_HUNKS_MAX` 筆，`hunk` 不重複的非負整數；`lines` 是該 hunk `lines` 陣列的索引，非空、不重複的非負整數，全部合計 ≤ `GIT_STAGE_LINES_MAX`（200,000）。
+- 做法選「新 channel」而不是擴充 `git:stage-hunks`：舊 bat-server 沒有 `git:stage-lines` 時只有它回 `No handler`，畫面只停用「暫存選取的行」（沿用 `unsupportedRemoteChannel`），逐段照舊；擴充舊 channel 的話舊 server 會把行選取當成錯誤參數，畫面分不出「不支援」與「參數錯」。
+- `git:stage-hunks` 走同一個 `readDiffInfo` / `writeRebuilt`，所以未追蹤檔與 rename 也能逐段。
+
+### 畫面（T1219）
+
+- `HunkDiffView`：只有 `+` / `-` 行可選；點選切換、Shift＋點選選範圍、拖曳（放開前經過的行照第一行的新狀態）；鍵盤 ↑ / ↓ 在可選的行間移動、空白鍵切換（Shift＋↑ / ↓ 延伸）。有選取時上方工具列顯示「已選取 N 行」「暫存選取的行」/「取消暫存選取的行」「清除選取」。每次重讀 diff（成功、`STALE`、失敗後）清除選取。
+- preload 沒有 `stageLines` 或 host 回 `No handler` → 只停用行按鈕並顯示一行說明，逐段不受影響。
+- 選取模型純函式 `src/components/git-panel/line-selection.ts`（`selectableLines` / `linesBetween` / `setLines` / `toSelection` / `moveCursor`）。
+
+### 測試案例對照（T1219）
+
+| 案例 | 單元（`git-line-stage.test.ts` 上半） | 真 git（同檔下半） |
+|---|---|---|
+| 只選 `-` / 只選 `+` / 混選 | ✅ | ✅（工作檔不變、日誌不含路徑） |
+| 同一 hunk 跨兩段選取 | ✅ | ✅ |
+| 末行無換行：只選標記前 / 只選標記後 | ✅ | ✅ |
+| CRLF | ✅ | ✅（`autocrlf=false`） |
+| Big5 | ✅ | ✅（bytes 相同） |
+| 部分 unstage（反向） | ✅ | ✅ |
+| 未追蹤檔部分 stage | ✅（空基底） | ✅（`AM`、剩下的行仍在 unstaged 側、mode `100644`） |
+| 未追蹤檔全選 = 整檔 | ✅ | ✅（blob 與 `git hash-object` 相同） |
+| 未追蹤檔執行位元 / Windows | — | ✅（POSIX＋filemode → `100755`；Windows 或 `core.filemode=false` → `100644`） |
+| 未追蹤檔 `autocrlf=true`＋CRLF | — | ✅（存 LF） |
+| 未追蹤但仍只能整檔（被忽略、空檔、二進位） | — | ✅ |
+| rename 部分 unstage | — | ✅（新路徑保留、內容正確、`git diff --cached -M` 仍是 `R`；全部 unstage 後 `R100`、只能整檔 `rename`） |
+| 過期 STALE、索引超出、context 行、參數形狀 | — | ✅（index 不變） |
+| 畫面：點選 / Shift / 拖曳 / 鍵盤 / 送出參數 / `STALE` / 舊 server / 只能整檔 | `src/components/__tests__/git-panel-lines-t1219.test.tsx` | — |
+
+### 已知限制（T1219）
+
+- 長 diff 一次 render 全部行（虛擬捲動是 P3）；沒有語法上色、並排、行內差異、「捨棄選取的變更」。
+- 未追蹤檔的 diff 由 BAT 組出（一個 `@@ -0,0 +1,N @@`），不是 git 的輸出；符號連結（`120000`）、被忽略、空檔、二進位、設了 filter / working-tree-encoding、超過 5 MB 仍只能整檔。
+- rename 靠 git 的 rename 偵測（`-M` 預設 50 % 相似度、`diff.renameLimit`）；偵測不到時維持 `new-file`。copy 不處理。
+- `update-index --add` 寫的項目沒有 stat 資訊（同 T1213）。
+- 沒有實機與 e2e 驗證（工單範圍）。
 
 ## AI 產生 commit 訊息（T1214）
 
@@ -428,6 +484,7 @@ T1220（BUG-292）的改動（檔內以 `BAT (T1220)` 標示）：
 - `electron/__tests__/git-hunk-stage.test.ts`（T1213）：`parseGitDiff` / `rebuildBlob` 的手寫 diff 案例（見〈逐段 stage / unstage（T1213）〉的測試對照）。
 - `electron/__tests__/git-hunk-stage-handlers.test.ts`（T1213）：暫存目錄真 git repo 跑 T1210 §4.3 全部案例與「只能整檔」的判斷；channel 配置（proxied、path-aware、headless 上線、不進 `HELPER_CHANNEL_ROLES`）、helper 被拒、`[git-write]` 行不含路徑。
 - `src/components/__tests__/git-panel-hunk-t1213.test.tsx`：兩側各自的 diff、按鈕參數、成功後重讀、`STALE`、只能整檔、舊 server、衝突檔維持舊 diff。
+- `electron/__tests__/git-line-stage.test.ts`（T1219）：行層級的 `rebuildBlob` 與真 git 的 `git:stage-lines`（案例見「逐行 stage / unstage」節的對照表）；`src/components/__tests__/git-panel-lines-t1219.test.tsx`：行選取畫面與 `line-selection.ts`。
 - `electron/__tests__/git-commit-context-handlers.test.ts`（T1214）：暫存目錄真 git repo — channel 配置（proxied、path-aware、headless 上線、不進 `HELPER_CHANNEL_ROLES`，`git-ai:*` 不 proxied）、helper 被拒、非 repo、沒有 staged、文字＋二進位＋rename 的摘要、只含 staged（未暫存的不送）、無色碼、沒有 commit 的 repo、超過上限截斷在換行處、`[git-write] commit-context` 行；`truncateDiff` / `parseNumstatZ`。
 - `electron/__tests__/git-commit-message.test.ts`（T1214，假 SDK，🔴 不呼叫真的 Claude）：prompt（範例標題、檔案清單、截斷註明、diff 與標題遮罩）、SDK 選項（無工具、`maxTurns: 1`、`settingSources: []`、暫存 cwd、Haiku、env 只經 `spawnEnv` 且不帶 API key、`canUseTool` deny）、錯誤結果（遮罩的 detail）、空回覆、逾時、取消（只認發起的視窗與 id）、`BUSY`、`disposeOwner`、日誌行不含訊息與路徑；source guard（不寫全域 `process.env`、不 import electron、main.ts 只用 `ipcMain.handle`）。
 - `src/components/__tests__/git-panel-ai-commit-t1214.test.tsx`：填入不送出、amend 不動、沒有 staged / 舊 server / 舊 preload 停用、已有文字時頁內確認（保留 / 取代，不用 `window.confirm`）、產生中停用提交框與提交鈕、取消、錯誤顯示（未登入、CLI 太舊、context 失敗）、既有 Ctrl+Enter 提交不變。

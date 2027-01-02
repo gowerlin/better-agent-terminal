@@ -167,13 +167,14 @@ describe('git:file-diff / git:stage-hunks (T1213)', { timeout: 60_000 }, () => {
     expect(await h.invoke('git:stage-hunks', LOCAL, repo, 'b.bin', 'unstaged', d.diffId, [0])).toEqual({ ok: false, code: 'WHOLE_FILE_ONLY' })
   })
 
-  it('git mv, then the content changed: stage a hunk under the new path; partial unstage of the rename is whole file only', async () => {
+  it('git mv, then the content changed: stage a hunk under the new path; the staged rename has hunks (T1219)', async () => {
     const repo = makeRepo('mv', { 'old.txt': TEN })
     git(repo, 'mv', 'old.txt', 'new.txt')
     write(repo, 'new.txt', 'A\nb\nc\nd\ne\nf\ng\nh\ni\nJ\n')
     expect(await h.stage(repo, 'new.txt', 'unstaged', [1])).toEqual({ ok: true })
     expect(indexBlob(repo, 'new.txt').toString()).toBe('a\nb\nc\nd\ne\nf\ng\nh\ni\nJ\n')
-    expect((await h.diff(repo, 'new.txt', 'staged')).wholeFileOnly).toBe('new-file')
+    // T1219: the staged side of a detected rename is no longer whole file only (git-line-stage.test.ts)
+    expect((await h.diff(repo, 'new.txt', 'staged')).wholeFileOnly).toBeNull()
   })
 
   it('executable bit 100755 kept', async () => {
@@ -210,7 +211,8 @@ describe('git:file-diff / git:stage-hunks (T1213)', { timeout: 60_000 }, () => {
 
   it('whole file only: untracked, new file (staged side), deleted, mode only, filter attribute, conflict-free args checks', async () => {
     const repo = makeRepo('whole', { 'f.txt': TEN, 'gone.txt': 'x\n', 'm.sh': 'm\n', 'lfs.dat': 'l\n', '.gitattributes': 'lfs.dat filter=lfs\n' })
-    write(repo, 'u.txt', 'u\n')
+    // T1219: an untracked text file has hunks; an empty one stays whole file only (git-line-stage.test.ts)
+    write(repo, 'u.txt', '')
     expect((await h.diff(repo, 'u.txt', 'unstaged')).wholeFileOnly).toBe('untracked')
     write(repo, 'n.txt', 'n\n')
     git(repo, 'add', 'n.txt')

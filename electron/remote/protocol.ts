@@ -70,6 +70,7 @@ export const PROXIED_CHANNELS = new Set([
   'git:sync-state', 'git:fetch', 'git:pull', 'git:push', 'git:remote-progress', 'git:cancel', 'git:abort-operation',
   // T1213 (PLAN-081 P1): one side's diff + whole-hunk stage / unstage; never in HELPER_CHANNEL_ROLES
   'git:file-diff', 'git:stage-hunks',
+  'git:stage-lines', // T1219 (PLAN-081 P2): single-line stage / unstage; never in HELPER_CHANNEL_ROLES
   'git:commit-context', // T1214 (PLAN-081): AI commit message input, read on the host
   // Git scaffold (simple-git backed, T0155) — bridged alongside legacy git:* channels
   'git-scaffold:healthCheck', 'git-scaffold:getRepoInfo', 'git-scaffold:listCommits',

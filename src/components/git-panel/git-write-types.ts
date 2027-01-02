@@ -153,10 +153,10 @@ export type GitDiffSide = 'unstaged' | 'staged'
 export type GitWholeFileReason =
   | 'binary'        // git prints "Binary files … differ", or a NUL byte in the blob
   | 'too-large'     // the diff is over the 5 MB limit of `git:diff`
-  | 'untracked'     // not in the index (P1 has no partial stage of a new file; never `git add -N`)
-  | 'new-file'      // staged side: not in HEAD (incl. the new path of a rename)
+  | 'untracked'     // not in the index and not partially stageable (ignored, not a regular file, empty; an intent-to-add entry). T1219: an ordinary untracked text file has hunks (never `git add -N`)
+  | 'new-file'      // staged side: not in HEAD and not the new path of a rename git detects (T1219)
   | 'deleted'       // the file was deleted on this side
-  | 'rename'        // the diff shows a rename / copy
+  | 'rename'        // a rename / copy without lines to choose (100 % similar, a copy); T1219: the staged side of a detected rename has hunks
   | 'filter'        // `git check-attr filter` has a value (Git LFS …)
   | 'encoding'      // `working-tree-encoding` is set (UTF-16 …)
   | 'submodule'
@@ -205,6 +205,16 @@ export type GitFileDiffResult =
       wholeFileOnly: GitWholeFileReason | null
     }
   | GitWriteFailure
+
+/**
+ * T1219 (PLAN-081 P2): `git:stage-lines(cwd, path, side, diffId, selection)` — the `+` / `-` lines to stage
+ * (`unstaged`) or unstage (`staged`). `hunk` = index in `GitFileDiffResult.hunks`, `lines` = indexes in that
+ * hunk's `lines` (only `add` / `del` lines; a context line → `INVALID_ARGS`). Indexes only, never content.
+ */
+export interface GitLineSelection {
+  hunk: number
+  lines: number[]
+}
 
 /**
  * T1214 (PLAN-081): `git:commit-context(cwd)` — what the AI commit message is made from, read on the host

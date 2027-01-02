@@ -856,6 +856,36 @@
   cursor: default;
 }
 
+/* T1219: line selection ("Stage selected lines") */
+.git-line-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+  font-size: 11px;
+}
+
+.git-line-hint {
+  color: var(--text-secondary);
+}
+
+.git-diff-selectable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.git-diff-line-selected {
+  box-shadow: inset 3px 0 0 #569cd6;
+  background-color: rgba(86, 156, 214, 0.25);
+}
+
+.git-diff-content:focus-visible .git-diff-line-cursor {
+  outline: 1px dotted #569cd6;
+  outline-offset: -1px;
+}
+
 /* Git diff/file mode toggle */
 .git-diff-mode-bar {
   display: flex;
