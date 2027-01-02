@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1201
 title: "研究：每週日誌清查（PLAN-067 第 6 次）：2026-12-24 20:14Z 之後的 BAT 日誌、記憶體、CI 失敗紀錄（唯讀）；T1180 降噪後日誌量、BUG-282 驗收、pre.4～pre.7 新功能紀錄"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: maintenance
 priority: P2
 sizing: S
 created_at: "2027-01-02T14:47:18+08:00"
+started_at: "2027-01-02T14:48:34+08:00"
+updated_at: "2027-01-02T14:48:34+08:00"
 depends_on: []
 related:
   - "PLAN-067（每週日誌清查；D323）；上一次清查 T1179（範本與比對基準，截止 2026-12-24 20:14Z = 2026-12-25 04:14 +08:00），再上一次 T1138"
