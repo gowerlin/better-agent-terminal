@@ -3,16 +3,16 @@ schema_version: 1
 schema_kind: index
 id: _bug-tracker
 index_kind: bugs
-generated_at: "2027-01-02T14:56:34+08:00"
+generated_at: "2027-01-02T15:15:28+08:00"
 generator: control-tower-sync
 source_globs:
   - _ct-workorders/BUG-*.md
 exclude_globs:
   - _ct-workorders/_archive/**
   - _ct-workorders/examples/**
-total: 23
+total: 24
 breakdown:
-  OPEN: 1
+  OPEN: 2
   FIXING: 0
   FIXED: 2
   VERIFY: 0
@@ -23,15 +23,16 @@ breakdown:
 # Bug Tracker
 
 > ⚠️ 此文件由 `*sync` 自動生成，請勿手動編輯。
-> 最後同步：2027-01-02 14:56 (UTC+8) — BUG-289 / BUG-290 CLOSED（T1200 安裝版驗收）
+> 最後同步：2027-01-02 15:15 (UTC+8) — 新增 BUG-291（OPEN，T1203）
 
 ## 統計
-- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 20 | ⛔ Won't Fix: 0 | **Total: 23**
+- 🔴 Open: 2 | ⏳ Fixing: 0 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 20 | ⛔ Won't Fix: 0 | **Total: 23**
 
 ## 🔴 Open / 處理中
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
+| BUG-291 | claude 2.1.354 起信任畫面改版，T1097 的信任提示偵測永遠判定不到（沒有 `launch-suspect` / ⚠️；BUG-272 回歸） | 🟢 Low | 2027-01-02 15:15 | T1203 | [BUG-291](BUG-291-claude-trust-prompt-markers-outdated.md) |
 | BUG-273 | macOS 偶發 11～14 秒無回應（spindump `slow hid response`），卡住時各程序 CPU 不高，原因未明 | 🟡 Medium | 2026-12-10 20:10 |  | [BUG-273](BUG-273-macos-main-process-unresponsive-11-14s.md) |
 
 ## ⏳ 修復中 (FIXING)
