@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1186 | 2027-01-02 | U-320：A：T1215 spec 進 main `711b28bc`，分支與 worktree 已刪（未 push） | T1215 / T1216 / PLAN-081 |
 | D1185 | 2027-01-02 | T1216 合併工單 DONE（API USD 1.35）：`ct-merge/T1215` `240e7459` 驗收全綠、SHA 比對通過，ff 待 U-320 | T1216 / T1215 / PLAN-081 |
 | D1184 | 2027-01-02 | T1215 收單 DONE：pre.9 安裝版 Git 面板 A（本機）/ B（WSL）兩次全 PASS、C（SSH）略過、Docker 不適用；觀察 → BUG-292；合併判準第 1 條不成立 → 合併工單 T1216（模式 ②、API） | T1215 / T1216 / BUG-292 / PLAN-081 |
 | D1183 | 2027-01-02 | U-319：A：T1214 進 main `60343f7e`，分支與 worktree 已刪（未 push、未發版） | T1214 / PLAN-081 |
@@ -1163,6 +1164,12 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1186 2027-01-02 19:10 — U-320：A：T1215 spec 進 main
+
+- 使用者：「U-320：A」。SHA 比對 ⑤：`3d9e701c..main` 只改 `_ct-workorders/**` → 整合 worktree `--no-ff main` → `711b28bc`，產品樹與 `240e7459` 相同；`--ff-only` 成功，④ `main` = `711b28bc`；整合 worktree detach；`worktree remove` T1215；`git branch -d ct/T1215 ct-merge/T1215`。未 push。
 
 ---
 
