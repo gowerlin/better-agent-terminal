@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1183 | 2027-01-02 | U-319：A：T1214 進 main `60343f7e`，分支與 worktree 已刪（未 push、未發版） | T1214 / PLAN-081 |
 | D1182 | 2027-01-02 | T1214 收單 DONE（API USD 6.44）：Git 面板 AI 產生 commit 訊息；模式 ① `ct-merge/T1214` `30082db5`，ff 待 U-319 | T1214 / PLAN-081 |
 | D1181 | 2027-01-02 | A-71：完成（安裝版 0.8.5-pre.9）→ T1215 安裝版自動化驗收 Git 面板（本機＋WSL，SSH 選做、Docker 不適用）；T1214 已派（API） | T1215 / T1214 / PLAN-081 |
 | D1180 | 2027-01-02 | Git 面板 AI 產生 commit 訊息：U-315～U-318：A（訂閱、跟 repo 風格、Haiku、遠端也支援）→ T1214（API 額度、worktree） | T1214 / PLAN-081 |
@@ -1160,6 +1161,12 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1183 2027-01-02 18:53 — U-319：A：T1214 進 main
+
+- 使用者：「U-319：A」。SHA 比對 ⑤：`fa50b558..main` 只改 `_ct-workorders/**` → 整合 worktree `--no-ff main` → `60343f7e`，產品樹與 `30082db5` 相同；`--ff-only` 成功，④ `main` = `60343f7e`；detach、`worktree remove` T1214、`git branch -d ct/T1214 ct-merge/T1214`。未 push、未發版；下一版（要換版號線，先問使用者）更版重點寫「AI 產生 commit 訊息」，發版後安裝版驗收真的 Claude 呼叫。
 
 ---
 
