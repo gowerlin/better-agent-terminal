@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2027-01-02T19:35:50+08:00"
-session: "2027-01-02 19:35 第一百八十九 session：T1217 DONE（D1189）；T1220 DONE → `ct-merge/T1220` 待 ff（U-321，D1190）；T1218 DONE → `ct-merge/T1218` 待 ff（U-322，D1191）；T1219 執行中"
+updated_at: "2027-01-02T19:40:11+08:00"
+session: "2027-01-02 19:40 第一百八十九 session：T1217～T1220 全部 DONE（D1189～D1192）；`ct-merge/T1220` 待 ff（U-321）、`ct-merge/T1218` 待 ff（U-322）；T1219 等 T1220 進 main 後派合併工單（模式 ②）"
 next_ids:
   workorder: "T1221"
-  decision: "D1192"
+  decision: "D1193"
   bug: "BUG-293"
   plan: "PLAN-082"
   user: "U-323"
@@ -154,6 +154,7 @@ reminders:
 - 19:29 T1217 收單 DONE（`7e09c152`，API USD 2.04）→ D1189：熱檔 554,232 → 264,505 bytes（只剩 🔴 / 危害 50 筆，照〈邊界〉停下）；塔台恢復寫 `_decision-log.md`
 - 19:31 T1220 收單 DONE（`ct/T1220` `f9f5fce1`，API USD 2.43）→ D1190：模式 ① 合併 `ct-merge/T1220` `dbcb3089`、SHA 比對 ①～③ 通過；斷點 E → U-321（ff 進 main）；分頁 `--worktree keep` 回收
 - 19:35 T1218 收單 DONE（`ct/T1218` `0228f87f`，訂閱）→ D1191：①～⑧ 三次全 PASS、無產品缺陷；模式 ① `ct-merge/T1218` `a0595f5d`、SHA 比對通過；斷點 E → U-322；整合 worktree 現在在 `ct-merge/T1218`
+- 19:40 T1219 收單 DONE（`ct/T1219` `3d6f80ce`，API USD 5.75）→ D1192：與 `ct-merge/T1220` 預測無衝突；U-321：A 之後派合併工單 T1221（模式 ②，API 3.27）合併 T1219；Worker 分頁 `--worktree keep` 回收
 
 #### 過去的 session
 - 🗼 **01-02 16:48 塔台**：CT 6.16.0；Claude Code；session `d5ba7f1e…`；D1171～D1187
@@ -171,7 +172,7 @@ reminders:
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
 1. 無進行中工單；T1214（AI 產生 commit 訊息）已進 main 未發版；BUG-292 下次修正批次；下一版要改版號線（先問使用者），更版重點寫 AI 訊息、發版後驗收真的 Claude 呼叫
 2. PLAN-080：等 BMad-Guide 塔台開 CT 6.17.0-pre.1 聯合驗收（回覆檔已轉交，D1143）
-3. 執行中：T1218（PLAN-080 BAT 端驗收）、T1219（PLAN-081 P2）、T1220（BUG-292）；收單時 T1220 先合併、再 T1219
+3. 合併：U-321（T1220）、U-322（T1218）待答；T1220 進 main 後派 T1219 合併工單（模式 ②）
 4. PLAN-067 週清查 2027-01-09（記憶體同條件取樣、無資料項）
 5. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料；低優先候選見 frontmatter `todo`
 
@@ -192,7 +193,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（197 entries；最新 `2026-Q4-d.md`）；〈立即待辦〉封存 → [_archive/tower-state/](_archive/tower-state/)
 
 ### 編號起始
-- **T1221** / **BUG-293** / **PLAN-082** / **D1192** / **U-323** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
+- **T1221** / **BUG-293** / **PLAN-082** / **D1193** / **U-323** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
 
 ---
 

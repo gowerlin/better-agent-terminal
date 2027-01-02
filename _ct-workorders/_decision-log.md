@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2027-01-02 19:35 (UTC+8)（D1191）
+> 最後更新：2027-01-02 19:40 (UTC+8)（D1192）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1192 | 2027-01-02 | T1219 收單 DONE（API USD 5.75）：Git 面板逐行 stage / unstage＋未追蹤檔部分 stage＋rename 部分 unstage（`ct/T1219` `3d6f80ce`）；T1220 進 main 後派合併工單（模式 ②）合併 | T1219 / PLAN-081 |
 | D1191 | 2027-01-02 | T1218 收單 DONE：PLAN-080 BAT 端安裝版驗收 ①～⑧ 三次全 PASS、無產品缺陷；模式 ① 在 `ct-merge/T1218` `a0595f5d` 合併，ff 待 U-322 | T1218 / PLAN-080 |
 | D1190 | 2027-01-02 | T1220 收單 DONE（API USD 2.43）：BUG-292 Linux locale `C.UTF-8`（`ct/T1220` `f9f5fce1`，WSL 實測 setlocale 行消失）；模式 ① 在 `ct-merge/T1220` `dbcb3089` 合併，ff 待 U-321 | T1220 / BUG-292 |
 | D1189 | 2027-01-02 | T1217 收單 DONE（API USD 2.04）：決策日誌收斂 D861～D1188，熱檔 554,232 → 264,505 bytes（索引表 181,595 不變；只剩 🔴 / 危害 50 筆，照〈邊界〉停下） | T1217 |
@@ -1170,6 +1171,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1192 2027-01-02 19:40 — T1219 收單：逐行 stage P2，合併順序
+
+- T1219 DONE（`ct/T1219` `6fd89455` host＋測試、`3d6f80ce` 畫面 / 語系 / docs / CLAUDE.md；API 額度 USD 5.75 估計，72 回合）：新 channel `git:stage-lines`（不擴充 `git:stage-hunks`，理由：舊 bat-server 回 `No handler` 時只停用行按鈕）；未追蹤一般文字檔可逐段 / 逐行（沒有 `git add -N`，mode 依平台）；staged 側 rename 以 `HEAD:<舊路徑>` 為基底可部分 unstage；`HunkDiffView` 點選 / Shift / 拖曳 / 鍵盤選取。既有兩個測試的期望值隨設計改變（rename 原因、channel 數 35 → 36）。CLAUDE.md 字元數不變（99,963）。關卡：typecheck 0 / 0、test:unit 12,784 過（無偶發）、test:legacy 472 過、vite build 0。未實測：實機拖曳與外觀、真 bat-server、POSIX `100755` 分支（CI Linux 會跑）。
+- 合併：`ct/T1219` 現在本身五條判準都成立（範圍外 0、衝突 0），與 `ct-merge/T1220` 預測無衝突（`merge-tree` exit 0）。但照 D1188 的順序 T1220 先進 main；之後 main 會有產品檔前進，第 1 條不成立 → T1219 改派合併工單（模式 ②，合併後跑完整關卡），派單在 U-321 回答之後。U-321 若不是 A，再重新判斷順序。
+- 未實測項目之後由安裝版驗收處理（下一版發版後，與 T1214 AI 訊息一起）。
 
 ---
 
