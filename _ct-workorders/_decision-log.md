@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1176 | 2027-01-02 | U-312：A：T1212 進 main `aecd84d1`、分支與 worktree 已刪；開 T1213 逐段 stage P1（API 額度、期末放寬） | T1212 / T1213 / PLAN-081 |
 | D1175 | 2027-01-02 | T1212 收單 DONE：Git 面板 fetch / pull / push＋拒絕回答 askpass；模式 ① `ct-merge/T1212` `ecde94fb`，ff 待 U-312 | T1212 / PLAN-081 |
 | D1174 | 2027-01-02 | U-311：A：PLAN-081 依序，先 T1212 fetch / pull / push 第一階段（worktree、訂閱），收單後開逐段 stage P1 | T1212 / T1210 / PLAN-081 |
 | D1173 | 2027-01-02 | T1209 收單 DONE：fetch / pull / push 推薦先做「不需輸入」＋拒絕回答 askpass（1.5～2.5 人週），BAT 內輸入密碼預設不做 → U-311 排序 | T1209 / T1210 / PLAN-081 |
@@ -1153,6 +1154,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1176 2027-01-02 17:42 — U-312：A：T1212 進 main；開 T1213 逐段 stage P1
+
+- 使用者：「U-312：A」。SHA 比對 ⑤：`dd190318..main` 只改 `_ct-workorders/**`（`d79d3d5d`）→ 整合 worktree `git merge --no-ff main` → `aecd84d1`，產品樹與 `ecde94fb` 相同；`git merge --ff-only ct-merge/T1212` 成功，④ `main` = `aecd84d1`。整合 worktree `switch --detach`；`worktree remove` T1212；`git branch -d ct/T1212 ct-merge/T1212`。未 push。
+- T1213（PLAN-081 逐段 stage P1，依 D1174 的順序）：T1210 報告 §7 兩個決策點由塔台照報告建議定案：P1 與 P2 分開；rename 的部分 unstage、未追蹤檔的部分 stage 在 P1 只能整檔。
+- 派工：API 額度 Worker。判斷表：`api_credit_worker` 未設（`auto`，BAT 開關開著）；`bat_whoami` 可用（剩 USD 53.89、本期 200）；第 5 條期末放寬成立（`periodEndsAt` 2027-01-05 00:00 距今 ≤ 3 天、53.89 ≥ 2 × 15.21）→ `sizing: M` 的 implementation 可派；不需實機、無 Workflow、非 Renew。上限 USD 15.21（implementation × Opus 係數 1）；`worker_question_timeout: 0`；`isolation: worktree`。
 
 ---
 
