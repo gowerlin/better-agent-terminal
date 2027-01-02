@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1185 | 2027-01-02 | T1216 合併工單 DONE（API USD 1.35）：`ct-merge/T1215` `240e7459` 驗收全綠、SHA 比對通過，ff 待 U-320 | T1216 / T1215 / PLAN-081 |
 | D1184 | 2027-01-02 | T1215 收單 DONE：pre.9 安裝版 Git 面板 A（本機）/ B（WSL）兩次全 PASS、C（SSH）略過、Docker 不適用；觀察 → BUG-292；合併判準第 1 條不成立 → 合併工單 T1216（模式 ②、API） | T1215 / T1216 / BUG-292 / PLAN-081 |
 | D1183 | 2027-01-02 | U-319：A：T1214 進 main `60343f7e`，分支與 worktree 已刪（未 push、未發版） | T1214 / PLAN-081 |
 | D1182 | 2027-01-02 | T1214 收單 DONE（API USD 6.44）：Git 面板 AI 產生 commit 訊息；模式 ① `ct-merge/T1214` `30082db5`，ff 待 U-319 | T1214 / PLAN-081 |
@@ -1162,6 +1163,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1185 2027-01-02 19:09 — T1216 收單：合併 T1215
+
+- 核對：status DONE；`session_ids` 已寫（`f7e19665…`）；`apiCost.final` true → `api_cost_usd: 1.35`（20 輪）。收單 SHA 比對：① `base_main_sha` = `3d9e701c`；② `head_sha` = `ct/T1215` = `8094bb58`（T1215 `validated_sha`）；③ `240e7459` parent1 `3d9e701c`、parent2 `8094bb58`。合併結果相對 base 只有 `e2e/t1215-acceptance-pre9-git-panel.spec.ts`（範圍外檔案無、無衝突）。驗收跑在 `240e7459`：typecheck 0 / 0、`test:unit` 732 檔 12,756 項過、`test:legacy` 33 檔過、vite build 0、playwright `--list` 載入 2 個測試。`main` 從 base 起只在 `_ct-workorders/**` 前進（⑤ 可在整合分支再合併一次後 ff）。`--close-worker T1216` exit 0。
+- 斷點 E（非 yolo，模式 ② 一律暫停）→ U-320。
 
 ---
 
