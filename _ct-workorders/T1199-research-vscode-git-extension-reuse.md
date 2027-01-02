@@ -4,14 +4,20 @@ schema_kind: workorder
 id: T1199
 title: "研究：能不能直接使用或移植 VS Code 內建 git 延伸模組（`microsoft/vscode` `extensions/git`）到 BAT：路線、授權、API 依賴、功能差距、工作量、維護成本與推薦（唯讀）"
 type: research
-status: IN_PROGRESS
+status: DONE
 repo: better-agent-terminal
 project: PLAN-081
 priority: P2
 sizing: M
 created_at: "2027-01-02T14:42:53+08:00"
 started_at: "2027-01-02T14:44:41+08:00"
-updated_at: "2027-01-02T14:44:41+08:00"
+updated_at: "2027-01-02T14:54:44+08:00"
+completed_at: "2027-01-02T14:54:44+08:00"
+session_ids:
+  - "ec2d12c7-64a4-4c7a-a4d4-872bb3267a56"
+deliverables:
+  - path: "_ct-workorders/research/T1199-vscode-git-extension-reuse.md"
+    summary: "VS Code 內建 git 延伸模組用到 BAT 的五條路線比較、授權查證、API 依賴實測與推薦（維持現狀，要補寫入功能時選擇性移植 git.ts）"
 depends_on: []
 related:
   - "PLAN-081（本單的 PLAN）"
@@ -40,13 +46,13 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1199
 - **任務名稱**：研究：直接使用或移植 VS Code 內建 git 延伸模組到 BAT
-- **狀態**：IN_PROGRESS
+- **狀態**：DONE
 - **類型**：research
 - **互動模式**：enabled（yolo、non-interactive：問題問塔台）
 - **Renew 次數**：0
 - **建立時間**：2027-01-02 14:42 (UTC+8)
 - **開始時間**：2027-01-02 14:44 (UTC+8)
-- **完成時間**：（完成時填入）
+- **完成時間**：2027-01-02 14:54 (UTC+8)
 
 ## 研究目標
 
@@ -101,21 +107,53 @@ memory_overrides:
 > 以下由 sub-session 填寫，請勿在指揮塔 session 中編輯
 
 ### 完成狀態
-（DONE / PARTIAL / BLOCKED）
+DONE
+
+- **驗收條件**：
+  - 「能不能直接用」「能不能移植」都有答案（報告 §1、§2）；路線 A～E 每條都有授權、工作量、遠端支援、維護成本欄 → PASS
+  - 授權結論引用原始授權檔，附連結與 commit（`LICENSE.txt` @ `3d82c900`，最後變更 `60869c76` 2026-01-09；`extensions/git/package.json`、`git-base/cgmanifest.json`、`README.md` 同 commit）→ PASS
+  - API 依賴數字為實測，量法寫在報告 §4（sparse clone＋Python 腳本掃 `import … from 'vscode'` 與命名空間成員）→ PASS
+  - repo 只有本工單檔與 `_ct-workorders/research/T1199-vscode-git-extension-reuse.md` 變動（`git status --porcelain` 確認）→ PASS
+- **落點檢查**：PASS。C-0：frontmatter `repo` = `better-agent-terminal`，`basename(REPO_ROOT)` = `better-agent-terminal` → PASS；C-1 PASS；C-3：`affects_files` 都在 `_ct-workorders/` 下 → 不適用；C-2：沒有 `branch` 欄位（目前 `main`）。`BAT_WORKSPACE_ID` = `8f9f46c0-94d8-40b7-88b4-731e5fd88bbf`（只記錄）。`CT_MODE` = `yolo`、`CT_INTERACTIVE` = `0`、`CT_RUN_MODE` 未設定、`CT_HOME` 未設定（非 worktree）。
+- **session_id**：ec2d12c7-64a4-4c7a-a4d4-872bb3267a56
+- **產出**：研究報告（給人看）`_ct-workorders/research/T1199-vscode-git-extension-reuse.md`
+- **Commit**：工單開工 `ac403808`；本次收工 commit 見 git log（只含上述兩個路徑）。沒有產品程式變更、沒有 push。
 
 ### 互動紀錄
+- [14:44] 開工；yolo、non-interactive，無需提問。全程沒有向塔台提問。
+- [14:44–14:52] 在系統暫存目錄以 `--filter=blob:none --shallow-since=2026-01-01 --sparse` clone `microsoft/vscode`（只取 `extensions/git`、`git-base`、授權與 README），沒有執行任何 build / install script；量測 API 依賴、檔案分類、近 12 個月 commit 與行數變動；以 `npm view` 查相依授權與 codingame / code-server / Theia 套件；以 Open VSX 公開 API 查 `vscode.git` 版本與授權。沒有送任何 Anthropic API 請求；沒有動 BAT / Terminal Server / Settings。
+- [14:52] 開始寫報告；寫完後刪除整個暫存目錄。
 
 ### 調查結論
+（完整內容見報告；以下為摘要，【事實】= 實測，【推論】= 判斷，【估】= 估計）
+
+1. **直接用：不划算。**【事實】`extensions/git` 只有 Node 進入點（無 `browser`）、`activationEvents` 含 `*`，用到 121 個 `vscode` 頂層符號、80 個命名空間成員、34 個 proposed API、30 個選單貢獻點、183 命令、105 設定、22 種 workbench 命令；變更清單、提交框、diff / merge 編輯器、Quick Pick、timeline、blame 裝飾都由 workbench 畫。現成相容層 `@codingame/monaco-vscode-git-default-extension` 停在 1.85.2 並已 deprecated（codingame 的 extension host 是 webworker，Node 模組要接 VS Code Server）。
+2. **移植：只搬 CLI 包裝層划算。**【事實】`git.ts` 3,670 行只用 7 個 `vscode` 符號、沒有 UI 符號，`Repository` 有 111 個方法涵蓋 stage / commit / branch / stash / fetch / pull / push / rebase / blame；近 12 個月 33 次 commit、+442 / −102 行。全模組 25,484 行中 67%（17,087 行）綁 UI 符號，要重寫。
+3. **授權：無阻礙。**【事實】Code - OSS 與 `extensions/git` 皆 MIT，相依 MIT / ISC。【推論】T0152 的 Marketplace 條款不適用於從 repo 複製原始碼。注意：保留 MIT 聲明、拿掉遙測（`aiKey`、`@vscode/extension-telemetry`）、不使用 Microsoft 產品授權的 VS Code / VS Code Server 執行檔；Theia 路線是 EPL-2.0 OR GPL-2.0（依 D299 前例不採用）。
+4. **上游變動**：【事實】`extensions/git` 近 12 個月 228 個 commit、`src/` +11,315 / −2,929 行；`git-base` 16 個。
+5. **BAT 端**：【事實】現有 `electron/handlers/git.ts` 459 行全為同步 `execFileSync`；BAT 沒有編輯器 / diff 函式庫；「在 VS Code 開啟」已存在（`Sidebar.tsx`）。
 
 ### 建議方向
+- **推薦**：短期維持現狀（路線 E）；要在 BAT 面板補寫入型 git 功能時走 **路線 C**（選擇性移植 `git.ts` 的 CLI 包裝與解析，畫面用 React 自做），**不走 A（相容層）與 B（嵌入 code-server / openvscode-server）**。
+- 理由：C 的核心幾乎不碰 VS Code API、MIT、跟版成本低（【估】每季 0.5～1 人天），可在 headless bat-server 跑，並能順便把同步 `execFileSync` 換成非同步；A 等於重做 workbench 或引入第二套 UI 框架（【估】A1 6～12 人月、A2 2～4 人月＋60 MB 以上相依＋每台 host 的 VS Code server）；B 會讓安裝檔多約 100～180 MB（`code-server` npm unpacked 178.8 MB 實測）並帶來常駐 server 與 UI 規則衝突。
+- 工作量（【估】）：C 核心移植 1～2 人週；UI MVP 4～8 人週；逐段 stage＋diff 檢視 3～6 人週；askpass 1～2 人週。
+- 重新評估 A / B 的條件：BAT 決定內嵌 Monaco / workbench 元件；相容層恢復支援 git 模組；使用者明確要完整 VS Code SCM 體驗並接受大幅安裝檔增量。
 
 ### 建議下一步
+1. 交使用者決定 PLAN-081 要不要進入實作（或維持 E、PLAN 改 DROPPED / 延後）。
+2. 若實作：開一張 PoC 工單（【估】1～2 人週）——移植 `git.ts` 的 `getStatus` / `add` / `reset` / `commit` 與 `GitStatusParser`（保留 MIT 聲明、註明來源 commit `3d82c900`）、搬對應的 `git.test.ts` 測試、新增 `git:stage` / `git:unstage` / `git:commit`（`registerHandler`、本機與 headless 共用、`path-aware-channels.ts`、execFile / spawn＋timeout）、`GitPanel.tsx` 加勾選與提交框；不做 askpass、逐段 stage、衝突。細節見報告 §7。
+3. PoC 之後再分別決定 askpass（是否只靠 credential helper / SSH agent）與 diff 檢視元件（新增執行期相依需塔台決策）。
 
 ### Renew 歷程
 無
 
 ### 遭遇問題
+- 第一次算 `src/` 行數變動時，shallow clone 的邊界 commit 被當成整檔新增（`git.ts` 一度顯示 +3,771）；改為排除 `.git/shallow` 列出的邊界 commit 後重算，報告用的是修正後的數字。
+- `git log --numstat` 需要逐一下載 blob，耗時數分鐘（改在背景執行）。
+- 無其他阻礙。
 
 ### 方法論狀態回寫
+不適用（本單沒有 `methodology`）。
 
 ### 回報時間
+2027-01-02T14:54:02+08:00
