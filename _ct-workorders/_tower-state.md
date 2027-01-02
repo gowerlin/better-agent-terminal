@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2027-01-02T19:20:31+08:00"
-session: "2027-01-02 19:20 第一百八十九 session：開 T1217 決策日誌收斂、T1218 PLAN-080 BAT 端驗收、T1219 PLAN-081 P2、T1220 BUG-292（D1188），四張都已派出、執行中；T1217 期間塔台不寫 `_decision-log.md`"
+updated_at: "2027-01-02T19:29:06+08:00"
+session: "2027-01-02 19:29 第一百八十九 session：T1217 決策日誌收斂 DONE（D1189，熱檔 264,505 bytes）；T1218 PLAN-080 BAT 端驗收、T1219 PLAN-081 P2、T1220 BUG-292 執行中（D1188）"
 next_ids:
   workorder: "T1221"
-  decision: "D1189"
+  decision: "D1190"
   bug: "BUG-293"
   plan: "PLAN-082"
   user: "U-321"
@@ -21,7 +21,7 @@ todo:
   - "使用者偏好（第一百八十七 session）：需要實機驗收時優先安排自動化驗收工單（A-69：略過、安排自動驗收 → T1208），不要預設請使用者手動實測；安全邊際已由使用者自行調低（API 剩餘估計由 29.94 → 約 57）"
   - "`v0.8.5-pre.7` 已發佈（2026-12-30 23:07，D1141；T1190～T1198：BUG-289 / 290、PLAN-080 決策索引封存、指揮塔 stamp、server bundle 抽查、bat-server 版本、bat-batch 估計）：U-298：A 第 4 次 rerun 全綠；更版重點、CHANGELOG / release-note / README 版本對照（`ctDecisionIndexArchive` 一列）/ `npm version` 於 `543b0c8f` 已 push；Pages 綠（run `52777961208`）、link-check 1891 / 0 錯、首頁 0.8.5-pre.7；NSIS 不需要。回覆檔 `_reply-2026-12-30-bat-085-pre7-ct617-joint-acceptance.md` 已由使用者轉交 BMad-Guide（A-67：完成，D1143），等 CT 開聯合驗收；pre.7 已安裝（A-68：完成，D1144）→ T1200 安裝版驗收 BUG-289 / 290"
   - "BMad-Guide 塔台 2026-12-30 20:05 HANDOVER（CT 6.17.0 決策日誌索引封存）→ PLAN-080＋T1195 DONE、已正式回覆 CT（`ctDecisionIndexArchive: 1`）；ADVISORY → BUG-289 / 290 已 CLOSED（T1200，D1147）。`v0.8.5-pre.7` 起 BAT 端就緒，回覆檔已由使用者轉交（A-67：完成，D1143）→ 等 CT 塔台開 CT 6.17.0-pre.1 聯合驗收。低優先候選：BAT 整個重開時補回沒進存檔的 Worker 分頁、晚到的 `pty:create` 通用防護"
-  - "CT 6.16.0 已生效（第一百八十五 session 起；MINOR，契約不變）：讀取預算 `_tower-state.md` 200 KB／`_decision-log.md` 400 KB；Worker 提問 `[需要使用者動手]` → `A-n`。本 repo `_decision-log.md` 約 0.5 MB，超過 400 KB → 待收斂（`decision-log-system.md` § 收斂；CT 6.17.0 定稿後索引列也可搬）"
+  - "CT 6.16.0 已生效（第一百八十五 session 起；MINOR，契約不變）：讀取預算 `_tower-state.md` 200 KB／`_decision-log.md` 400 KB；Worker 提問 `[需要使用者動手]` → `A-n`。本 repo `_decision-log.md` 已收斂（T1217，D1189）：554,232 → 264,505 bytes，低於 400 KB；索引表 181,595 bytes，要再降等 CT 6.17.0 索引封存（PLAN-080）"
   - "低優先候選批次（D1117，2026-12-29）：T1190 指揮塔根目錄檔沿用列目錄 stamp（M、worktree、訂閱，收單預期合併工單模式 ②）；T1191 `verify-server-bundle.js` 抽查清單、T1192 headless bat-server 啟動行 `version=`、T1193 bat-batch 一般估計 800 → 1,800（S、API、不隔離、main 上依序）；wsl-keepalive session end 重啟計時移出候選（T1047 設計）。13:14 已派 T1190（`ct/T1190`，base `b9d7addc`）、T1191（API，上限 USD 15.21），皆 `started:`；13:18 T1191 DONE（`5eb4834b`，USD 2.22，D1118）；13:20 派 T1192（API），T1193 等 T1192 收單後派；13:21 T1190 DONE（`ct/T1190` `da344186`，D1119），worktree 保留，T1192 / T1193 收單後派合併工單（模式 ②）；13:23 T1192 DONE（`309f6134`，USD 1.85，D1120）；13:24 派 T1193（API）；13:27 T1193 DONE（`a6ddccce`，USD 1.56，D1121）；13:31 合併工單 T1194 DONE（`ct-merge/T1190` `860bb49f`，USD 1.28，D1122）→ U-288：A（D1123）ff 進 main `5c855dfc`、`ct/T1190` 與 worktree 已刪、已 push。四張都在 main，未發版；下次發版更版重點寫 bat-batch 一般估計 1,800。低優先候選：verify-server-bundle 失敗時暫存目錄殘留、`_backlog.md` 根目錄 PLAN 檔沿用列表 stamp、`tools/api-prep` summarize 假設輸出 800"
   - "BUG-288 CLOSED（D1115）：`0.8.5-pre.6` 安裝版自動化驗收 T1189 A～E 三次 10 / 10 PASS；spec `e2e/t1189-acceptance-pre6.spec.ts` 經 U-287：A 進 main `f6c658ca`（D1116，分支與 worktree 已刪）"
   - "`v0.8.5-pre.6` 已發佈（2026-12-27 20:38，D1113；T1184 設定分頁列、T1185 reload hold `did-stop-loading`、T1186 `withStats`＋切換清空、T1187 共用快取＋快照）：CI 一次全綠；更版重點、CHANGELOG / release-note / `npm version`（README 無需更新）；NSIS 不需要；Pages 綠（run `52110027275`）、link-check 1885 / 0 錯、首頁 0.8.5-pre.6；A-65：完成（D1114，安裝版 exe / helper 皆 0.8.5-pre.6）→ T1189 自動化驗收 BUG-288（PDF 預覽後派工立即建立、有存活 PTY 時 View→Reload 仍跳提示、換頁中止後放行）與指揮塔切換工作區（不殘留、快照、↻）"
@@ -134,6 +134,7 @@ reminders:
 - 🗼 **01-02 19:16 塔台開工**：CT 6.16.0；Claude Code；session `c9e16a6e-2318-4327-9818-e3a85447ea4a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）
 - 19:20 使用者「2,3,4 開單」「BUG-292 也安排」→ D1188：T1217（決策日誌收斂，API 3.92）、T1218（PLAN-080 BAT 端安裝版驗收，訂閱、worktree）、T1219（PLAN-081 P2 逐行 stage，API 15.21、worktree）、T1220（BUG-292 → FIXING，API 11.27、worktree）；🔴 T1217 收單前塔台不寫 `_decision-log.md`，新決策先記在這裡
 - 19:24～19:25 派工（`--mode yolo --no-interactive`，全部 `started:`）：T1217 API 3.92（主 checkout）、T1220 API 11.27（`ct/T1220`）、T1219 API 15.21（`ct/T1219`，期末放寬 M）、T1218 訂閱（`ct/T1218`）；三個 worktree base 都是 `a0560fc9`；派工前 `bat_whoami` 估計剩 USD 39.23。收單順序：T1220 先合併、再 T1219（兩張都動 `electron/git/vscode-git/` 與 `git-write-operations.md`）
+- 19:29 T1217 收單 DONE（`7e09c152`，API USD 2.04）→ D1189：熱檔 554,232 → 264,505 bytes（只剩 🔴 / 危害 50 筆，照〈邊界〉停下）；塔台恢復寫 `_decision-log.md`
 
 #### 過去的 session
 - 🗼 **01-02 16:48 塔台**：CT 6.16.0；Claude Code；session `d5ba7f1e…`；D1171～D1187
@@ -151,7 +152,7 @@ reminders:
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
 1. 無進行中工單；T1214（AI 產生 commit 訊息）已進 main 未發版；BUG-292 下次修正批次；下一版要改版號線（先問使用者），更版重點寫 AI 訊息、發版後驗收真的 Claude 呼叫
 2. PLAN-080：等 BMad-Guide 塔台開 CT 6.17.0-pre.1 聯合驗收（回覆檔已轉交，D1143）
-3. `_decision-log.md` 收斂（約 0.5 MB，超過 400 KB 塔台讀取預算；BAT 已有 `ctDecisionIndexArchive`，索引列也能搬）
+3. 執行中：T1218（PLAN-080 BAT 端驗收）、T1219（PLAN-081 P2）、T1220（BUG-292）；收單時 T1220 先合併、再 T1219
 4. PLAN-067 週清查 2027-01-09（記憶體同條件取樣、無資料項）
 5. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料；低優先候選見 frontmatter `todo`
 
@@ -172,7 +173,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（197 entries；最新 `2026-Q4-d.md`）；〈立即待辦〉封存 → [_archive/tower-state/](_archive/tower-state/)
 
 ### 編號起始
-- **T1221** / **BUG-293** / **PLAN-082** / **D1189** / **U-321** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
+- **T1221** / **BUG-293** / **PLAN-082** / **D1190** / **U-321** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
 
 ---
 
@@ -185,7 +186,7 @@ reminders:
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
 | **目前版號** | `main` `package.json` **0.8.5-pre.9**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.5-pre.N` 已用完，下一版要換版號線（先問使用者） |
 | **最新 release** | `v0.8.5-pre.9`（2027-01-02 18:27，D1179，prerelease）；`v0.8.5-pre.8`（2027-01-02 16:09，D1164）；`v0.8.5-pre.7`（2026-12-30 23:07，D1141）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113）；`v0.8.4` 正式版（2026-12-21 13:46，D1054，Latest） |
-| **目前主軸** | PLAN-081 Git 面板（T1214 AI 訊息未發版；P2 候選）；下一版先問版號線；PLAN-080 聯合驗收等 CT；`_decision-log.md` 收斂 |
+| **目前主軸** | PLAN-081 Git 面板（T1214 AI 訊息未發版；P2 候選）；下一版先問版號線；PLAN-080 BAT 端驗收 T1218、聯合驗收等 CT；PLAN-081 P2 T1219、BUG-292 T1220 執行中 |
 | **工單最大編號** | **T1216** DONE（合併 T1215 spec，`711b28bc`）；T1209～T1215 全部 DONE、已在 main；無進行中 |
 | **BUG 最大編號** | **BUG-292** OPEN（low，T1215 觀察）；熱區 Open 2（273 / 292）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 21 / WONTFIX 0 |
 | **PLAN 最大編號** | **PLAN-081** IN_PROGRESS（VS Code git 延伸模組 → Git 面板寫入，D1142）；IN_PROGRESS 3（PLAN-067 常設、PLAN-080、PLAN-081）；IDEA 3；DONE 38 |

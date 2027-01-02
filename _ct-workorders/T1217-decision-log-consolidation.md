@@ -11,6 +11,7 @@ priority: P2
 sizing: S
 credit: api
 api_max_budget_usd: 3.92
+api_cost_usd: 2.04
 created_at: "2027-01-02T19:20:31+08:00"
 started_at: "2027-01-02T19:24:58+08:00"
 updated_at: "2027-01-02T19:27:47+08:00"
