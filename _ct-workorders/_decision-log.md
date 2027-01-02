@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1148 | 2027-01-02 | U-299：C：現在開 PoC → PLAN-081 IN_PROGRESS、T1202（移植 `git.ts`，Git 面板 stage / unstage / commit） | T1202 / PLAN-081 |
 | D1147 | 2027-01-02 | T1200 收單 DONE：pre.7 安裝版 A / B / C PASS → BUG-289 / BUG-290 CLOSED；模式 ① 合併到 `ct-merge/T1200` `5db648e5`，ff 待 U-300 | T1200 / BUG-289 / BUG-290 |
 | D1146 | 2027-01-02 | T1199 收單 DONE：直接用不划算、只移植 `git.ts` 划算、MIT 無阻礙；推薦短期維持現狀 → U-299 | T1199 / PLAN-081 |
 | D1145 | 2027-01-02 | 使用者同意開週清查 → T1201（PLAN-067 第 6 次，2026-12-24 20:14Z 起；T1180 降噪效果、BUG-282、pre.4～pre.7 新功能紀錄） | T1201 / PLAN-067 |
@@ -1125,6 +1126,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1148 2027-01-02 14:59 — U-299：C：開 PLAN-081 PoC（T1202）
+
+- 使用者回答 U-299：C（塔台推薦 B 延後，使用者選現在做）。PLAN-081 IDEA → IN_PROGRESS。
+- T1202（implementation、L、`isolation: worktree`、訂閱；不符 API 額度 Worker 條件）：照 T1199 報告 §7 的最小 PoC，移植 `git.ts`（`3d82c900`）的 `getStatus` / `add` / `reset` / `commit` 與 `GitStatusParser` 到 `electron/git/vscode-git/`（保留 MIT 聲明、不帶遙測、不 import electron）；新 channel `git:stage` / `git:unstage` / `git:commit`（proxied、path-aware、🔴 不進 `HELPER_CHANNEL_ROLES` 並拒 `ctx.helper`、非同步 spawn＋timeout、路徑限 repo 內）；Git 面板勾選＋提交框；不做 fetch / pull / push、逐段 stage、衝突。不新增執行期相依（需要時問塔台）。CLAUDE.md 只加一節並在他處精簡到 ≤ 100,000。WSL 遠端實機 Worker 做不到時交使用者。
 
 ---
 

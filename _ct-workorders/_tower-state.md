@@ -7,8 +7,8 @@ inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2027-01-02T14:40:58+08:00"
 session: "2027-01-02 14:40 第一百八十七 session 開工：CT 6.16.0、BAT 安裝版 0.8.5-pre.7；熱區 110 張全 DONE；BMad-Guide 塔台仍不在線（A-67）；週清查逾期 1 天"
 next_ids:
-  workorder: "T1202"
-  decision: "D1148"
+  workorder: "T1203"
+  decision: "D1149"
   bug: "BUG-291"
   plan: "PLAN-082"
   user: "U-301"
@@ -59,14 +59,6 @@ todo:
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113；T1184～T1187）；`v0.8.5-pre.5`（2026-12-27 18:37，D1099；T1181＋T1182）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.7`（`-pre.N` 最多到 pre.9）。T1189 spec `e2e/t1189-acceptance-pre6.spec.ts` 也在 `main`。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
 awaiting_user:
-  - id: "U-299"
-    workorder: "T1199"
-    kind: "decision"
-    source: "tower-question"
-    summary: "PLAN-081（VS Code git 延伸模組）研究結論：直接用不划算、只移植 git.ts 划算；要不要進入實作"
-    options: ["A PLAN-081 改 DROPPED（研究保留，之後要補寫入功能再重開）", "B 維持 IDEA、延後：要在 BAT 補 stage / commit 等寫入功能時再開 PoC（推薦）", "C 現在開 PoC 工單：移植 git.ts 的 status / add / reset / commit，Git 面板加勾選與提交框（約 1～2 人週）"]
-    recommended: "B"
-    created_at: "2027-01-02T14:55:25+08:00"
   - id: "U-300"
     workorder: "T1200"
     kind: "decision"
@@ -155,6 +147,7 @@ reminders:
 - 14:47 使用者「開這週的日誌清查工單」→ T1201（PLAN-067 第 6 次，research、S、訂閱、不隔離、唯讀；範圍 2026-12-24 20:14Z 起，重點 T1180 降噪效果、啟動 `version=`、BUG-282、pre.4～pre.7 新功能紀錄；排除 T1200 隔離實例，D1145）
 - 14:55 T1199 DONE（`6b0c606c`，D1146）：直接用不划算（121 個 `vscode` 符號、UI 全在 workbench、codingame git 套件已停更）；只移植 `git.ts`（3,670 行、7 個 `vscode` 符號、MIT）划算；推薦短期維持現狀、要補寫入功能時走路線 C；Worker 分頁已排程回收（exit 0）→ U-299
 - 14:56 T1200 DONE（`ct/T1200` `13f6046c`，D1147）：安裝版 pre.7 A / B / C 三次跑最後全 PASS → BUG-289 / BUG-290 CLOSED；Worker 分頁 `--worktree keep` 回收（exit 0）；五條判準成立 → 模式 ①：`ct-merge/T1200` `5db648e5`（parent1 `7edb85a3`、parent2 `13f6046c`）→ U-300（ff 進 main）
+- 14:59 U-299：C（D1148）→ PLAN-081 IN_PROGRESS；T1202 PoC（路線 C：移植 `git.ts` status / add / reset / commit，Git 面板 stage / unstage / commit；L、worktree、訂閱）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
