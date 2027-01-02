@@ -4,7 +4,7 @@ schema_kind: workorder
 id: T1213
 title: "Git 面板逐段 stage / unstage P1（PLAN-081）：host 重建 index blob（方案 C）＋「已暫存」/「變更」各看自己的 diff＋hunk「暫存此段」/「取消暫存此段」"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: PLAN-081
 priority: P2
@@ -13,6 +13,8 @@ isolation: worktree
 credit: api
 api_max_budget_usd: 15.21
 created_at: "2027-01-02T17:42:51+08:00"
+started_at: "2027-01-02T17:44:26+08:00"
+updated_at: "2027-01-02T17:44:26+08:00"
 depends_on: []
 related:
   - "U-312：A（D1176）；U-311：A（D1174）；T1210 研究（D1170）報告 `_ct-workorders/research/T1210-git-partial-stage-diff.md`：§4.2 方案 C、§4.3 PoC 案例（全部要變成單元測試）、§4.4 邊界與規則、§5 遠端 channel 形狀、§6 P1 範圍"
@@ -57,7 +59,7 @@ memory_overrides:
 
 ## 元資料
 - **工單編號**：T1213
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **建立時間**：2027-01-02 17:42 (UTC+8)
 - **intervention_type**：context-dependent
 
