@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2027-01-02 16:49 (UTC+8)（第一百八十八 session D1171～D1172）
+> 最後更新：2027-01-02 19:20 (UTC+8)（第一百八十九 session D1188）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1188 | 2027-01-02 | 使用者「2,3,4 開單」「BUG-292 也安排」：開 T1217 決策日誌收斂、T1218 PLAN-080 BAT 端驗收、T1219 PLAN-081 P2 逐行 stage、T1220 BUG-292 修正（T1217 期間塔台不寫本檔） | T1217 / T1218 / T1219 / T1220 / PLAN-080 / PLAN-081 / BUG-292 |
 | D1187 | 2027-01-02 | 第一百八十八 session `*clear` 收尾（S1 封存、PLAN-033 快照輪替） | — |
 | D1186 | 2027-01-02 | U-320：A：T1215 spec 進 main `711b28bc`，分支與 worktree 已刪（未 push） | T1215 / T1216 / PLAN-081 |
 | D1185 | 2027-01-02 | T1216 合併工單 DONE（API USD 1.35）：`ct-merge/T1215` `240e7459` 驗收全綠、SHA 比對通過，ff 待 U-320 | T1216 / T1215 / PLAN-081 |
@@ -1165,6 +1166,19 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1188 2027-01-02 19:20 — 開 T1217～T1220
+
+- 使用者：「2,3,4 開單」（開工面板待辦 2 = PLAN-080、3 = `_decision-log.md` 收斂、4 = PLAN-081 後續），途中補「BUG-292 也安排」。
+- 塔台在範圍內決定（使用者偏好：選項式、決策快；範圍內直接給推薦）：
+  - **T1217 決策日誌收斂**（docs、S、主 checkout、API 額度）：照 CT 6.16.0 `decision-log-system.md` § 收斂，從 D861 起搬詳細紀錄到 `_archive/decisions/`，目標熱檔約 200 KB。索引表約 181 KB（1,141 列），已超過 200 KB 的一半 → 邊界規則，範圍可延伸到最新；🔴 危害規則留熱檔；索引列不搬（索引封存是 CT 6.17.0 的規則，還沒定稿）。T1217 執行期間塔台不寫本檔，新決策先記 `_tower-state.md`。
+  - **T1218 PLAN-080 BAT 端驗收**（verification、worktree、訂閱）：CT 6.17.0-pre.1 還沒出，先以自造的索引封存檔對安裝版 `0.8.5-pre.9` 做自動化驗收，spec 可改指向真實 CT 產出；CT pre.1 出來後同一份 spec 再跑一次，才算 PLAN-080 聯合驗收。
+  - **T1219 PLAN-081 P2**（implementation、M、worktree、API 額度期末放寬）：逐行選取 stage / unstage、未追蹤檔部分 stage（不用 `git add -N`）、rename 部分 unstage；不含 P3 上色 / 並排、進度推送事件、BAT 內 askpass、SSH 遠端驗收。
+  - **T1220 BUG-292**（bugfix、S、worktree、API 額度）：採 BUG 單修法 1——Git 面板在 Linux 把 `LC_ALL` / `LANG` 改成 `C.UTF-8`；🔴 不動 fd guard（T0807 不變式）。
+- 平行：T1219 與 T1220 都在 `electron/git/vscode-git/` 與 `docs/agent-guide/git-write-operations.md`，可能撞到 → 各自 worktree，收單時依序合併（T1220 先）。T1220 不改 CLAUDE.md。
+- 額度：`bat_whoami` 估計剩 USD 39.23、期末 01-05（≤ 3 天）；三張 API 單上限合計 30.40。
 
 ---
 

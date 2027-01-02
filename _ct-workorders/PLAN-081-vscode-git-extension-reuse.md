@@ -53,6 +53,8 @@ PLAN-014（DROPPED，T0152 2026-04-17）否決的是「BAT 載入任意 VS Code 
 | T1213 | 實作：逐段 stage / unstage P1（方案 C、兩份 diff、hunk 按鈕；rename 部分 unstage、未追蹤檔部分 stage 只能整檔） | DONE（`ct/T1213` `7ceb38f8`，D1177，API USD 6.86；U-313：A 進 main `5bf61ff1`，隨 `0.8.5-pre.9` 發佈，D1178）；後續 P2 逐行＋未追蹤檔部分 stage＋rename 部分 unstage |
 | T1214 | 實作：提交按鈕左邊「AI 產生訊息」（staged diff、訂閱、Haiku、跟 repo 風格、填入不送出、遠端也支援） | DONE（`ct/T1214` `43c8f1af`，D1182，API USD 6.44；U-319：A 進 main `60343f7e`，D1183） |
 | T1215 | 驗收：`0.8.5-pre.9` 安裝版 Git 面板（本機＋WSL；SSH 略過、Docker 不適用） | DONE（`ct/T1215` `8094bb58`，D1184）：兩次全 PASS；觀察 → BUG-292；spec 經合併工單 T1216（API USD 1.35）進 main `711b28bc`（D1186） |
+| T1219 | 實作：逐行 stage / unstage P2＋未追蹤檔部分 stage＋rename 部分 unstage | PENDING（D1188） |
+| T1220 | BUG-292：Linux 上 git 子程序 locale 改 `C.UTF-8` | PENDING（D1188） |
 
 後續選項（不開單）：BAT 內輸入密碼 / passphrase 的 askpass（T1209 報告第二階段，1.5～3 人週）——使用者明確提出「不想切到終端機輸入密碼」時再開單並做資安審查；🔴 主機金鑰確認一律不經 BAT。
 

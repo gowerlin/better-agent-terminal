@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-292
 title: "Linux 主機（WSL 等）沒有 `en_US.UTF-8` locale 時，Git 面板的 git 失敗原文多一行 `/bin/bash: warning: setlocale: LC_ALL: cannot change locale (en_US.UTF-8)`"
-status: OPEN
+status: FIXING
 severity: low
 reproducibility: "穩定重現：WSL Ubuntu-24.04（只有 C / C.utf8 / POSIX）遠端視窗，任何 git 失敗（T1215 ⑤ 未知主機）"
 created_at: "2027-01-02T19:04:05+08:00"
-updated_at: "2027-01-02T19:04:05+08:00"
+updated_at: "2027-01-02T19:20:31+08:00"
 impact:
   - git-panel
 links:
@@ -20,7 +20,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只是錯誤原文多一行雜訊；分類、說明、耗時都正確） |
 | 可重現 | 穩定重現（沒有 `en_US.UTF-8` 的 Linux 主機） |
-| **狀態** | 📂 OPEN |
+| **狀態** | 🔧 FIXING（T1220，D1188） |
 | 回報者 | T1215 Worker（安裝版驗收） |
 
 ## 現象
@@ -42,3 +42,7 @@ links:
 3. 或顯示原文前濾掉這一行（治標）。
 
 塔台傾向 1（範圍最小、只動 Git 面板）。
+
+## 修復紀錄
+
+- 2027-01-02 19:20：使用者「BUG-292 也安排」→ 採方向 1，開 T1220（API 額度、worktree，D1188）。

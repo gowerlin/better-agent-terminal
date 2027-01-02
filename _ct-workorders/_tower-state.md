@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2027-01-02T19:16:04+08:00"
-session: "2027-01-02 19:16 第一百八十九 session 開工：無進行中工單、無待答；T1214 AI commit 訊息進 main 未發版；BUG-292 OPEN；下一版要換版號線"
+updated_at: "2027-01-02T19:20:31+08:00"
+session: "2027-01-02 19:20 第一百八十九 session：開 T1217 決策日誌收斂、T1218 PLAN-080 BAT 端驗收、T1219 PLAN-081 P2、T1220 BUG-292（D1188），派工中；T1217 期間塔台不寫 `_decision-log.md`"
 next_ids:
-  workorder: "T1217"
-  decision: "D1188"
+  workorder: "T1221"
+  decision: "D1189"
   bug: "BUG-293"
   plan: "PLAN-082"
   user: "U-321"
@@ -132,6 +132,7 @@ reminders:
 
 #### 本 session（第一百八十九 session）
 - 🗼 **01-02 19:16 塔台開工**：CT 6.16.0；Claude Code；session `c9e16a6e-2318-4327-9818-e3a85447ea4a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）
+- 19:20 使用者「2,3,4 開單」「BUG-292 也安排」→ D1188：T1217（決策日誌收斂，API 3.92）、T1218（PLAN-080 BAT 端安裝版驗收，訂閱、worktree）、T1219（PLAN-081 P2 逐行 stage，API 15.21、worktree）、T1220（BUG-292 → FIXING，API 11.27、worktree）；🔴 T1217 收單前塔台不寫 `_decision-log.md`，新決策先記在這裡
 
 #### 過去的 session
 - 🗼 **01-02 16:48 塔台**：CT 6.16.0；Claude Code；session `d5ba7f1e…`；D1171～D1187
@@ -170,7 +171,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（197 entries；最新 `2026-Q4-d.md`）；〈立即待辦〉封存 → [_archive/tower-state/](_archive/tower-state/)
 
 ### 編號起始
-- **T1217** / **BUG-293** / **PLAN-082** / **D1188** / **U-321** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
+- **T1221** / **BUG-293** / **PLAN-082** / **D1189** / **U-321** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
 
 ---
 
