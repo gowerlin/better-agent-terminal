@@ -141,7 +141,7 @@ reminders:
 - 14:59 U-299：C（D1148）→ PLAN-081 IN_PROGRESS；T1202 PoC（路線 C：移植 `git.ts` status / add / reset / commit，Git 面板 stage / unstage / commit；L、worktree、訂閱）；15:00 派 T1202（`ct/T1202`，base `9ae7ef05`，`started:`）
 - 15:01 U-300：A（D1149）：main 在合併後只多塔台檔 → 整合分支再合併一次 main（`3f242b10`）後 ff；main = `3f242b10`（含 `13f6046c`），`ct/T1200`、`ct-merge/T1200` 與 T1200 worktree 已刪；整合 worktree detached 在 main；未 push
 - 15:03 T1201 DONE（`3ffede92`，D1150）：T1180 降噪全生效（6.9 → 1.1 MB / 天）、`version=` 14 / 14、3 次升級全接回、`--notify-id` 漏帶 0、CI 最終 0 失敗；BUG-282 無資料；新候選 1（信任提示 T1097 沒記錄）；BUG-273 +1（已補 BUG 單）；PLAN-067 `last_review_at` 更新、下次 2027-01-09；Worker 分頁已排程回收 → U-301
-- 15:05 U-301：A、B、C、D（D1151）→ T1203 研究（信任提示沒被 T1097 偵測，M、訂閱、不隔離、唯讀、隔離實例重現）＋T1204 日誌小修三項（longtask 附面板、`[mem]` 每 6 小時、MutationObserver 只記 #1 與里程碑；M、worktree、訂閱、CLAUDE.md 不改）
+- 15:05 U-301：A、B、C、D（D1151）→ T1203 研究（信任提示沒被 T1097 偵測，M、訂閱、不隔離、唯讀、隔離實例重現）＋T1204 日誌小修三項（longtask 附面板、`[mem]` 每 6 小時、MutationObserver 只記 #1 與里程碑；M、worktree、訂閱、CLAUDE.md 不改）；15:06 兩張都派出、`started:`（T1204 `ct/T1204` base `6f612a0d`）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
