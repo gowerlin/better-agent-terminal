@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2027-01-02T16:45:24+08:00"
-session: "2027-01-02 16:45 第一百八十七 session 收工（*clear）：v0.8.5-pre.8 發佈、BUG-289～291 CLOSED、PLAN-081 Git 面板上線；T1209 進行中、U-309 / U-310 待答"
+updated_at: "2027-01-02T16:48:18+08:00"
+session: "2027-01-02 16:48 第一百八十八 session 開工：CT v6.16.0、BAT 0.8.5-pre.8；T1209 Worker 執行中、U-309 / U-310 待答"
 next_ids:
   workorder: "T1212"
   decision: "D1171"
@@ -149,6 +149,9 @@ reminders:
 
 ### 立即待辦
 > 各 session 的逐筆紀錄收工時原文封存在 [`_archive/tower-state/2026-12-30_2027-01-02-immediate-todo.md`](_archive/tower-state/2026-12-30_2027-01-02-immediate-todo.md)；未完成的事在 frontmatter `todo`。
+
+#### 本 session（第一百八十八 session）
+- 🗼 **01-02 16:48 開工**：CT 6.16.0；Claude Code；塔台 session `d5ba7f1e-887a-4ca6-8389-d10107f2e838`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；T1209 Worker 執行中、無待答提問；U-309 / U-310 待答
 
 #### 過去的 session
 - 🗼 **01-02 14:40 塔台**：CT 6.16.0；Claude Code；session `a2117250…`；D1142～D1170
