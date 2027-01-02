@@ -50,7 +50,7 @@ PLAN-014（DROPPED，T0152 2026-04-17）否決的是「BAT 載入任意 VS Code 
 | T1210 | 研究：逐段 / 逐行 stage 與 diff 檢視元件選型 | DONE（`54492e63`，D1170）：推薦 host 端重建 blob＋自製 diff、不新增相依；U-310：A 等 T1209 一起排序（D1172） |
 | T1211 | 小修：衝突檔標示＋「在 VS Code 開啟」 | DONE（`ct/T1211` `b7d15622`，D1168；U-309：A 進 main `479eeb77`，D1171） |
 | T1212 | 實作：fetch / pull / push 第一階段（不需輸入、拒絕回答 askpass、錯誤說明＋「在終端機開啟」、進度 / 逾時 / 取消、GPG A＋B） | DONE（`ct/T1212` `4398cb04`，D1175；U-312：A 進 main `aecd84d1`，D1176） |
-| T1213 | 實作：逐段 stage / unstage P1（方案 C、兩份 diff、hunk 按鈕；rename 部分 unstage、未追蹤檔部分 stage 只能整檔） | PENDING（D1176，API 額度） |
+| T1213 | 實作：逐段 stage / unstage P1（方案 C、兩份 diff、hunk 按鈕；rename 部分 unstage、未追蹤檔部分 stage 只能整檔） | DONE（`ct/T1213` `7ceb38f8`，D1177，API USD 6.86；模式 ① `ct-merge/T1213` `8ad3aeab` 待 ff，U-313）；後續 P2 逐行＋未追蹤檔部分 stage＋rename 部分 unstage |
 
 後續選項（不開單）：BAT 內輸入密碼 / passphrase 的 askpass（T1209 報告第二階段，1.5～3 人週）——使用者明確提出「不想切到終端機輸入密碼」時再開單並做資安審查；🔴 主機金鑰確認一律不經 BAT。
 
