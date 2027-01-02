@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1180 | 2027-01-02 | Git 面板 AI 產生 commit 訊息：U-315～U-318：A（訂閱、跟 repo 風格、Haiku、遠端也支援）→ T1214（API 額度、worktree） | T1214 / PLAN-081 |
 | D1179 | 2027-01-02 | `v0.8.5-pre.9` 已發佈（macOS runner 排不到 → rerun 一次全綠）；更版重點、三文件、`npm version` 於 `3b1b8226`；Pages 綠、link-check 1902 / 0 → A-71 安裝後安裝版自動化驗收 | T1211 / T1212 / T1213 / PLAN-081 |
 | D1178 | 2027-01-02 | U-313：A（T1213 進 main `5bf61ff1`）；U-314：A：push、觸發 `0.8.5-pre.9`（run `53282085585`） | T1213 / PLAN-081 |
 | D1177 | 2027-01-02 | T1213 收單 DONE（API USD 6.86）：逐段 stage / unstage P1；模式 ① `ct-merge/T1213` `8ad3aeab`，ff 待 U-313；發版 U-314 | T1213 / PLAN-081 |
@@ -1157,6 +1158,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1180 2027-01-02 18:36 — Git 面板 AI 產生 commit 訊息 → T1214
+
+- 使用者需求：「在提交按鈕左邊，增加一個針對 stage 用 AI 產生 commit 提交訊息的功能（填入不送出）」。U-315：A（跟 Claude 面板相同的訂閱登入，不用 API 額度 key）、U-316：A（跟 repo 最近約 20 則 commit 風格）、U-317：A（Haiku `claude-haiku-5-5`）、U-318：A（遠端視窗也支援：host 取 staged diff 與最近 commit，本機主行程呼叫 Claude）。
+- 塔台定的共同規則（範圍內）：diff 截斷（例 60 KB）、二進位只列檔名、送出前 `redactTerminalSecrets`；一次性無工具 `query`（`maxTurns: 1`、不載入使用者 / 專案設定、`cwd` 暫存目錄）；產生用本機 IPC、host 取內容用 proxied channel，都不進 `HELPER_CHANNEL_ROLES`；提交框已有文字先頁內確認；日誌不記 diff 與訊息；測試不呼叫真的 Claude。
+- 派工：API 額度 Worker（`bat_whoami` 剩 USD 47.03；期末放寬 `periodEndsAt` 2027-01-05 ≤ 3 天、47.03 ≥ 2 × 15.21；`sizing: M` implementation、不需實機、無 Workflow）。上限 USD 15.21、`worker_question_timeout: 0`、`isolation: worktree`。
 
 ---
 

@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2027-01-02T18:33:20+08:00"
-session: "2027-01-02 18:30 第一百八十八 session：`v0.8.5-pre.9` 發佈（T1211～T1213 Git 面板，D1179）；A-71 安裝後派安裝版自動化驗收"
+updated_at: "2027-01-02T18:36:19+08:00"
+session: "2027-01-02 18:36 第一百八十八 session：`v0.8.5-pre.9` 發佈（D1179）；T1214 AI 產生 commit 訊息派工（D1180）；A-71 待安裝"
 next_ids:
-  workorder: "T1214"
-  decision: "D1180"
+  workorder: "T1215"
+  decision: "D1181"
   bug: "BUG-292"
   plan: "PLAN-082"
   user: "U-319"
@@ -62,39 +62,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113；T1184～T1187）；`v0.8.5-pre.5`（2026-12-27 18:37，D1099；T1181＋T1182）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.7`（`-pre.N` 最多到 pre.9）。T1189 spec `e2e/t1189-acceptance-pre6.spec.ts` 也在 `main`。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-315"
-    workorder: "—"
-    kind: "decision"
-    source: "tower-question"
-    summary: "Git 面板 AI 產生 commit 訊息：用哪個帳號／額度呼叫 Claude"
-    options: ["A 跟 Claude 面板相同的訂閱登入（內嵌 claude，不需設定）（推薦）", "B 一律用 API 額度 key（PLAN-078，要先存 key）", "C Settings 可選，預設訂閱"]
-    recommended: "A"
-    created_at: "2027-01-02T18:33:20+08:00"
-  - id: "U-316"
-    workorder: "—"
-    kind: "decision"
-    source: "tower-question"
-    summary: "AI 產生的 commit 訊息用什麼語言與格式"
-    options: ["A 跟這個 repo 最近的 commit 風格（讀最近約 20 則當範例）（推薦）", "B 固定英文 Conventional Commits（`feat: …`）", "C Settings 設定語言與格式，預設跟 repo 風格"]
-    recommended: "A"
-    created_at: "2027-01-02T18:33:20+08:00"
-  - id: "U-317"
-    workorder: "—"
-    kind: "decision"
-    source: "tower-question"
-    summary: "AI 產生 commit 訊息用哪個模型"
-    options: ["A Haiku（快、便宜，幾秒內）（推薦）", "B Sonnet（較好、較慢）", "C 跟 Claude 面板目前的預設模型"]
-    recommended: "A"
-    created_at: "2027-01-02T18:33:20+08:00"
-  - id: "U-318"
-    workorder: "—"
-    kind: "decision"
-    source: "tower-question"
-    summary: "遠端視窗（WSL / SSH / Docker）要不要支援 AI 產生 commit 訊息"
-    options: ["A 支援：在遠端主機取 staged diff、回本機呼叫 Claude（推薦）", "B 只本機視窗，遠端按鈕停用並說明"]
-    recommended: "A"
-    created_at: "2027-01-02T18:33:20+08:00"
 user_actions:
   - id: "A-71"
     title: "安裝 BAT 0.8.5-pre.9"
@@ -186,6 +153,7 @@ reminders:
 - 18:04 U-313：A → T1213 進 main `5bf61ff1`；U-314：A → 掃描通過、push `5bf61ff1`、觸發 `0.8.5-pre.9`（run `53282085585`，D1178）
 - 18:30 `v0.8.5-pre.9` 已發佈（macOS runner 排不到 → rerun 一次；更版重點、三文件 `3b1b8226`；Pages 綠、link-check 1902 / 0，D1179）→ A-71 安裝
 - 18:33 使用者需求：Git 面板提交按鈕左邊加「AI 產生 commit 訊息」（依 staged 內容、填入不送出）→ 對齊 U-315～U-318
+- 18:36 U-315～U-318：A → 開 T1214（D1180，API 額度、worktree）
 
 #### 過去的 session
 - 🗼 **01-02 14:40 塔台**：CT 6.16.0；Claude Code；session `a2117250…`；D1142～D1170
@@ -199,7 +167,7 @@ reminders:
 - **第一百七十八 session**（D1084～D1095）：T1178 史詩／工作流程頁 v6.12 spec 流程、T1180 日誌降噪 → `v0.8.5-pre.4`；T1181 v7 票證樹列表
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-1. A-71：安裝 `0.8.5-pre.9` → 安裝版自動化驗收（SSH / Docker 遠端 Git 面板）；下一版要改版號線（先問使用者）
+1. T1214（Git 面板 AI 產生 commit 訊息）執行中；A-71：安裝 `0.8.5-pre.9` → 安裝版自動化驗收（SSH / Docker 遠端 Git 面板）；下一版要改版號線（先問使用者）
 2. PLAN-080：等 BMad-Guide 塔台開 CT 6.17.0-pre.1 聯合驗收（回覆檔已轉交，D1143）
 3. `_decision-log.md` 收斂（約 0.5 MB，超過 400 KB 塔台讀取預算；BAT 已有 `ctDecisionIndexArchive`，索引列也能搬）
 4. PLAN-067 週清查 2027-01-09（記憶體同條件取樣、無資料項）
@@ -222,7 +190,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（196 entries；最新 `2026-Q4-d.md`）；〈立即待辦〉封存 → [_archive/tower-state/](_archive/tower-state/)
 
 ### 編號起始
-- **T1214** / **BUG-292** / **PLAN-082** / **D1180** / **U-319** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
+- **T1215** / **BUG-292** / **PLAN-082** / **D1181** / **U-319** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
 
 ---
 
@@ -236,10 +204,10 @@ reminders:
 | **目前版號** | `main` `package.json` **0.8.5-pre.9**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.5-pre.N` 已用完，下一版要換版號線（先問使用者） |
 | **最新 release** | `v0.8.5-pre.9`（2027-01-02 18:27，D1179，prerelease）；`v0.8.5-pre.8`（2027-01-02 16:09，D1164）；`v0.8.5-pre.7`（2026-12-30 23:07，D1141）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113）；`v0.8.4` 正式版（2026-12-21 13:46，D1054，Latest） |
 | **目前主軸** | PLAN-081 Git 面板（T1209 / T1210 研究、T1211 待 ff）；PLAN-080 聯合驗收等 CT；`_decision-log.md` 收斂 |
-| **工單最大編號** | **T1211** DONE（已進 main `479eeb77`，D1171）；T1210 DONE（U-310：A）；T1209 DONE（D1173）；**T1212** DONE（已進 main `aecd84d1`）；**T1213** DONE（已進 main `5bf61ff1`）；無進行中 |
+| **工單最大編號** | **T1211** DONE（已進 main `479eeb77`，D1171）；T1210 DONE（U-310：A）；T1209 DONE（D1173）；**T1212** DONE（已進 main `aecd84d1`）；**T1213** DONE（已進 main `5bf61ff1`）；進行中 **T1214**（AI 產生 commit 訊息） |
 | **BUG 最大編號** | **BUG-291** CLOSED（T1208）；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 21 / WONTFIX 0 |
 | **PLAN 最大編號** | **PLAN-081** IN_PROGRESS（VS Code git 延伸模組 → Git 面板寫入，D1142）；IN_PROGRESS 3（PLAN-067 常設、PLAN-080、PLAN-081）；IDEA 3；DONE 38 |
-| **決策最大編號** | **D1179**（`v0.8.5-pre.9` 發佈） |
+| **決策最大編號** | **D1180**（T1214 AI commit 訊息） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.16.0**（第一百八十五 session 起） |
 | **unit test 基線** | `main`：**12,558 passed / 723 files**（T1207 合併驗收）；T1211 分支 12,572 / 724；typecheck 0 / 0 |
