@@ -4,13 +4,15 @@ schema_kind: workorder
 id: T1202
 title: "PoC（PLAN-081 路線 C）：移植 VS Code `extensions/git` 的 `git.ts`（status / add / reset / commit＋`GitStatusParser`），Git 面板加 stage / unstage / commit；本機與 headless 共用"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: PLAN-081
 priority: P2
 sizing: L
 isolation: worktree
 created_at: "2027-01-02T14:58:56+08:00"
+started_at: "2027-01-02T15:00:48+08:00"
+updated_at: "2027-01-02T15:00:48+08:00"
 depends_on:
   - T1199
 related:
@@ -61,7 +63,7 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1202
 - **任務名稱**：PLAN-081 路線 C 的最小 PoC
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **建立時間**：2027-01-02 14:58 (UTC+8)
 - **intervention_type**：context-dependent
 - **允許的連帶修改**：
