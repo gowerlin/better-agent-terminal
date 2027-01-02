@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1167 | 2027-01-02 | U-307：A（T1208 進 main `230e4406`）；U-308：A、B、C → T1209 / T1210 研究、T1211 衝突標示（API） | T1208 / T1209 / T1210 / T1211 / PLAN-081 |
 | D1166 | 2027-01-02 | T1208 收單 DONE：WSL 遠端 Git 寫入 A 全 PASS、BUG-291 B PASS → BUG-291 CLOSED；模式 ① `ct-merge/T1208` `155a8131`，ff 待 U-307、PLAN-081 下一步 U-308 | T1208 / BUG-291 / PLAN-081 |
 | D1165 | 2027-01-02 | A-70：完成：安裝版 0.8.5-pre.8 → 派 T1208（WSL 遠端 Git 寫入＋BUG-291 安裝版） | T1208 |
 | D1164 | 2027-01-02 | `v0.8.5-pre.8` 已發佈（server-bundle release HTTP 500 後 rerun 全綠；文件 `ce7c9390`、Pages 綠、link-check 0 錯） | T1202 / T1204 / T1205 / PLAN-081 / BUG-291 |
@@ -1144,6 +1145,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1167 2027-01-02 16:32 — U-307：A；U-308：A、B、C：T1208 進 main，PLAN-081 開三張
+
+- U-307：A：第 5 步（`87c490ca..main` 只有 `_ct-workorders/**`）→ 整合分支再 `--no-ff` 合併 main → `--ff-only` → main = `230e4406`；`bea1556d` 是祖先。清理 T1208 worktree 與 `ct/T1208`、`ct-merge/T1208`；整合 worktree detached 在 main。
+- U-308：A、B、C（推薦 A）：T1209 研究 fetch / pull / push 與認證（不碰使用者憑證、暫存 HOME、不連真實遠端）；T1210 研究逐段 stage 與 diff 元件（不裝套件、量大小用 `npm view`）；T1211 衝突檔標示＋「在 VS Code 開啟」（只改 renderer，不新增 IPC）。三張 `affects_files` 不重疊（兩張研究只寫各自工單與報告）。
+- API 額度：T1211（implementation、S、只單元測試）→ `bat_whoami` 剩餘估計 USD 57.36 ≥ 15.21 → `credit: api`、`worker_question_timeout: 0`；T1209 / T1210 是 research → 訂閱。
 
 ---
 
