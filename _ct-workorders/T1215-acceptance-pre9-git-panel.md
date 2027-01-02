@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1215
 title: "安裝版自動化驗收（A-71）：0.8.5-pre.9 Git 面板 fetch / pull / push、拒絕回答 askpass、逐段 stage、衝突標示——本機視窗＋WSL 遠端視窗（＋SSH 遠端，能架才做）；隔離實例"
 type: verification
-status: PENDING
+status: IN_PROGRESS
+started_at: "2027-01-02T18:38:59+08:00"
+updated_at: "2027-01-02T18:38:59+08:00"
 repo: better-agent-terminal
 project: PLAN-081
 priority: P2
@@ -39,7 +41,7 @@ memory_overrides:
 
 ## 元資料
 - **工單編號**：T1215
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **建立時間**：2027-01-02 18:37 (UTC+8)
 - **intervention_type**：context-dependent
 
