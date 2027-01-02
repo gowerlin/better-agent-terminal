@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1178 | 2027-01-02 | U-313：A（T1213 進 main `5bf61ff1`）；U-314：A：push、觸發 `0.8.5-pre.9`（run `53282085585`） | T1213 / PLAN-081 |
 | D1177 | 2027-01-02 | T1213 收單 DONE（API USD 6.86）：逐段 stage / unstage P1；模式 ① `ct-merge/T1213` `8ad3aeab`，ff 待 U-313；發版 U-314 | T1213 / PLAN-081 |
 | D1176 | 2027-01-02 | U-312：A：T1212 進 main `aecd84d1`、分支與 worktree 已刪；開 T1213 逐段 stage P1（API 額度、期末放寬） | T1212 / T1213 / PLAN-081 |
 | D1175 | 2027-01-02 | T1212 收單 DONE：Git 面板 fetch / pull / push＋拒絕回答 askpass；模式 ① `ct-merge/T1212` `ecde94fb`，ff 待 U-312 | T1212 / PLAN-081 |
@@ -1155,6 +1156,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1178 2027-01-02 18:04 — U-313：A；U-314：A：T1213 進 main、發 `0.8.5-pre.9`
+
+- 使用者：「U-313：A」「U-314：A」。T1213：SHA 比對 ⑤ `786d15c8..main` 只改 `_ct-workorders/**` → 整合 worktree `--no-ff main` → `5bf61ff1`，產品樹與 `8ad3aeab` 相同；`--ff-only` 成功、④ `main` = `5bf61ff1`；detach、`worktree remove` T1213、`git branch -d ct/T1213 ct-merge/T1213`。
+- push 前掃描（D176，`.private/` 對照表全部樣式＋金鑰樣式）：追蹤檔只命中 3 行 `_decision-log.md` 的 `gower` 誤判說明（已在 `origin/main`，同 D895）；42 個 commit 新增的行與 commit 訊息 0 筆。push `f0839b1b..5bf61ff1`。
+- 觸發 `pre-release.yml -f version=0.8.5-pre.9`（run `53282085585`，head `5bf61ff1`）。`0.8.5-pre.9` 是這條預覽版線最後一版（`-pre.N` 最多到 pre.9），下一版要改版號線並先與使用者確認。NSIS 重裝驗收：本版不需要（沒改 `build/installer.nsh`、holder、quit 路徑；T1212 只在 `extraResources` 加一個 helper 腳本）。
+- 發版後：安裝版自動化驗收（SSH / Docker 遠端 fetch / pull / push 與逐段 stage、askpass 腳本在安裝目錄與 server bundle 可執行、實機版面）。
 
 ---
 
