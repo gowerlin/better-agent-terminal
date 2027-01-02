@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1179 | 2027-01-02 | `v0.8.5-pre.9` 已發佈（macOS runner 排不到 → rerun 一次全綠）；更版重點、三文件、`npm version` 於 `3b1b8226`；Pages 綠、link-check 1902 / 0 → A-71 安裝後安裝版自動化驗收 | T1211 / T1212 / T1213 / PLAN-081 |
 | D1178 | 2027-01-02 | U-313：A（T1213 進 main `5bf61ff1`）；U-314：A：push、觸發 `0.8.5-pre.9`（run `53282085585`） | T1213 / PLAN-081 |
 | D1177 | 2027-01-02 | T1213 收單 DONE（API USD 6.86）：逐段 stage / unstage P1；模式 ① `ct-merge/T1213` `8ad3aeab`，ff 待 U-313；發版 U-314 | T1213 / PLAN-081 |
 | D1176 | 2027-01-02 | U-312：A：T1212 進 main `aecd84d1`、分支與 worktree 已刪；開 T1213 逐段 stage P1（API 額度、期末放寬） | T1212 / T1213 / PLAN-081 |
@@ -1156,6 +1157,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1179 2027-01-02 18:30 — `v0.8.5-pre.9` 發佈
+
+- CI run `53282085585` attempt 1：`build (macos-latest, mac)` 以「The job was not acquired by Runner of type hosted even after multiple attempts」「macOS arm64 runners may experience longer queue times」取消，其他 job 全綠、release skipped；`gh run rerun --failed` attempt 2 全綠、release 建立（publishedAt 2027-01-02T10:27:39Z，prerelease；四個安裝檔大小與 pre.8 相同；`server-bundle-v0.8.5-pre.9` 7 個附件）。
+- `gh release edit --notes-file` 寫入更版重點（新增：fetch / pull / push、不經手密碼的拒絕回答 askpass、逐段暫存、衝突標示；更新：簽章 commit 180 s；已知事項：遠端需 bat-server 同版、SSH / Docker 未實機、只能整檔的情況、GCM 視窗 60 s）。CHANGELOG `[0.8.5-pre.9]`、release-note 最上方、README 三處 Git 面板描述、`npm version 0.8.5-pre.9` → `3b1b8226`，push 前掃描 0 筆。Pages run `53284794435` 綠（build / deploy / link-check），link-check 1902 / 0 錯，首頁 0.8.5-pre.9。NSIS 重裝驗收：本版不需要。
+- 下一步：A-71（安裝 pre.9）→ 安裝版自動化驗收工單（SSH / Docker 遠端 Git 面板 fetch / pull / push 與逐段 stage、askpass 腳本在安裝目錄與 server bundle 可執行、實機版面）。`0.8.5-pre.N` 線已用完，下一版要換版號線並先問使用者。
 
 ---
 
