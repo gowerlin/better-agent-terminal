@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: index
 id: _bug-tracker
 index_kind: bugs
-generated_at: "2027-01-02T15:26:04+08:00"
+generated_at: "2027-01-02T16:30:41+08:00"
 generator: control-tower-sync
 source_globs:
   - _ct-workorders/BUG-*.md
@@ -14,19 +14,19 @@ total: 24
 breakdown:
   OPEN: 1
   FIXING: 0
-  FIXED: 3
+  FIXED: 2
   VERIFY: 0
-  CLOSED: 20
+  CLOSED: 21
   WONTFIX: 0
 ---
 
 # Bug Tracker
 
 > ⚠️ 此文件由 `*sync` 自動生成，請勿手動編輯。
-> 最後同步：2027-01-02 15:26 (UTC+8) — BUG-291 FIXED（T1205）
+> 最後同步：2027-01-02 16:30 (UTC+8) — BUG-291 CLOSED（T1208 安裝版驗收）
 
 ## 統計
-- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 3 | 🧪 Verify: 0 | 🚫 Closed: 20 | ⛔ Won't Fix: 0 | **Total: 24**
+- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 21 | ⛔ Won't Fix: 0 | **Total: 24**
 
 ## 🔴 Open / 處理中
 
@@ -44,7 +44,6 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
-| BUG-291 | claude 2.1.354 起信任畫面改版，T1097 的信任提示偵測永遠判定不到（沒有 `launch-suspect` / ⚠️；BUG-272 回歸） | 🟢 Low | 2027-01-02 15:15 | T1203, T1205 | [BUG-291](BUG-291-claude-trust-prompt-markers-outdated.md) |
 | BUG-282 | 從「被中斷的 agent 分頁」一鍵恢復的 claude 分頁若沒回報 SessionStart，下次關機的結束紀錄仍沒有 session id | 🟢 Low | 2026-12-18 10:07 |  | [BUG-282](BUG-282-resumed-tab-no-session-id-on-shutdown.md) |
 | BUG-269 | macOS 預設的 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成整個退回軟體繪圖，視窗開著時 GPU 程序持續 76～100% CPU | 🟡 Medium | 2026-12-09 12:20 |  | [BUG-269](BUG-269-macos-disable-skia-graphite-forces-software-compositing.md) |
 
@@ -58,6 +57,7 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 關閉時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
+| BUG-291 | claude 2.1.354 起信任畫面改版，T1097 的信任提示偵測永遠判定不到（沒有 `launch-suspect` / ⚠️；BUG-272 回歸） | 🟢 Low | 2027-01-02 16:30 | T1203, T1205, T1208 | [BUG-291](BUG-291-claude-trust-prompt-markers-outdated.md) |
 | BUG-290 | renderer 卡住、當掉或重新載入時，helper 派工的新分頁與 `--close-worker` 的關閉請求沒被處理就遺失（Worker 的 PTY 還在跑但沒有分頁） | 🟡 Medium | 2027-01-02 14:56 | T1198, T1200 | [BUG-290](BUG-290-external-tab-events-lost-when-renderer-hangs.md) |
 | BUG-289 | 系統認可記憶體用完後 BAT 畫面（renderer）卡住、記憶體恢復也沒自己恢復，只能結束整個 BAT（Windows，`v0.8.5-pre.6`） | 🟡 Medium | 2027-01-02 14:56 | T1196, T1200 | [BUG-289](BUG-289-renderer-hang-after-commit-memory-exhaustion.md) |
 | BUG-288 | 回答 Terminal Server Recovery 提示後，helper 派工仍持續回 `RECOVERY_PENDING`（exit 1、不建分頁），主程式沒有重開；新開的終端主畫面空白 | 🔴 High | 2026-12-27 21:11 | T1182, T1185, T1189 | [BUG-288](BUG-288-recovery-pending-persists-after-answer.md) |

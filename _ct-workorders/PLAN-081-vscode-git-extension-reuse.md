@@ -45,6 +45,7 @@ PLAN-014（DROPPED，T0152 2026-04-17）否決的是「BAT 載入任意 VS Code 
 |---|---|---|
 | T1199 | 研究：可行路線、授權、API 依賴、功能差距、工作量與維護成本、推薦 | DONE（`6b0c606c`，D1146） |
 | T1202 | PoC（路線 C）：移植 `git.ts` 的 status / add / reset / commit，Git 面板 stage / unstage / commit，本機與 headless 共用 | DONE（`5aa734d9`，D1157；經 T1207 進 main `44d579e9`，D1162；WSL 遠端與安裝版驗收 T1208 等 pre.8） |
+| T1208 | 安裝版 `0.8.5-pre.8` 自動化驗收：WSL 遠端 Git 面板 stage → unstage → commit → amend（＋BUG-291） | DONE（`ct/T1208` `bea1556d`，D1166）：A 全 PASS |
 
 ## T1199 結論（2027-01-02）
 
@@ -55,3 +56,4 @@ PLAN-014（DROPPED，T0152 2026-04-17）否決的是「BAT 載入任意 VS Code 
 - **授權沒有阻礙**：Code - OSS 與 `extensions/git` 都是 MIT；要保留版權聲明、拿掉遙測、不用 Microsoft 發行的 VS Code Server 執行檔。
 - **推薦**：短期維持現狀（E）；要在 BAT 補寫入型 git 功能時走 C。PoC（stage / unstage / commit）約 1～2 人週。
 - 下一步交使用者決定（U-299）→ U-299：C（D1148）：現在開 PoC T1202。PoC 之後再決定 askpass（fetch / pull / push）、逐段 stage（要不要引入 diff 元件）與衝突處理。
+- 2027-01-02 16:30：PoC 隨 `0.8.5-pre.8` 發佈（D1164），安裝版 WSL 遠端驗收 T1208 PASS（D1166）→ 下一步交使用者（U-308）。
