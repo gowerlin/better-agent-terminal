@@ -158,7 +158,7 @@ reminders:
 - 15:46 push `543b0c8f..d560137d`、觸發 pre-release run `53268032972`；16:10 `release` job 建 server-bundle release HTTP 500（GitHub 狀態正常）→ `rerun --failed` → 16:13 全綠；16:09 `v0.8.5-pre.8`（4 檔）、`server-bundle-v0.8.5-pre.8`（7 檔）；更版重點寫入、三文件＋`npm version` `ce7c9390` push；Pages `53270878489` 綠、link-check 1897 / 0、首頁 0.8.5-pre.8（D1164）→ A-70 安裝後派 T1208
 - 16:17 A-70：完成（D1165）：安裝版 helper / exe / `resources/package.json` 皆 0.8.5-pre.8 → 派 T1208（worktree、訂閱）；16:17 `started:`（`ct/T1208`，base `4db4d9d4`）
 - 16:30 T1208 DONE（`ct/T1208` `bea1556d`，D1166）：安裝版 0.8.5-pre.8＋`server-bundle-v0.8.5-pre.8`，A（WSL 遠端 stage / unstage / commit / amend、路徑轉換、日誌）全 PASS、B（BUG-291）PASS → BUG-291 CLOSED；Worker 分頁 `--worktree keep` 回收；模式 ① `ct-merge/T1208` `155a8131` → U-307（ff）、U-308（PLAN-081 下一步）
-- 16:32 U-307：A、U-308：A、B、C（D1167）：同步 main 後 ff → main = `230e4406`（含 `bea1556d`），`ct/T1208`、`ct-merge/T1208` 與 worktree 已刪；開 T1209（研究 fetch / pull / push 與認證，M、訂閱、不隔離）、T1210（研究逐段 stage 與 diff 元件，M、訂閱、不隔離）、T1211（衝突檔標示＋「在 VS Code 開啟」，S、worktree、API 上限 USD 15.21，剩餘估計 57.36）
+- 16:32 U-307：A、U-308：A、B、C（D1167）：同步 main 後 ff → main = `230e4406`（含 `bea1556d`），`ct/T1208`、`ct-merge/T1208` 與 worktree 已刪；開 T1209（研究 fetch / pull / push 與認證，M、訂閱、不隔離）、T1210（研究逐段 stage 與 diff 元件，M、訂閱、不隔離）、T1211（衝突檔標示＋「在 VS Code 開啟」，S、worktree、API 上限 USD 15.21，剩餘估計 57.36）；16:34 三張都派出、`started:`（T1211 `ct/T1211` base `28af100b`）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
