@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1211
 title: "Git 面板小修（PLAN-081）：衝突檔在變更清單加「衝突」標示與說明，提供「在 VS Code 開啟」處理；未追蹤檔標示與說明一併核對"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
+started_at: "2027-01-02T16:34:27+08:00"
+updated_at: "2027-01-02T16:34:27+08:00"
 repo: better-agent-terminal
 project: PLAN-081
 priority: P2
@@ -48,7 +50,7 @@ memory_overrides:
 
 ## 元資料
 - **工單編號**：T1211
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **建立時間**：2027-01-02 16:32 (UTC+8)
 - **intervention_type**：context-dependent
 
