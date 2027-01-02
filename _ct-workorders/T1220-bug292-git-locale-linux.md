@@ -4,7 +4,7 @@ schema_kind: workorder
 id: T1220
 title: "BUG-292 修正：Linux 主機上 Git 面板的 git 子程序 `LC_ALL` / `LANG` 改用 `C.UTF-8`，git 失敗原文不再多一行 bash setlocale 警告"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: BUG-292
 priority: P3
@@ -13,6 +13,8 @@ isolation: worktree
 credit: api
 api_max_budget_usd: 11.27
 created_at: "2027-01-02T19:20:31+08:00"
+started_at: "2027-01-02T19:25:06+08:00"
+updated_at: "2027-01-02T19:25:06+08:00"
 depends_on: []
 related:
   - "D1188（開單）；BUG-292 單（原因已由 T1215 查證：`electron/git/vscode-git/git.ts` 約 568–569 行固定 `LC_ALL` / `LANG=en_US.UTF-8`，Linux bat-server 的 child_process fd guard 以 `/bin/bash` 包裝子程序，distro 沒有 `en_US.UTF-8` 時 bash 印警告）"
@@ -43,9 +45,9 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1220
 - **任務名稱**：BUG-292 修正
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **建立時間**：2027-01-02 19:20 (UTC+8)
-- **開始時間**：（Worker 填）
+- **開始時間**：2027-01-02 19:25 (UTC+8)
 - **完成時間**：（Worker 填）
 - **intervention_type**：fire-and-forget
 - **affects_files**：見 frontmatter
