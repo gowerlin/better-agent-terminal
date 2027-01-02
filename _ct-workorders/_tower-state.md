@@ -7,8 +7,8 @@ inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2027-01-02T14:40:58+08:00"
 session: "2027-01-02 14:40 第一百八十七 session 開工：CT 6.16.0、BAT 安裝版 0.8.5-pre.7；熱區 110 張全 DONE；BMad-Guide 塔台仍不在線（A-67）；週清查逾期 1 天"
 next_ids:
-  workorder: "T1201"
-  decision: "D1145"
+  workorder: "T1202"
+  decision: "D1146"
   bug: "BUG-291"
   plan: "PLAN-082"
   user: "U-299"
@@ -135,6 +135,7 @@ reminders:
 - pre.7 已於第一百八十六 session 發佈（D1141），下方「先發 pre.7」為已完成的舊交接
 - 14:42 使用者 `*PLAN` 研究 VS Code git 延伸模組用到 BAT → PLAN-081（IDEA）＋研究工單 T1199（M、訂閱、不隔離、唯讀；報告 `_ct-workorders/research/T1199-vscode-git-extension-reuse.md`）；與 PLAN-014 / T0152 的差別：只看 MIT 的內建 `extensions/git`（D1142）；14:44 派 T1199（claude-cli、`started:`）
 - 14:44 A-67：完成（D1143，回覆檔已轉交 BMad-Guide，等 CT 開聯合驗收）；A-68：完成（D1144）→ T1200 安裝版自動化驗收 BUG-289 / 290（worktree、訂閱）；14:46 派 T1200（`ct/T1200`，base `259e514b`，`started:`）
+- 14:47 使用者「開這週的日誌清查工單」→ T1201（PLAN-067 第 6 次，research、S、訂閱、不隔離、唯讀；範圍 2026-12-24 20:14Z 起，重點 T1180 降噪效果、啟動 `version=`、BUG-282、pre.4～pre.7 新功能紀錄；排除 T1200 隔離實例，D1145）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
