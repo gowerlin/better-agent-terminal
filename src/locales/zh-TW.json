@@ -811,6 +811,29 @@
         "NOT_FOUND": "這個操作已經結束。",
         "STALE": "讀取 diff 之後檔案已變更。",
         "WHOLE_FILE_ONLY": "這個檔案只能整檔暫存 / 取消暫存。"
+      },
+      "ai": {
+        "button": "AI 訊息",
+        "hint": "用 Claude（你的訂閱帳號、Haiku）依已暫存的變更產生 commit 訊息。已暫存的 diff 會送給 Claude。只填入提交框，不會提交。",
+        "nothingStaged": "先暫存檔案，才能用 AI 產生訊息",
+        "unsupported": "這台主機的 BAT 太舊，不支援 AI 產生訊息（請更新 bat-server）",
+        "running": "產生訊息中…",
+        "replaceConfirm": "要用 AI 產生的訊息取代提交框裡的文字嗎？",
+        "replace": "取代",
+        "keep": "保留原文",
+        "error": {
+          "INVALID_ARGS": "AI 訊息：請求格式不正確",
+          "FORBIDDEN": "AI 訊息：這個視窗不能使用",
+          "NOTHING_STAGED": "AI 訊息：沒有已暫存的檔案",
+          "BUSY": "AI 訊息：已經在產生中",
+          "CANCELLED": "已取消 AI 訊息",
+          "TIMEOUT": "AI 訊息：Claude 逾時沒有回應",
+          "EMPTY_RESULT": "AI 訊息：Claude 沒有回傳文字",
+          "CLAUDE_ERROR": "AI 訊息失敗：{{detail}}",
+          "auth": "AI 訊息：Claude 尚未登入。請先在 Claude 分頁登入一次（/login）再試。",
+          "limit": "AI 訊息：Claude 用量已達上限，請稍後再試。",
+          "cliTooOld": "AI 訊息：Claude CLI 版本太舊，不支援這個模型（需要 {{version}} 以上）。"
+        }
       }
     },
     "remote": {

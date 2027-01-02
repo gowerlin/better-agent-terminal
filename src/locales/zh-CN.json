@@ -811,6 +811,29 @@
         "NOT_FOUND": "这个操作已经结束。",
         "STALE": "读取 diff 之后文件已变更。",
         "WHOLE_FILE_ONLY": "这个文件只能整个暂存 / 取消暂存。"
+      },
+      "ai": {
+        "button": "AI 信息",
+        "hint": "用 Claude（你的订阅账号、Haiku）根据已暂存的变更生成 commit 信息。已暂存的 diff 会发送给 Claude。只填入提交框，不会提交。",
+        "nothingStaged": "先暂存文件，才能用 AI 生成信息",
+        "unsupported": "这台主机的 BAT 太旧，不支持 AI 生成信息（请更新 bat-server）",
+        "running": "生成信息中…",
+        "replaceConfirm": "要用 AI 生成的信息替换提交框里的文字吗？",
+        "replace": "替换",
+        "keep": "保留原文",
+        "error": {
+          "INVALID_ARGS": "AI 信息：请求格式不正确",
+          "FORBIDDEN": "AI 信息：这个窗口不能使用",
+          "NOTHING_STAGED": "AI 信息：没有已暂存的文件",
+          "BUSY": "AI 信息：已经在生成中",
+          "CANCELLED": "已取消 AI 信息",
+          "TIMEOUT": "AI 信息：Claude 超时没有响应",
+          "EMPTY_RESULT": "AI 信息：Claude 没有返回文字",
+          "CLAUDE_ERROR": "AI 信息失败：{{detail}}",
+          "auth": "AI 信息：Claude 尚未登录。请先在 Claude 标签页登录一次（/login）再试。",
+          "limit": "AI 信息：Claude 用量已达上限，请稍后再试。",
+          "cliTooOld": "AI 信息：Claude CLI 版本太旧，不支持这个模型（需要 {{version}} 以上）。"
+        }
       }
     },
     "remote": {

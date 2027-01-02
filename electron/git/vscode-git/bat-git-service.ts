@@ -24,6 +24,11 @@
  * sends hunk indexes and the host's `diffId` only (never content); the host re-reads the diff and refuses
  * with `STALE` when it changed. Raw bytes throughout (`execBuffer`); `hash-object -w --stdin` 🔴 without
  * `--path`. Logged as `[git-write] file-diff|stage-hunks|unstage-hunks files=1 …` (no path, no content).
+ *
+ * T1214 (PLAN-081): `git:commit-context` — read only: the staged numstat, the staged diff cut to
+ * `GIT_COMMIT_CONTEXT_DIFF_MAX_CHARS` and the last `GIT_COMMIT_CONTEXT_SUBJECTS` commit subjects, the input of
+ * the AI commit message (electron/git-commit-message.ts, local main process). Logged as
+ * `[git-write] commit-context files=<n> …` (no path, no diff, no subject).
  */
 import { createHash } from 'crypto'
 import { promises as fsp } from 'fs'
@@ -42,6 +47,7 @@ import type {
   GitRemoteOp, GitRemoteOpResult, GitRemoteProgress, GitSyncState, GitSyncStateResult, GitWriteCode, GitWriteFailure,
   GitWriteResult,
   GitDiffHunk, GitDiffLine, GitDiffSide, GitFileDiffResult, GitWholeFileReason,
+  GitCommitContextFile, GitCommitContextResult,
 } from '../../../src/components/git-panel/git-write-types'
 
 /**
@@ -99,7 +105,45 @@ export interface GitWriteServiceOptions {
   platform?: NodeJS.Platform
 }
 
-export type GitWriteOp = 'changes' | 'stage' | 'unstage' | 'commit' | 'file-diff' | 'stage-hunks' | 'unstage-hunks'
+export type GitWriteOp = 'changes' | 'stage' | 'unstage' | 'commit' | 'file-diff' | 'stage-hunks' | 'unstage-hunks' | 'commit-context'
+
+/** T1214: `git:commit-context` sends at most this many characters of the staged diff (cut at a line boundary). */
+export const GIT_COMMIT_CONTEXT_DIFF_MAX_CHARS = 60_000
+/** T1214: a staged diff over this many bytes is not read at all (the numstat summary only, `truncated: true`). */
+export const GIT_COMMIT_CONTEXT_READ_MAX_BYTES = 4 * 1024 * 1024
+/** T1214: at most this many files in the numstat summary. */
+export const GIT_COMMIT_CONTEXT_MAX_FILES = 300
+/** T1214: this many recent commit subjects (the style examples). */
+export const GIT_COMMIT_CONTEXT_SUBJECTS = 20
+/** T1214: each subject is cut to this many characters. */
+export const GIT_COMMIT_CONTEXT_SUBJECT_MAX_CHARS = 200
+
+/** T1214: `diff` cut to `max` characters at the last line break before it; `truncated` when anything was cut. */
+export function truncateDiff(diff: string, max: number = GIT_COMMIT_CONTEXT_DIFF_MAX_CHARS): { diff: string; truncated: boolean } {
+  if (diff.length <= max) return { diff, truncated: false }
+  const cut = diff.slice(0, max)
+  const nl = cut.lastIndexOf('\n')
+  return { diff: nl > 0 ? cut.slice(0, nl + 1) : cut, truncated: true }
+}
+
+/** T1214: `git diff --cached --numstat -z` → files (binary: `-\t-`). Renames (`-z` gives old and new as two fields) keep the new path. */
+export function parseNumstatZ(out: string): GitCommitContextFile[] {
+  const fields = out.split('\0')
+  const files: GitCommitContextFile[] = []
+  for (let i = 0; i < fields.length; i++) {
+    const m = /^(-|\d+)\t(-|\d+)\t([\s\S]*)$/.exec(fields[i])
+    if (!m) continue
+    let filePath = m[3]
+    if (filePath === '') {
+      // rename / copy: `<a>\t<d>\t\0<old>\0<new>\0`
+      filePath = fields[i + 2] ?? fields[i + 1] ?? ''
+      i += 2
+    }
+    const binary = m[1] === '-' && m[2] === '-'
+    files.push({ path: filePath, added: binary ? 0 : Number(m[1]), deleted: binary ? 0 : Number(m[2]), binary })
+  }
+  return files
+}
 
 /** T1213: a diff (or blob) over this many bytes is whole-file only — the 5 MB of `git:diff`. */
 export const GIT_FILE_DIFF_MAX_BYTES = 5 * 1024 * 1024
@@ -197,6 +241,8 @@ export interface GitWriteService {
   stage(cwd: unknown, paths: unknown): Promise<GitWriteResult>
   unstage(cwd: unknown, paths: unknown): Promise<GitWriteResult>
   commit(cwd: unknown, message: unknown, options?: unknown): Promise<GitCommitResult>
+  /** T1214: staged summary + cut staged diff + recent subjects (read only; the AI commit message input). */
+  commitContext(cwd: unknown): Promise<GitCommitContextResult>
   /** T1212 */
   syncState(cwd: unknown): Promise<GitSyncStateResult>
   /** T1212: `owner` = the caller (window / connection); progress and cancel answer only their owner. */
@@ -510,6 +556,47 @@ export function createGitWriteService(opts: GitWriteServiceOptions): GitWriteSer
       })
     },
     stage: (cwd, paths) => writePaths('stage', cwd, paths),
+    commitContext(cwd) {
+      let count = 0
+      return timed<GitCommitContextResult>('commit-context', () => count, async () => {
+        if (typeof cwd !== 'string' || !cwd) return fail('INVALID_ARGS')
+        const repository = await openRepository(cwd)
+        if (!(repository instanceof Repository)) return repository
+        // Read only: no index lock (`--no-optional-locks`), fixed diff options (not color / external diff / textconv).
+        const diffArgs = ['--no-optional-locks', 'diff', '--cached', ...GIT_FILE_DIFF_ARGS]
+        const numstat = (await repository.execBuffer([...diffArgs, '--numstat', '-z'], { timeoutMs: timeouts.diff, log: false })).stdout.toString('utf8')
+        const all = parseNumstatZ(numstat)
+        count = all.length
+        let diff = ''
+        let truncated = false
+        if (all.length > 0) {
+          try {
+            const raw = (await repository.execBuffer(diffArgs, { timeoutMs: timeouts.diff, maxStdoutBytes: GIT_COMMIT_CONTEXT_READ_MAX_BYTES, log: false })).stdout
+            ;({ diff, truncated } = truncateDiff(raw.toString('utf8')))
+          } catch (err) {
+            if (!(err instanceof GitError && err.gitErrorCode === BatGitErrorCodes.OutputTooLarge)) throw err
+            diff = ''
+            truncated = true
+          }
+        }
+        let recentSubjects: string[] = []
+        try {
+          const out = (await repository.exec(['log', '-n', String(GIT_COMMIT_CONTEXT_SUBJECTS), '--no-color', '--format=%s'], { timeoutMs: timeouts.read, log: false })).stdout
+          recentSubjects = out.split(/\r?\n/).map(l => l.trim()).filter(Boolean).slice(0, GIT_COMMIT_CONTEXT_SUBJECTS)
+            .map(l => (l.length > GIT_COMMIT_CONTEXT_SUBJECT_MAX_CHARS ? l.slice(0, GIT_COMMIT_CONTEXT_SUBJECT_MAX_CHARS) : l))
+        } catch {
+          recentSubjects = [] // no commits yet (unborn HEAD)
+        }
+        return {
+          ok: true as const,
+          files: all.slice(0, GIT_COMMIT_CONTEXT_MAX_FILES),
+          filesTruncated: all.length > GIT_COMMIT_CONTEXT_MAX_FILES,
+          diff,
+          truncated,
+          recentSubjects,
+        }
+      })
+    },
     fileDiff(cwd, filePath, side) {
       return timed<GitFileDiffResult>('file-diff', () => 1, async () => {
         const s = sideOf(side)

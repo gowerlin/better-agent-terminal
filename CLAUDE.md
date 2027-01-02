@@ -280,8 +280,8 @@
 - ✅ 用 `execFile` 或 `spawn` + array args（既有 `electron/docker-detect.ts` / `electron/claude-resolver.ts` 為範本）
 - ❌ 禁用 `child_process.exec` 模板字串呼叫（shell injection 風險；`execSync` 僅限 hardcoded 命令無 user input 的場景，如 `electron/codex-agent-manager.ts`）
 - 任何外部輸入（distro / container name / profileId / path）使用前必過 regex `/^[a-zA-Z0-9._-]+$/` 白名單
-- timeout 必設（建議 5s for 同步 detect / 30s for IO 操作）
-- 注意：security hook 提示的 `src/utils/execFileNoThrow.ts` 在本專案**不存在**（hook 是泛用建議），沿用 Node 內建 `child_process.execFile` 即可
+- timeout 必設（同步 detect 5 s、IO 30 s）
+- security hook 提示的 `src/utils/execFileNoThrow.ts` 本專案沒有（泛用建議），用 Node 內建 `child_process.execFile`
 
 ## Git 面板的寫入操作（PLAN-081 / T1202）
 
@@ -289,15 +289,16 @@
 - 🔴 channel 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；`spawn`＋timeout、`GIT_TERMINAL_PROMPT=0`、Windows `-c core.longpaths=true`；路徑在 `--` 後且須在 repo 內，內容走 stdin；日誌不記路徑、內容、URL。
 - 🔴 遠端操作與 commit 加「拒絕回答」askpass（`refusingAskpassEnv`）；不 force push、不自動 fetch。
 - 🔴 逐段：host 重建 index blob（`rebuildBlob`，不符 `STALE`），`hash-object` 不帶 `--path`，只收 hunk 索引＋`diffId`。
+- 🔴 AI 訊息：host `git:commit-context` 讀 staged diff，本機 `git-ai:*`（`ipcMain.handle`）用訂閱＋Haiku 跑無工具 query（`settingSources: []`、不帶 API key），只填提交框（`electron/git-commit-message.ts`）。
 - 唯一實作：`electron/git/vscode-git/`、`src/components/git-panel/`；[docs](docs/agent-guide/git-write-operations.md)。
 
 
 ## Sub-agent / Active Tasks Tracking
 
-- The Claude Agent SDK does **NOT** reliably emit `task_started` / `task_progress` / `task_notification` system messages.
-- We track Agent/Task tools from `tool_use` blocks directly in `session.activeTasks` (in `claude-agent-manager.ts`).
-- `stopTask()` falls back to using `toolUseId` as `task_id` when no mapping exists.
-- Tool results for Agent/Task must clean up `activeTasks` entries.
+- The SDK does **not** reliably emit `task_started` / `task_progress` / `task_notification`.
+- Agent/Task tools are tracked from `tool_use` blocks in `session.activeTasks` (`claude-agent-manager.ts`).
+- `stopTask()` uses `toolUseId` as `task_id` when unmapped.
+- Agent/Task tool results clean up `activeTasks`.
 - 例外：背景子代理（T0759 / BUG-190）的 tool_result 只是啟動通知，項目保留到 `task_notification`（卡片標 `[completed]` / `[failed]` / `[stopped]`），上限是 query 結束；🔴 主回合 `result` 不清。唯一實作 `applyToolResult`（`electron/claude-agent-manager.ts`）、卡片標示 `src/lib/agent-task-label.ts`；見 [docs](docs/agent-guide/claude-agent-sdk-cli.md)「Claude 面板的背景子代理」。
 - 背景子代理執行中送出訊息（T0769 / BUG-192，D214）：T0815 起併入下一點，本路徑只留給 `system/init` 沒有 `msg_lifecycle_v1` 的 CLI（`lifecycleReceipts === false`）。🔴 背景子代理執行中不得 `abort()` 或另開 query；見 docs「Claude 面板：背景子代理執行中送出訊息」。
 - 主回合中送出排進同一個 query（T0815 / PLAN-058 W0，D259）：`streamInput` 送進目前的 query（每則帶 `uuid`），等 `command_lifecycle` `queued` 回執（2 s），沒有就排隊、query 結束後 resume 送出；面板「待送」＋取消。🔴 不 abort、不另開 query、不清權限 / 提問卡、不加「已中斷」前綴、不送空白訊息；同一則不得送兩次（以 uuid 去重）。`Query.cancelAsyncMessage` 只經 `cancelSdkQueuedMessage`，SDK 升版必跑 `electron/__tests__/claude-send-during-turn.test.ts`。唯一實作 `sendIntoRunningQuery` / `onCommandLifecycle` / `fallbackPendingSend`（`electron/claude-agent-manager.ts`）、`queuedNoteKey` / `keepsStreamingAfterResult`（`src/types/claude-agent.ts`）。見 docs「Claude 面板：主回合中送出排進同一個 query」。
@@ -305,13 +306,13 @@
 
 ## React Rendering
 
-- Use `flushSync` from `react-dom` for Agent/Task tool state changes (`setMessages` in `onToolUse` and `onToolResult`) to prevent rendering delays from React 18 batching during streaming.
-- Do NOT use `flushSync` for regular tool calls — only for state changes that affect the active tasks bar visibility.
+- Use `flushSync` (`react-dom`) for Agent/Task tool state changes (`setMessages` in `onToolUse` / `onToolResult`) to avoid React 18 batching delays while streaming.
+- Not for regular tool calls — only for state changes that affect the active tasks bar.
 
 ## Status Line
 
-- Our status line implementation is superior to external alternatives (e.g., ccstatusline). Do not replace it.
-- Items: `STATUSLINE_ITEMS` (`src/types/index.ts`), with custom colors, zones and templates.
+- Our status line beats external alternatives (e.g., ccstatusline); do not replace it.
+- Items: `STATUSLINE_ITEMS` (`src/types/index.ts`) with colors, zones, templates.
 - Usage polling: Chrome session key first, OAuth fallback (stricter rate limits).
 
 ## Claude Agent SDK / CLI

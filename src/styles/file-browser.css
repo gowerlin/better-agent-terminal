@@ -581,6 +581,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap; /* T1214: the AI replace confirm takes its own line */
 }
 
 .git-commit-amend {
@@ -605,6 +606,48 @@
 .git-commit-btn:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* T1214: "AI message" left of the commit button (AiCommitMessageButton) */
+.git-ai-btn,
+.git-ai-running {
+  margin-left: auto;
+}
+
+.git-ai-btn,
+.git-ai-cancel-btn,
+.git-ai-confirm button {
+  padding: 3px 8px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.git-ai-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.git-ai-running {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.git-ai-confirm {
+  order: 10;
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary);
 }
 
 .git-write-error,

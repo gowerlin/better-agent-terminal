@@ -372,6 +372,9 @@ export function registerGitHandlers(register: HandlerRegistrar, deps: GitHandler
   register('git:stage-hunks', async (ctx, cwd: unknown, filePath: unknown, side: unknown, diffId: unknown, hunks: unknown) => (
     ctx.helper ? HELPER_REFUSED : gitWrite.stageHunks(cwd, filePath, side, diffId, hunks)
   ))
+  // T1214 (PLAN-081): read only — staged summary, cut staged diff, recent subjects (the AI commit message input;
+  // Claude runs in the local main process, electron/git-commit-message.ts). Same rule as T1202.
+  register('git:commit-context', async (ctx, cwd: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.commitContext(cwd)))
   register('git:commit', async (ctx, cwd: unknown, message: unknown, options: unknown) => (
     ctx.helper ? HELPER_REFUSED : gitWrite.commit(cwd, message, options)
   ))

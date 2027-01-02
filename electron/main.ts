@@ -90,7 +90,10 @@ if (process.platform === 'win32') {
 
 import { PtyManager, createWindowBroadcastEmit, killOrphanPtyProcesses, type PtyManagerDeps } from './pty-manager'
 import { configureRuntimeRouter, getRuntimeSettingsSnapshot, resolveClaudeRuntime } from './claude-runtime-router'
-import { ClaudeAgentManager, createElectronClaudeEmit, createElectronNotifier, type ClaudeAgentManagerDeps } from './claude-agent-manager'
+import { ClaudeAgentManager, createElectronClaudeEmit, createElectronNotifier, sdkSpawnEnv, type ClaudeAgentManagerDeps } from './claude-agent-manager'
+import { createCommitMessageGenerator, type GitAiQueryFn } from './git-commit-message'
+import { getNodeExecutable as getClaudeNodeExecutable, isElectronFallback as isClaudeElectronFallback } from './node-resolver'
+import { redactTerminalSecrets as redactGitAiSecrets } from '../src/lib/terminal-output-redaction'
 import { PickedWorkerAlertSounds, readWorkerAlertSound, workerAlertSoundExtension, WORKER_ALERT_PICKED_FILE } from './worker-alert-sound'
 import { WORKER_ALERT_SOUND_EXTENSIONS } from '../src/lib/worker-alerts'
 import { API_CREDIT_KEY_FILE, ApiCreditKeyStore } from './api-credit-key'
@@ -4146,6 +4149,44 @@ function registerLocalHandlers() {
   ipcMain.handle('api-credit-worker:status', async (): Promise<ApiCreditWorkerStatus> => {
     const settings = readApiCreditWorkerSettings()
     return { ...(await apiCreditLedger.usage(settings)), settings }
+  })
+  // T1214 (PLAN-081, electron/git-commit-message.ts): the Git panel's AI commit message. 🔴 Local only (ipcMain.handle,
+  // not registerHandler / PROXIED_CHANNELS / HELPER_CHANNEL_ROLES); Claude runs in this main process even for a remote
+  // window (its `git:commit-context` is read on the host). Subscription login, Haiku, one turn, no tools, no API key.
+  // One request per window; cancel answers only the window that started it.
+  const gitAiCommitMessages = createCommitMessageGenerator({
+    loadQuery: async () => (await import('@anthropic-ai/claude-agent-sdk')).query as unknown as GitAiQueryFn,
+    resolveRuntime: () => resolveClaudeRuntime(getRuntimeSettingsSnapshot()),
+    spawnEnv: (runtime, opts) => sdkSpawnEnv(runtime as Parameters<typeof sdkSpawnEnv>[0], opts),
+    nodeExecutable: getClaudeNodeExecutable,
+    electronFallback: isClaudeElectronFallback,
+    makeTempDir: () => fs.mkdtemp(path.join(os.tmpdir(), 'bat-git-ai-')),
+    removeTempDir: dir => fs.rm(dir, { recursive: true, force: true }),
+    redact: text => redactGitAiSecrets(text).text,
+    now: () => performance.now(),
+    log: line => logger.log(line),
+  })
+  const gitAiOwners = new Set<number>()
+  const gitAiOwnerOf = (sender: Electron.WebContents): string | null => {
+    if (!BrowserWindow.fromWebContents(sender)) return null
+    if (!gitAiOwners.has(sender.id)) {
+      gitAiOwners.add(sender.id)
+      const id = sender.id
+      sender.once('destroyed', () => {
+        gitAiOwners.delete(id)
+        gitAiCommitMessages.disposeOwner(String(id))
+      })
+    }
+    return String(sender.id)
+  }
+  ipcMain.handle('git-ai:commit-message', async (event, requestId: unknown, context: unknown) => {
+    const owner = gitAiOwnerOf(event.sender)
+    if (!owner) return { ok: false, code: 'FORBIDDEN' }
+    return gitAiCommitMessages.generate(owner, requestId, context)
+  })
+  ipcMain.handle('git-ai:cancel', (event, requestId: unknown) => {
+    const owner = gitAiOwnerOf(event.sender)
+    return owner ? gitAiCommitMessages.cancel(owner, requestId) : false
   })
   ipcMain.handle('api-credit-worker:calibrate', (_event, usd: unknown) => apiCreditLedger.calibrate(readApiCreditWorkerSettings(), usd))
 
