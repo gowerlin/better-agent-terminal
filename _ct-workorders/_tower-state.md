@@ -134,7 +134,7 @@ reminders:
 - 14:40 第一百八十七 session 開工：CT v6.16.0、BAT 安裝版 `0.8.5-pre.7`（helper `--version` 與 exe 皆是）；塔台 session `a2117250-f5ab-4531-8cc3-a5c80aa3b806`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4 MiB、`ctDecisionIndexArchive: 1`、API 額度剩餘估計 USD 29.94（本期到 2027-01-05）；熱區 110 張全 DONE；線上塔台只有 專案A，BMad-Guide · Tower 不在線（A-67 維持）；PLAN-067 週清查上次 2026-12-25、到期 2027-01-01
 - pre.7 已於第一百八十六 session 發佈（D1141），下方「先發 pre.7」為已完成的舊交接
 - 14:42 使用者 `*PLAN` 研究 VS Code git 延伸模組用到 BAT → PLAN-081（IDEA）＋研究工單 T1199（M、訂閱、不隔離、唯讀；報告 `_ct-workorders/research/T1199-vscode-git-extension-reuse.md`）；與 PLAN-014 / T0152 的差別：只看 MIT 的內建 `extensions/git`（D1142）；14:44 派 T1199（claude-cli、`started:`）
-- 14:44 A-67：完成（D1143，回覆檔已轉交 BMad-Guide，等 CT 開聯合驗收）；A-68：完成（D1144）→ T1200 安裝版自動化驗收 BUG-289 / 290（worktree、訂閱）
+- 14:44 A-67：完成（D1143，回覆檔已轉交 BMad-Guide，等 CT 開聯合驗收）；A-68：完成（D1144）→ T1200 安裝版自動化驗收 BUG-289 / 290（worktree、訂閱）；14:46 派 T1200（`ct/T1200`，base `259e514b`，`started:`）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
