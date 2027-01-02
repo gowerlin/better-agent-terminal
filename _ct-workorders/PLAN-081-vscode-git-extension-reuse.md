@@ -48,7 +48,7 @@ PLAN-014（DROPPED，T0152 2026-04-17）否決的是「BAT 載入任意 VS Code 
 | T1208 | 安裝版 `0.8.5-pre.8` 自動化驗收：WSL 遠端 Git 面板 stage → unstage → commit → amend（＋BUG-291） | DONE（`ct/T1208` `bea1556d`，D1166）：A 全 PASS |
 | T1209 | 研究：fetch / pull / push 與認證（credential helper / SSH agent / askpass、資安） | PENDING（U-308：A） |
 | T1210 | 研究：逐段 / 逐行 stage 與 diff 檢視元件選型 | PENDING（U-308：B） |
-| T1211 | 小修：衝突檔標示＋「在 VS Code 開啟」 | PENDING（U-308：C） |
+| T1211 | 小修：衝突檔標示＋「在 VS Code 開啟」 | DONE（`ct/T1211` `b7d15622`，D1168；`ct-merge/T1211` `472f3d01` 待 ff，U-309） |
 
 ## T1199 結論（2027-01-02）
 
