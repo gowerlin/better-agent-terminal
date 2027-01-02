@@ -141,6 +141,7 @@ reminders:
 - 17:00 派 T1212（`--mode yolo --no-interactive --agent default --isolation worktree --wait-started 30000`，訂閱）exit 0、`started:`；`ct/T1212` base `d9bdeda9`
 - 17:41 T1212 DONE（`4398cb04`，D1175），`--close-worker --worktree keep` exit 0；模式 ① `ct-merge/T1212` `ecde94fb`，ff 待 U-312
 - 17:42 U-312：A → T1212 進 main `aecd84d1`（D1176）；開 T1213 逐段 stage P1（API 額度，期末放寬）
+- 17:44 派 T1213（`--agent claude-cli --isolation worktree --credit api --max-budget-usd 15.21 --wait-started 30000`）exit 0、`started:`；`ct/T1213` base `6ceb4acf`
 
 #### 過去的 session
 - 🗼 **01-02 14:40 塔台**：CT 6.16.0；Claude Code；session `a2117250…`；D1142～D1170
