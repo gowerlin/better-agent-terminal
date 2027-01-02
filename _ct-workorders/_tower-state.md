@@ -153,6 +153,7 @@ reminders:
 - 18:52 T1214 DONE（`43c8f1af`，API USD 6.44，D1182），`--close-worker --worktree keep` exit 0；模式 ① `ct-merge/T1214` `30082db5`，ff 待 U-319
 - 18:53 U-319：A → T1214 進 main `60343f7e`（D1183，分支與 worktree 已刪、未 push）
 - 19:05 T1215 DONE（`8094bb58`，D1184）：A / B 兩次全 PASS；BUG-292 新開；判準第 1 條不成立（誤建 `ct-merge/T1215` 已刪）→ 合併工單 T1216
+- 19:06 派 T1216（合併工單模式 ②，API 上限 USD 3.27，不隔離；base `3d9e701c`）exit 0、`started:`
 
 #### 過去的 session
 - 🗼 **01-02 14:40 塔台**：CT 6.16.0；Claude Code；session `a2117250…`；D1142～D1170
