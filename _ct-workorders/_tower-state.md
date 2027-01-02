@@ -149,6 +149,7 @@ reminders:
 - 18:33 使用者需求：Git 面板提交按鈕左邊加「AI 產生 commit 訊息」（依 staged 內容、填入不送出）→ 對齊 U-315～U-318
 - 18:36 U-315～U-318：A → 開 T1214（D1180，API 額度、worktree）
 - 18:37 派 T1214（API，`started:`，base `33e33de2`）；A-71：完成 → 開 T1215 安裝版驗收（D1181）
+- 18:38 派 T1215（訂閱，`--agent default --isolation worktree --wait-started 30000`）exit 0、`started:`；`ct/T1215` base `c869c611`
 
 #### 過去的 session
 - 🗼 **01-02 14:40 塔台**：CT 6.16.0；Claude Code；session `a2117250…`；D1142～D1170
