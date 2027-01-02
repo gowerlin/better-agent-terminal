@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1165 | 2027-01-02 | A-70：完成：安裝版 0.8.5-pre.8 → 派 T1208（WSL 遠端 Git 寫入＋BUG-291 安裝版） | T1208 |
 | D1164 | 2027-01-02 | `v0.8.5-pre.8` 已發佈（server-bundle release HTTP 500 後 rerun 全綠；文件 `ce7c9390`、Pages 綠、link-check 0 錯） | T1202 / T1204 / T1205 / PLAN-081 / BUG-291 |
 | D1163 | 2027-01-02 | U-306：A：改寫未 push 歷史（57 commit），`_tower-state.md` 的專案A 真名換成代稱；新舊 SHA 對照在本筆 | — |
 | D1162 | 2027-01-02 | U-305：A：T1202 ff 進 main `44d579e9`，分支與 worktree 已刪 | T1202 / T1207 / PLAN-081 |
@@ -1142,6 +1143,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1165 2027-01-02 16:17 — A-70：完成 → 派 T1208
+
+- 使用者回答 A-70：完成。塔台核對：`bat-terminal.mjs --version` = `v0.8.5-pre.8`、exe ProductVersion `0.8.5.0`、`resources/package.json` `0.8.5-pre.8`。
+- T1208 補寫派工版號 0.8.5-pre.8 與 server bundle `server-bundle-v0.8.5-pre.8`；`depends_on` T1207 已進 main。verification 類、需實機，不符 API 額度條件 → 訂閱；`isolation: worktree`。
 
 ---
 

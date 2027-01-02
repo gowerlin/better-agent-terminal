@@ -14,6 +14,7 @@ depends_on:
   - T1207
 related:
   - "A-69：略過、安排自動驗收（D1160）"
+  - "派工版號（D1165）：`0.8.5-pre.8`：`BAT_E2E_EXPECT_VERSION=0.8.5-pre.8`，server bundle 用 `server-bundle-v0.8.5-pre.8`（GitHub Release，16:13 發佈）；使用者 A-70：完成，塔台已核對安裝版 helper / exe / `resources/package.json` 都是 0.8.5-pre.8；T1207 已進 main（`dea0d8d1`）"
   - "🔴 派工時機：T1207 合併進 main、`0.8.5-pre.8`（或之後的版本）發佈並由使用者安裝之後；塔台派工前確認安裝版 exe 與 `bat-terminal.mjs --version`，並把下方的版號改成實際版號"
   - "T1202（PLAN-081 PoC：`git:changes` / `git:stage` / `git:unstage` / `git:commit`，`electron/git/vscode-git/`、`WorkingChangesPanel.tsx`；本機隔離實測已 PASS，WSL 遠端只在 headless harness 驗過）；T1205（BUG-291：信任提示標記組；開發建置隔離實測已 PASS）"
   - "範本：遠端 `e2e/t0836-remote-upload-acceptance.spec.ts` / `e2e/t0763-remote-waiting-acceptance.spec.ts`（已安裝的 WSL bundle 以唯讀複製到 `/tmp/bat-e2e-<id>`、疊上要測的 headless JS、測試專用 server，不碰使用者的 `~/.local/bat-server`）、`e2e/t0550-wsl-acceptance.spec.ts`；安裝版寫法 `e2e/t1200-acceptance-pre7.spec.ts`、`e2e/fixtures/installed-version.ts`"
@@ -42,7 +43,7 @@ memory_overrides:
 
 - **工單編號**：T1208
 - **類型**：verification
-- **狀態**：PENDING（等 T1207 合併與 pre.8 發佈安裝後才派）
+- **狀態**：PENDING（2027-01-02 16:17 派工，版號 0.8.5-pre.8）
 - **建立時間**：2027-01-02 15:34 (UTC+8)
 
 ## 背景
