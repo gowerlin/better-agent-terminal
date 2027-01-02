@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1157 | 2027-01-02 | T1202 收單 DONE：Git 面板 stage / unstage / commit（移植 `git.ts`）；WSL 實機交 A-69；等 T1206 完成後派合併工單 | T1202 / PLAN-081 |
 | D1156 | 2027-01-02 | T1205 收單 DONE、BUG-291 FIXED（隔離實機 PASS）；main 已含 T1204 產品檔 → 合併工單 T1206（模式 ②，API 額度） | T1205 / T1206 / BUG-291 |
 | D1155 | 2027-01-02 | U-303：A：T1204 ff 進 main `97dfeac9`，分支與 worktree 已刪 | T1204 |
 | D1154 | 2027-01-02 | T1204 收單 DONE：日誌小修三項；模式 ① 合併到 `ct-merge/T1204` `a61c902d`，ff 待 U-303 | T1204 / PLAN-067 / BUG-273 |
@@ -1134,6 +1135,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1157 2027-01-02 15:28 — T1202 收單：Git 面板寫入 PoC
+
+- 核對：status DONE；`ct/T1202` 只有 `5aa734d9`（32 檔）；`validated_sha` = `head_sha`；`session_ids` 已寫（`a2814a40…`）。`bat_worktree_status` `outOfScopeFiles` 4 個（`docs/agent-guide/notify-hold.md`、`remote-tower-notify.md`、`terminal-server-recovery.md`、`electron/remote/__tests__/path-aware-channels-coverage.test.ts`）：都屬工單〈允許的連帶修改〉（CLAUDE.md 三行原文逐字移到 docs、path-aware source guard 補 fixture），塔台接受。`conflicts: []`、`dirty: []`。
+- 驗收：隔離實例本機 stage 兩檔 → 取消一個 → commit，`git log` / `git status` 與畫面一致；helper / Worker 權杖被拒、路徑逃出被拒、非 repo 與舊 bat-server 停用並說明；既有 Git 面板不回歸；typecheck ×2 = 0、test:unit 720 檔 / 12,535、test:legacy 33 / 33、vite build 成功；移植檔保留 MIT 聲明＋來源 `3d82c900`，`LICENSE.txt` 與上游逐位元組相同；沒有新增相依；CLAUDE.md 99,991 字元（新增「Git 面板的寫入操作（PLAN-081 / T1202）」一節）。收單快照未寫。
+- Worker 範圍內的判斷（接受）：多一個唯讀 `git:changes`（既有 `git:status` 分不出已暫存）、unstage 用上游 `revert('HEAD', paths)`、amend 有做、逾時在 Windows 收整棵程序樹（避免回報逾時但 commit 仍進去）、移植檔保留上游排版。已知限制：沒有 askpass（GPG 要密碼會 60 s 逾時）、只做整檔、衝突檔沒有特別提示。
+- WSL 遠端實機未驗（Worker 做不到；headless harness 真 wss＋真 git 已通過）→ A-69（發版後）。`--close-worker T1202 --worktree keep` exit 0。
+- 合併：`9ae7ef05..main` 含 T1204 產品檔 → 判準第 1 條不成立 → 模式 ②；整合 worktree 正由 T1206 使用，T1206 ff 進 main 後再派 T1207（T1202 改 CLAUDE.md、T1205 沒改，預期無衝突）。
 
 ---
 

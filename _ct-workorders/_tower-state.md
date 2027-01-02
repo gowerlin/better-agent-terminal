@@ -8,11 +8,11 @@ updated_at: "2027-01-02T15:15:28+08:00"
 session: "2027-01-02 第一百八十七 session：BUG-289 / 290 CLOSED（T1200）、PLAN-081 PoC T1202、週清查 T1201 DONE → T1203 DONE（BUG-291 開單）、T1204 進行中"
 next_ids:
   workorder: "T1207"
-  decision: "D1157"
+  decision: "D1158"
   bug: "BUG-292"
   plan: "PLAN-082"
   user: "U-304"
-  action: "A-69"
+  action: "A-70"
 todo:
   - "`v0.8.5-pre.7` 已發佈（2026-12-30 23:07，D1141；T1190～T1198：BUG-289 / 290、PLAN-080 決策索引封存、指揮塔 stamp、server bundle 抽查、bat-server 版本、bat-batch 估計）：U-298：A 第 4 次 rerun 全綠；更版重點、CHANGELOG / release-note / README 版本對照（`ctDecisionIndexArchive` 一列）/ `npm version` 於 `543b0c8f` 已 push；Pages 綠（run `52777961208`）、link-check 1891 / 0 錯、首頁 0.8.5-pre.7；NSIS 不需要。回覆檔 `_reply-2026-12-30-bat-085-pre7-ct617-joint-acceptance.md` 已由使用者轉交 BMad-Guide（A-67：完成，D1143），等 CT 開聯合驗收；pre.7 已安裝（A-68：完成，D1144）→ T1200 安裝版驗收 BUG-289 / 290"
   - "BMad-Guide 塔台 2026-12-30 20:05 HANDOVER（CT 6.17.0 決策日誌索引封存）→ PLAN-080＋T1195 DONE、已正式回覆 CT（`ctDecisionIndexArchive: 1`、效能 1.6 ms、遠端 bat-server 同版才有）；ADVISORY → BUG-289（T1196）＋BUG-290（T1198）FIXED；T1197 合併；四張都在 main（`369c181b`）、已 push（D1124～D1133）。CT 6.17.0-pre.1 已打包，等 BAT pre.7 版號開聯合驗收。低優先候選：BAT 整個重開時補回沒進存檔的 Worker 分頁、晚到的 `pty:create` 通用防護"
@@ -58,6 +58,12 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113；T1184～T1187）；`v0.8.5-pre.5`（2026-12-27 18:37，D1099；T1181＋T1182）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.7`（`-pre.N` 最多到 pre.9）。T1189 spec `e2e/t1189-acceptance-pre6.spec.ts` 也在 `main`。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+user_actions:
+  - id: "A-69"
+    title: "T1202 Git 面板 stage / commit 合併並發版後，在 WSL 遠端視窗實測一次 stage → unstage → commit"
+    ref: "T1202"
+    kind: "verify"
+    created_at: "2027-01-02T15:28:36+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -147,6 +153,7 @@ reminders:
 - 15:18 T1204 DONE（`ct/T1204` `b026d6a2`，D1154）：`[renderer-longtask]` 行尾 `right= terminals= orders=`、主行程 `[mem]` 每 6 小時（只有數字、headless 不接）、MutationObserver 只記 #1 與每 100 次；CLAUDE.md 未改；關卡全綠；Worker 分頁 `--worktree keep` 回收；五條判準成立 → 模式 ① `ct-merge/T1204` `a61c902d` → U-303
 - 15:19 U-303：A（D1155）：同步 main 後 ff → main = `97dfeac9`（含 `b026d6a2`），`ct/T1204`、`ct-merge/T1204` 與 worktree 已刪；未 push、未發版（下次發版更版重點寫 `[mem]` 與停頓日誌欄位）
 - 15:26 T1205 DONE（Worker 寫 FIXED，塔台改正 DONE；`ct/T1205` `c40b8bf0`，D1156）：標記組、測試 23 項、docs 升版檢查改擷取；隔離實例實機 `launch-suspect` / ⚠️ PASS → BUG-291 FIXED（等發版後安裝版驗收）；Worker 分頁 `--worktree keep` 回收；main 在 base 後多了 T1204 產品檔 → 判準第 1 條不成立 → 合併工單 T1206（模式 ②，API 額度，上限 USD 3.27）；15:27 派 T1206（API，`started:`）
+- 15:28 T1202 DONE（`ct/T1202` `5aa734d9`，32 檔，D1157）：移植 `git.ts`（MIT、來源 `3d82c900`）＋`bat-git-service.ts`，新 channel `git:changes` / `git:stage` / `git:unstage` / `git:commit`（含 amend），Git 面板勾選＋提交框；隔離實例本機實測 PASS、helper 拒絕、路徑逃出拒絕、舊 bat-server 停用；關卡全綠；CLAUDE.md 99,991（加一節、三行原文移 docs）；WSL 實機未驗 → A-69；Worker 分頁 `--worktree keep` 回收。main 已含 T1204 產品檔、整合 worktree 正由 T1206 使用 → T1206 ff 後再派合併工單（模式 ②）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
