@@ -511,6 +511,126 @@
   min-width: 0;
 }
 
+/* T1202: working-changes column — Staged / Changes lists with checkboxes and the commit box */
+.git-file-list.git-file-list-working {
+  flex-basis: 30%;
+  max-width: 30%;
+}
+
+.git-working-changes {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.git-change-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 8px;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  background: var(--bg-secondary, transparent);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.git-change-checkbox {
+  margin: 0;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.git-change-checkbox:disabled {
+  cursor: default;
+}
+
+.git-commit-box {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border-color);
+}
+
+.git-commit-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 44px;
+  max-height: 200px;
+  font-family: inherit;
+  font-size: 12px;
+  padding: 4px 6px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.git-commit-input:focus {
+  outline: none;
+  border-color: var(--accent-color, #d97706);
+}
+
+.git-commit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.git-commit-amend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.git-commit-btn {
+  padding: 3px 12px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-color, #d97706);
+  background: var(--accent-color, #d97706);
+  color: #fff;
+  cursor: pointer;
+}
+
+.git-commit-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.git-write-error,
+.git-write-notice,
+.git-write-note {
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.git-write-error {
+  color: #f44336;
+}
+
+.git-write-notice {
+  color: #4ec9b0;
+}
+
+.git-write-note {
+  padding: 6px 8px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+
 /* Column 3: Diff view */
 .git-diff-view {
   flex: 1;

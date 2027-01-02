@@ -767,7 +767,36 @@
     "justNow": "剛才",
     "minutesAgo": "{{count}} 分鐘前",
     "hoursAgo": "{{count}} 小時前",
-    "daysAgo": "{{count}} 天前"
+    "daysAgo": "{{count}} 天前",
+    "write": {
+      "staged": "已暫存",
+      "changes": "變更",
+      "nothingStaged": "沒有已暫存的檔案",
+      "stage": "暫存",
+      "unstage": "取消暫存",
+      "stageFile": "暫存 {{file}}",
+      "unstageFile": "取消暫存 {{file}}",
+      "messageLabel": "提交訊息",
+      "messagePlaceholder": "提交訊息（Ctrl+Enter 提交）",
+      "commit": "提交",
+      "commitHint": "提交已暫存的檔案（Ctrl+Enter）",
+      "working": "處理中…",
+      "amend": "修改上一次提交",
+      "amendHint": "修改上一次提交（訊息留空則沿用原訊息）",
+      "committed": "已提交 {{hash}}",
+      "limitHit": "只列出前 5,000 筆變更。",
+      "unsupported": "這台主機的 bat-server 不支援 Git 寫入（更新 server 後才能暫存與提交）。下方清單為唯讀。",
+      "unsupportedShort": "這台主機的 bat-server 不支援",
+      "error": {
+        "INVALID_ARGS": "請求格式不正確。",
+        "FORBIDDEN": "不允許這個操作。",
+        "NOT_A_REPO": "不是 Git 儲存庫。",
+        "PATH_OUTSIDE_REPO": "有檔案不在這個儲存庫內。",
+        "EMPTY_MESSAGE": "請輸入提交訊息。",
+        "TIMEOUT": "git 執行太久，已停止。",
+        "GIT_ERROR": "git 執行失敗。"
+      }
+    }
   },
   "gitGraph": {
     "title": "Git 圖譜",

@@ -47,6 +47,12 @@ export const PATH_ARG_SCHEMA: Readonly<Record<string, PathArgSchema>> = {
   'git:status': 'first-string',
   'git:get-github-url': 'first-string',
   'git:getRoot': 'first-string',
+  // T1202: (cwd, …) — only the cwd is a client path. stage / unstage paths are repo-relative (as git status
+  // printed them, the same on client and server) and the commit message is text; the result has no path.
+  'git:changes': 'first-string',
+  'git:stage': 'first-string',
+  'git:unstage': 'first-string',
+  'git:commit': 'first-string',
   'image:read-as-data-url': 'first-string',
   'pty:create': 'pty-create',
   'pty:restart': 'pty-restart',

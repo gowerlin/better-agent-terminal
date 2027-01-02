@@ -768,7 +768,36 @@
     "justNow": "just now",
     "minutesAgo": "{{count}}m ago",
     "hoursAgo": "{{count}}h ago",
-    "daysAgo": "{{count}}d ago"
+    "daysAgo": "{{count}}d ago",
+    "write": {
+      "staged": "Staged",
+      "changes": "Changes",
+      "nothingStaged": "Nothing staged",
+      "stage": "Stage",
+      "unstage": "Unstage",
+      "stageFile": "Stage {{file}}",
+      "unstageFile": "Unstage {{file}}",
+      "messageLabel": "Commit message",
+      "messagePlaceholder": "Commit message (Ctrl+Enter to commit)",
+      "commit": "Commit",
+      "commitHint": "Commit the staged files (Ctrl+Enter)",
+      "working": "Working…",
+      "amend": "Amend",
+      "amendHint": "Amend the last commit (empty message keeps its message)",
+      "committed": "Committed {{hash}}",
+      "limitHit": "Only the first 5,000 changes are listed.",
+      "unsupported": "This host's bat-server has no Git write support (update the server to stage and commit). The list below is read-only.",
+      "unsupportedShort": "Not supported by this host's bat-server",
+      "error": {
+        "INVALID_ARGS": "Invalid request.",
+        "FORBIDDEN": "Not allowed.",
+        "NOT_A_REPO": "Not a git repository.",
+        "PATH_OUTSIDE_REPO": "A file is outside the repository.",
+        "EMPTY_MESSAGE": "Enter a commit message.",
+        "TIMEOUT": "git took too long and was stopped.",
+        "GIT_ERROR": "git failed."
+      }
+    }
   },
   "gitGraph": {
     "title": "Git Graph",

@@ -61,6 +61,7 @@ export const HEADLESS_UNSUPPORTED: Readonly<Record<string, HeadlessPhase>> = Obj
   'claude:set-codex-approval-policy': 'P1',
 
   // ── P2: repo / filesystem (T0386 H / I) — worktree:* / git:* / git-scaffold:* / github:* online since T0405 (electron/handlers/git.ts);
+  //    git:changes / git:stage / git:unstage / git:commit online from the start (T1202, same module);
   //    fs:* / image:read-as-data-url / workspace:sync-roots online since T0406 (electron/handlers/fs.ts) ──
 
   // ── P3: secondary (T0386 J / K) ──

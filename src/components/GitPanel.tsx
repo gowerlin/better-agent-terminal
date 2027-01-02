@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
+import { WorkingChangesPanel } from './git-panel/WorkingChangesPanel'
 
 interface GitCommit {
   hash: string
@@ -143,6 +144,23 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
     loadData()
   }, [loadData])
 
+  // T1202: after a stage / unstage / commit in the working-changes column — refresh the log and the
+  // status list without resetting the selection (loadData would close the column).
+  const refreshStatus = useCallback(async () => {
+    try {
+      const statusResult = await window.electronAPI.git.getStatus(activePath)
+      setStatus(statusResult)
+      setChangedFiles(prev => (selectedCommit === 'working' ? statusResult : prev))
+    } catch { /* keep the old list */ }
+  }, [activePath, selectedCommit])
+
+  const refreshAfterCommit = useCallback(async () => {
+    try {
+      setCommits(await window.electronAPI.git.getLog(activePath))
+    } catch { /* keep the old log */ }
+    await refreshStatus()
+  }, [activePath, refreshStatus])
+
   const handleSelectCommit = useCallback(async (hash: string) => {
     setSelectedCommit(hash)
     setSelectedFile(null)
@@ -236,7 +254,7 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
           <button className="git-refresh-btn" onClick={loadData} title={t('git.refresh')}>↻</button>
         </div>
         <div className="git-commit-list-items">
-          {status.length > 0 && (
+          {(status.length > 0 || selectedCommit === 'working') && (
             <div
               className={`git-commit-item ${selectedCommit === 'working' ? 'active' : ''}`}
               onClick={() => handleSelectCommit('working')}
@@ -271,13 +289,24 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
       </div>
 
       {/* Column 2: Changed files */}
-      <div className="git-file-list">
+      <div className={`git-file-list${selectedCommit === 'working' ? ' git-file-list-working' : ''}`}>
         <div className="git-col-header">
           <span>{t('git.files')}</span>
           {changedFiles.length > 0 && (
             <span className="git-file-count">{changedFiles.length}</span>
           )}
         </div>
+        {selectedCommit === 'working' ? (
+          <WorkingChangesPanel
+            cwd={activePath}
+            selectedFile={selectedFile}
+            onSelectFile={handleSelectFile}
+            fallbackFiles={changedFiles}
+            onChanged={refreshStatus}
+            onCommitted={refreshAfterCommit}
+            statusColor={statusColor}
+          />
+        ) : (
         <div className="git-file-list-items">
           {!selectedCommit && (
             <div className="git-col-placeholder">{t('git.selectACommit')}</div>
@@ -306,6 +335,7 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
             </div>
           ))}
         </div>
+        )}
       </div>
 
       {/* Column 3: Diff / File preview */}

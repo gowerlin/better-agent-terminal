@@ -1,4 +1,5 @@
 import type { CreatePtyOptions, CtWorktreeInfo, PtyCreateResult, PtyReplayBuffer } from './index'
+import type { GitChangesResult, GitCommitOptions, GitCommitResult, GitWriteResult } from '../components/git-panel/git-write-types'
 import type { WslEnvApplyItemId, WslEnvApplyResult, WslFacts } from '../components/setup-wizard/wsl-env-plan'
 import type {
   WhisperModelSize,
@@ -416,6 +417,14 @@ interface ElectronAPI {
     getDiffFiles: (cwd: string, commitHash?: string) => Promise<{ status: string; file: string }[]>
     getStatus: (cwd: string) => Promise<{ status: string; file: string }[]>
     getRoot: (cwd: string) => Promise<string | null>
+    /** T1202: status with index / worktree apart (ported VS Code `GitStatusParser`); older bat-server: `No handler`. */
+    getChanges: (cwd: string) => Promise<GitChangesResult>
+    /** T1202: `git add -A -- <paths>`; paths repo-relative, each must resolve under the repo root. */
+    stage: (cwd: string, paths: string[]) => Promise<GitWriteResult>
+    /** T1202: `git reset -q HEAD -- <paths>` (VS Code's unstage). */
+    unstage: (cwd: string, paths: string[]) => Promise<GitWriteResult>
+    /** T1202: `git commit --file -` (message on stdin), optionally `--amend`. */
+    commit: (cwd: string, message: string, options?: GitCommitOptions) => Promise<GitCommitResult>
   }
   // Phase 3 Tα1 scaffold (T0155) — simple-git backed channels
   gitScaffold: {
