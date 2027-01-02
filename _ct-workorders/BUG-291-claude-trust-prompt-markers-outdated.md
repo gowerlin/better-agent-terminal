@@ -3,11 +3,11 @@ schema_version: 1
 schema_kind: bug
 id: BUG-291
 title: "claude 2.1.354 起信任畫面改版（「Trust this folder?」，沒有 `Quick safety check`），T1097 的信任提示偵測永遠判定不到：派到沒信任過的資料夾時沒有 `launch-suspect` 也沒有縮圖 ⚠️（BUG-272 回歸）"
-status: FIXING
+status: FIXED
 severity: low
 reproducibility: "穩定重現：claude 2.1.354 / 2.1.358（含 BAT 內嵌 2.1.354），在沒信任過的資料夾啟動即可（T1203）"
 created_at: "2027-01-02T15:15:28+08:00"
-updated_at: "2027-01-02T15:15:28+08:00"
+updated_at: "2027-01-02T15:26:04+08:00"
 impact:
   - worker-launch-confirmation
   - terminal-attention
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只影響提示：派工照舊回 `unconfirmed`，使用者到分頁選 Yes 一次即可；但 ⚠️ 不出現，使用者不知道 Worker 在等） |
 | 可重現 | 穩定重現（claude 2.1.354 起） |
-| **狀態** | 🔧 FIXING（T1205） |
+| **狀態** | ✅ FIXED（T1205 `c40b8bf0`；隔離實例開發建置實機 PASS，等發版後安裝版驗收） |
 | 回報者 | T1203 Worker（研究） |
 
 ## 現象
@@ -42,3 +42,4 @@ links:
 
 - 2027-01-02 15:15 開單（OPEN），處理方式待使用者裁示（U-302）。
 - 2027-01-02 15:17 U-302：A（D1153）→ 修正單 T1205（S、worktree、訂閱；要實機派工驗收，不符 API 額度 Worker 條件）。
+- 2027-01-02 15:24 T1205 修正（`ct/T1205` `c40b8bf0`）：`CLAUDE_TRUST_PROMPT_MARKERS` 改成標記組（常數名不變，CLAUDE.md 不用改），新組 `['Files here can run code without asking', 'Yes, I trust this']`；`CLAUDE_TRUST_PROMPT_CLI_VERSIONS` 補 2.1.354 / 2.1.358；測試 19 → 23 項；docs 升版檢查改成 ConPTY 擷取畫面。隔離實例（開發建置、內嵌 claude 2.1.354）派工到新資料夾：`launch-suspect … pattern="claude folder trust" after=921ms`、`blocked reason=trust`、縮圖 ⚠️；`session-start` 0（停在提示）。狀態 FIXED；repository / 家目錄變體未實測。合併經 T1206（D1156）。

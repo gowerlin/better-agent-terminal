@@ -4,7 +4,7 @@ schema_kind: workorder
 id: T1205
 title: "修 BUG-291：claude 信任提示比對改成新舊兩組標記（任一組全中才算），補 2.1.354+ 畫面測試、docs 升版檢查改為實際擷取；隔離實例實機派工驗收"
 type: bugfix
-status: FIXED
+status: DONE
 started_at: "2027-01-02T15:18:24+08:00"
 updated_at: "2027-01-02T15:24:35+08:00"
 completed_at: "2027-01-02T15:24:35+08:00"
@@ -50,7 +50,7 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1205
 - **任務名稱**：claude 2.1.354+ 信任畫面的偵測
-- **狀態**：FIXED
+- **狀態**：DONE（塔台收單改正：工單用 DONE，BUG-291 用 FIXED，L177）
 - **建立時間**：2027-01-02 15:17 (UTC+8)
 - **intervention_type**：context-dependent
 
@@ -175,3 +175,7 @@ T1203 查證：claude 2.1.354 起信任畫面改成「Trust this folder? … Fil
 ### 回報時間
 
 2027-01-02T15:23:45+08:00
+
+## 塔台收尾補記
+
+- 2027-01-02 15:26：工單狀態 FIXED → DONE（工單終態用 DONE，FIXED 是 BUG 狀態，L177）；BUG-291 → FIXED。合併因 main 在 base 之後多了 T1204 產品檔，改派合併工單 T1206（模式 ②，D1156）。

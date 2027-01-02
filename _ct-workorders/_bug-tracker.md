@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: index
 id: _bug-tracker
 index_kind: bugs
-generated_at: "2027-01-02T15:15:28+08:00"
+generated_at: "2027-01-02T15:26:04+08:00"
 generator: control-tower-sync
 source_globs:
   - _ct-workorders/BUG-*.md
@@ -13,8 +13,8 @@ exclude_globs:
 total: 24
 breakdown:
   OPEN: 1
-  FIXING: 1
-  FIXED: 2
+  FIXING: 0
+  FIXED: 3
   VERIFY: 0
   CLOSED: 20
   WONTFIX: 0
@@ -23,10 +23,10 @@ breakdown:
 # Bug Tracker
 
 > ⚠️ 此文件由 `*sync` 自動生成，請勿手動編輯。
-> 最後同步：2027-01-02 15:17 (UTC+8) — BUG-291 FIXING（T1205）
+> 最後同步：2027-01-02 15:26 (UTC+8) — BUG-291 FIXED（T1205）
 
 ## 統計
-- 🔴 Open: 1 | ⏳ Fixing: 1 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 20 | ⛔ Won't Fix: 0 | **Total: 23**
+- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 3 | 🧪 Verify: 0 | 🚫 Closed: 20 | ⛔ Won't Fix: 0 | **Total: 24**
 
 ## 🔴 Open / 處理中
 
@@ -38,12 +38,13 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
-| BUG-291 | claude 2.1.354 起信任畫面改版，T1097 的信任提示偵測永遠判定不到（沒有 `launch-suspect` / ⚠️；BUG-272 回歸） | 🟢 Low | 2027-01-02 15:15 | T1203, T1205 | [BUG-291](BUG-291-claude-trust-prompt-markers-outdated.md) |
+| _（無）_ | | | | | |
 
 ## ✅ 已修復
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
+| BUG-291 | claude 2.1.354 起信任畫面改版，T1097 的信任提示偵測永遠判定不到（沒有 `launch-suspect` / ⚠️；BUG-272 回歸） | 🟢 Low | 2027-01-02 15:15 | T1203, T1205 | [BUG-291](BUG-291-claude-trust-prompt-markers-outdated.md) |
 | BUG-282 | 從「被中斷的 agent 分頁」一鍵恢復的 claude 分頁若沒回報 SessionStart，下次關機的結束紀錄仍沒有 session id | 🟢 Low | 2026-12-18 10:07 |  | [BUG-282](BUG-282-resumed-tab-no-session-id-on-shutdown.md) |
 | BUG-269 | macOS 預設的 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成整個退回軟體繪圖，視窗開著時 GPU 程序持續 76～100% CPU | 🟡 Medium | 2026-12-09 12:20 |  | [BUG-269](BUG-269-macos-disable-skia-graphite-forces-software-compositing.md) |
 

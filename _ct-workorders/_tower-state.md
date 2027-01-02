@@ -7,8 +7,8 @@ inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2027-01-02T15:15:28+08:00"
 session: "2027-01-02 第一百八十七 session：BUG-289 / 290 CLOSED（T1200）、PLAN-081 PoC T1202、週清查 T1201 DONE → T1203 DONE（BUG-291 開單）、T1204 進行中"
 next_ids:
-  workorder: "T1206"
-  decision: "D1156"
+  workorder: "T1207"
+  decision: "D1157"
   bug: "BUG-292"
   plan: "PLAN-082"
   user: "U-304"
@@ -146,6 +146,7 @@ reminders:
 - 15:17 U-302：A（D1153）→ BUG-291 FIXING、T1205（標記組、新版 fixture、docs 升版檢查改擷取、隔離實例實機派工；S、worktree、訂閱——要實機驗收不符 API 條件）；與 T1202 都可能改 CLAUDE.md（T1205 只在常數改名時改一句、字數不增）；15:18 派 T1205（`ct/T1205`，base `eeb0349a`，`started:`）
 - 15:18 T1204 DONE（`ct/T1204` `b026d6a2`，D1154）：`[renderer-longtask]` 行尾 `right= terminals= orders=`、主行程 `[mem]` 每 6 小時（只有數字、headless 不接）、MutationObserver 只記 #1 與每 100 次；CLAUDE.md 未改；關卡全綠；Worker 分頁 `--worktree keep` 回收；五條判準成立 → 模式 ① `ct-merge/T1204` `a61c902d` → U-303
 - 15:19 U-303：A（D1155）：同步 main 後 ff → main = `97dfeac9`（含 `b026d6a2`），`ct/T1204`、`ct-merge/T1204` 與 worktree 已刪；未 push、未發版（下次發版更版重點寫 `[mem]` 與停頓日誌欄位）
+- 15:26 T1205 DONE（Worker 寫 FIXED，塔台改正 DONE；`ct/T1205` `c40b8bf0`，D1156）：標記組、測試 23 項、docs 升版檢查改擷取；隔離實例實機 `launch-suspect` / ⚠️ PASS → BUG-291 FIXED（等發版後安裝版驗收）；Worker 分頁 `--worktree keep` 回收；main 在 base 後多了 T1204 產品檔 → 判準第 1 條不成立 → 合併工單 T1206（模式 ②，API 額度，上限 USD 3.27）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立

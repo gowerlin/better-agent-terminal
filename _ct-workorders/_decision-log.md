@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1156 | 2027-01-02 | T1205 收單 DONE、BUG-291 FIXED（隔離實機 PASS）；main 已含 T1204 產品檔 → 合併工單 T1206（模式 ②，API 額度） | T1205 / T1206 / BUG-291 |
 | D1155 | 2027-01-02 | U-303：A：T1204 ff 進 main `97dfeac9`，分支與 worktree 已刪 | T1204 |
 | D1154 | 2027-01-02 | T1204 收單 DONE：日誌小修三項；模式 ① 合併到 `ct-merge/T1204` `a61c902d`，ff 待 U-303 | T1204 / PLAN-067 / BUG-273 |
 | D1153 | 2027-01-02 | U-302：A → BUG-291 FIXING、修正單 T1205（標記組＋新版 fixture＋docs＋隔離實機驗收；訂閱） | T1205 / BUG-291 |
@@ -1133,6 +1134,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1156 2027-01-02 15:26 — T1205 收單，BUG-291 FIXED，派合併工單 T1206
+
+- 核對：Worker 寫 `status: FIXED`，照 L177 改成 DONE（工單終態用 DONE，FIXED 是 BUG 狀態），文末加〈塔台收尾補記〉。`ct/T1205` 只有 `c40b8bf0`（4 檔，全在 `affects_files`），`validated_sha` = `head_sha`；`session_ids` 已寫（`dbb0eb20…`）；CLAUDE.md 未改（常數名沒變）。typecheck ×2 = 0、信任提示測試 23 / 23、test:unit 716 檔通過、vite build 成功（test:unit / build 跑在 commit 前相同內容的工作樹）。隔離實例（開發建置、內嵌 claude 2.1.354）派工到新資料夾：`launch-suspect … pattern="claude folder trust" after=921ms`、`blocked reason=trust`、縮圖 ⚠️，沒選 Yes、`session-start` 0、無殘留。收單快照未寫。
+- BUG-291 → FIXED（開發建置實測；安裝版驗收等發版）。repository / 家目錄變體只有字串 fixture，未實測。
+- `--close-worker T1205 --delay-ms 10000 --worktree keep` exit 0。`bat_worktree_status`：`conflicts: []`、`outOfScopeFiles: []`、`dirty: []`，但 `eeb0349a..main` 含 T1204 的產品檔 → 判準第 1 條不成立 → 模式 ② 合併工單 T1206（`base_main_sha` `d2d22986`）。
+- API 額度 Worker：`bat_whoami` `apiCreditWorker` supported / enabled / keyStored、剩餘估計 USD 29.94 ≥ 合併工單上限 USD 3.27 → `credit: api`、`worker_question_timeout: 0`。
 
 ---
 
