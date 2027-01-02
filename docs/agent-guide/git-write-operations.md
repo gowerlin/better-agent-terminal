@@ -31,8 +31,19 @@ Git 面板（`src/components/GitPanel.tsx`）選「未提交的變更」時，�
 | `electron/git/vscode-git/LICENSE.txt` | 上游 `LICENSE.txt` 原文（MIT） |
 | `electron/handlers/git.ts` | `registerGitHandlers` 內註冊四個 channel（本機與 headless 共用） |
 | `src/components/git-panel/git-write-types.ts` | channel 參數與回傳的唯一型別定義（host、preload、畫面都 type-only import） |
-| `src/components/git-panel/git-changes-model.ts` | 畫面的純函式：分組、錯誤文字、是否可提交、是否為舊 server |
-| `src/components/git-panel/WorkingChangesPanel.tsx` | 畫面：兩組勾選清單＋提交框 |
+| `src/components/git-panel/git-changes-model.ts` | 畫面的純函式：分組（含衝突組，`isConflictCode`，T1211）、錯誤文字、是否可提交、是否為舊 server |
+| `src/components/git-panel/WorkingChangesPanel.tsx` | 畫面：衝突 / 已暫存 / 變更三組勾選清單＋提交框 |
+| `src/components/git-panel/GitConflictBar.tsx` | 畫面（T1211）：有衝突檔時清單上方的提示列與「在 VS Code 開啟」 |
+
+## 畫面：衝突檔與未追蹤檔的標示（T1211）
+
+- 衝突檔：`git status` 的 `XY` 是 `UU` / `AA` / `DD` / `AU` / `UA` / `DU` / `UD`（`isConflictCode`）的檔，只列在最上方的「合併衝突」組（不再同時出現在「已暫存」與「變更」）；狀態欄顯示紅色 `!`（VS Code Merge Changes 的寫法）＋「衝突」標籤，滑過狀態欄顯示 `衝突（UU）：…`、滑過整列顯示「先在編輯器解決衝突，再勾選 stage」。
+- 勾選衝突檔照舊呼叫 `git:stage`（`git add` = 標成已解決，git 本來就允許）；沒有新 channel、`git:*` 回傳不變。
+- 有衝突檔時清單上方一行提示「合併或 rebase 進行中：N 個檔案有衝突…」與「在 VS Code 開啟」：呼叫既有 `shell.openInEditor(cwd, editorType, customPath)`（側欄「在 VS Code 中開啟」同一個 channel，T1171 / BUG-286），editor 依 Settings 的 `vscodeEditorType` 與對應路徑；開的是面板目前顯示的資料夾（工作區資料夾，或面板選的 worktree）。開啟失敗在提示列下方顯示原因（與側欄相同文字）。
+- 遠端視窗（WSL / SSH / Docker）：`shell:open-in-editor` 是本機 `ipcMain.handle`，拿遠端主機的路徑在本機啟動 VS Code 開不到正確的資料夾，所以按鈕停用並顯示「遠端視窗無法使用…請自行以 VS Code Remote 開啟」；BAT 不做路徑轉換。判斷用 `useIsRemoteWindow` / `useIsKnownLocalWindow`，視窗種類還不知道時按鈕也停用。
+- 提示列不分辨 merge / rebase / cherry-pick（沒有新 IPC 讀 `.git` 狀態），只在清單裡有衝突檔時出現。
+- 舊 bat-server 的唯讀清單（`git:status`，兩字狀態）：衝突狀態同樣標「衝突」並顯示提示列。
+- 未追蹤檔沿用 VS Code 的 `U`，滑過顯示「未追蹤：git 尚未追蹤的新檔案（不是衝突）」；衝突檔不再顯示 `U`，兩者不會混淆。
 
 ## 移植來源與授權
 
@@ -117,7 +128,8 @@ Git 面板（`src/components/GitPanel.tsx`）選「未提交的變更」時，�
 
 - 沒有 askpass：需要帳密的操作不在範圍內；commit 若設定了要輸入密碼的 GPG 簽章，會等到 timeout（60 s）後失敗。
 - 只做整檔 stage / unstage；沒有逐段 / 逐行、diff 檢視內的操作、衝突處理、stash、分支、fetch / pull / push。
-- 衝突中的檔案（`U` 狀態）可以勾選，結果照 git 的行為（`add` 會標成已解決）；沒有另外提示。
+- 衝突中的檔案可以勾選，結果照 git 的行為（`add` 會標成已解決）；T1211 起有標示、提示列與「在 VS Code 開啟」，但沒有三方合併畫面，衝突要在編輯器解決。勾選前 BAT 不檢查檔內是否還有衝突標記。
+- 「在 VS Code 開啟」只開資料夾、不定位到衝突檔；遠端視窗停用。
 - `kind`（repository / worktree / submodule）沒有計算：service 傳給 `Repository` 的 `dotGit` 是 `{ path: <root>/.git, isBare: false }`，目前沒有任何程式讀它。
 - Windows 上 `child.kill()` 只結束 `cmd\git.exe` 啟動器，所以逾時一律走 `killProcessTree`；若 taskkill 失敗才退回 `child.kill()`，這時 hook 可能在背景跑完。
 - 清單最多 5,000 筆（超過時顯示提示）；子模組與巢狀 repo 照上游 `GitStatusParser`：路徑以 `/` 結尾的巢狀 repo 不列出。
@@ -136,4 +148,5 @@ Git 面板（`src/components/GitPanel.tsx`）選「未提交的變更」時，�
 - `electron/__tests__/git-write-handlers.test.ts`：暫存目錄真 git repo — stage 兩檔 → unstage 一檔 → 子目錄 cwd stage → commit，`git log` / `git status` 與 `git:changes` 一致；路徑逃出 repo 被拒且沒有東西被暫存；參數收窄；沒有東西可提交；amend 保留訊息；非 repo；helper（tower / worker）被拒且不在 `HELPER_CHANNEL_ROLES`；hook 內看到 `GIT_TERMINAL_PROMPT=0`（Windows `core.longpaths=true`），含特殊字元的訊息原樣寫入；pre-commit hook 超時 → `TIMEOUT` 且之後沒有 commit 補上；`[git-write]` 行不含路徑與訊息；既有 `git:status` 不變。
 - `electron/__tests__/headless-git-write.test.ts`：headless harness（wss）stage → unstage（無 commit 時 `rm --cached`）→ commit；tower / worker 權杖 `Forbidden: channel-not-allowed`。
 - `src/components/__tests__/git-panel-write-t1202.test.tsx`：勾選 / 取消勾選呼叫的參數（rename 兩個路徑）、提交鈕啟用條件、amend、錯誤顯示、舊 server（`No handler`）、選提交紀錄的既有行為不變、非 repo。
+- `src/components/__tests__/git-panel-conflict-t1211.test.tsx`：衝突檔分組與標示、勾選衝突檔仍 stage、提示列與「在 VS Code 開啟」的參數（Settings 的 editor）、開啟失敗、遠端視窗停用且不呼叫、未追蹤檔的 `U` 與說明、沒有衝突時沒有提示列、舊 server 的唯讀清單。
 - `electron/remote/__tests__/path-aware-channels-coverage.test.ts`：四個 channel 的 fixture（只轉 cwd）。
