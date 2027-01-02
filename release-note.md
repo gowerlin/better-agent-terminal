@@ -2,6 +2,33 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.5-pre.8（2027-01-02）
+
+版號 0.8.5-pre.8，接續 `v0.8.5-pre.7`。
+
+## 新增
+
+- Git 面板可以直接 stage、取消 stage 與 commit：在 Git 面板選「未提交的變更」，變更清單分成「已暫存」與「變更」兩組，勾選即 stage / 取消 stage（改名的檔會一併處理新舊路徑），下方提交框輸入訊息後按提交（或 Ctrl+Enter），也可勾「修改上一次提交」。底層的 git 命令呼叫與狀態解析移植自 VS Code 內建的 git 延伸模組（MIT 授權，保留原版權聲明）；Worker／helper 無法呼叫這些寫入操作，路徑只能在該 repo 內。遠端工作區（WSL／SSH／Docker）也能用，但遠端的 bat-server 要升到本版；舊版 bat-server 時提交功能停用並說明原因。（PLAN-081）
+
+## 修正
+
+- claude 2.1.354 起把「信任此資料夾」畫面改成「Trust this folder?」之後，BAT 一直偵測不到這個畫面：派到沒信任過的資料夾時，Worker 分頁縮圖不會出現 ⚠️ 提醒。現在新舊兩種畫面都偵測得到（縮圖 ⚠️、日誌記一行）；派工結果與之前相同，到該分頁選 Yes 一次即可。（BUG-291）
+
+## 更新
+
+- 診斷日誌：主行程每 6 小時記一行記憶體、handle 數、視窗與分頁數（`[mem]`，只有數字）；畫面停頓的紀錄（`[renderer-longtask]`）行尾多記當時右側欄開的分頁、終端分頁數與工單數，方便追查停頓原因；終端重繪的 `MutationObserver` 日誌改成只記第 1 次與每 100 次。（PLAN-067 / BUG-273）
+
+## 已知事項
+
+- Git 面板的寫入功能目前只做整檔 stage 與 commit：還不支援 push / pull / fetch、逐段 stage、衝突處理；需要輸入密碼的 GPG 簽章會在 60 秒後逾時。衝突檔可以勾選，但沒有特別提示。
+- 待驗收：BUG-291（本版）；BUG-282（要靠 Windows 關機情境的日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.5-pre.7...v0.8.5-pre.8
+
 ## v0.8.5-pre.7（2026-12-30）
 
 版號 0.8.5-pre.7，接續 `v0.8.5-pre.6`。

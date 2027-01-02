@@ -4,6 +4,28 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.5-pre.8] — 2027-01-02
+
+### Added
+- Git 面板寫入操作：新 channel `git:changes`（分開 index / worktree 狀態）、`git:stage`、`git:unstage`、`git:commit`（含 amend；訊息經 stdin `--file -`），`registerGitHandlers` 註冊、本機與 headless 共用、`PROXIED_CHANNELS` 與 `path-aware-channels`（只轉 cwd）；🔴 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；路徑嚴格限 repo 根目錄下、同 repo 寫入序列化、每個子程序 timeout（逾時 Windows 收整棵程序樹）、`GIT_TERMINAL_PROMPT=0`、Windows `-c core.longpaths=true`；日誌 `[git-write]` 只記子命令、檔案數、毫秒與結果。後端移植自 `microsoft/vscode` `extensions/git/src/git.ts`（@ `3d82c900`，MIT，保留版權聲明與 `LICENSE.txt`，不帶遙測），`vscode` 符號換成 `vscode-shim.ts`；畫面 `WorkingChangesPanel.tsx`（已暫存 / 變更兩組勾選、提交框、修改上一次提交、Ctrl+Enter）；舊 bat-server 沒有 `git:changes` 時停用並說明（PLAN-081 / T1202，研究 T1199）
+
+### Fixed
+- claude 2.1.354 起的「Trust this folder?」信任畫面偵測不到：`CLAUDE_TRUST_PROMPT_MARKERS` 改成標記組（任一組字串全部出現才算），新組 `Files here can run code without asking`＋`Yes, I trust this`，舊組保留；`CLAUDE_TRUST_PROMPT_CLI_VERSIONS` 補 2.1.354 / 2.1.358；升版檢查改成在 ConPTY 實際擷取信任畫面（BUG-291 / T1205，研究 T1203）
+
+### Changed
+- 主行程每 6 小時記一行 `[mem] main ws= private= handles= renderer ws= private= procs= windows= terminals= uptime=`（只有數字；Windows handle、Linux `fds=`、macOS 省略；`unref`；headless 不記；`electron/mem-usage-log.ts`）（T1204）
+- `[renderer-longtask]` 行尾加 `right=<右側欄分頁> terminals=<n> orders=<n>`（只放行列舉與數字，不讀檔、不 IPC）（BUG-273 / T1204）
+- `[render] MutationObserver` 每個分頁只記 `#1` 與每 100 次（計數照常）（T1204）
+
+### Tests
+- `electron/__tests__/vscode-git-parser.test.ts`（上游 `GitStatusParser` 等 14 項）、`git-write-handlers.test.ts`、`headless-git-write.test.ts`、`src/components/__tests__/git-panel-write-t1202.test.tsx`；`git-handlers.test.ts` channel 清單、`path-aware-channels-coverage.test.ts` 補 fixture（T1202）
+- `electron/__tests__/claude-trust-prompt.test.ts` 新版畫面 fixture 與反例（19 → 23 項）（T1205）
+- `electron/__tests__/mem-usage-log.test.ts`、`src/lib/__tests__/long-task-log-context.test.ts`、`src/components/__tests__/terminal-mutation-observer-log.test.ts`（T1204）
+- `e2e/t1200-acceptance-pre7.spec.ts`：`0.8.5-pre.7` 安裝版驗收 BUG-289 / BUG-290（T1200）
+
+### Docs
+- `docs/agent-guide/git-write-operations.md`（新）；`logging.md`（`[mem]`、停頓日誌欄位、MutationObserver）；`worker-launch-confirmation.md`、`worker-tab-recycle.md`（信任畫面標記組與升版檢查）；CLAUDE.md 新增「Git 面板的寫入操作（PLAN-081 / T1202）」一節（三行原文移到 `remote-tower-notify.md`、`notify-hold.md`、`terminal-server-recovery.md`）
+
 ## [0.8.5-pre.7] — 2026-12-30
 
 ### Added
