@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1177 | 2027-01-02 | T1213 收單 DONE（API USD 6.86）：逐段 stage / unstage P1；模式 ① `ct-merge/T1213` `8ad3aeab`，ff 待 U-313；發版 U-314 | T1213 / PLAN-081 |
 | D1176 | 2027-01-02 | U-312：A：T1212 進 main `aecd84d1`、分支與 worktree 已刪；開 T1213 逐段 stage P1（API 額度、期末放寬） | T1212 / T1213 / PLAN-081 |
 | D1175 | 2027-01-02 | T1212 收單 DONE：Git 面板 fetch / pull / push＋拒絕回答 askpass；模式 ① `ct-merge/T1212` `ecde94fb`，ff 待 U-312 | T1212 / PLAN-081 |
 | D1174 | 2027-01-02 | U-311：A：PLAN-081 依序，先 T1212 fetch / pull / push 第一階段（worktree、訂閱），收單後開逐段 stage P1 | T1212 / T1210 / PLAN-081 |
@@ -1154,6 +1155,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1177 2027-01-02 18:01 — T1213 收單：逐段 stage / unstage P1
+
+- 核對：status DONE；`ct/T1213` = `validated_sha` = `7ceb38f8`（`6d85372b` host、`7ceb38f8` 畫面與 docs；24 檔 +1,647 / −30，全部在 `affects_files` 內）；worktree 乾淨；`session_ids` 已寫（`0ef7da58…`）；API 花費 `apiCost.final` true → `api_cost_usd: 6.86`（上限 15.21，76 輪）。關卡：typecheck 0 / 0、`test:unit` 729 檔 12,717 項過、`test:legacy` 33 檔過、vite build 0。T1210 §4.3 案例全部有單元或真 git 測試（CRLF 三組合、index CRLF 後開 autocrlf、末行無換行、Big5、二進位、`git mv`、`100755`、部分 unstage、STALE）；只能整檔 13 種原因。CLAUDE.md 99,991 → 99,987。`--close-worker T1213 --worktree keep` exit 0。收單快照未寫。
+- 合併：模式 ①，五條判準成立（`main` 只在 `_ct-workorders/**` 前進、validated = head、無範圍外檔、`merge-tree` 無衝突、兩邊乾淨）。base `786d15c8` → `ct-merge/T1213` `--no-ff` → `8ad3aeab`（parent1 `786d15c8`、parent2 `7ceb38f8`），產品樹與 `7ceb38f8` 相同。斷點 E（非 yolo）→ U-313。
+- 未實測：實機視窗、遠端視窗逐段操作、舊 bat-server 停用、macOS / Linux 真 git、sparse / encoding / 子模組的真 git 測試、長 diff 效能 → 發版後安裝版自動化驗收。後續：P2 逐行（純函式已支援行層級）＋未追蹤檔部分 stage＋rename 部分 unstage。
+- 發版（U-314）：`main` 上 T1211 / T1212 / T1213 未發版、未 push 35 個 commit；預覽版線下一版 `0.8.5-pre.9` 是這條線最後一版。
 
 ---
 
