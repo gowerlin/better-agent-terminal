@@ -5,17 +5,17 @@ bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2027-01-02T16:45:24+08:00"
-session: "2027-01-02 16:45 第一百八十七 session 收工（*clear）：v0.8.5-pre.8 發佈、BUG-289～291 CLOSED、PLAN-081 Git 面板上線；T1209 / T1210 進行中、U-309 待答"
+session: "2027-01-02 16:45 第一百八十七 session 收工（*clear）：v0.8.5-pre.8 發佈、BUG-289～291 CLOSED、PLAN-081 Git 面板上線；T1209 進行中、U-309 / U-310 待答"
 next_ids:
   workorder: "T1212"
-  decision: "D1170"
+  decision: "D1171"
   bug: "BUG-292"
   plan: "PLAN-082"
-  user: "U-310"
+  user: "U-311"
   action: "A-71"
 todo:
   - "`v0.8.5-pre.8` 已發佈（2027-01-02 16:09，D1164；T1202 Git 面板 stage / unstage / commit、T1204 日誌小修、T1205 BUG-291）：CI 第一次 `release` job 建 server-bundle release 時 GitHub HTTP 500 → `rerun --failed` attempt 2 全綠；更版重點、CHANGELOG / release-note / README（Git 面板可 stage / commit）/ `npm version` 於 `ce7c9390` 已 push；Pages 綠（run `53270878489`）、link-check 1897 / 0 錯、首頁 0.8.5-pre.8；NSIS 不需要。安裝後（A-70）派 T1208（WSL 遠端 Git 寫入＋BUG-291 安裝版，D1160），A / B PASS → BUG-291 CLOSED、PLAN-081 PoC 驗收完成、再交使用者決定 PLAN-081 下一步（askpass / 逐段 stage / 衝突）。本 session 歷史曾改寫（D1163），記錄中的舊 SHA 依 D1163 對照"
-  - "PLAN-081（D1142～D1168）：T1202 Git 面板 stage / unstage / commit 隨 pre.8 上線、T1208 WSL 遠端驗收 PASS；U-308：A、B、C → T1209（fetch / pull / push 與認證研究）、T1210（逐段 stage / diff 元件研究）IN_PROGRESS，收單後交使用者決定實作；T1211 衝突標示 DONE、`ct-merge/T1211` `472f3d01` 待 ff（U-309），進 main 後下次發版更版重點要寫"
+  - "PLAN-081（D1142～D1168）：T1202 Git 面板 stage / unstage / commit 隨 pre.8 上線、T1208 WSL 遠端驗收 PASS；U-308：A、B、C → T1209（fetch / pull / push 與認證研究）IN_PROGRESS；T1210（逐段 stage）DONE（D1170：推薦 host 端重建 index blob＋自製 diff 檢視、不新增相依，P1 1～1.5 人週、P2 1～2 人週）→ U-310；T1211 衝突標示 DONE、`ct-merge/T1211` `472f3d01` 待 ff（U-309），進 main 後下次發版更版重點要寫"
   - "使用者偏好（第一百八十七 session）：需要實機驗收時優先安排自動化驗收工單（A-69：略過、安排自動驗收 → T1208），不要預設請使用者手動實測；安全邊際已由使用者自行調低（API 剩餘估計由 29.94 → 約 57）"
   - "`v0.8.5-pre.7` 已發佈（2026-12-30 23:07，D1141；T1190～T1198：BUG-289 / 290、PLAN-080 決策索引封存、指揮塔 stamp、server bundle 抽查、bat-server 版本、bat-batch 估計）：U-298：A 第 4 次 rerun 全綠；更版重點、CHANGELOG / release-note / README 版本對照（`ctDecisionIndexArchive` 一列）/ `npm version` 於 `543b0c8f` 已 push；Pages 綠（run `52777961208`）、link-check 1891 / 0 錯、首頁 0.8.5-pre.7；NSIS 不需要。回覆檔 `_reply-2026-12-30-bat-085-pre7-ct617-joint-acceptance.md` 已由使用者轉交 BMad-Guide（A-67：完成，D1143），等 CT 開聯合驗收；pre.7 已安裝（A-68：完成，D1144）→ T1200 安裝版驗收 BUG-289 / 290"
   - "BMad-Guide 塔台 2026-12-30 20:05 HANDOVER（CT 6.17.0 決策日誌索引封存）→ PLAN-080＋T1195 DONE、已正式回覆 CT（`ctDecisionIndexArchive: 1`）；ADVISORY → BUG-289 / 290 已 CLOSED（T1200，D1147）。`v0.8.5-pre.7` 起 BAT 端就緒，回覆檔已由使用者轉交（A-67：完成，D1143）→ 等 CT 塔台開 CT 6.17.0-pre.1 聯合驗收。低優先候選：BAT 整個重開時補回沒進存檔的 Worker 分頁、晚到的 `pty:create` 通用防護"
@@ -70,6 +70,14 @@ awaiting_user:
     options: ["A ff 進 main，刪 `ct/T1211`、`ct-merge/T1211` 與 worktree（推薦）", "B 先不合併，分支與 worktree 保留"]
     recommended: "A"
     created_at: "2027-01-02T16:45:24+08:00"
+  - id: "U-310"
+    workorder: "T1210"
+    kind: "decision"
+    source: "tower-question"
+    summary: "T1210 研究：逐段 stage 推薦 host 端重建 index blob＋自製 diff 檢視、不新增相依；要怎麼排實作"
+    options: ["A 等 T1209（fetch / pull / push）收單後一起決定 PLAN-081 實作順序，避免兩張同時改 `git.ts`（推薦）", "B 現在開 P1 實作單（逐段 stage / unstage，約 1～1.5 人週）", "C P1＋P2（逐行選取）合成一張現在開"]
+    recommended: "A"
+    created_at: "2027-01-02T16:46:48+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -79,7 +87,7 @@ reminders:
 ---
 # Tower State — better-agent-terminal
 
-> 🛏 **第一百八十七 session 收工**（2027-01-02 16:45 (UTC+8)，CT v6.16.0、BAT `0.8.5-pre.8`；塔台 session `a2117250-f5ab-4531-8cc3-a5c80aa3b806`）：`v0.8.5-pre.8` 發佈；BUG-289～291 CLOSED；PLAN-081 Git 面板 stage / commit 上線；T1209 / T1210 研究進行中、T1211 待 ff（U-309）。
+> 🛏 **第一百八十七 session 收工**（2027-01-02 16:45 (UTC+8)，CT v6.16.0、BAT `0.8.5-pre.8`；塔台 session `a2117250-f5ab-4531-8cc3-a5c80aa3b806`）：`v0.8.5-pre.8` 發佈；BUG-289～291 CLOSED；PLAN-081 Git 面板 stage / commit 上線；T1209 研究進行中、T1210 已收單（U-310）、T1211 待 ff（U-309）。
 >
 > 前次 🛏 **第一百八十五 session 收工**（2026-12-30 22:20 (UTC+8)）：T1195～T1198 進 main；pre.7 延到第一百八十六 session 發佈。
 
@@ -105,7 +113,7 @@ reminders:
 - 教訓：塔台自己寫的工作區名稱也要用代稱（BAT MCP `workspaceName` 會帶真名）
 
 ### 編號起始（下 session）
-- **T1212** / **BUG-292** / **PLAN-082** / **D1170** / **U-310** / **A-71**
+- **T1212** / **BUG-292** / **PLAN-082** / **D1171** / **U-311** / **A-71**
 
 ---
 
@@ -143,7 +151,7 @@ reminders:
 > 各 session 的逐筆紀錄收工時原文封存在 [`_archive/tower-state/2026-12-30_2027-01-02-immediate-todo.md`](_archive/tower-state/2026-12-30_2027-01-02-immediate-todo.md)；未完成的事在 frontmatter `todo`。
 
 #### 過去的 session
-- 🗼 **01-02 14:40 塔台**：CT 6.16.0；Claude Code；session `a2117250…`；D1142～D1169
+- 🗼 **01-02 14:40 塔台**：CT 6.16.0；Claude Code；session `a2117250…`；D1142～D1170
 - 🗼 **12-30 23:02 塔台**：CT 6.16.0；Claude Code；session `a241a1ce…`；D1140～D1141
 
 ### 近期完成
@@ -154,7 +162,7 @@ reminders:
 - **第一百七十八 session**（D1084～D1095）：T1178 史詩／工作流程頁 v6.12 spec 流程、T1180 日誌降噪 → `v0.8.5-pre.4`；T1181 v7 票證樹列表
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-1. U-309：T1211（衝突標示）ff 進 main；T1209（fetch / pull / push 與認證）、T1210（逐段 stage）研究收單 → 交使用者決定 PLAN-081 下一步
+1. U-309：T1211（衝突標示）ff 進 main；U-310：T1210 逐段 stage 研究已收單（推薦方案 C、不新增相依）；T1209（fetch / pull / push 與認證）研究收單後一起決定 PLAN-081 實作順序
 2. PLAN-080：等 BMad-Guide 塔台開 CT 6.17.0-pre.1 聯合驗收（回覆檔已轉交，D1143）
 3. `_decision-log.md` 收斂（約 0.5 MB，超過 400 KB 塔台讀取預算；BAT 已有 `ctDecisionIndexArchive`，索引列也能搬）
 4. PLAN-067 週清查 2027-01-09（記憶體同條件取樣、無資料項）
@@ -177,7 +185,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（196 entries；最新 `2026-Q4-d.md`）；〈立即待辦〉封存 → [_archive/tower-state/](_archive/tower-state/)
 
 ### 編號起始
-- **T1212** / **BUG-292** / **PLAN-082** / **D1170** / **U-310** / **A-71** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
+- **T1212** / **BUG-292** / **PLAN-082** / **D1171** / **U-311** / **A-71** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
 
 ---
 
@@ -191,10 +199,10 @@ reminders:
 | **目前版號** | `main` `package.json` **0.8.5-pre.8**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.5-pre.N`（下一版 pre.9，發前確認；pre.9 是這條線最後一版） |
 | **最新 release** | `v0.8.5-pre.8`（2027-01-02 16:09，D1164，prerelease）；`v0.8.5-pre.7`（2026-12-30 23:07，D1141）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113）；`v0.8.4` 正式版（2026-12-21 13:46，D1054，Latest） |
 | **目前主軸** | PLAN-081 Git 面板（T1209 / T1210 研究、T1211 待 ff）；PLAN-080 聯合驗收等 CT；`_decision-log.md` 收斂 |
-| **工單最大編號** | **T1211** DONE（待 ff，U-309）；進行中 T1209 / T1210（研究） |
+| **工單最大編號** | **T1211** DONE（待 ff，U-309）；T1210 DONE（U-310）；進行中 T1209（研究） |
 | **BUG 最大編號** | **BUG-291** CLOSED（T1208）；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 21 / WONTFIX 0 |
 | **PLAN 最大編號** | **PLAN-081** IN_PROGRESS（VS Code git 延伸模組 → Git 面板寫入，D1142）；IN_PROGRESS 3（PLAN-067 常設、PLAN-080、PLAN-081）；IDEA 3；DONE 38 |
-| **決策最大編號** | **D1169**（第一百八十七 session `*clear`） |
+| **決策最大編號** | **D1170**（T1210 收單） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.16.0**（第一百八十五 session 起） |
 | **unit test 基線** | `main`：**12,558 passed / 723 files**（T1207 合併驗收）；T1211 分支 12,572 / 724；typecheck 0 / 0 |

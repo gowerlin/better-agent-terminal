@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1170 | 2027-01-02 | T1210 收單 DONE：逐段 stage 推薦 host 端重建 blob＋自製 diff、不新增相依 → U-310 | T1210 / PLAN-081 |
 | D1169 | 2027-01-02 | 第一百八十七 session `*clear` 收尾（S1 封存、PLAN-033 快照輪替、使用者偏好自動化驗收） | — |
 | D1168 | 2027-01-02 | T1211 收單 DONE（API USD 3.47）：衝突標示＋「在 VS Code 開啟」；模式 ① `ct-merge/T1211` `472f3d01`，ff 待 U-309 | T1211 / PLAN-081 |
 | D1167 | 2027-01-02 | U-307：A（T1208 進 main `230e4406`）；U-308：A、B、C → T1209 / T1210 研究、T1211 衝突標示（API） | T1208 / T1209 / T1210 / T1211 / PLAN-081 |
@@ -1147,6 +1148,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1170 2027-01-02 16:46 — T1210 收單：逐段 stage 研究
+
+- 核對：status DONE；`54492e63` 只含工單與報告（`_ct-workorders/research/T1210-git-partial-stage-diff.md`，已列 `deliverables`）；`session_ids` 已寫（`e9ce1ecb…`）；沒有產品變更、沒有裝相依。收單快照未寫。`--close-worker T1210` exit 0。
+- 結論：推薦方案 C（host 端重建 index blob）＋自製 React diff 檢視（擴充 `DiffView`），不新增前端相依；不推薦 Monaco（約 3 MB＋worker）、diff2html、`@git-diff-view/react`；CodeMirror 6 merge 留作「之後要在 diff 裡編輯工作檔」的備選。分階段：P1 逐段 stage / unstage 1～1.5 人週、P2 逐行 1～2 人週、P3 選做 1～2 人週。
+- 交使用者（U-310）：塔台推薦等 T1209 收單後一起排序（兩者都會改 `electron/git/vscode-git/git.ts` / `bat-git-service.ts`）。
 
 ---
 
