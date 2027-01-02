@@ -4,8 +4,8 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2026-12-30T23:14:00+08:00"
-session: "2026-12-30 23:14 第一百八十六 session：U-298：A rerun 後 CI 全綠，`v0.8.5-pre.7` 已發佈（D1141）；BMad-Guide 塔台不在線，回覆檔待轉交"
+updated_at: "2027-01-02T14:40:58+08:00"
+session: "2027-01-02 14:40 第一百八十七 session 開工：CT 6.16.0、BAT 安裝版 0.8.5-pre.7；熱區 110 張全 DONE；BMad-Guide 塔台仍不在線（A-67）；週清查逾期 1 天"
 next_ids:
   workorder: "T1199"
   decision: "D1142"
@@ -141,6 +141,10 @@ reminders:
 ## 🌅 起手式（Quick Recovery）
 
 > 最後更新：2026-12-30 22:20 UTC+8（第一百八十五 session 收工）
+
+### 第一百八十七 session（2027-01-02）
+- 14:40 第一百八十七 session 開工：CT v6.16.0、BAT 安裝版 `0.8.5-pre.7`（helper `--version` 與 exe 皆是）；塔台 session `a2117250-f5ab-4531-8cc3-a5c80aa3b806`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4 MiB、`ctDecisionIndexArchive: 1`、API 額度剩餘估計 USD 29.94（本期到 2027-01-05）；熱區 110 張全 DONE；線上塔台只有 專案A，BMad-Guide · Tower 不在線（A-67 維持）；PLAN-067 週清查上次 2026-12-25、到期 2027-01-01
+- pre.7 已於第一百八十六 session 發佈（D1141），下方「先發 pre.7」為已完成的舊交接
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
