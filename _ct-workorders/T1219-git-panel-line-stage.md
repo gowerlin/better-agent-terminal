@@ -4,7 +4,7 @@ schema_kind: workorder
 id: T1219
 title: "Git 面板逐行 stage / unstage P2（PLAN-081）：行選取＋「暫存選取的行」/「取消暫存選取的行」、未追蹤檔部分 stage、rename 部分 unstage"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: PLAN-081
 priority: P2
@@ -13,6 +13,8 @@ isolation: worktree
 credit: api
 api_max_budget_usd: 15.21
 created_at: "2027-01-02T19:20:31+08:00"
+started_at: "2027-01-02T19:25:14+08:00"
+updated_at: "2027-01-02T19:25:14+08:00"
 depends_on: []
 related:
   - "D1188（開單）；T1210 研究報告 `_ct-workorders/research/T1210-git-partial-stage-diff.md` §4.4（未追蹤檔、rename 兩列）、§5（`git:stage-lines` 形狀）、§6 P2"
@@ -58,9 +60,9 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1219
 - **任務名稱**：Git 面板逐行 stage / unstage P2
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **建立時間**：2027-01-02 19:20 (UTC+8)
-- **開始時間**：（Worker 填）
+- **開始時間**：2027-01-02 19:25 (UTC+8)
 - **完成時間**：（Worker 填）
 - **intervention_type**：context-dependent
 - **affects_files**：見 frontmatter
