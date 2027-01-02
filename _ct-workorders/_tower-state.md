@@ -8,7 +8,7 @@ updated_at: "2027-01-02T15:38:44+08:00"
 session: "2027-01-02 第一百八十七 session：BUG-289 / 290 CLOSED（T1200）、PLAN-081 PoC T1202、週清查 T1201 DONE → T1203 DONE（BUG-291 開單）、T1204 進行中"
 next_ids:
   workorder: "T1209"
-  decision: "D1163"
+  decision: "D1164"
   bug: "BUG-292"
   plan: "PLAN-082"
   user: "U-307"
@@ -59,15 +59,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113；T1184～T1187）；`v0.8.5-pre.5`（2026-12-27 18:37，D1099；T1181＋T1182）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.7`（`-pre.N` 最多到 pre.9）。T1189 spec `e2e/t1189-acceptance-pre6.spec.ts` 也在 `main`。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-306"
-    workorder: ""
-    kind: "decision"
-    source: "tower-question"
-    summary: "push 前掃描：未 push 的 56 個 commit 中 25 個版本的 `_tower-state.md` 含專案A 真名（開工條目），要怎麼處理再發 pre.8"
-    options: ["A 照 D959 改寫未 push 歷史（filter-branch 只改 `_ct-workorders/` 的該字串），決策日誌記新舊 SHA 對照，再 push 發版（推薦）", "B 不改歷史，只用修正 commit 蓋過就 push（真名留在公開 git 歷史）", "C 先不發版"]
-    recommended: "A"
-    created_at: "2027-01-02T15:43:31+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -163,6 +154,7 @@ reminders:
 - 15:35 A-69：略過、安排自動驗收（D1160）→ T1208 建檔 PENDING（WSL 遠端 Git 寫入＋BUG-291 安裝版，隔離實例＋`/tmp` 測試 server，不動使用者的 WSL bat-server）；等 T1207 合併、pre.8 發佈安裝後才派
 - 15:37 T1207 DONE（API USD 1.25，D1161）：`ct-merge/T1202` `22a8be2b`（parent1 `1077c03b`、parent2 `5aa734d9`）無衝突、範圍外無；驗收全綠（test:unit 723 檔 / 12,558、legacy 33 / 472、單跑 8 檔 286 項）、CLAUDE.md 99,991；同步 main → `99579137`；Worker 分頁已排程回收 → U-305
 - 15:38 U-305：A（D1162）：同步 main 後 ff → main = `44d579e9`（含 `5aa734d9`），`ct/T1202`、`ct-merge/T1202` 與 worktree 已刪；本 session 產品改動全部在 main（T1200 / T1202 / T1204 / T1205），未發版、未 push
+- 15:43 push 前掃描：開工條目寫了專案A 真名 → 修正 `07a024ce`、U-306：A（D1163）→ `filter-branch` 改寫 `origin/main..main` 57 個 commit（tip tree 不變、0 命中）；本 session 記錄裡的 SHA 都是舊值，對照表在 D1163
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立

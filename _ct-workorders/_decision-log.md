@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1163 | 2027-01-02 | U-306：A：改寫未 push 歷史（57 commit），`_tower-state.md` 的專案A 真名換成代稱；新舊 SHA 對照在本筆 | — |
 | D1162 | 2027-01-02 | U-305：A：T1202 ff 進 main `44d579e9`，分支與 worktree 已刪 | T1202 / T1207 / PLAN-081 |
 | D1161 | 2027-01-02 | T1207 收單 DONE（API USD 1.25）：T1202 合併進 `ct-merge/T1202` `99579137`、驗收全綠；ff 待 U-305 | T1207 / T1202 / PLAN-081 |
 | D1160 | 2027-01-02 | A-69：略過、安排自動驗收 → T1208（PENDING，pre.8 安裝後派：WSL 遠端 Git 寫入＋BUG-291 安裝版） | T1208 / T1202 / BUG-291 |
@@ -1140,6 +1141,74 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1163 2027-01-02 15:45 — U-306：A → 改寫未 push 歷史，專案A 真名換成代稱
+
+- 使用者回答 U-306：A。原因：push 前掃描命中 `_tower-state.md` 第一百八十七 session 開工條目寫了專案A 的工作區真名（塔台 14:40 寫入，違反 D176）；現行檔已在 `07a024ce` 改成「專案A」，但未 push 的 57 個 commit 中 55 個的樹含該字串。
+- 做法（同 D959）：`git filter-branch --index-filter` 只作用於 `origin/main..main`（57 個 commit、10 個 merge），只改 `_ct-workorders/_tower-state.md` 裡的工作區真名 → `專案A`，位元組級替換、保留換行。驗證：tip tree 不變（`d8d4927c`）、commit 數與 merge 數不變、主旨逐筆相同、改寫後 0 個 commit 含該字串。
+- 本 session（D1142～D1162）與工單 T1199～T1208 裡提到的 SHA 都是**舊 SHA**，請依本表對照（產品分支 `ct/T1200`、`ct/T1202`、`ct/T1204`、`ct/T1205` 與 `ct-merge/*` 已刪，它們的 head 也在表內）。`ct/T0885`、`ct/T1136`、`ct/T1137` 不在範圍內、不受影響。整合 worktree 改 detach 到新 `main`。`refs/original` 備份在 push 成功後刪除。
+
+| 舊 SHA | 新 SHA | 主旨 |
+|---|---|---|
+| `08d0f30e` | `08d0f30e` | chore: v0.8.5-pre.7 published, reply to BMad-Guide, D1141 (ct) |
+| `8d801863` | `9de19043` | chore: session 187 startup (ct) |
+| `50169b94` | `a19ce07c` | chore: PLAN-081 + T1199 research VS Code git extension reuse (ct) |
+| `ac403808` | `5b8b9910` | chore: T1199 start (ct) |
+| `259e514b` | `8fbb743c` | chore: A-67 / A-68 done, T1200 pre.7 acceptance, D1142-D1144 (ct) |
+| `e0dc6d89` | `60048e4c` | chore: dispatch T1200 (ct) |
+| `cb3b662b` | `99e5049e` | chore: T1200 start (ct) |
+| `be721f13` | `4582422d` | chore: T1201 weekly log review, D1145 (ct) |
+| `175bdafa` | `a64cdbd7` | chore: T1201 start (ct) |
+| `13f6046c` | `581ca6e5` | test(e2e): T1200 installed-build acceptance for v0.8.5-pre.7 (BUG-289 … |
+| `6b0c606c` | `39afc553` | docs: T1199 research VS Code git extension reuse report, DONE (ct) |
+| `79256ff6` | `938952ce` | chore: T1199 closeout, U-299, D1146 (ct) |
+| `7edb85a3` | `2394f219` | chore: T1200 done — v0.8.5-pre.7 installed acceptance A/B/C PASS (ct) |
+| `5db648e5` | `ebc3d270` | merge(ct): T1200 v0.8.5-pre.7 installed-build acceptance (BUG-289 / BU… |
+| `75e8b18d` | `b345d16b` | chore: T1200 closeout, BUG-289 / BUG-290 CLOSED, U-300, D1147 (ct) |
+| `9ae7ef05` | `3232b660` | chore: U-299 C, PLAN-081 in progress, T1202 PoC, D1148 (ct) |
+| `f24de8b6` | `53541395` | chore: dispatch T1202 (ct) |
+| `fa022982` | `611b566e` | chore: T1202 IN_PROGRESS (ct) |
+| `3f242b10` | `efc571c2` | merge(ct): sync main into ct-merge/T1200 (tower files only) |
+| `79029323` | `1cf5cec2` | chore: U-300 A, T1200 merged into main, D1149 (ct) |
+| `3ffede92` | `a531b59a` | chore: T1201 closeout DONE, weekly log review (ct) |
+| `d7ba950f` | `10aeb81f` | chore: T1201 closeout, PLAN-067 review record, U-301, D1150 (ct) |
+| `6f612a0d` | `f11bd062` | chore: U-301 A-D, T1203 + T1204, D1151 (ct) |
+| `c40612f8` | `ec6f0fe1` | chore: dispatch T1203 + T1204 (ct) |
+| `167bc78c` | `9fb3dc76` | chore(ct): T1204 IN_PROGRESS |
+| `b026d6a2` | `79a5c04b` | feat(log): T1204 renderer-longtask state fields, main [mem] every 6 h,… |
+| `3b2a3cdb` | `3afb8b0f` | docs(ct): T1203 research — claude 2.1.354+ trust screen no longer show… |
+| `3c679167` | `4bd3d8b2` | chore: T1203 closeout, BUG-291 open, U-302, D1152 (ct) |
+| `d2775e46` | `f6fbe457` | chore(ct): T1204 DONE report |
+| `eeb0349a` | `7346e133` | chore: U-302 A, BUG-291 fixing, T1205, D1153 (ct) |
+| `a61c902d` | `ce59004d` | merge(ct): T1204 log tweaks (renderer-longtask state, [mem] every 6 h,… |
+| `5296d7e9` | `170c06c6` | chore(ct): T1205 IN_PROGRESS |
+| `3088837d` | `16f61150` | chore: dispatch T1205, T1204 closeout, U-303, D1154 (ct) |
+| `97dfeac9` | `15f0f468` | merge(ct): sync main into ct-merge/T1204 (tower files only) |
+| `0d7a11e7` | `448b23cf` | chore: U-303 A, T1204 merged into main, D1155 (ct) |
+| `5aa734d9` | `719f1fa2` | feat(git): Git panel stage / unstage / commit on ported VS Code git.ts… |
+| `c40b8bf0` | `ad54b2a9` | fix(T1205): detect claude 2.1.354+ folder trust screen with marker set… |
+| `ca422587` | `05a1ad39` | chore(ct): T1205 FIXED report (BUG-291 marker sets, product c40b8bf0) |
+| `d2d22986` | `6e2387a0` | chore: T1202 DONE — Git panel stage/unstage/commit PoC on ported VS Co… |
+| `c3ecab39` | `7974ddf8` | chore: T1205 closeout, BUG-291 fixed, T1206 merge order, D1156 (ct) |
+| `c96ce609` | `f5416de5` | chore: dispatch T1206 (ct) |
+| `77b2f81b` | `7275ef97` | merge(ct): T1205 claude trust prompt marker sets (BUG-291) |
+| `38578fb0` | `0bf6c261` | chore: T1202 closeout, A-69, D1157 (ct) |
+| `a85b6a77` | `eb3e0b45` | chore(ct): T1206 DONE — merged ct/T1205 into ct-merge/T1205 @ 77b2f81b… |
+| `fcd881c9` | `7f9f5fb3` | merge(ct): sync main into ct-merge/T1205 (tower files only) |
+| `e8551c70` | `5144fa09` | chore: T1206 closeout, U-304, D1158 (ct) |
+| `1077c03b` | `c2df4b58` | merge(ct): sync main into ct-merge/T1205 (tower files only) |
+| `a745cac5` | `dfbb7d07` | chore: U-304 A, T1205 merged, T1207 merge order, D1159 (ct) |
+| `ecdf1e30` | `455855a5` | chore(ct): T1207 IN_PROGRESS |
+| `22a8be2b` | `27cb1557` | merge(ct): T1202 Git panel stage / unstage / commit (PLAN-081) |
+| `54e2e6c4` | `cfa2a456` | chore: dispatch T1207, A-69 skipped, T1208 pending, D1160 (ct) |
+| `c6a45879` | `0f7f9bb0` | chore(ct): T1207 DONE — merged ct/T1202 into ct-merge/T1202 @ 22a8be2b… |
+| `99579137` | `10b44319` | merge(ct): sync main into ct-merge/T1202 (tower files only) |
+| `3355a20e` | `3b7499b7` | chore: T1207 closeout, U-305, D1161 (ct) |
+| `44d579e9` | `dea0d8d1` | merge(ct): sync main into ct-merge/T1202 (tower files only) |
+| `fbf36557` | `7e0dac89` | chore: U-305 A, T1202 merged into main, D1162 (ct) |
+| `07a024ce` | `4b47616a` | chore: de-identify session 187 startup entry, U-306 (ct) |
 
 ---
 
