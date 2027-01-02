@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { WorkingChangesPanel } from './git-panel/WorkingChangesPanel'
 import { GitRemoteBar } from './git-panel/GitRemoteBar'
+import { HunkDiffView } from './git-panel/HunkDiffView'
+import type { GitDiffSide } from './git-panel/git-write-types'
 
 interface GitCommit {
   hash: string
@@ -101,6 +103,11 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
   const [selectedCommit, setSelectedCommit] = useState<string | null>(null)
   const [changedFiles, setChangedFiles] = useState<GitStatusEntry[]>([])
   const [selectedFile, setSelectedFile] = useState<string | null>(null)
+  // T1213: Staged / Changes side of the selected file (hunk view); null = commit file, conflict, or the old diff
+  const [selectedSide, setSelectedSide] = useState<GitDiffSide | null>(null)
+  // T1213: the host has no git:file-diff (bat-server older than T1213) → the old diff for every file
+  const [hunkUnsupported, setHunkUnsupported] = useState(false)
+  const [changesSignal, setChangesSignal] = useState(0)
   const [diff, setDiff] = useState('')
   const [fileContent, setFileContent] = useState<string | null>(null)
   const [viewMode, setViewMode] = useState<'diff' | 'file'>('diff')
@@ -121,11 +128,14 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
   ]
   const hasWorktrees = worktreePaths.length > 0
 
+  useEffect(() => { setHunkUnsupported(false) }, [activePath])
+
   const loadData = useCallback(async () => {
     setLoading(true)
     setSelectedCommit(null)
     setChangedFiles([])
     setSelectedFile(null)
+    setSelectedSide(null)
     setDiff('')
     try {
       const [logResult, statusResult, branch, root] = await Promise.all([
@@ -175,9 +185,16 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
     setRemoteSignal(n => n + 1)
   }, [refreshAfterCommit])
 
+  // T1213: a hunk was staged / unstaged → the status list and the Staged / Changes lists re-read
+  const afterHunkChange = useCallback(() => {
+    void refreshStatus()
+    setChangesSignal(n => n + 1)
+  }, [refreshStatus])
+
   const handleSelectCommit = useCallback(async (hash: string) => {
     setSelectedCommit(hash)
     setSelectedFile(null)
+    setSelectedSide(null)
     setDiff('')
     setFilesLoading(true)
     try {
@@ -193,11 +210,10 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
     setFilesLoading(false)
   }, [activePath, status])
 
-  const handleSelectFile = useCallback(async (filePath: string) => {
-    setSelectedFile(filePath)
-    setViewMode('diff')
-    setFileContent(null)
-    setDiffLoading(true)
+  /** The old diff (`git:diff`, or the file read for an untracked / added file). */
+  // `showLoading: false` from HunkDiffView: the loading state would unmount it (and it would ask again)
+  const loadLegacyDiff = useCallback(async (filePath: string, showLoading = true) => {
+    if (showLoading) setDiffLoading(true)
     try {
       const d = await window.electronAPI.git.getDiff(activePath, selectedCommit || undefined, filePath)
       if (d.trim()) {
@@ -223,8 +239,28 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
     } catch {
       setDiff('')
     }
-    setDiffLoading(false)
+    if (showLoading) setDiffLoading(false)
   }, [activePath, selectedCommit, changedFiles, gitRoot])
+
+  const handleSelectFile = useCallback(async (filePath: string, side?: GitDiffSide) => {
+    setSelectedFile(filePath)
+    setSelectedSide(side ?? null)
+    setViewMode('diff')
+    setFileContent(null)
+    setDiff('')
+    // T1213: a Staged / Changes row → HunkDiffView reads that side itself
+    if (side && !hunkUnsupported) return
+    await loadLegacyDiff(filePath)
+  }, [hunkUnsupported, loadLegacyDiff])
+
+  const hunkFallback = useCallback(() => {
+    setHunkUnsupported(true)
+    if (selectedFile) void loadLegacyDiff(selectedFile)
+  }, [selectedFile, loadLegacyDiff])
+
+  const hunkNeedLegacy = useCallback(() => {
+    if (selectedFile) void loadLegacyDiff(selectedFile, false)
+  }, [selectedFile, loadLegacyDiff])
 
   const handleViewFile = useCallback(async () => {
     if (!selectedFile) return
@@ -316,12 +352,13 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
           <WorkingChangesPanel
             cwd={activePath}
             selectedFile={selectedFile}
+            selectedSide={selectedSide}
             onSelectFile={handleSelectFile}
             fallbackFiles={changedFiles}
             onChanged={refreshStatus}
             onCommitted={afterCommit}
             statusColor={statusColor}
-            refreshSignal={remoteSignal}
+            refreshSignal={remoteSignal + changesSignal}
           />
         ) : (
         <div className="git-file-list-items">
@@ -377,6 +414,17 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
           <div className="git-diff-empty">{t('common.loading')}</div>
         ) : viewMode === 'file' && fileContent !== null ? (
           <pre className="git-file-content">{fileContent}</pre>
+        ) : selectedFile && selectedSide && !hunkUnsupported && selectedCommit === 'working' ? (
+          <HunkDiffView
+            key={`${activePath}\0${selectedSide}\0${selectedFile}`}
+            cwd={activePath}
+            path={selectedFile}
+            side={selectedSide}
+            onChanged={afterHunkChange}
+            onUnsupported={hunkFallback}
+            onNeedLegacy={hunkNeedLegacy}
+            legacy={<DiffView diff={diff} />}
+          />
         ) : (
           <DiffView diff={diff} />
         )}

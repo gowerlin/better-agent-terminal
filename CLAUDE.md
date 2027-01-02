@@ -285,10 +285,12 @@
 
 ## Git 面板的寫入操作（PLAN-081 / T1202）
 
-- 用途：Git 面板的 stage / unstage / commit 與 fetch / pull / push，移植 VS Code `extensions/git/src/git.ts`（MIT，保留版權與來源），本機 / headless 共用。
-- 🔴 這些 channel 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；`spawn`＋timeout（逾時 / 取消收整棵樹）、`GIT_TERMINAL_PROMPT=0`、Windows `-c core.longpaths=true`；路徑在 `--` 後且須在 repo 內，訊息走 stdin；日誌不記路徑、訊息、URL；既有 `git:*` 不變。
-- 🔴 fetch / pull / push / commit 加「拒絕回答」askpass（`refusingAskpassEnv`）：不蓋使用者的 askpass、只給這些子程序；不 force push、不自動 fetch。
-- 唯一實作：`electron/git/vscode-git/`（改動標 `BAT (T1202|T1212)`）、`src/components/git-panel/`；見 [docs](docs/agent-guide/git-write-operations.md)。
+- 用途：Git 面板的 stage / unstage / commit、fetch / pull / push、逐段 stage（T1213），移植 VS Code `git.ts`（MIT，保留版權），本機 / headless 共用。
+- 🔴 channel 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；`spawn`＋timeout、`GIT_TERMINAL_PROMPT=0`、Windows `-c core.longpaths=true`；路徑在 `--` 後且須在 repo 內，內容走 stdin；日誌不記路徑、內容、URL。
+- 🔴 遠端操作與 commit 加「拒絕回答」askpass（`refusingAskpassEnv`）；不 force push、不自動 fetch。
+- 🔴 逐段：host 重建 index blob（`rebuildBlob`，不符 `STALE`），`hash-object` 不帶 `--path`，只收 hunk 索引＋`diffId`。
+- 唯一實作：`electron/git/vscode-git/`、`src/components/git-panel/`；[docs](docs/agent-guide/git-write-operations.md)。
+
 
 ## Sub-agent / Active Tasks Tracking
 

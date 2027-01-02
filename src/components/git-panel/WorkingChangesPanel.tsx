@@ -10,12 +10,15 @@
  * hint on hover) and a line above the lists with "Open in VS Code" (`GitConflictBar`); checking a
  * conflicted file still stages it (`git add` = mark resolved), as before. Untracked files keep `U`
  * with their own hover text, so the two are not confused.
+ *
+ * T1213: a click in Staged / Changes passes its side (`staged` / `unstaged`) so the panel shows that side's
+ * diff with hunk buttons (HunkDiffView); a conflicted file passes no side (old diff, no hunk stage).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { canCommit, gitWriteErrorText, groupChanges, isConflictCode, isWriteUnsupported, type GitChangeRow } from './git-changes-model'
 import { GitConflictBar } from './GitConflictBar'
-import type { GitChangeEntry, GitWriteFailure } from './git-write-types'
+import type { GitChangeEntry, GitDiffSide, GitWriteFailure } from './git-write-types'
 
 interface LegacyStatusEntry {
   status: string
@@ -25,7 +28,10 @@ interface LegacyStatusEntry {
 interface WorkingChangesPanelProps {
   cwd: string
   selectedFile: string | null
-  onSelectFile: (path: string) => void
+  /** T1213: the side of the selected file (null = no side: conflict / old list). */
+  selectedSide?: GitDiffSide | null
+  /** T1213: `side` given for a Staged / Changes row; absent for a conflict and the old read-only list. */
+  onSelectFile: (path: string, side?: GitDiffSide) => void
   /** The old `git:status` list, shown read-only when the host has no write channels. */
   fallbackFiles: LegacyStatusEntry[]
   /** After a stage / unstage: the host's status changed (the panel refreshes its own `git:status` copy). */
@@ -48,7 +54,7 @@ function dirName(p: string): string {
 }
 
 export function WorkingChangesPanel({
-  cwd, selectedFile, onSelectFile, fallbackFiles, onChanged, onCommitted, statusColor, refreshSignal,
+  cwd, selectedFile, selectedSide = null, onSelectFile, fallbackFiles, onChanged, onCommitted, statusColor, refreshSignal,
 }: Readonly<WorkingChangesPanelProps>) {
   const { t } = useTranslation()
   const [support, setSupport] = useState<Support>('checking')
@@ -169,12 +175,12 @@ export function WorkingChangesPanel({
     )
   }
 
-  const renderRow = (row: GitChangeRow, checked: boolean) => (
+  const renderRow = (row: GitChangeRow, checked: boolean, side?: GitDiffSide) => (
     <div
       key={row.key}
-      className={`git-file-item git-change-item ${row.conflict ? 'git-change-conflict' : ''} ${selectedFile === row.path ? 'active' : ''}`}
+      className={`git-file-item git-change-item ${row.conflict ? 'git-change-conflict' : ''} ${selectedFile === row.path && (selectedSide ?? undefined) === side ? 'active' : ''}`}
       title={row.conflict ? t('git.write.conflictHint') : undefined}
-      onClick={() => onSelectFile(row.path)}
+      onClick={() => (side ? onSelectFile(row.path, side) : onSelectFile(row.path))}
     >
       <input
         type="checkbox"
@@ -239,13 +245,13 @@ export function WorkingChangesPanel({
               <span className="git-file-count">{groups.staged.length}</span>
             </div>
             {groups.staged.length === 0 && <div className="git-col-placeholder">{t('git.write.nothingStaged')}</div>}
-            {groups.staged.map(row => renderRow(row, true))}
+            {groups.staged.map(row => renderRow(row, true, 'staged'))}
             <div className="git-change-group-header">
               <span>{t('git.write.changes')}</span>
               <span className="git-file-count">{groups.unstaged.length}</span>
             </div>
             {groups.unstaged.length === 0 && <div className="git-col-placeholder">{t('git.noChangedFiles')}</div>}
-            {groups.unstaged.map(row => renderRow(row, false))}
+            {groups.unstaged.map(row => renderRow(row, false, 'unstaged'))}
             {didHitLimit && <div className="git-write-note" role="note">{t('git.write.limitHit')}</div>}
           </>
         )}

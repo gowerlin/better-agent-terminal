@@ -808,7 +808,9 @@
         "BUSY": "这个仓库已有抓取 / 拉取 / 推送在执行。",
         "DETACHED": "当前不在任何分支上，无法推送。",
         "NO_REMOTE": "这个仓库没有这个远程。",
-        "NOT_FOUND": "这个操作已经结束。"
+        "NOT_FOUND": "这个操作已经结束。",
+        "STALE": "读取 diff 之后文件已变更。",
+        "WHOLE_FILE_ONLY": "这个文件只能整个暂存 / 取消暂存。"
       }
     },
     "remote": {
@@ -889,6 +891,30 @@
         "dirty": "先提交或 stash 这些变更再拉取。",
         "signing": "先解锁 gpg-agent（OpenPGP）或执行 ssh-add（SSH 签名），或设置 GUI pinentry 后再提交。",
         "idle-timeout": "可能在等待输入：在终端执行一次看看。"
+      }
+    },
+    "hunk": {
+      "stage": "暂存此段",
+      "unstage": "取消暂存此段",
+      "stale": "文件已变更，已重新读取。",
+      "sideStaged": "已暂存的变更（index 对 HEAD）",
+      "sideUnstaged": "未暂存的变更（工作目录对 index）",
+      "noChanges": "这一侧没有变更。",
+      "wholeFileOnly": "只能整个文件（{{reason}}）：请用列表的复选框。",
+      "reason": {
+        "binary": "二进制文件",
+        "too-large": "diff 超过 5 MB",
+        "untracked": "未跟踪的文件",
+        "new-file": "新文件或重命名",
+        "deleted": "已删除的文件",
+        "rename": "重命名",
+        "filter": "Git LFS 等 filter",
+        "encoding": "设置了 working-tree-encoding",
+        "submodule": "子模块",
+        "mode-only": "只改了文件权限",
+        "skip-worktree": "skip-worktree / sparse index",
+        "conflict": "合并冲突",
+        "unparsable": "无法解读 diff"
       }
     }
   },

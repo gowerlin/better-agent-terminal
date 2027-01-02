@@ -759,6 +759,60 @@
   opacity: 0.7;
 }
 
+/* T1213: one side's diff with "Stage hunk" / "Unstage hunk" (git-panel/HunkDiffView.tsx) */
+.git-hunk-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.git-hunk-caption {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.git-hunk-note {
+  margin: 4px 8px;
+}
+
+.git-hunk-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.git-hunk-header-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.git-hunk-btn {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 0 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  background: var(--bg-secondary, transparent);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.git-hunk-btn:hover:not(:disabled) {
+  border-color: #569cd6;
+}
+
+.git-hunk-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* Git diff/file mode toggle */
 .git-diff-mode-bar {
   display: flex;
