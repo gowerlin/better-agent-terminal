@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1173 | 2027-01-02 | T1209 收單 DONE：fetch / pull / push 推薦先做「不需輸入」＋拒絕回答 askpass（1.5～2.5 人週），BAT 內輸入密碼預設不做 → U-311 排序 | T1209 / T1210 / PLAN-081 |
 | D1172 | 2027-01-02 | U-310：A：逐段 stage 實作等 T1209 收單後與 fetch / pull / push 一起排 PLAN-081 順序 | T1210 / T1209 / PLAN-081 |
 | D1171 | 2027-01-02 | U-309：A：T1211 衝突標示進 main `479eeb77`（第 5 步再合併塔台紀錄後 ff），分支與 worktree 已刪 | T1211 / PLAN-081 |
 | D1170 | 2027-01-02 | T1210 收單 DONE：逐段 stage 推薦 host 端重建 blob＋自製 diff、不新增相依 → U-310 | T1210 / PLAN-081 |
@@ -1150,6 +1151,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1173 2027-01-02 16:54 — T1209 收單：fetch / pull / push 與認證研究
+
+- 核對：status DONE；`a97ab0d2` 只含工單與報告（`_ct-workorders/research/T1209-git-remote-ops-auth.md`，已列 `deliverables`）；`session_ids` 已寫（`5b7aba12…`）；沒有產品變更、沒有裝相依；PoC 全在暫存目錄、已刪；報告掃描沒有家目錄路徑、真名、權杖。收單快照未寫。`--close-worker T1209 --delay-ms 10000` exit 0。
+- 結論：目前（`GIT_TERMINAL_PROMPT=0`、沒有 askpass）多數情境會立即失敗，只有 Windows 內建 OpenSSH（`core.sshCommand` 指向它）在未知主機 / 有密碼的金鑰時卡到 timeout；既有 credential helper / agent 可用的情境（Windows＋GCM https、金鑰在 agent 的 ssh、WSL 借 Windows GCM 等）不需 BAT 介入。「拒絕回答」askpass 讓所有組合在約 0.13 s 內失敗並分得出原因。
+- 推薦：第一階段「不需輸入」的 fetch / pull / push（移植 VS Code 三個指令與錯誤判斷、拒絕回答 askpass、`--progress`、閒置＋總上限 timeout 與取消、pull 分歧時問策略、發佈分支、錯誤說明＋「在終端機開啟」預填指令、GPG 選項 A＋B、改寫 docs〈已知限制〉），【估】1.5～2.5 人週；第二階段 BAT 內輸入密碼預設不做（1.5～3 人週，要做時另做資安審查），塔台採納，記在 PLAN-081 後續選項。
+- 依 U-310：A（D1172），兩份研究的實作順序交使用者（U-311）。
 
 ---
 
