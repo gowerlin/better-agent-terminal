@@ -4,13 +4,15 @@ schema_kind: workorder
 id: T1218
 title: "PLAN-080 BAT 端驗收：安裝版 `0.8.5-pre.9` 決策頁讀索引封存檔＋`bat_whoami` `ctDecisionIndexArchive`（自造樣本；CT 6.17.0-pre.1 出來後同一份 spec 改指真實產出再跑）"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: PLAN-080
 priority: P2
 sizing: M
 isolation: worktree
 created_at: "2027-01-02T19:20:31+08:00"
+started_at: "2027-01-02T19:25:20+08:00"
+updated_at: "2027-01-02T19:25:20+08:00"
 depends_on: []
 related:
   - "D1188（開單）；PLAN-080（T1195 讀取端 DONE、隨 `v0.8.5-pre.7` 發佈；聯合驗收等 CT 6.17.0-pre.1）"
@@ -38,9 +40,9 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1218
 - **任務名稱**：安裝版 0.8.5-pre.9 決策頁讀索引封存檔的自動化驗收
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **建立時間**：2027-01-02 19:20 (UTC+8)
-- **開始時間**：（Worker 填）
+- **開始時間**：2027-01-02 19:25 (UTC+8)
 - **完成時間**：（Worker 填）
 - **intervention_type**：fire-and-forget
 - **affects_files**：見 frontmatter
