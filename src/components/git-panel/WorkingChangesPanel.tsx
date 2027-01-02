@@ -33,6 +33,8 @@ interface WorkingChangesPanelProps {
   /** After a commit: reload the log. */
   onCommitted: () => void
   statusColor: (status: string) => string
+  /** T1212: changes after a fetch / pull / push / abort of the bar above (GitRemoteBar): re-read the lists. */
+  refreshSignal?: number
 }
 
 type Support = 'checking' | 'ready' | 'unsupported'
@@ -46,7 +48,7 @@ function dirName(p: string): string {
 }
 
 export function WorkingChangesPanel({
-  cwd, selectedFile, onSelectFile, fallbackFiles, onChanged, onCommitted, statusColor,
+  cwd, selectedFile, onSelectFile, fallbackFiles, onChanged, onCommitted, statusColor, refreshSignal,
 }: Readonly<WorkingChangesPanelProps>) {
   const { t } = useTranslation()
   const [support, setSupport] = useState<Support>('checking')
@@ -95,6 +97,13 @@ export function WorkingChangesPanel({
     setNotice(null)
     void refresh()
   }, [refresh])
+
+  // T1212: a pull / abort changed the repository (the first render is covered by the effect above)
+  const firstSignal = useRef(refreshSignal)
+  useEffect(() => {
+    if (refreshSignal === undefined || refreshSignal === firstSignal.current) return
+    void refresh()
+  }, [refreshSignal, refresh])
 
   const groups = useMemo(() => groupChanges(entries), [entries])
 

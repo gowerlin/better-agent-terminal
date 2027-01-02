@@ -65,6 +65,9 @@ export const PROXIED_CHANNELS = new Set([
   'git:branch', 'git:log', 'git:diff', 'git:diff-files', 'git:status', 'git:get-github-url', 'git:getRoot',
   // T1202 (PLAN-081 route C): ported VS Code git.ts — status with index / worktree apart, and writes
   'git:changes', 'git:stage', 'git:unstage', 'git:commit',
+  // T1212 (PLAN-081): fetch / pull / push (refusing askpass, progress polled, cancel); never in
+  // HELPER_CHANNEL_ROLES; an older bat-server has no handler (the panel hides the buttons' actions)
+  'git:sync-state', 'git:fetch', 'git:pull', 'git:push', 'git:remote-progress', 'git:cancel', 'git:abort-operation',
   // Git scaffold (simple-git backed, T0155) — bridged alongside legacy git:* channels
   'git-scaffold:healthCheck', 'git-scaffold:getRepoInfo', 'git-scaffold:listCommits',
   // FS

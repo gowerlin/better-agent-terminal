@@ -8,6 +8,8 @@ Git 面板（`src/components/GitPanel.tsx`）選「未提交的變更」時，�
 
 後端不是自己寫的解析器，而是移植 VS Code 內建 git 延伸模組的 CLI 包裝與解析層（T1199 路線 C），本機 Electron 主行程與遠端 headless bat-server 共用同一份程式（`registerGitHandlers`）。
 
+T1212 起面板上方多一列「擷取 / 拉取 / 推送」（fetch / pull / push），見下方〈fetch / pull / push（T1212）〉；commit 也套同一組「拒絕回答」askpass 與 GPG 逾時規則。
+
 ## 必守規則
 
 - 🔴 四個 channel `git:changes` / `git:stage` / `git:unstage` / `git:commit` **不**加進 `HELPER_CHANNEL_ROLES`（helper / Worker 權杖在 RemoteServer 就被 `channel-not-allowed` 擋下），handler 另以 `ctx.helper` 回 `{ ok: false, code: 'FORBIDDEN' }`。
@@ -34,6 +36,12 @@ Git 面板（`src/components/GitPanel.tsx`）選「未提交的變更」時，�
 | `src/components/git-panel/git-changes-model.ts` | 畫面的純函式：分組（含衝突組，`isConflictCode`，T1211）、錯誤文字、是否可提交、是否為舊 server |
 | `src/components/git-panel/WorkingChangesPanel.tsx` | 畫面：衝突 / 已暫存 / 變更三組勾選清單＋提交框 |
 | `src/components/git-panel/GitConflictBar.tsx` | 畫面（T1211）：有衝突檔時清單上方的提示列與「在 VS Code 開啟」 |
+| `electron/git/vscode-git/askpass-env.ts` | BAT（T1212）：「拒絕回答」askpass 的 env 規則（`refusingAskpassEnv`）、找腳本（`findAskpassScript`）、讀 `refused` 行（`askpassRefusals`） |
+| `electron/git/vscode-git/git-remote-model.ts` | BAT（T1212）：失敗分類（`classifyGitFailure`）、push porcelain（`parsePushPorcelain`）、進度（`ProgressReader`）、URL 帳密遮罩（`maskUrlCredentials`）、去掉進度行（`stripProgressLines`）、名稱檢查（`isSafeRefName`） |
+| `scripts/bat-git-askpass.sh` | BAT（T1212）：「拒絕回答」askpass 腳本（安裝檔與 server bundle 都帶） |
+| `src/components/git-panel/GitRemoteBar.tsx` | 畫面（T1212）：fetch / pull / push 那一列 |
+| `src/components/git-panel/git-remote-model.ts` | 畫面的純函式（T1212）：按鈕狀態、說明文字 key、預填命令、按鈕動作、op id |
+| `src/components/git-panel/openGitTerminal.ts` | 畫面（T1212）：「在終端機開啟」（開分頁＋預填、不執行） |
 
 ## 畫面：衝突檔與未追蹤檔的標示（T1211）
 
@@ -44,6 +52,117 @@ Git 面板（`src/components/GitPanel.tsx`）選「未提交的變更」時，�
 - 提示列不分辨 merge / rebase / cherry-pick（沒有新 IPC 讀 `.git` 狀態），只在清單裡有衝突檔時出現。
 - 舊 bat-server 的唯讀清單（`git:status`，兩字狀態）：衝突狀態同樣標「衝突」並顯示提示列。
 - 未追蹤檔沿用 VS Code 的 `U`，滑過顯示「未追蹤：git 尚未追蹤的新檔案（不是衝突）」；衝突檔不再顯示 `U`，兩者不會混淆。
+
+## fetch / pull / push（T1212）
+
+Git 面板上方一列（`GitRemoteBar`，不論選哪個提交紀錄都在）：目前分支 → 上游與 ↑待推送 ↓待拉取，三個按鈕「擷取 / 拉取 / 推送」（沒有上游時「推送」換成「發佈分支」）。執行中顯示進度（階段名＋百分比）與「取消」；失敗時顯示原因、處理方法、git 原始訊息（stderr 前 600 字，URL 帳密遮掉、進度行去掉）與「在終端機開啟」。依據 T1209 研究報告（`_ct-workorders/research/T1209-git-remote-ops-auth.md`）§5.2、§6.2、§7.2、§7.3、§8。
+
+🔴 秘密完全不經 BAT：沒有密碼框。使用者既有的 credential helper（Windows 的 Git Credential Manager、store、cache、libsecret、osxkeychain）與 SSH agent 照常能用；需要輸入帳密、passphrase 或確認主機金鑰時，git / ssh 在 1 s 內失敗（「拒絕回答」askpass，見下節），面板說明原因，使用者到終端機處理一次。BAT 內輸入密碼是 PLAN-081 的第二階段選項，不在 T1212。
+
+### 必守規則（T1212）
+
+- 🔴 七個 channel `git:sync-state` / `git:fetch` / `git:pull` / `git:push` / `git:remote-progress` / `git:cancel` / `git:abort-operation` 同 T1202 規則：不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`（回 `FORBIDDEN`），本機與 headless 共用 `registerGitHandlers`。
+- 🔴 「拒絕回答」askpass 只加在 fetch / pull / push / commit 這幾個 git 子程序的 env；不改 `buildPtyEnv`、PTY env、Terminal Server、全域 `process.env`（`git-remote-ops.test.ts` source guard）。
+- 🔴 不蓋使用者的設定：env 已有 `GIT_ASKPASS`（空字串也算）或 repo 的 `git config --get core.askPass` 有值 → 不設 `GIT_ASKPASS`；env 已有 `SSH_ASKPASS` → 不設 `SSH_ASKPASS` / `SSH_ASKPASS_REQUIRE`；一律不設 `GCM_INTERACTIVE`（Windows https 使用者靠 GCM 的登入視窗）。Windows 的 env 名稱不分大小寫。
+- 🔴 不做 force push（上游 `forcePushMode` / `--force-with-lease` 沒有移植）、不做自動 fetch、不預設 `--autostash`、不寫全域 git 設定（pull「記住」只寫 `git config --local pull.rebase`）。
+- 🔴 日誌 `[git-remote] <op> <ms>ms <result>[/<reason>]`（`formatGitRemoteLog`）只記操作名、毫秒、結果碼、原因列舉；不記遠端 URL（含帳號 / 密碼）、remote / 分支名稱、git 輸出。`detail` 只回給發起的視窗顯示，不進日誌，且以 `maskUrlCredentials` 把 `scheme://user:password@` 換成 `scheme://***@`。
+- 🔴 remote / 分支名稱放上命令列前必須過 `isSafeRefName`（不以 `-` 開頭、只允許 `A-Za-z0-9._/@+-`、不含 `..`）；發佈分支的 remote 必須在 `git remote` 清單內。
+- 🔴 「在終端機開啟」只沿用既有的開分頁與預填路徑（`addTerminal` + `createPtyWithReplay` + `sendLaunchCommand`，launch hold），命令**不加 Enter、不自動執行**；不新增寫 PTY 的方式。
+
+### Channel（T1212）
+
+| channel | 參數 | 成功回傳 | git 命令 |
+|---|---|---|---|
+| `git:sync-state` | `(cwd)` | `{ ok: true, branch, detached, upstream, remotes[], ahead, behind, inProgress }` | `symbolic-ref --short -q HEAD`、`rev-parse --abbrev-ref --symbolic-full-name @{u}`、`remote`、`rev-list --left-right --count @{u}...HEAD`、`rev-parse --git-dir`（再看 `rebase-merge` / `rebase-apply` / `MERGE_HEAD` / `CHERRY_PICK_HEAD`） |
+| `git:fetch` | `(cwd, { opId })` | `{ ok: true, op, state }` | `fetch --progress` |
+| `git:pull` | `(cwd, { opId, mode?, remember? })` | `{ ok: true, op, state }` | `pull --progress [--no-rebase \| --rebase \| --ff-only]`；沒有 `mode` 照使用者的 `pull.rebase` / `pull.ff` |
+| `git:push` | `(cwd, { opId, publish?: { remote } })` | `{ ok: true, op, state, refs[] }` | `push --progress --porcelain`；發佈分支 `push --progress --porcelain -u <remote> <目前分支>` |
+| `git:remote-progress` | `(opId)` | `{ ok: true, running, op, phase, percent, elapsedMs }` | —（發起者才看得到，否則 `NOT_FOUND`） |
+| `git:cancel` | `(opId)` | `{ ok: true }` | —（中止；Windows 以 `killProcessTree` 收整棵樹） |
+| `git:abort-operation` | `(cwd, 'merge' \| 'rebase' \| 'cherry-pick')` | 同 `git:sync-state` | `merge --abort` / `rebase --abort` / `cherry-pick --abort` |
+
+- `opId` 由視窗產生（`/^[A-Za-z0-9_-]{8,64}$/`，`newGitOpId`）；`git:remote-progress` / `git:cancel` 只回應同一個發起者（`gitRemoteOwner`：`connectionId` + `windowId`），其他視窗與 helper 看不到。
+- 同一個 repo 同時只有一個 fetch / pull / push（第二個回 `BUSY`）；pull 另外排進 T1202 的 `RepoQueue`（與 stage / commit 不搶 `index.lock`）。
+- 失敗回傳 `{ ok: false, code, gitErrorCode?, detail?, reason?, state? }`：`state` 是操作結束（含失敗、取消）後重查的 repo 狀態。新增的 code：`CANCELLED`、`BUSY`、`DETACHED`（detached HEAD，push 不執行）、`NO_REMOTE`（沒有 remote / 發佈的 remote 不存在）、`NOT_FOUND`（progress / cancel 找不到 opId）。
+- 遠端（headless）：七個 channel 都在 `PROXIED_CHANNELS`；`path-aware-channels.ts` 以 `first-string` 只轉 `cwd`，`git:remote-progress` / `git:cancel` 只帶 opId（`PATH_FREE_CHANNELS`）。舊的 bat-server 沒有 handler → 面板那一列只顯示「這台主機的 bat-server 不支援擷取 / 拉取 / 推送」。
+
+### 「拒絕回答」askpass（T1212）
+
+- 腳本：`scripts/bat-git-askpass.sh`（POSIX `sh`）。stdout 不輸出、stderr 印一行 `bat-askpass: refused <username|password|passphrase|host-key|unknown>`、exit 1；提示文字只用 `case` 比對，不執行、不輸出、不寫檔（`unknown` 是 T1212 另加的：2FA 驗證碼之類認不出的提示）。
+- 設給 `GIT_ASKPASS`（git 要帳密時）與 `SSH_ASKPASS` + `SSH_ASKPASS_REQUIRE=force`（ssh 要 passphrase / 主機金鑰確認時）；規則唯一實作 `refusingAskpassEnv`（`electron/git/vscode-git/askpass-env.ts`），每次操作先讀 `core.askPass`。
+- 🔴 只出 `.sh`，不出 `.cmd`：Windows 上 `.cmd` 會經 `cmd.exe` 解析提示文字，而 keyboard-interactive 的提示由伺服器送來（指令注入風險）。實測 Windows 內建 OpenSSH（`OpenSSH_for_Windows_9.5p2`）無法啟動 `.sh`（stderr `CreateProcessW failed error:193`、`ssh_askpass: posix_spawnp: Unknown error`），一樣立即失敗；Git for Windows 的 git 與它內附的 ssh 依 `#!` 執行 `.sh`，stderr 有 `refused <種類>` 行。
+- 找腳本：`defaultAskpassScript`（`electron/handlers/git.ts`）依模組位置找 `scripts/bat-git-askpass.sh`：`process.resourcesPath/scripts`（安裝版）、`<模組目錄>/../scripts`（開發 `dist-electron/..`）、`<模組目錄>/../../scripts`（server bundle `<installRoot>/electron/remote/../..`、vitest）。Linux / macOS 還要可執行（`X_OK`）。找不到 → 不設任何 askpass（行為同 T1212 前）。
+- 打包：`build.extraResources` 的 scripts `filter` 與 `serverBundleHelperScripts` 都列 `bat-git-askpass.sh`（`npm run verify:helpers`）；repo 內以 git mode `100755` 提交；`build-server-bundle.mjs` 複製 `.sh` helper 後 `chmod 0o755`（在 Windows 打包時 checkout 沒有執行位元）；`.gitattributes` 的 `* text=auto eol=lf` 讓工作目錄一律 LF。
+- commit 也套同一組 env（SSH 格式簽章的 passphrase 立即失敗，T1209 §6.1 G3）。
+
+### 錯誤說明與「在終端機開啟」（T1212）
+
+`classifyGitFailure`（`git-remote-model.ts`，host 端）依序看 askpass 的 `refused` 行、git 的錯誤碼與 stderr，回 `reason`；畫面（`src/components/git-panel/git-remote-model.ts`）依 `reason` 顯示 `git.remote.reason.*` 與 `git.remote.howTo.*`，並決定預填的命令（`terminalCommandFor`）與按鈕（`failureAction`）。
+
+| reason | 判斷（stderr / 碼） | 面板 | 「在終端機開啟」預填 |
+|---|---|---|---|
+| `auth-required` | `refused username` / `refused password`、`could not read Username`、`terminal prompts disabled` | 這個遠端需要帳號密碼 | `git fetch` / `git pull` / `git push`（發佈時 `git push -u <remote> <branch>`） |
+| `auth-failed` | `Authentication failed` | 帳密錯誤 | 同上 |
+| `ssh-key` | `refused passphrase`、`Permission denied (publickey)` | 金鑰要 passphrase 或不被接受 | `ssh-add` |
+| `host-key` | `refused host-key`、`Host key verification failed` | 第一次連線要確認主機金鑰 | 同 `auth-required`（終端機裡 ssh 會問 yes / no） |
+| `remote-unreachable` | `Could not read from remote repository`、`does not appear to be a git repository`、`Could not resolve host` … | 連不到遠端 | 同 `auth-required` |
+| `push-rejected` | `failed to push some refs`、porcelain 有 `!` + `rejected` | 先拉取再推送 | —（「拉取」按鈕） |
+| `no-upstream` | `has no upstream branch`、`There is no tracking information` | 這個分支還沒有上游 | —（「發佈分支」按鈕） |
+| `detached` | push 前 `symbolic-ref` 失敗、`You are not currently on a branch` | 未在任何分支上 | — |
+| `divergent` | `Need to specify how to reconcile divergent branches` | 詢問這一次的合併方式 | `git status` |
+| `not-fast-forward` | `Not possible to fast-forward, aborting` | 無法只快轉 | `git status` |
+| `conflict` | stdout `CONFLICT (…)` | 有衝突（T1211 的衝突清單與提示列照常出現）＋「中止合併 / rebase」 | `git status` |
+| `dirty` | `would be overwritten`、`cannot pull with rebase: You have unstaged changes` | 先提交或 stash | `git status` |
+| `signing`（commit） | `gpg failed to sign the data`、`failed to write commit object`、`incorrect passphrase supplied` … | 簽章需要密碼 | `git commit` |
+| `timeout` / `idle-timeout` / `cancelled` | BAT 自己的碼 | 執行太久 / 沒有回應（可能在等輸入）/ 已取消 | 失敗的那個 git 命令（取消沒有） |
+
+- 「在終端機開啟」：`openGitTerminal`（`src/components/git-panel/openGitTerminal.ts`）在面板所屬工作區（以資料夾比對，找不到用目前工作區）開新終端分頁，`cwd` = 面板顯示的資料夾（工作區或面板選的 worktree），env 與「+ → 終端」相同（Settings 全域 env + 工作區 env、`BAT_WORKSPACE_ID`），`holdInputUntilLaunch` 後 `sendLaunchCommand(id, command)`（沒有 `\r`）。命令裡的換行一律換成空白。遠端視窗的分頁照常開在該主機。
+- 命令只有固定字串與通過 `isSafeRefName` 的 remote / 分支名稱，不含 URL、帳號、密碼。
+
+### 進度、逾時、取消（T1212）
+
+- 進度：fetch / pull / push 一律加 `--progress`（不是 tty 時 git 只在有這個旗標才印）。host 以 `ProgressReader` 讀 stderr（`\r` 分段），只留最後的「階段名（白名單）＋百分比」；發起的視窗每 `GIT_PROGRESS_POLL_MS` = 400 ms 以 `git:remote-progress` 取一次（輪詢即節流）。
+- 逾時（`GIT_REMOTE_TIMEOUTS_MS`）：`idle` 60 s（stdout / stderr 都沒有輸出就結束；每個 chunk 重新計時，`SpawnOptions.idleTimeoutMs`）＋ `total` 30 min；設定 / 狀態讀取各 `query` 5 s；`abort`（merge / rebase --abort）30 s。逾時與取消都以 `killGitChild` 結束（Windows 整棵樹）。
+- 取消：面板「取消」→ `git:cancel(opId)` → `AbortController`；結果 `CANCELLED` 並附重查後的 `state`（fetch 中斷沒有副作用；pull 若停在合併中，`inProgress` 會出現，面板提供「中止」）。
+- 測試以 `GitHandlerDeps.gitRemoteTimeouts` 縮短（產品常數不改）。
+
+### pull 策略、push 被拒、上游、detached、衝突（T1212）
+
+- pull 照使用者的 `pull.rebase` / `pull.ff` / `branch.<名>.rebase`；git 回「Need to specify how to reconcile divergent branches」→ 面板在那一列詢問這一次用「合併 / rebase / 只快轉」（`--no-rebase` / `--rebase` / `--ff-only` 重跑），「記住（寫進這個儲存庫的 pull.rebase）」預設不勾，只快轉不能記住；記住在 pull 成功或停在衝突時寫入 `git config --local pull.rebase true|false`。
+- push 用 `--porcelain` 解析每個 ref（`parsePushPorcelain`），stderr regex 當備援；被拒顯示「先拉取再推送」＋「拉取」按鈕。
+- 沒有上游：「推送」換成「發佈分支」：只有一個 remote 直接 `push -u <remote> <branch>`；多個 remote 先選（預設 `origin`）。拉取在沒有上游時停用並說明。
+- detached HEAD：推送與拉取停用並說明（host 端 push 也先擋 `DETACHED`，不執行 git）。
+- repo 在 merge / rebase / cherry-pick 中：那一列顯示進行中的說明與「中止合併 / 中止 rebase / 中止 cherry-pick」，拉取與推送停用；衝突檔沿用 T1211 的衝突清單與提示列（衝突解決仍在編輯器）。
+- 操作結束（成功、失敗、取消、中止）→ 面板重新讀提交紀錄、`git:status` 與「未提交的變更」清單（`WorkingChangesPanel` 的 `refreshSignal`）；提交後那一列重讀狀態（↑↓）。
+
+### GPG 簽章（T1212，T1209 §6.2 選項 A＋B）
+
+- A：commit 也套「拒絕回答」askpass；簽章失敗（`reason: 'signing'`）顯示「先解鎖 gpg-agent（OpenPGP）或執行 ssh-add（SSH 簽章），或設定 GUI pinentry」＋「在終端機開啟」預填 `git commit`。
+- B：commit 前讀 `git config --type=bool --get commit.gpgsign`，為 true 時該次 commit 的 timeout 從 60 s 拉長為 `commitSigned` = 180 s，讓 GUI pinentry 有時間。不替使用者關簽章（沒有 `--no-gpg-sign` 選項）。
+
+### 自動化驗收（T1212，2027-01-02）
+
+暫存目錄的裸 repo（`file://`）、只聽 `127.0.0.1` 的暫存 SSH 伺服器（paramiko，暫存主機金鑰與兩把暫存使用者金鑰：無密碼 / 有密碼）、`git http-backend`＋Basic auth（假帳密）；自建 `HOME` / `GIT_CONFIG_GLOBAL`＋`GIT_CONFIG_NOSYSTEM=1`，不碰使用者的 credential store、認證管理員、`~/.ssh`、agent。產品的 `registerGitHandlers` 以 esbuild 打包後執行：Windows 在 `electron.exe` 45.2.1 主行程（沒有 console，等同 BAT 主行程），WSL（Ubuntu 24.04）以 bat-server 內附的 node 在 `setsid -w env -i`（沒有 tty、只有 `HOME LANG PATH USER`）下執行。毫秒是整個 channel 呼叫（含前後讀狀態）。
+
+| 情境 | Windows：Git for Windows ssh | Windows：內建 OpenSSH | WSL：OpenSSH 9.6 |
+|---|---|---|---|
+| S0 ssh fetch / pull（rebase）/ push | ✅ 705 / 786 / 802 ms | ✅ 675 / 765 / 790 ms | ✅ 120 / 120 / 117 ms |
+| S1 未知主機金鑰（沒有 askpass，對照） | ❌ 544 ms `Host key verification failed.` | ⏳ 卡到閒置上限（驗收設 8 s：8,498 ms；產品 60 s） | ❌ 21 ms |
+| S1 未知主機金鑰（拒絕 askpass） | ❌ 614 ms `host-key`（`refused host-key`） | ❌ 598 ms `host-key`（`CreateProcessW failed error:193`） | ❌ 26 ms `host-key` |
+| S2 有密碼金鑰、沒有 agent（沒有 askpass，對照） | ❌ 580 ms | ⏳ 卡到閒置上限（8,468 ms） | ❌ 25 ms |
+| S2 有密碼金鑰（拒絕 askpass）fetch / push | ❌ 624 / 608 ms `ssh-key`（`refused passphrase`） | ❌ 587 / 656 ms `ssh-key` | ❌ 30 / 28 ms `ssh-key` |
+
+| 情境 | Windows（Electron 主行程） | WSL（無 tty） |
+|---|---|---|
+| file:// fetch / pull（快轉）/ push | ✅ 731 / 748 / 756 ms | ✅ 28 / 22 / 27 ms |
+| file:// push 被拒 → `push-rejected` | ✅ 607 ms | ✅ 20 ms |
+| file:// pull 分歧 → `divergent`；再以 rebase 拉取、推送 | ✅ 732 / 791 / 763 ms | ✅ 23 / 26 / 23 ms |
+| file:// 遠端 repo 不存在 → `remote-unreachable` | ✅ 596 ms | ✅ 20 ms |
+| http 沒有帳密（H1）→ `auth-required`（`refused username`） | ✅ 614 ms | ✅ 46 ms |
+| http `credential.helper store` 帳密正確（H2）fetch / push | ✅ 810 / 1,004 ms | ✅ 30 / 38 ms |
+| http 帳密錯誤（H3）→ `auth-failed` | ✅ 701 ms | ✅ 26 ms |
+
+版本：Git for Windows 2.56.1.windows.2（內附 OpenSSH 10.6p2）、`OpenSSH_for_Windows_9.5p2`；WSL git 2.43.0、OpenSSH 9.6p1、node 24.22.2。Windows 的一般 fetch 約 0.6～0.8 s 主要是前後讀狀態的多個 git 子程序（Windows 啟動 git 較慢）。
 
 ## 移植來源與授權
 
@@ -77,6 +196,13 @@ Git 面板（`src/components/GitPanel.tsx`）選「未提交的變更」時，�
 5. `getStatus` 拿掉 `similarityThreshold`（需要 `Versions`，沒有移植）。
 6. `handleCommitError` 遇到逾時 / signal 直接拋出，不再去讀 `user.name` / `user.email`。
 7. `catch (err)` 需要改欄位的三處加 `: any`（BAT 的 `strict` 開著 `useUnknownInCatchVariables`）。
+
+T1212 另外的改動（檔內以 `BAT (T1212)` 標示）：
+
+8. `SpawnOptions.onOutput`（每個 stdout / stderr chunk，給 `--progress`）與 `idleTimeoutMs`（多久沒有輸出就結束，`BatGitErrorCodes.IdleTimeout`）。
+9. 取消（`signal`）改用 `killGitChild` 結束（Windows 整棵樹），與逾時相同；上游只 `child.kill()`。
+10. 移植 `Repository.fetch` / `pull` / `push` 與其錯誤判斷：加 `--progress`；pull 以 `mode`（`--no-rebase` / `--rebase` / `--ff-only`）取代上游的 `rebase` 布林；push 加 `--porcelain` 並回傳 stdout；拿掉 force push（`forcePushMode`）、`followTags` / `tags` / `autoStash` / `unshallow` / `depth` / `silent`；pull 另外辨識 divergent、`--ff-only` 失敗、沒有 tracking，push 另外辨識 detached（`BatGitErrorCodes` 新增的碼）。
+11. `commit` 的 `opts.env`（askpass env）傳給子程序。
 
 ## Channel
 
@@ -126,8 +252,15 @@ Git 面板（`src/components/GitPanel.tsx`）選「未提交的變更」時，�
 
 ## 已知限制
 
-- 沒有 askpass：需要帳密的操作不在範圍內；commit 若設定了要輸入密碼的 GPG 簽章，會等到 timeout（60 s）後失敗。
-- 只做整檔 stage / unstage；沒有逐段 / 逐行、diff 檢視內的操作、衝突處理、stash、分支、fetch / pull / push。
+- 沒有 BAT 內輸入密碼（T1212 只有「拒絕回答」askpass）：需要帳密、passphrase、主機金鑰確認的操作在面板失敗，請使用者到終端機做一次。
+- GPG（T1209 §8 更正）：OpenPGP 簽章在沒有 tty 的環境（WSL / 遠端的 pinentry-curses）約 1 s 就失敗，SSH 格式簽章在沒有 agent 時立即失敗；只有跳出 GUI pinentry（Windows `pinentry-w32`、桌面 Linux / macOS）而沒人回應時才會等到 timeout——T1212 起 `commit.gpgsign` 為 true 時是 180 s，否則 60 s。
+- Windows 上 GCM 的登入視窗（或瀏覽器 OAuth）開著時 git 沒有輸出：超過閒置上限 60 s 沒完成登入，BAT 會結束 git（之後再按一次，GCM 已記住的話就會成功；或到終端機登入）。沒有設 `GCM_INTERACTIVE`，所以視窗仍會出現。
+- Windows 內建 OpenSSH 無法執行 `.sh` askpass：stderr 沒有 `bat-askpass: refused <種類>` 行，原因改由 ssh 自己的訊息判斷（`Host key verification failed` / `Permission denied (publickey)`）。
+- `SSH_ASKPASS_REQUIRE` 需要 OpenSSH ≥ 8.4；更舊的 ssh 會忽略它，Windows 內建 OpenSSH 這時回到 T1209 §3 S1 / S2 的卡住行為，只剩閒置 60 s 這道保護。
+- askpass 腳本在 Linux / macOS 要可執行：沒有執行位元（例：`scripts/dev-deploy-headless.mjs` 部署的開發環境）就不設 askpass，行為同 T1212 前（Linux 的 ssh 本來就不會卡）。
+- 進度以視窗輪詢（400 ms）取得，不是主行程推送的事件（T1212 範圍不改 `main.ts` / `headless-entry.ts` 的註冊，git 模組沒有 emit）。
+- SSH / Docker 遠端只做到 headless 路徑的單元測試（`headless-git-write.test.ts`）；實機留給發版後的安裝版自動化驗收。
+- 只做整檔 stage / unstage；沒有逐段 / 逐行、diff 檢視內的操作、衝突解決畫面、stash、分支切換、force push、自動 fetch、tag 推送。
 - 衝突中的檔案可以勾選，結果照 git 的行為（`add` 會標成已解決）；T1211 起有標示、提示列與「在 VS Code 開啟」，但沒有三方合併畫面，衝突要在編輯器解決。勾選前 BAT 不檢查檔內是否還有衝突標記。
 - 「在 VS Code 開啟」只開資料夾、不定位到衝突檔；遠端視窗停用。
 - `kind`（repository / worktree / submodule）沒有計算：service 傳給 `Repository` 的 `dotGit` 是 `{ path: <root>/.git, isBare: false }`，目前沒有任何程式讀它。
@@ -149,4 +282,8 @@ Git 面板（`src/components/GitPanel.tsx`）選「未提交的變更」時，�
 - `electron/__tests__/headless-git-write.test.ts`：headless harness（wss）stage → unstage（無 commit 時 `rm --cached`）→ commit；tower / worker 權杖 `Forbidden: channel-not-allowed`。
 - `src/components/__tests__/git-panel-write-t1202.test.tsx`：勾選 / 取消勾選呼叫的參數（rename 兩個路徑）、提交鈕啟用條件、amend、錯誤顯示、舊 server（`No handler`）、選提交紀錄的既有行為不變、非 repo。
 - `src/components/__tests__/git-panel-conflict-t1211.test.tsx`：衝突檔分組與標示、勾選衝突檔仍 stage、提示列與「在 VS Code 開啟」的參數（Settings 的 editor）、開啟失敗、遠端視窗停用且不呼叫、未追蹤檔的 `U` 與說明、沒有衝突時沒有提示列、舊 server 的唯讀清單。
-- `electron/remote/__tests__/path-aware-channels-coverage.test.ts`：四個 channel 的 fixture（只轉 cwd）。
+- `electron/remote/__tests__/path-aware-channels-coverage.test.ts`：四個 channel 的 fixture（只轉 cwd）；T1212 再加五個（`git:remote-progress` / `git:cancel` 列在 `PATH_FREE_CHANNELS`）。
+- `electron/__tests__/git-remote-ops.test.ts`（T1212）：askpass env 規則（使用者已有 `GIT_ASKPASS`（含空字串）/ `core.askPass` / `SSH_ASKPASS` 時不蓋、Windows 名稱不分大小寫、不設 `GCM_INTERACTIVE`）、找腳本、腳本本身（各種提示 → 一行 `refused`、stdout 空、exit 1、提示不被執行）、`git credential fill` 真的呼叫它、失敗分類（T1209 §5.1 各 stderr）、porcelain / 進度 / 遮罩 / 名稱檢查；`file://` 裸 repo 的 fetch → pull → push、push 被拒、沒有上游與發佈分支、detached、分歧與 rebase＋記住（全域設定不變）、ff-only、merge / rebase 衝突與中止、`NO_REMOTE` / `NOT_A_REPO`；假 `core.sshCommand` 讀到的 env（預設、使用者已有、找不到腳本）；閒置逾時、取消（其他視窗 / helper 看不到也取消不了、`BUSY`）；commit 的 `commit.gpgsign` 逾時與簽章失敗；七個 channel 拒 helper、不在 `HELPER_CHANNEL_ROLES`；source guard（PTY env 不碰 askpass）。
+- `electron/__tests__/headless-git-write.test.ts`（T1212 段）：headless（wss）sync-state → 發佈分支 → fetch，tower / worker 權杖 `channel-not-allowed`。
+- `src/components/__tests__/git-panel-remote-t1212.test.tsx`：三個按鈕與 op id、進度輪詢與取消、錯誤說明與「在終端機開啟」（新分頁、`holdInputUntilLaunch`、命令不加 Enter）、push 被拒 →「拉取」、沒有上游 →「發佈分支」（多個 remote 要選）、分歧 → 三選一＋記住預設不勾、detached 停用、merge 中 →「中止合併」、舊 server、三個語系都有字串、面板其他功能不回歸。
+- 自動化驗收（暫存 ssh / http 伺服器、Electron 主行程與 WSL 無 tty）：見〈自動化驗收（T1212，2027-01-02）〉。

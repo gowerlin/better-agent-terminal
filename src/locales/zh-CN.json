@@ -803,7 +803,92 @@
         "PATH_OUTSIDE_REPO": "有文件不在此仓库内。",
         "EMPTY_MESSAGE": "请输入提交信息。",
         "TIMEOUT": "git 执行时间过长，已停止。",
-        "GIT_ERROR": "git 执行失败。"
+        "GIT_ERROR": "git 执行失败。",
+        "CANCELLED": "已取消。",
+        "BUSY": "这个仓库已有抓取 / 拉取 / 推送在执行。",
+        "DETACHED": "当前不在任何分支上，无法推送。",
+        "NO_REMOTE": "这个仓库没有这个远程。",
+        "NOT_FOUND": "这个操作已经结束。"
+      }
+    },
+    "remote": {
+      "fetch": "抓取",
+      "pull": "拉取",
+      "push": "推送",
+      "publish": "发布分支",
+      "cancel": "取消",
+      "fetchHint": "从远程抓取最新的提交（git fetch），不改动工作目录",
+      "pullHint": "拉取并合并上游的提交（git pull，按这个仓库的 pull.rebase / pull.ff 设置）",
+      "pushHint": "把这个分支的提交推送到上游（git push，不会强制推送）",
+      "publishHint": "这个分支还没有上游：推送并设置上游（git push -u）",
+      "publishTo": "发布到远程：",
+      "noRemote": "这个仓库没有设置远程",
+      "noUpstream": "没有上游",
+      "noUpstreamHint": "这个分支还没有上游，请先点「发布分支」",
+      "upstreamHint": "上游：{{upstream}}（↑ 待推送、↓ 待拉取）",
+      "detached": "（不在任何分支上）",
+      "detachedHint": "当前不在任何分支上（detached HEAD），无法推送或拉取；请先切换到分支。",
+      "running": {
+        "fetch": "抓取中…",
+        "pull": "拉取中…",
+        "push": "推送中…"
+      },
+      "done": {
+        "fetch": "已抓取。",
+        "pull": "已拉取。",
+        "push": "已推送。",
+        "abort": "已中止。"
+      },
+      "inProgress": {
+        "merge": "合并进行中：解决冲突后提交，或中止这次合并。",
+        "rebase": "rebase 进行中：解决冲突后继续，或中止这次 rebase。",
+        "cherry-pick": "cherry-pick 进行中：解决冲突后提交，或中止。"
+      },
+      "abort": {
+        "merge": "中止合并",
+        "rebase": "中止 rebase",
+        "cherry-pick": "中止 cherry-pick"
+      },
+      "pullChoice": "本地与远程都有新的提交，这一次要怎么拉取？",
+      "pullMode": {
+        "merge": "合并（merge）",
+        "rebase": "变基（rebase）",
+        "ff-only": "仅快进（ff-only）"
+      },
+      "remember": "记住（写进这个仓库的 pull.rebase）",
+      "rememberHint": "只写进这个仓库的设置，不改全局设置；仅快进不会记住。",
+      "openInTerminal": "在终端打开",
+      "openInTerminalHint": "在这个仓库打开新的终端标签页并填入「{{command}}」（不会自动执行，确认后自己按 Enter）",
+      "terminalFailed": "无法打开终端标签页。",
+      "unsupported": "这台主机的 bat-server 不支持抓取 / 拉取 / 推送（更新 server 后才能使用）。",
+      "reason": {
+        "auth-required": "这个远程需要用户名和密码，面板无法询问。",
+        "auth-failed": "用户名或密码错误（git 已让凭据工具清除旧的凭据）。",
+        "ssh-key": "SSH 密钥需要 passphrase，或远程不接受当前的密钥。",
+        "host-key": "第一次连接这台主机，需要先确认主机密钥。",
+        "remote-unreachable": "连不上远程，或远程仓库不存在。",
+        "push-rejected": "推送被拒：远程有你没有的提交，请先拉取再推送。",
+        "no-upstream": "这个分支还没有上游。",
+        "detached": "当前不在任何分支上，无法推送。",
+        "divergent": "本地与远程都有新的提交，需要选择合并方式。",
+        "not-fast-forward": "无法仅快进：本地与远程都有新的提交，请改用合并或 rebase。",
+        "conflict": "拉取时发生冲突。",
+        "dirty": "有未提交的变更会被覆盖，或 rebase 前有未暂存的变更。",
+        "signing": "提交签名需要密码，或签名失败。",
+        "timeout": "{{op}}执行太久，已停止。",
+        "idle-timeout": "{{op}}一段时间没有任何响应，已停止（可能在等待输入）。",
+        "cancelled": "已取消。"
+      },
+      "howTo": {
+        "auth-required": "在终端执行一次，让凭据工具（Git Credential Manager、store、cache、libsecret、osxkeychain）记住凭据，或改用 Personal Access Token；之后面板就能使用。",
+        "auth-failed": "在终端执行一次并输入正确的凭据（或 Personal Access Token）。",
+        "ssh-key": "在终端执行 ssh-add 把密钥加入 agent（远程窗口要在那台主机上）。",
+        "host-key": "在终端执行一次，核对 fingerprint 后回答 yes。",
+        "remote-unreachable": "确认网络与远程地址；可在终端执行一次查看完整信息。",
+        "conflict": "在编辑器解决冲突后提交，或点「中止」。",
+        "dirty": "先提交或 stash 这些变更再拉取。",
+        "signing": "先解锁 gpg-agent（OpenPGP）或执行 ssh-add（SSH 签名），或设置 GUI pinentry 后再提交。",
+        "idle-timeout": "可能在等待输入：在终端执行一次看看。"
       }
     }
   },

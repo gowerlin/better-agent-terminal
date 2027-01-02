@@ -38,14 +38,16 @@ import {
   type ExecFileSyncOptionsWithStringEncoding,
   type SpawnOptions,
 } from 'child_process'
+import * as path from 'path'
 import { performance } from 'perf_hooks'
 import { resolveGhBinary, type GhResolveResult } from '../gh-resolver'
 import { registerGitScaffoldHandlers } from '../git/git-ipc'
-import { createGitWriteService, type GitWriteTimeouts } from '../git/vscode-git/bat-git-service'
+import { createGitWriteService, type GitRemoteTimeouts, type GitWriteTimeouts } from '../git/vscode-git/bat-git-service'
+import { findAskpassScript } from '../git/vscode-git/askpass-env'
 import { logger } from '../logger'
 import { worktreeManager } from '../worktree-manager'
 import { buildProbeEnv } from './remote-tools'
-import type { HandlerRegistrar } from './types'
+import type { HandlerContext, HandlerRegistrar } from './types'
 
 /** `gh auth status` makes a network round trip (token check); past this the answer is unknown. */
 export const GH_AUTH_STATUS_TIMEOUT_MS = 10_000
@@ -125,6 +127,38 @@ export interface GitHandlerDeps {
   /** T1202 test seams: per-child timeouts of the git write channels and their `[git-write]` log (default `logger.log`). */
   gitWriteTimeouts?: Partial<GitWriteTimeouts>
   logGitWrite?: (line: string) => void
+  /** T1212 test seams: fetch / pull / push limits, and the refusing askpass script (default `defaultAskpassScript`). */
+  gitRemoteTimeouts?: Partial<GitRemoteTimeouts>
+  getAskpassScript?: () => string | undefined
+}
+
+/**
+ * T1212: where `scripts/bat-git-askpass.sh` is, found from this module's own location so both hosts use the
+ * same code: Electron dev `dist-electron/../scripts`, the installer `resources/app.asar/dist-electron/../../scripts`
+ * (= `resources/scripts`, `build.extraResources`), the server bundle `<installRoot>/electron/remote/../../scripts`
+ * (`serverBundleHelperScripts`), vitest `electron/handlers/../../scripts`. Looked up once; none → no askpass.
+ */
+export function askpassScriptDirs(moduleDir: string | undefined, resourcesPath: string | undefined): string[] {
+  const dirs: string[] = []
+  if (resourcesPath) dirs.push(path.join(resourcesPath, 'scripts'))
+  if (moduleDir) dirs.push(path.join(moduleDir, '..', 'scripts'), path.join(moduleDir, '..', '..', 'scripts'))
+  return dirs
+}
+
+let cachedAskpassScript: { value: string | undefined } | null = null
+
+export function defaultAskpassScript(): string | undefined {
+  if (!cachedAskpassScript) {
+    const moduleDir = typeof __dirname === 'string' ? __dirname : undefined
+    const resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath
+    cachedAskpassScript = { value: findAskpassScript(askpassScriptDirs(moduleDir, resourcesPath)) }
+  }
+  return cachedAskpassScript.value
+}
+
+/** T1212: who started a fetch / pull / push (its progress and cancel answer only the same caller). */
+export function gitRemoteOwner(ctx: HandlerContext): string {
+  return `${ctx.connectionId ?? 'local'}|${ctx.windowId ?? ''}`
 }
 
 /** `[major, minor, patch]` from `gh --version` output (`gh version 2.102.0 (2026-09-30)`), or null. */
@@ -323,6 +357,9 @@ export function registerGitHandlers(register: HandlerRegistrar, deps: GitHandler
     timeouts: deps.gitWriteTimeouts,
     now,
     log: deps.logGitWrite ?? ((line: string) => logger.log(line)),
+    // T1212: the refusing askpass for fetch / pull / push / commit (only these children's env)
+    askpassScript: deps.getAskpassScript ?? defaultAskpassScript,
+    remoteTimeouts: deps.gitRemoteTimeouts,
   })
   const HELPER_REFUSED = { ok: false, code: 'FORBIDDEN' } as const
   register('git:changes', async (ctx, cwd: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.changes(cwd)))
@@ -330,6 +367,23 @@ export function registerGitHandlers(register: HandlerRegistrar, deps: GitHandler
   register('git:unstage', async (ctx, cwd: unknown, paths: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.unstage(cwd, paths)))
   register('git:commit', async (ctx, cwd: unknown, message: unknown, options: unknown) => (
     ctx.helper ? HELPER_REFUSED : gitWrite.commit(cwd, message, options)
+  ))
+  // T1212 (PLAN-081): fetch / pull / push (docs/agent-guide/git-write-operations.md「fetch / pull / push」).
+  // 🔴 Same rule as T1202: not in HELPER_CHANNEL_ROLES, refused again here by `ctx.helper`.
+  register('git:sync-state', async (ctx, cwd: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.syncState(cwd)))
+  register('git:fetch', async (ctx, cwd: unknown, options: unknown) => (
+    ctx.helper ? HELPER_REFUSED : gitWrite.remote('fetch', gitRemoteOwner(ctx), cwd, options)
+  ))
+  register('git:pull', async (ctx, cwd: unknown, options: unknown) => (
+    ctx.helper ? HELPER_REFUSED : gitWrite.remote('pull', gitRemoteOwner(ctx), cwd, options)
+  ))
+  register('git:push', async (ctx, cwd: unknown, options: unknown) => (
+    ctx.helper ? HELPER_REFUSED : gitWrite.remote('push', gitRemoteOwner(ctx), cwd, options)
+  ))
+  register('git:remote-progress', async (ctx, opId: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.progress(gitRemoteOwner(ctx), opId)))
+  register('git:cancel', async (ctx, opId: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.cancel(gitRemoteOwner(ctx), opId)))
+  register('git:abort-operation', async (ctx, cwd: unknown, kind: unknown) => (
+    ctx.helper ? HELPER_REFUSED : gitWrite.abortOperation(cwd, kind)
   ))
 
   // GitHub CLI (gh)

@@ -202,7 +202,8 @@
           "_bat-connect-retry.mjs",
           "bat-batch.mjs",
           "_bat-batches.mjs",
-          "bat-p-worker.mjs"
+          "bat-p-worker.mjs",
+          "bat-git-askpass.sh"
         ]
       },
       {

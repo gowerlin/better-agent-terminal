@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18next from 'i18next'
 import { WorkingChangesPanel } from './git-panel/WorkingChangesPanel'
+import { GitRemoteBar } from './git-panel/GitRemoteBar'
 
 interface GitCommit {
   hash: string
@@ -109,6 +110,9 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
   const [isGitRepo, setIsGitRepo] = useState(true)
   const [gitRoot, setGitRoot] = useState<string | null>(null)
   const [activePath, setActivePath] = useState(workspaceFolderPath)
+  // T1212: a fetch / pull / push / abort changed the repository → the changes column re-reads; a commit → the bar re-reads
+  const [remoteSignal, setRemoteSignal] = useState(0)
+  const [commitSignal, setCommitSignal] = useState(0)
 
   // Build path options: main + worktrees
   const pathOptions = [
@@ -160,6 +164,16 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
     } catch { /* keep the old log */ }
     await refreshStatus()
   }, [activePath, refreshStatus])
+
+  const afterCommit = useCallback(async () => {
+    await refreshAfterCommit()
+    setCommitSignal(n => n + 1)
+  }, [refreshAfterCommit])
+
+  const afterRemoteOp = useCallback(() => {
+    void refreshAfterCommit()
+    setRemoteSignal(n => n + 1)
+  }, [refreshAfterCommit])
 
   const handleSelectCommit = useCallback(async (hash: string) => {
     setSelectedCommit(hash)
@@ -246,6 +260,8 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
           ))}
         </div>
       )}
+      {/* T1212: fetch / pull / push */}
+      <GitRemoteBar cwd={activePath} workspaceFolderPath={workspaceFolderPath} onSynced={afterRemoteOp} refreshSignal={commitSignal} />
       <div className="git-panel-columns">
       {/* Column 1: Commit log */}
       <div className="git-commit-list">
@@ -303,8 +319,9 @@ export function GitPanel({ workspaceFolderPath, worktreePaths = [] }: Readonly<G
             onSelectFile={handleSelectFile}
             fallbackFiles={changedFiles}
             onChanged={refreshStatus}
-            onCommitted={refreshAfterCommit}
+            onCommitted={afterCommit}
             statusColor={statusColor}
+            refreshSignal={remoteSignal}
           />
         ) : (
         <div className="git-file-list-items">

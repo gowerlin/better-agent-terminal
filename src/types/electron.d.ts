@@ -1,5 +1,5 @@
 import type { CreatePtyOptions, CtWorktreeInfo, PtyCreateResult, PtyReplayBuffer } from './index'
-import type { GitChangesResult, GitCommitOptions, GitCommitResult, GitWriteResult } from '../components/git-panel/git-write-types'
+import type { GitAbortKind, GitChangesResult, GitCommitOptions, GitCommitResult, GitPullOptions, GitPushOptions, GitRemoteOpOptions, GitRemoteOpResult, GitRemoteProgress, GitSyncStateResult, GitWriteResult } from '../components/git-panel/git-write-types'
 import type { WslEnvApplyItemId, WslEnvApplyResult, WslFacts } from '../components/setup-wizard/wsl-env-plan'
 import type {
   WhisperModelSize,
@@ -425,6 +425,20 @@ interface ElectronAPI {
     unstage: (cwd: string, paths: string[]) => Promise<GitWriteResult>
     /** T1202: `git commit --file -` (message on stdin), optionally `--amend`. */
     commit: (cwd: string, message: string, options?: GitCommitOptions) => Promise<GitCommitResult>
+    /** T1212: branch / upstream / remotes / ahead-behind / merge-rebase state (names only, never a URL). */
+    getSyncState: (cwd: string) => Promise<GitSyncStateResult>
+    /** T1212: `git fetch --progress` with the refusing askpass; idle / total limits; `opId` names it for progress / cancel. */
+    fetch: (cwd: string, options: GitRemoteOpOptions) => Promise<GitRemoteOpResult>
+    /** T1212: `git pull --progress` (the user's pull.rebase / pull.ff, or `mode` this time). */
+    pull: (cwd: string, options: GitPullOptions) => Promise<GitRemoteOpResult>
+    /** T1212: `git push --progress --porcelain` (or `-u <remote> <branch>` to publish); never force. */
+    push: (cwd: string, options: GitPushOptions) => Promise<GitRemoteOpResult>
+    /** T1212: the latest progress of a running operation of this window (`NOT_FOUND` once it ended). */
+    getRemoteProgress: (opId: string) => Promise<GitRemoteProgress>
+    /** T1212: cancel a running operation of this window (ends the process tree). */
+    cancelRemote: (opId: string) => Promise<GitWriteResult>
+    /** T1212: `git merge|rebase|cherry-pick --abort`. */
+    abortOperation: (cwd: string, kind: GitAbortKind) => Promise<GitSyncStateResult>
   }
   // Phase 3 Tα1 scaffold (T0155) — simple-git backed channels
   gitScaffold: {

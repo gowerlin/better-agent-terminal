@@ -804,7 +804,92 @@
         "PATH_OUTSIDE_REPO": "A file is outside the repository.",
         "EMPTY_MESSAGE": "Enter a commit message.",
         "TIMEOUT": "git took too long and was stopped.",
-        "GIT_ERROR": "git failed."
+        "GIT_ERROR": "git failed.",
+        "CANCELLED": "Cancelled.",
+        "BUSY": "Another fetch / pull / push of this repository is running.",
+        "DETACHED": "Not on a branch: nothing to push.",
+        "NO_REMOTE": "This repository has no such remote.",
+        "NOT_FOUND": "The operation has already ended."
+      }
+    },
+    "remote": {
+      "fetch": "Fetch",
+      "pull": "Pull",
+      "push": "Push",
+      "publish": "Publish branch",
+      "cancel": "Cancel",
+      "fetchHint": "Fetch new commits from the remote (git fetch); the working tree is not changed",
+      "pullHint": "Pull and integrate the upstream commits (git pull, with this repository's pull.rebase / pull.ff)",
+      "pushHint": "Push this branch's commits to its upstream (git push; never forced)",
+      "publishHint": "This branch has no upstream yet: push it and set the upstream (git push -u)",
+      "publishTo": "Publish to remote:",
+      "noRemote": "This repository has no remote",
+      "noUpstream": "no upstream",
+      "noUpstreamHint": "This branch has no upstream yet; use \"Publish branch\" first",
+      "upstreamHint": "Upstream: {{upstream}} (↑ to push, ↓ to pull)",
+      "detached": "(not on a branch)",
+      "detachedHint": "Not on a branch (detached HEAD): push and pull are off; check out a branch first.",
+      "running": {
+        "fetch": "Fetching…",
+        "pull": "Pulling…",
+        "push": "Pushing…"
+      },
+      "done": {
+        "fetch": "Fetched.",
+        "pull": "Pulled.",
+        "push": "Pushed.",
+        "abort": "Aborted."
+      },
+      "inProgress": {
+        "merge": "A merge is in progress: resolve the conflicts and commit, or abort the merge.",
+        "rebase": "A rebase is in progress: resolve the conflicts and continue, or abort the rebase.",
+        "cherry-pick": "A cherry-pick is in progress: resolve the conflicts and commit, or abort it."
+      },
+      "abort": {
+        "merge": "Abort merge",
+        "rebase": "Abort rebase",
+        "cherry-pick": "Abort cherry-pick"
+      },
+      "pullChoice": "Both the local branch and the remote have new commits. How should this pull integrate them?",
+      "pullMode": {
+        "merge": "Merge",
+        "rebase": "Rebase",
+        "ff-only": "Fast-forward only"
+      },
+      "remember": "Remember (write pull.rebase in this repository)",
+      "rememberHint": "Written to this repository's config only, never the global one; fast-forward only is not remembered.",
+      "openInTerminal": "Open in terminal",
+      "openInTerminalHint": "Open a new terminal tab in this repository with \"{{command}}\" typed in (not run: press Enter yourself)",
+      "terminalFailed": "Could not open a terminal tab.",
+      "unsupported": "The bat-server on this host does not support fetch / pull / push (update the server to use them).",
+      "reason": {
+        "auth-required": "This remote needs a user name and password, which the panel cannot ask for.",
+        "auth-failed": "Wrong user name or password (git asked the credential helper to forget the old one).",
+        "ssh-key": "The SSH key needs its passphrase, or the remote does not accept the key.",
+        "host-key": "First connection to this host: its host key must be confirmed first.",
+        "remote-unreachable": "The remote cannot be reached, or the repository does not exist there.",
+        "push-rejected": "Push rejected: the remote has commits you do not have. Pull first, then push.",
+        "no-upstream": "This branch has no upstream yet.",
+        "detached": "Not on a branch: nothing to push.",
+        "divergent": "Both sides have new commits: choose how to integrate them.",
+        "not-fast-forward": "Cannot fast-forward: both sides have new commits. Use merge or rebase.",
+        "conflict": "The pull stopped with conflicts.",
+        "dirty": "Local changes would be overwritten, or there are unstaged changes before a rebase.",
+        "signing": "The commit signature needs a passphrase, or signing failed.",
+        "timeout": "{{op}} took too long and was stopped.",
+        "idle-timeout": "{{op}} gave no output for a while and was stopped (it may be waiting for input).",
+        "cancelled": "Cancelled."
+      },
+      "howTo": {
+        "auth-required": "Run it once in a terminal so your credential helper (Git Credential Manager, store, cache, libsecret, osxkeychain) remembers the credentials, or use a personal access token; the panel works after that.",
+        "auth-failed": "Run it once in a terminal and enter the right credentials (or a personal access token).",
+        "ssh-key": "Run ssh-add in a terminal to add the key to your agent (in a remote window: on that host).",
+        "host-key": "Run it once in a terminal, check the fingerprint and answer yes.",
+        "remote-unreachable": "Check the network and the remote URL; running it once in a terminal shows the whole message.",
+        "conflict": "Resolve the conflicts in an editor and commit, or use Abort.",
+        "dirty": "Commit or stash these changes, then pull.",
+        "signing": "Unlock gpg-agent (OpenPGP) or run ssh-add (SSH signing), or set up a GUI pinentry, then commit again.",
+        "idle-timeout": "It may be waiting for input: run it once in a terminal."
       }
     }
   },
