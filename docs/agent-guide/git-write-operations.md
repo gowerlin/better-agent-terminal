@@ -208,6 +208,10 @@ T1212 另外的改動（檔內以 `BAT (T1212)` 標示）：
 10. 移植 `Repository.fetch` / `pull` / `push` 與其錯誤判斷：加 `--progress`；pull 以 `mode`（`--no-rebase` / `--rebase` / `--ff-only`）取代上游的 `rebase` 布林；push 加 `--porcelain` 並回傳 stdout；拿掉 force push（`forcePushMode`）、`followTags` / `tags` / `autoStash` / `unshallow` / `depth` / `silent`；pull 另外辨識 divergent、`--ff-only` 失敗、沒有 tracking，push 另外辨識 detached（`BatGitErrorCodes` 新增的碼）。
 11. `commit` 的 `opts.env`（askpass env）傳給子程序。
 
+T1220（BUG-292）的改動（檔內以 `BAT (T1220)` 標示）：
+
+- `Git.spawn` 的 `LC_ALL` / `LANG` 由 `gitChildLocale(process.platform)` 決定：git 實際執行的主機是 Linux（本機 Linux 版主行程、Linux headless bat-server）→ `C.UTF-8`；Windows / macOS 維持上游的 `en_US.UTF-8`，其他 env 不變。原因：Linux 的 child_process fd guard（T0807）以 `/bin/bash` 包裝子程序，主機沒有 `en_US.UTF-8`（例：WSL Ubuntu 24.04）時 bash 先印 `/bin/bash: warning: setlocale: LC_ALL: cannot change locale (en_US.UTF-8)`，每個 git 失敗的原文都多這一行。`C.UTF-8` 一樣是英文訊息，stderr 的錯誤分類不受影響。🔴 不改 fd guard、不濾錯誤原文。
+
 ## Channel
 
 參數在 handler（service）內收窄；IPC 參數在執行期不驗證。所有回傳都不含絕對路徑（檔案路徑是 repo 相對、`/` 分隔）。
@@ -417,6 +421,7 @@ T1212 另外的改動（檔內以 `BAT (T1212)` 標示）：
 - `src/components/__tests__/git-panel-conflict-t1211.test.tsx`：衝突檔分組與標示、勾選衝突檔仍 stage、提示列與「在 VS Code 開啟」的參數（Settings 的 editor）、開啟失敗、遠端視窗停用且不呼叫、未追蹤檔的 `U` 與說明、沒有衝突時沒有提示列、舊 server 的唯讀清單。
 - `electron/remote/__tests__/path-aware-channels-coverage.test.ts`：四個 channel 的 fixture（只轉 cwd）；T1212 再加五個（`git:remote-progress` / `git:cancel` 列在 `PATH_FREE_CHANNELS`）。
 - `electron/__tests__/git-remote-ops.test.ts`（T1212）：askpass env 規則（使用者已有 `GIT_ASKPASS`（含空字串）/ `core.askPass` / `SSH_ASKPASS` 時不蓋、Windows 名稱不分大小寫、不設 `GCM_INTERACTIVE`）、找腳本、腳本本身（各種提示 → 一行 `refused`、stdout 空、exit 1、提示不被執行）、`git credential fill` 真的呼叫它、失敗分類（T1209 §5.1 各 stderr）、porcelain / 進度 / 遮罩 / 名稱檢查；`file://` 裸 repo 的 fetch → pull → push、push 被拒、沒有上游與發佈分支、detached、分歧與 rebase＋記住（全域設定不變）、ff-only、merge / rebase 衝突與中止、`NO_REMOTE` / `NOT_A_REPO`；假 `core.sshCommand` 讀到的 env（預設、使用者已有、找不到腳本）；閒置逾時、取消（其他視窗 / helper 看不到也取消不了、`BUSY`）；commit 的 `commit.gpgsign` 逾時與簽章失敗；七個 channel 拒 helper、不在 `HELPER_CHANNEL_ROLES`；source guard（PTY env 不碰 askpass）。
+- `electron/__tests__/git-child-locale.test.ts`（T1220）：`gitChildLocale`（linux → `C.UTF-8`、win32 / darwin → `en_US.UTF-8`）、`Git.spawn` 在三種主機的 `LC_ALL` / `LANG`、蓋掉繼承與呼叫端的 locale（同上游）、其他 env 不變。
 - `electron/__tests__/headless-git-write.test.ts`（T1212 段）：headless（wss）sync-state → 發佈分支 → fetch，tower / worker 權杖 `channel-not-allowed`。
 - `src/components/__tests__/git-panel-remote-t1212.test.tsx`：三個按鈕與 op id、進度輪詢與取消、錯誤說明與「在終端機開啟」（新分頁、`holdInputUntilLaunch`、命令不加 Enter）、push 被拒 →「拉取」、沒有上游 →「發佈分支」（多個 remote 要選）、分歧 → 三選一＋記住預設不勾、detached 停用、merge 中 →「中止合併」、舊 server、三個語系都有字串、面板其他功能不回歸。
 - 自動化驗收（暫存 ssh / http 伺服器、Electron 主行程與 WSL 無 tty）：見〈自動化驗收（T1212，2027-01-02）〉。
