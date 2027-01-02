@@ -4,8 +4,10 @@ schema_kind: workorder
 id: T1200
 title: "`v0.8.5-pre.7` 安裝版自動化驗收（A-68）：BUG-289（畫面沒回應的記錄與「重新載入視窗（終端保留）」）、BUG-290（卡住期間派工 / `--close-worker` 的分頁事件在重新載入後補送）"
 type: verification
-status: PENDING
+status: IN_PROGRESS
 created_at: "2027-01-02T14:45:00+08:00"
+started_at: "2027-01-02T14:46:31+08:00"
+updated_at: "2027-01-02T14:46:31+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: M
@@ -43,7 +45,7 @@ memory_overrides:
 
 - **工單編號**：T1200
 - **類型**：verification
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **優先級**：P2
 - **建立時間**：2027-01-02 14:45 (UTC+8)
 
