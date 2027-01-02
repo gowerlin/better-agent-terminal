@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1150 | 2027-01-02 | T1201 週清查收單 DONE：T1180 降噪全生效、升級全接回、新問題候選 1（信任提示未記錄）；PLAN-067 下次 2027-01-09 → U-301 | T1201 / PLAN-067 / BUG-273 |
 | D1149 | 2027-01-02 | U-300：A：T1200 spec ff 進 main `3f242b10`，`ct/T1200`、`ct-merge/T1200` 與 worktree 已刪 | T1200 |
 | D1148 | 2027-01-02 | U-299：C：現在開 PoC → PLAN-081 IN_PROGRESS、T1202（移植 `git.ts`，Git 面板 stage / unstage / commit） | T1202 / PLAN-081 |
 | D1147 | 2027-01-02 | T1200 收單 DONE：pre.7 安裝版 A / B / C PASS → BUG-289 / BUG-290 CLOSED；模式 ① 合併到 `ct-merge/T1200` `5db648e5`，ff 待 U-300 | T1200 / BUG-289 / BUG-290 |
@@ -1127,6 +1128,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1150 2027-01-02 15:03 — T1201 週清查收單
+
+- 核對：status DONE；`3ffede92` 只含工單檔；`session_ids` 已寫（`30cee346…`）；沒有產品變更。收單快照未寫（本 session 未跑統計腳本）。
+- 結論：T1180 三項降噪全生效（6.9 → 1.1 MB / 天，每 hook −70～77%）、全新啟動 `version=` 14 / 14；3 次升級全部接回 holder；ERROR / WARN 都是 BUG-288（`pre.4`）、BUG-289（`pre.6`）的原始事件；系統硬重開 1 次，開機時間判斷正確；`--close-worker` / `--answer` 漏帶 `--notify-id` 0 次（CT 6.14.0 文件修正生效）；CI 最終 0 失敗、取消 6 次都是 macOS runner；`sk-ant-` / `batcap.` 0。BUG-282 無資料。新問題候選（低）：12-25 兩次 `--wait-started` exit 8，行為像 claude 信任提示但 T1097 沒有記錄。BUG-273 +1 筆 renderer 4.05 s（已補進 BUG 單）。
+- PLAN-067：`last_review_at` = `2027-01-02T15:02:44+08:00`、`last_review_workorder` = T1201、清查紀錄加一列、〈下次清查加查〉加記憶體同條件取樣與無資料項；reminder 下次 2027-01-09。`--close-worker T1201` exit 0。改善計畫 1～4 交使用者（U-301，可複選）。
 
 ---
 

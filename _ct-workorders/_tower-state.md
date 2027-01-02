@@ -8,10 +8,10 @@ updated_at: "2027-01-02T14:40:58+08:00"
 session: "2027-01-02 14:40 第一百八十七 session 開工：CT 6.16.0、BAT 安裝版 0.8.5-pre.7；熱區 110 張全 DONE；BMad-Guide 塔台仍不在線（A-67）；週清查逾期 1 天"
 next_ids:
   workorder: "T1203"
-  decision: "D1150"
+  decision: "D1151"
   bug: "BUG-291"
   plan: "PLAN-082"
-  user: "U-301"
+  user: "U-302"
   action: "A-69"
 todo:
   - "`v0.8.5-pre.7` 已發佈（2026-12-30 23:07，D1141；T1190～T1198：BUG-289 / 290、PLAN-080 決策索引封存、指揮塔 stamp、server bundle 抽查、bat-server 版本、bat-batch 估計）：U-298：A 第 4 次 rerun 全綠；更版重點、CHANGELOG / release-note / README 版本對照（`ctDecisionIndexArchive` 一列）/ `npm version` 於 `543b0c8f` 已 push；Pages 綠（run `52777961208`）、link-check 1891 / 0 錯、首頁 0.8.5-pre.7；NSIS 不需要。回覆檔 `_reply-2026-12-30-bat-085-pre7-ct617-joint-acceptance.md` 已由使用者轉交 BMad-Guide（A-67：完成，D1143），等 CT 開聯合驗收；pre.7 已安裝（A-68：完成，D1144）→ T1200 安裝版驗收 BUG-289 / 290"
@@ -58,12 +58,22 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113；T1184～T1187）；`v0.8.5-pre.5`（2026-12-27 18:37，D1099；T1181＋T1182）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.7`（`-pre.N` 最多到 pre.9）。T1189 spec `e2e/t1189-acceptance-pre6.spec.ts` 也在 `main`。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+awaiting_user:
+  - id: "U-301"
+    workorder: "T1201"
+    kind: "decision"
+    source: "tower-question"
+    summary: "週清查 T1201 的改善計畫要開哪些單（可複選；都不開就回放棄）"
+    options: ["A 研究單：12-25 兩次疑似 claude 信任提示但 T1097 沒記錄，用隔離實例派到新資料夾查偵測有沒有接上（推薦）", "B `[renderer-longtask]` 附當下可見面板資訊（待辦 / 指揮塔、分頁數），給 BUG-273 用（推薦）", "C 主行程每 6 小時記一行 `[mem]`（只有數字），不靠清查時機追 handle 趨勢", "D `[render] MutationObserver` 只記 #1 與里程碑（日誌已達標，不急）"]
+    recommended: "A、B"
+    multi: true
+    created_at: "2027-01-02T15:03:15+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
     ref: "PLAN-067"
-    last_at: "2026-12-25"
-    due_at: "2027-01-01"
+    last_at: "2027-01-02"
+    due_at: "2027-01-09"
 ---
 # Tower State — better-agent-terminal
 
@@ -140,6 +150,7 @@ reminders:
 - 14:56 T1200 DONE（`ct/T1200` `13f6046c`，D1147）：安裝版 pre.7 A / B / C 三次跑最後全 PASS → BUG-289 / BUG-290 CLOSED；Worker 分頁 `--worktree keep` 回收（exit 0）；五條判準成立 → 模式 ①：`ct-merge/T1200` `5db648e5`（parent1 `7edb85a3`、parent2 `13f6046c`）→ U-300（ff 進 main）
 - 14:59 U-299：C（D1148）→ PLAN-081 IN_PROGRESS；T1202 PoC（路線 C：移植 `git.ts` status / add / reset / commit，Git 面板 stage / unstage / commit；L、worktree、訂閱）；15:00 派 T1202（`ct/T1202`，base `9ae7ef05`，`started:`）
 - 15:01 U-300：A（D1149）：main 在合併後只多塔台檔 → 整合分支再合併一次 main（`3f242b10`）後 ff；main = `3f242b10`（含 `13f6046c`），`ct/T1200`、`ct-merge/T1200` 與 T1200 worktree 已刪；整合 worktree detached 在 main；未 push
+- 15:03 T1201 DONE（`3ffede92`，D1150）：T1180 降噪全生效（6.9 → 1.1 MB / 天）、`version=` 14 / 14、3 次升級全接回、`--notify-id` 漏帶 0、CI 最終 0 失敗；BUG-282 無資料；新候選 1（信任提示 T1097 沒記錄）；BUG-273 +1（已補 BUG 單）；PLAN-067 `last_review_at` 更新、下次 2027-01-09；Worker 分頁已排程回收 → U-301
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
