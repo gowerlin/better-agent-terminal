@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2026-12-30 22:15 (UTC+8)（第一百八十五 session D1139：U-297：C）
+> 最後更新：2027-01-02 14:45 (UTC+8)（第一百八十七 session D1142～D1144）
 
 ---
 
@@ -10,6 +10,11 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1144 | 2027-01-02 | A-68：完成：安裝版 0.8.5-pre.7 → 開 T1200 安裝版自動化驗收 BUG-289 / 290（worktree、訂閱） | T1200 / BUG-289 / BUG-290 |
+| D1143 | 2027-01-02 | A-67：完成：pre.7 回覆檔已轉交 BMad-Guide 塔台（CT 6.17.0-pre.1 聯合驗收由 CT 開） | PLAN-080 |
+| D1142 | 2027-01-02 | 使用者 `*PLAN`：研究 VS Code 內建 git 延伸模組能否直接用或移植到 BAT → PLAN-081（IDEA）＋研究工單 T1199（訂閱、不隔離、唯讀） | PLAN-081 / T1199 |
+| D1141 | 2026-12-30 | `v0.8.5-pre.7` 已發佈（attempt 4 全綠；更版重點、三文件 `543b0c8f`、Pages 綠）；回覆檔待轉交（A-67）、安裝後驗收（A-68） | PLAN-080 / BUG-289 / BUG-290 |
+| D1140 | 2026-12-30 | U-298：A：pre.7 CI `rerun --failed` 一次 | — |
 | D1139 | 2026-12-30 | U-297：C：pre.7 今天暫停，下個 session 再發（重跑 run `52756351783` 失敗的 job；草稿在 `.private/handoff/`） | — |
 | D1138 | 2026-12-30 | pre.7 CI attempt 3 macOS job 仍取消；GitHub Status 事件「Delays in Actions runner group updates」（12:44 UTC 起、14:01 UTC 仍調查中）→ 等事件解除，U-297 | — |
 | D1137 | 2026-12-30 | U-296：B：查證 macOS job 取消原因為 GitHub macOS arm64 runner 容量不足（非帳單），`rerun --failed` 第 3 次 | — |
@@ -1117,6 +1122,27 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1144 2027-01-02 14:45 — A-68：完成 → T1200 安裝版驗收
+
+- 使用者回答 A-68：完成。塔台開工時已核對 `bat-terminal.mjs --version` = `v0.8.5-pre.7`、exe ProductVersion `0.8.5.0`。
+- 開 T1200（verification、M、`isolation: worktree`、訂閱）：新增 `e2e/t1200-acceptance-pre7.spec.ts`，隔離 runtime 對安裝版驗收 BUG-289（卡住 → 提示 → 重新載入接回同一 PTY；繼續等待不重載）與 BUG-290（卡住期間派工 / `--close-worker`，重載後補送）。A、B PASS → BUG-289 CLOSED；C PASS → BUG-290 CLOSED。不符 API 額度 Worker 條件（M、verification）。
+
+---
+
+### D1143 2027-01-02 14:44 — A-67：完成：pre.7 回覆檔已轉交
+
+- 使用者回答 A-67：完成。`_reply-2026-12-30-bat-085-pre7-ct617-joint-acceptance.md` 已轉交 BMad-Guide 塔台；CT 6.17.0-pre.1 聯合驗收由 CT 塔台開，BAT 等通知。
+
+---
+
+### D1142 2027-01-02 14:42 — `*PLAN`：VS Code git 延伸模組用到 BAT 的研究
+
+- 使用者：「研究有沒有辦法直接使用或移植 vscode 的 git 延伸模組到 BAT」。
+- PLAN-014 / T0152（2026-04）否決的是載入任意 VS Code 延伸模組（Marketplace 條款、Extension Host 工作量）；本題只看 `microsoft/vscode` 內建、原始碼 MIT 的 `extensions/git`，授權理由要重新查證 → 另開 PLAN-081（IDEA，Low），不重開 PLAN-014。
+- 研究工單 T1199（research、M、訂閱、不隔離、唯讀）：路線 A～E（相容層執行原模組、嵌入網頁版、移植核心、參考設計補現有 handler、維持現狀）各評授權、工作量、遠端支援、維護成本；實量 `vscode` API 依賴；報告 `_ct-workorders/research/T1199-vscode-git-extension-reuse.md`（給人看）。14:44 派工 `started:`。
 
 ---
 

@@ -7,14 +7,14 @@ inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2027-01-02T14:40:58+08:00"
 session: "2027-01-02 14:40 第一百八十七 session 開工：CT 6.16.0、BAT 安裝版 0.8.5-pre.7；熱區 110 張全 DONE；BMad-Guide 塔台仍不在線（A-67）；週清查逾期 1 天"
 next_ids:
-  workorder: "T1200"
-  decision: "D1142"
+  workorder: "T1201"
+  decision: "D1145"
   bug: "BUG-291"
   plan: "PLAN-082"
   user: "U-299"
   action: "A-69"
 todo:
-  - "`v0.8.5-pre.7` 已發佈（2026-12-30 23:07，D1141；T1190～T1198：BUG-289 / 290、PLAN-080 決策索引封存、指揮塔 stamp、server bundle 抽查、bat-server 版本、bat-batch 估計）：U-298：A 第 4 次 rerun 全綠；更版重點、CHANGELOG / release-note / README 版本對照（`ctDecisionIndexArchive` 一列）/ `npm version` 於 `543b0c8f` 已 push；Pages 綠（run `52777961208`）、link-check 1891 / 0 錯、首頁 0.8.5-pre.7；NSIS 不需要。BMad-Guide · Tower 不在線 → 回覆檔 `_reply-2026-12-30-bat-085-pre7-ct617-joint-acceptance.md` 待轉交（A-67）；安裝後驗收 BUG-289 / 290（A-68）"
+  - "`v0.8.5-pre.7` 已發佈（2026-12-30 23:07，D1141；T1190～T1198：BUG-289 / 290、PLAN-080 決策索引封存、指揮塔 stamp、server bundle 抽查、bat-server 版本、bat-batch 估計）：U-298：A 第 4 次 rerun 全綠；更版重點、CHANGELOG / release-note / README 版本對照（`ctDecisionIndexArchive` 一列）/ `npm version` 於 `543b0c8f` 已 push；Pages 綠（run `52777961208`）、link-check 1891 / 0 錯、首頁 0.8.5-pre.7；NSIS 不需要。回覆檔 `_reply-2026-12-30-bat-085-pre7-ct617-joint-acceptance.md` 已由使用者轉交 BMad-Guide（A-67：完成，D1143），等 CT 開聯合驗收；pre.7 已安裝（A-68：完成，D1144）→ T1200 安裝版驗收 BUG-289 / 290"
   - "BMad-Guide 塔台 2026-12-30 20:05 HANDOVER（CT 6.17.0 決策日誌索引封存）→ PLAN-080＋T1195 DONE、已正式回覆 CT（`ctDecisionIndexArchive: 1`、效能 1.6 ms、遠端 bat-server 同版才有）；ADVISORY → BUG-289（T1196）＋BUG-290（T1198）FIXED；T1197 合併；四張都在 main（`369c181b`）、已 push（D1124～D1133）。CT 6.17.0-pre.1 已打包，等 BAT pre.7 版號開聯合驗收。低優先候選：BAT 整個重開時補回沒進存檔的 Worker 分頁、晚到的 `pty:create` 通用防護"
   - "CT 6.16.0 已生效（第一百八十五 session 起；MINOR，契約不變）：讀取預算 `_tower-state.md` 200 KB／`_decision-log.md` 400 KB；Worker 提問 `[需要使用者動手]` → `A-n`。本 repo `_decision-log.md` 約 0.5 MB，超過 400 KB → 待收斂（`decision-log-system.md` § 收斂；CT 6.17.0 定稿後索引列也可搬）"
   - "低優先候選批次（D1117，2026-12-29）：T1190 指揮塔根目錄檔沿用列目錄 stamp（M、worktree、訂閱，收單預期合併工單模式 ②）；T1191 `verify-server-bundle.js` 抽查清單、T1192 headless bat-server 啟動行 `version=`、T1193 bat-batch 一般估計 800 → 1,800（S、API、不隔離、main 上依序）；wsl-keepalive session end 重啟計時移出候選（T1047 設計）。13:14 已派 T1190（`ct/T1190`，base `b9d7addc`）、T1191（API，上限 USD 15.21），皆 `started:`；13:18 T1191 DONE（`5eb4834b`，USD 2.22，D1118）；13:20 派 T1192（API），T1193 等 T1192 收單後派；13:21 T1190 DONE（`ct/T1190` `da344186`，D1119），worktree 保留，T1192 / T1193 收單後派合併工單（模式 ②）；13:23 T1192 DONE（`309f6134`，USD 1.85，D1120）；13:24 派 T1193（API）；13:27 T1193 DONE（`a6ddccce`，USD 1.56，D1121）；13:31 合併工單 T1194 DONE（`ct-merge/T1190` `860bb49f`，USD 1.28，D1122）→ U-288：A（D1123）ff 進 main `5c855dfc`、`ct/T1190` 與 worktree 已刪、已 push。四張都在 main，未發版；下次發版更版重點寫 bat-batch 一般估計 1,800。低優先候選：verify-server-bundle 失敗時暫存目錄殘留、`_backlog.md` 根目錄 PLAN 檔沿用列表 stamp、`tools/api-prep` summarize 假設輸出 800"
@@ -58,18 +58,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113；T1184～T1187）；`v0.8.5-pre.5`（2026-12-27 18:37，D1099；T1181＋T1182）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.7`（`-pre.N` 最多到 pre.9）。T1189 spec `e2e/t1189-acceptance-pre6.spec.ts` 也在 `main`。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-user_actions:
-  - id: "A-67"
-    title: "把 pre.7 回覆檔轉交 BMad-Guide 塔台（開 CT 6.17.0-pre.1 聯合驗收）"
-    ref: "PLAN-080"
-    kind: "manual"
-    command: "_ct-workorders/_reply-2026-12-30-bat-085-pre7-ct617-joint-acceptance.md"
-    created_at: "2026-12-30T23:14:00+08:00"
-  - id: "A-68"
-    title: "安裝 0.8.5-pre.7（.exe 安裝即可，NSIS 驗收不需要），裝好回覆完成，塔台再排 BUG-289 / 290 驗收"
-    ref: "BUG-289"
-    kind: "verify"
-    created_at: "2026-12-30T23:14:00+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -145,7 +133,8 @@ reminders:
 ### 第一百八十七 session（2027-01-02）
 - 14:40 第一百八十七 session 開工：CT v6.16.0、BAT 安裝版 `0.8.5-pre.7`（helper `--version` 與 exe 皆是）；塔台 session `a2117250-f5ab-4531-8cc3-a5c80aa3b806`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；`ctReadLimitBytes` 4 MiB、`ctDecisionIndexArchive: 1`、API 額度剩餘估計 USD 29.94（本期到 2027-01-05）；熱區 110 張全 DONE；線上塔台只有 專案A，BMad-Guide · Tower 不在線（A-67 維持）；PLAN-067 週清查上次 2026-12-25、到期 2027-01-01
 - pre.7 已於第一百八十六 session 發佈（D1141），下方「先發 pre.7」為已完成的舊交接
-- 14:42 使用者 `*PLAN` 研究 VS Code git 延伸模組用到 BAT → PLAN-081（IDEA）＋研究工單 T1199（M、訂閱、不隔離、唯讀；報告 `_ct-workorders/research/T1199-vscode-git-extension-reuse.md`）；與 PLAN-014 / T0152 的差別：只看 MIT 的內建 `extensions/git`
+- 14:42 使用者 `*PLAN` 研究 VS Code git 延伸模組用到 BAT → PLAN-081（IDEA）＋研究工單 T1199（M、訂閱、不隔離、唯讀；報告 `_ct-workorders/research/T1199-vscode-git-extension-reuse.md`）；與 PLAN-014 / T0152 的差別：只看 MIT 的內建 `extensions/git`（D1142）；14:44 派 T1199（claude-cli、`started:`）
+- 14:44 A-67：完成（D1143，回覆檔已轉交 BMad-Guide，等 CT 開聯合驗收）；A-68：完成（D1144）→ T1200 安裝版自動化驗收 BUG-289 / 290（worktree、訂閱）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
