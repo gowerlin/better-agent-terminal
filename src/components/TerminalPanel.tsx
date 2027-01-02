@@ -136,6 +136,15 @@ interface ContextMenu {
 }
 
 let renderCount = 0
+/**
+ * T1204: which `[render] MutationObserver #<n> terminal=<id>` lines are written — #1 and every 100th
+ * (#100, #200, …). Before T1204 #2–#20 were logged too (12% of the log after T1180). Only what is logged
+ * changed: the count and the IME fix-up run on every mutation as before.
+ */
+export function shouldLogMutationObserver(count: number): boolean {
+  return count === 1 || (count > 0 && count % 100 === 0)
+}
+
 export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive = true }: TerminalPanelProps) {
   renderCount++
   if (renderCount <= 50 || renderCount % 50 === 0) {
@@ -645,7 +654,7 @@ export const TerminalPanel = memo(function TerminalPanel({ terminalId, isActive 
     let imePendingRaf = 0
     const observer = new MutationObserver(() => {
       mutationCount++
-      if (mutationCount <= 20 || mutationCount % 100 === 0) {
+      if (shouldLogMutationObserver(mutationCount)) {
         dlog(`[render] MutationObserver #${mutationCount} terminal=${terminalId}`)
       }
       if (!imePendingRaf) {

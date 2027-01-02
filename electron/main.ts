@@ -139,6 +139,7 @@ import { closeAllSshWizardTunnels, registerSshSetupHandlers } from './remote/ssh
 import { logger, type LogLevel } from './logger'
 import { createGpuStatusLog, decideSkiaGraphite, formatSkiaGraphiteDecision, GPU_BASELINE_FALLBACK_MS, readSkiaGraphiteSetting, summarizeGpuInfo } from './gpu-status-log'
 import { startMainStallMonitor } from './main-stall-monitor'
+import { startMemUsageLog } from './mem-usage-log'
 import { takeLinuxSandboxStart } from './linux-sandbox-fallback'
 import { describeMigrationReport } from './userdata-migration'
 import { isServerRunning, readPidFile, readPortFile, readTokenFile, removePidFile, removePortFile, removeTokenFile } from './terminal-server/pid-manager'
@@ -2484,6 +2485,14 @@ app.whenReady().then(async () => {
 
   // T1100 / BUG-273: `[main-stall] ~<ms>ms` when the main event loop was blocked ≥ 2 s. Logging only, unref'd timer.
   startMainStallMonitor({ warn: message => logger.warn(message) })
+  // T1204: `[mem] main ws=… handles=… renderer … windows=… terminals=… uptime=…h` every 6 h (first at 6 h).
+  // Logging only, numbers only, unref'd timer; local main process only (headless bat-server does not start it).
+  startMemUsageLog({
+    log: message => logger.log(message),
+    getAppMetrics: () => app.getAppMetrics(),
+    getWindowCount: () => getAllWindows().length,
+    getTerminalCount: () => ptyManager?.listTerminalIds().length ?? 0,
+  })
 
   app.on('render-process-gone', (_event, _webContents, details) => {
     logger.error(`[CRASH] render-process-gone reason=${details.reason} exitCode=${details.exitCode}`)
