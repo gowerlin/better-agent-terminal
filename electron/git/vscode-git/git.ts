@@ -38,6 +38,10 @@
  *      `followTags`, `tags`, `autoStash`, `unshallow` dropped); pull also checks "divergent branches",
  *      "Not possible to fast-forward" and "no tracking information"; push "not currently on a branch".
  *   9. `commit`: `opts.env` (the askpass env of ./askpass-env.ts) goes to the child.
+ * BAT (T1213) changes, each marked in place:
+ *  10. `Git.execBuffer` / `Repository.execBuffer`: stdin and stdout as raw bytes (`inputBytes`, the
+ *      index blob of a partial stage) and `maxStdoutBytes` (the child is killed past it,
+ *      `BatGitErrorCodes.OutputTooLarge`). `_exec` (UTF-8 only) is unchanged.
  * The formatting (tabs, semicolons) is upstream's on purpose, so a later upstream diff applies.
  */
 
@@ -66,6 +70,8 @@ export const BatGitErrorCodes = Object.freeze({
 	NotFastForward: 'NotFastForward',
 	/** BAT (T1212): pull without an upstream ("There is no tracking information for the current branch"). */
 	NoTrackingInformation: 'NoTrackingInformation',
+	/** BAT (T1213): `execBuffer` stdout passed its `maxStdoutBytes` and the child was killed. */
+	OutputTooLarge: 'OutputTooLarge',
 	/** BAT (T1212): push on a detached HEAD ("You are not currently on a branch"). */
 	DetachedHead: 'DetachedHead',
 });
@@ -134,6 +140,14 @@ export interface SpawnOptions extends cp.SpawnOptions {
 	/** BAT (T1212): every stdout / stderr chunk as it arrives (`--progress`); never logged. */
 	onOutput?: (stream: 'stdout' | 'stderr', chunk: string) => void;
 	onSpawn?: (childProcess: cp.ChildProcess) => void;
+}
+
+/** BAT (T1213): options of `Git.execBuffer`. */
+export interface BufferExecOptions extends Omit<SpawnOptions, 'input' | 'onOutput' | 'idleTimeoutMs'> {
+	/** Written to stdin as is (no encoding). */
+	inputBytes?: Buffer;
+	/** Kill the child once stdout passes this many bytes. */
+	maxStdoutBytes?: number;
 }
 
 // BAT (T1212): `watch` (onOutput / idleTimeoutMs) added
@@ -405,6 +419,50 @@ export class Git {
 		return await this._exec(args, options);
 	}
 
+	/**
+	 * BAT (T1213): `_exec` with raw bytes — `inputBytes` goes to stdin as is, stdout comes back as a Buffer
+	 * (index blobs and diffs of non-UTF-8 files must not be decoded / re-encoded). `maxStdoutBytes`: the
+	 * child is killed once stdout passes it (`BatGitErrorCodes.OutputTooLarge`). Never logs the output.
+	 */
+	async execBuffer(cwd: string, args: string[], options: BufferExecOptions = {}): Promise<IExecutionResult<Buffer>> {
+		const { inputBytes, maxStdoutBytes, ...rest } = options;
+		const spawnOptions: SpawnOptions = assign({ cwd }, rest);
+		if (inputBytes) {
+			spawnOptions.stdio = ['pipe', null, null];
+		}
+		const child = this.spawn(args, spawnOptions);
+		let tooLarge = false;
+		if (maxStdoutBytes !== undefined && child.stdout) {
+			let total = 0;
+			child.stdout.on('data', (b: Buffer) => {
+				total += b.length;
+				if (total > maxStdoutBytes && !tooLarge) {
+					tooLarge = true;
+					killGitChild(child);
+				}
+			});
+		}
+		if (inputBytes) {
+			child.stdin!.end(inputBytes);
+		}
+		const result = await exec(child, spawnOptions.signal, spawnOptions.timeoutMs);
+		if (tooLarge) {
+			throw new GitError({ message: 'git output too large', gitErrorCode: BatGitErrorCodes.OutputTooLarge, gitCommand: args[0] });
+		}
+		if (result.exitCode) {
+			throw new GitError({
+				message: 'Failed to execute git',
+				stdout: '',
+				stderr: result.stderr,
+				exitCode: result.exitCode,
+				gitErrorCode: result.exitCode === -1 ? BatGitErrorCodes.KilledBySignal : getGitErrorCode(result.stderr),
+				gitCommand: args[0],
+				gitArgs: args
+			});
+		}
+		return result;
+	}
+
 	stream(cwd: string, args: string[], options: SpawnOptions = {}): cp.ChildProcess {
 		options = assign({ cwd }, options || {});
 		const child = this.spawn(args, options);
@@ -651,6 +709,11 @@ export class Repository {
 
 	async exec(args: string[], options: SpawnOptions = {}): Promise<IExecutionResult<string>> {
 		return await this.git.exec(this.repositoryRoot, args, options);
+	}
+
+	// BAT (T1213): raw-byte exec in the repository root (see `Git.execBuffer`).
+	async execBuffer(args: string[], options: BufferExecOptions = {}): Promise<IExecutionResult<Buffer>> {
+		return await this.git.execBuffer(this.repositoryRoot, args, options);
 	}
 
 	stream(args: string[], options: SpawnOptions = {}): cp.ChildProcess {

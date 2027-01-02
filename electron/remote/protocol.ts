@@ -68,6 +68,8 @@ export const PROXIED_CHANNELS = new Set([
   // T1212 (PLAN-081): fetch / pull / push (refusing askpass, progress polled, cancel); never in
   // HELPER_CHANNEL_ROLES; an older bat-server has no handler (the panel hides the buttons' actions)
   'git:sync-state', 'git:fetch', 'git:pull', 'git:push', 'git:remote-progress', 'git:cancel', 'git:abort-operation',
+  // T1213 (PLAN-081 P1): one side's diff + whole-hunk stage / unstage; never in HELPER_CHANNEL_ROLES
+  'git:file-diff', 'git:stage-hunks',
   // Git scaffold (simple-git backed, T0155) — bridged alongside legacy git:* channels
   'git-scaffold:healthCheck', 'git-scaffold:getRepoInfo', 'git-scaffold:listCommits',
   // FS

@@ -18,6 +18,9 @@ export type GitWriteCode =
   | 'DETACHED'
   | 'NO_REMOTE'
   | 'NOT_FOUND'
+  // T1213: stage / unstage one hunk
+  | 'STALE'           // the file / index changed since the diff was read: re-read it
+  | 'WHOLE_FILE_ONLY'  // see `GitWholeFileReason`
 
 /**
  * T1212: what went wrong, read from git's output (`classifyGitFailure`, bat-git-service.ts) — the panel's
@@ -137,3 +140,68 @@ export type GitRemoteProgress =
   | GitWriteFailure
 
 export type GitAbortKind = 'merge' | 'rebase' | 'cherry-pick'
+
+// ── T1213 (PLAN-081 P1): stage / unstage one hunk (T1210 §4.2 route C, §5 channel shape) ──
+
+/** Which diff of a file: `unstaged` = index vs work tree (`git diff`), `staged` = HEAD vs index (`git diff --cached`). */
+export type GitDiffSide = 'unstaged' | 'staged'
+
+/**
+ * Why a file can only be staged / unstaged as a whole (T1210 §4.4): the panel shows "whole file only" and the
+ * existing checkbox (`git:stage` / `git:unstage`) stays the way to do it.
+ */
+export type GitWholeFileReason =
+  | 'binary'        // git prints "Binary files … differ", or a NUL byte in the blob
+  | 'too-large'     // the diff is over the 5 MB limit of `git:diff`
+  | 'untracked'     // not in the index (P1 has no partial stage of a new file; never `git add -N`)
+  | 'new-file'      // staged side: not in HEAD (incl. the new path of a rename)
+  | 'deleted'       // the file was deleted on this side
+  | 'rename'        // the diff shows a rename / copy
+  | 'filter'        // `git check-attr filter` has a value (Git LFS …)
+  | 'encoding'      // `working-tree-encoding` is set (UTF-16 …)
+  | 'submodule'
+  | 'mode-only'     // only the file mode changed (no hunk)
+  | 'skip-worktree' // `skip-worktree` / `assume-unchanged` entry, or a sparse index
+  | 'conflict'      // unmerged entry (stages 1–3)
+  | 'unparsable'    // git's diff did not parse as one file's hunks
+
+/** `kind` of one diff line shown in the panel. */
+export type GitDiffLineKind = 'context' | 'add' | 'del'
+
+export interface GitDiffLine {
+  kind: GitDiffLineKind
+  /** Line number in the old / new side (null for an added / removed line on the other side). */
+  oldNo: number | null
+  newNo: number | null
+  /** Display text: UTF-8 decoded (invalid bytes → U+FFFD), without the prefix character and a trailing `\r`. */
+  text: string
+  /** Followed by `\ No newline at end of file`. */
+  noEol?: true
+}
+
+export interface GitDiffHunk {
+  /** The `@@ … @@` line (decoded). */
+  header: string
+  oldStart: number
+  oldCount: number
+  newStart: number
+  newCount: number
+  lines: GitDiffLine[]
+}
+
+/**
+ * `git:file-diff(cwd, path, side)`. `diffId` = the host's hash of the raw diff bytes; `git:stage-hunks` sends it
+ * back so the host can refuse (`STALE`) when the diff changed in between. `hunks` is empty for `binary` /
+ * `too-large`; for the other whole-file reasons it is there for display only.
+ */
+export type GitFileDiffResult =
+  | {
+      ok: true
+      side: GitDiffSide
+      diffId: string
+      /** Header lines (`diff --git`, `index`, `---`, `+++`, mode lines), decoded. */
+      headerLines: string[]
+      hunks: GitDiffHunk[]
+      wholeFileOnly: GitWholeFileReason | null
+    }
+  | GitWriteFailure

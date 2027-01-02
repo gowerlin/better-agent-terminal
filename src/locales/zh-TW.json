@@ -808,7 +808,9 @@
         "BUSY": "這個儲存庫已有擷取 / 拉取 / 推送在執行。",
         "DETACHED": "目前未在任何分支上，無法推送。",
         "NO_REMOTE": "這個儲存庫沒有這個遠端。",
-        "NOT_FOUND": "這個操作已經結束。"
+        "NOT_FOUND": "這個操作已經結束。",
+        "STALE": "讀取 diff 之後檔案已變更。",
+        "WHOLE_FILE_ONLY": "這個檔案只能整檔暫存 / 取消暫存。"
       }
     },
     "remote": {
@@ -889,6 +891,30 @@
         "dirty": "先提交或 stash 這些變更再拉取。",
         "signing": "先解鎖 gpg-agent（OpenPGP）或執行 ssh-add（SSH 簽章），或設定 GUI pinentry 後再提交。",
         "idle-timeout": "可能在等待輸入：在終端機執行一次看看。"
+      }
+    },
+    "hunk": {
+      "stage": "暫存此段",
+      "unstage": "取消暫存此段",
+      "stale": "檔案已變更，已重新讀取。",
+      "sideStaged": "已暫存的變更（index 對 HEAD）",
+      "sideUnstaged": "未暫存的變更（工作目錄對 index）",
+      "noChanges": "這一側沒有變更。",
+      "wholeFileOnly": "只能整檔（{{reason}}）：請用清單的勾選框。",
+      "reason": {
+        "binary": "二進位檔",
+        "too-large": "diff 超過 5 MB",
+        "untracked": "未追蹤的檔案",
+        "new-file": "新檔或改名",
+        "deleted": "已刪除的檔案",
+        "rename": "改名",
+        "filter": "Git LFS 等 filter",
+        "encoding": "設定了 working-tree-encoding",
+        "submodule": "子模組",
+        "mode-only": "只改了檔案權限",
+        "skip-worktree": "skip-worktree / sparse index",
+        "conflict": "合併衝突",
+        "unparsable": "無法解讀 diff"
       }
     }
   },

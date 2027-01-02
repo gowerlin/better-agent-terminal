@@ -60,6 +60,10 @@ export const PATH_ARG_SCHEMA: Readonly<Record<string, PathArgSchema>> = {
   'git:pull': 'first-string',
   'git:push': 'first-string',
   'git:abort-operation': 'first-string',
+  // T1213: (cwd, path, side[, diffId, hunks]) — only the cwd is a client path; `path` is repo-relative
+  // (the same on client and server), the rest are an enum, a hash and numbers; the result has no path.
+  'git:file-diff': 'first-string',
+  'git:stage-hunks': 'first-string',
   'image:read-as-data-url': 'first-string',
   'pty:create': 'pty-create',
   'pty:restart': 'pty-restart',

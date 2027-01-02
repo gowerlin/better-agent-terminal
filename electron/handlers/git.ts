@@ -365,6 +365,13 @@ export function registerGitHandlers(register: HandlerRegistrar, deps: GitHandler
   register('git:changes', async (ctx, cwd: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.changes(cwd)))
   register('git:stage', async (ctx, cwd: unknown, paths: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.stage(cwd, paths)))
   register('git:unstage', async (ctx, cwd: unknown, paths: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.unstage(cwd, paths)))
+  // T1213 (PLAN-081 P1): one side's diff and whole-hunk stage / unstage (route C). Same rule as T1202.
+  register('git:file-diff', async (ctx, cwd: unknown, filePath: unknown, side: unknown) => (
+    ctx.helper ? HELPER_REFUSED : gitWrite.fileDiff(cwd, filePath, side)
+  ))
+  register('git:stage-hunks', async (ctx, cwd: unknown, filePath: unknown, side: unknown, diffId: unknown, hunks: unknown) => (
+    ctx.helper ? HELPER_REFUSED : gitWrite.stageHunks(cwd, filePath, side, diffId, hunks)
+  ))
   register('git:commit', async (ctx, cwd: unknown, message: unknown, options: unknown) => (
     ctx.helper ? HELPER_REFUSED : gitWrite.commit(cwd, message, options)
   ))

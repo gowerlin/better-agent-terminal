@@ -18,7 +18,14 @@
  * (./askpass-env.ts), so a prompt fails at once instead of waiting; fetch / pull / push have an idle
  * timeout, a total limit and a cancel (the process tree). 🔴 Logging (`[git-remote]`): operation, ms, result
  * code and reason only — never a URL, a branch / remote name or git's output (`formatGitRemoteLog`).
+ *
+ * T1213 (PLAN-081 P1): `git:file-diff` / `git:stage-hunks` — one side's diff of one file, and stage /
+ * unstage of whole hunks by rebuilding the index blob on the host (route C, ./hunk-stage.ts). The window
+ * sends hunk indexes and the host's `diffId` only (never content); the host re-reads the diff and refuses
+ * with `STALE` when it changed. Raw bytes throughout (`execBuffer`); `hash-object -w --stdin` 🔴 without
+ * `--path`. Logged as `[git-write] file-diff|stage-hunks|unstage-hunks files=1 …` (no path, no content).
  */
+import { createHash } from 'crypto'
 import { promises as fsp } from 'fs'
 import * as path from 'path'
 import { performance } from 'perf_hooks'
@@ -27,19 +34,25 @@ import { GitErrorCodes } from './constants'
 import { isDescendant, pathEquals } from './util'
 import { CancellationError, silentLog } from './vscode-shim'
 import { refusingAskpassEnv } from './askpass-env'
+import { DiffParseError, StaleDiffError, looksBinary, parseGitDiff, rebuildBlob, takeHunks, type ParsedGitDiff, type RawHunk } from './hunk-stage'
 import { ProgressReader, classifyGitFailure, isSafeRefName, maskUrlCredentials, parsePushPorcelain, pushWasRejected, stripProgressLines } from './git-remote-model'
 // Type-only (erased at build): the one definition of the channel shapes, shared with the renderer.
 import type {
   GitAbortKind, GitChangeEntry, GitChangesResult, GitCommitResult, GitFailureReason, GitInProgress, GitPullMode,
   GitRemoteOp, GitRemoteOpResult, GitRemoteProgress, GitSyncState, GitSyncStateResult, GitWriteCode, GitWriteFailure,
   GitWriteResult,
+  GitDiffHunk, GitDiffLine, GitDiffSide, GitFileDiffResult, GitWholeFileReason,
 } from '../../../src/components/git-panel/git-write-types'
 
 /**
  * Timeouts per git child. status 5 s (same as the existing `git:status`); add / reset 30 s (large
  * files are hashed into the object store); commit 60 s (hooks such as pre-commit lint run inside it).
  */
-export const GIT_WRITE_TIMEOUTS_MS = Object.freeze({ status: 5_000, add: 30_000, reset: 30_000, commit: 60_000, revParse: 5_000 })
+export const GIT_WRITE_TIMEOUTS_MS = Object.freeze({
+  status: 5_000, add: 30_000, reset: 30_000, commit: 60_000, revParse: 5_000,
+  // T1213: `git diff` of one file (same 10 s as `git:diff`); ls-files / ls-tree / cat-file / check-attr
+  diff: 10_000, read: 10_000,
+})
 
 export type GitWriteTimeouts = { [K in keyof typeof GIT_WRITE_TIMEOUTS_MS]: number }
 
@@ -86,7 +99,19 @@ export interface GitWriteServiceOptions {
   platform?: NodeJS.Platform
 }
 
-export type GitWriteOp = 'changes' | 'stage' | 'unstage' | 'commit'
+export type GitWriteOp = 'changes' | 'stage' | 'unstage' | 'commit' | 'file-diff' | 'stage-hunks' | 'unstage-hunks'
+
+/** T1213: a diff (or blob) over this many bytes is whole-file only — the 5 MB of `git:diff`. */
+export const GIT_FILE_DIFF_MAX_BYTES = 5 * 1024 * 1024
+/** T1213: at most this many hunks per `git:stage-hunks` request. */
+export const GIT_STAGE_HUNKS_MAX = 10_000
+/** T1213: fixed `git diff` options — not affected by color.diff / diff.external / textconv / diff.noprefix. */
+export const GIT_FILE_DIFF_ARGS: readonly string[] = Object.freeze(['--no-color', '--no-ext-diff', '--no-textconv', '--src-prefix=a/', '--dst-prefix=b/'])
+const DIFF_ID_RE = /^[0-9a-f]{64}$/
+const OBJECT_ID_RE = /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/
+const MODE_RE = /^1[0-7]{5}$/
+/** Pathspecs of the T1213 reads are literal (no glob / magic), like `--literal-pathspecs` of the T1202 writes. */
+const LITERAL_ENV = Object.freeze({ GIT_LITERAL_PATHSPECS: '1' })
 
 export type GitRemoteLogOp = GitRemoteOp | 'sync-state' | `abort-${GitAbortKind}`
 
@@ -165,6 +190,10 @@ class RepoQueue {
 
 export interface GitWriteService {
   changes(cwd: unknown): Promise<GitChangesResult>
+  /** T1213 */
+  fileDiff(cwd: unknown, path: unknown, side: unknown): Promise<GitFileDiffResult>
+  /** T1213: whole hunks of `side`'s diff — `unstaged` stages them, `staged` unstages them. */
+  stageHunks(cwd: unknown, path: unknown, side: unknown, diffId: unknown, hunks: unknown): Promise<GitWriteResult>
   stage(cwd: unknown, paths: unknown): Promise<GitWriteResult>
   unstage(cwd: unknown, paths: unknown): Promise<GitWriteResult>
   commit(cwd: unknown, message: unknown, options?: unknown): Promise<GitCommitResult>
@@ -327,6 +356,147 @@ export function createGitWriteService(opts: GitWriteServiceOptions): GitWriteSer
     })
   }
 
+  // ── T1213: one side's diff of one file, and stage / unstage of whole hunks (route C) ──
+
+  interface TreeEntry { mode: string; hash: string; stage: number }
+
+  /** `<mode> <hash> <stage>\t<path>` (ls-files -s) or `<mode> <type> <hash>\t<path>` (ls-tree) records of exactly `rel`. */
+  function parseEntries(out: Buffer, rel: string, tree: boolean): TreeEntry[] {
+    const entries: TreeEntry[] = []
+    for (const record of out.toString('utf8').split('\0')) {
+      const tab = record.indexOf('\t')
+      if (tab < 0 || record.slice(tab + 1) !== rel) continue
+      const f = record.slice(0, tab).split(' ')
+      const entry = tree ? { mode: f[0], hash: f[2], stage: 0 } : { mode: f[0], hash: f[1], stage: Number(f[2]) }
+      if (MODE_RE.test(entry.mode) && OBJECT_ID_RE.test(entry.hash ?? '') && Number.isInteger(entry.stage)) entries.push(entry)
+    }
+    return entries
+  }
+
+  async function indexEntries(repository: Repository, rel: string): Promise<TreeEntry[]> {
+    const out = await repository.execBuffer(['ls-files', '--stage', '-z', '--', rel], { timeoutMs: timeouts.read, env: LITERAL_ENV, log: false })
+    return parseEntries(out.stdout, rel, false)
+  }
+
+  /** The HEAD entry, or null (not in HEAD, or no HEAD yet). */
+  async function headEntry(repository: Repository, rel: string): Promise<TreeEntry | null> {
+    try {
+      const out = await repository.execBuffer(['ls-tree', '-z', '--full-tree', 'HEAD', '--', rel], { timeoutMs: timeouts.read, env: LITERAL_ENV, log: false })
+      return parseEntries(out.stdout, rel, true)[0] ?? null
+    } catch {
+      return null
+    }
+  }
+
+  async function readBlob(repository: Repository, hash: string): Promise<Buffer> {
+    return (await repository.execBuffer(['cat-file', 'blob', hash], { timeoutMs: timeouts.read, maxStdoutBytes: GIT_FILE_DIFF_MAX_BYTES, log: false })).stdout
+  }
+
+  /** `filter` / `working-tree-encoding` attributes with a value (not `unspecified` / `unset`). */
+  async function attributeReason(repository: Repository, rel: string): Promise<GitWholeFileReason | null> {
+    const out = await repository.execBuffer(['check-attr', '-z', 'filter', 'working-tree-encoding', '--', rel], { timeoutMs: timeouts.read, env: LITERAL_ENV, log: false })
+    const f = out.stdout.toString('utf8').split('\0')
+    for (let i = 0; i + 2 < f.length; i += 3) {
+      const value = f[i + 2]
+      if (value === 'unspecified' || value === 'unset' || value === '') continue
+      return f[i + 1] === 'filter' ? 'filter' : 'encoding'
+    }
+    return null
+  }
+
+  /** `skip-worktree` (`S`) / `assume-unchanged` (lower case) entry, or a sparse index. */
+  async function skipWorktree(repository: Repository, rel: string): Promise<boolean> {
+    if ((await readConfig(repository, 'index.sparse', 'bool')) === 'true') return true
+    const out = await repository.execBuffer(['ls-files', '-v', '-z', '--', rel], { timeoutMs: timeouts.read, env: LITERAL_ENV, log: false })
+    return out.stdout.toString('utf8').split('\0').some(r => r.length > 2 && (r[0] === 'S' || (r[0] >= 'a' && r[0] <= 'z')))
+  }
+
+  interface DiffInfo {
+    raw: Buffer
+    parsed: ParsedGitDiff | null
+    wholeFileOnly: GitWholeFileReason | null
+    index: TreeEntry | null
+  }
+
+  function diffIdOf(side: GitDiffSide, raw: Buffer): string {
+    return createHash('sha256').update(side).update('\0').update(raw).digest('hex')
+  }
+
+  /** T1210 §4.4: the diff of `rel` on `side` and whether it may be staged / unstaged hunk by hunk. */
+  async function readDiffInfo(repository: Repository, rel: string, side: GitDiffSide): Promise<DiffInfo> {
+    const entries = await indexEntries(repository, rel)
+    const index = entries.find(e => e.stage === 0) ?? null
+    const empty = Buffer.alloc(0)
+    if (entries.some(e => e.stage !== 0)) return { raw: empty, parsed: null, wholeFileOnly: 'conflict', index }
+    if (side === 'unstaged' && !index) return { raw: empty, parsed: null, wholeFileOnly: 'untracked', index }
+    let raw: Buffer
+    try {
+      raw = (await repository.execBuffer(
+        ['diff', ...GIT_FILE_DIFF_ARGS, ...(side === 'staged' ? ['--cached'] : []), '--', rel],
+        { timeoutMs: timeouts.diff, maxStdoutBytes: GIT_FILE_DIFF_MAX_BYTES, env: LITERAL_ENV, log: false },
+      )).stdout
+    } catch (err) {
+      if (err instanceof GitError && err.gitErrorCode === BatGitErrorCodes.OutputTooLarge) return { raw: empty, parsed: null, wholeFileOnly: 'too-large', index }
+      throw err
+    }
+    let parsed: ParsedGitDiff
+    try {
+      parsed = parseGitDiff(raw)
+    } catch (err) {
+      if (err instanceof DiffParseError) return { raw, parsed: null, wholeFileOnly: 'unparsable', index }
+      throw err
+    }
+    const reason = await (async (): Promise<GitWholeFileReason | null> => {
+      if (parsed.binary) return 'binary'
+      if (parsed.submodule || index?.mode === '160000') return 'submodule'
+      if (parsed.rename) return 'rename'
+      if (parsed.newFile) return side === 'staged' ? 'new-file' : 'untracked' // unstaged + new file = an intent-to-add entry
+      if (parsed.deletedFile) return 'deleted'
+      if (parsed.hunks.length === 0) return parsed.modeChange ? 'mode-only' : null
+      if (side === 'staged' && !(await headEntry(repository, rel))) return 'new-file'
+      const attribute = await attributeReason(repository, rel)
+      if (attribute) return attribute
+      if (await skipWorktree(repository, rel)) return 'skip-worktree'
+      return null
+    })()
+    return { raw, parsed, wholeFileOnly: reason, index }
+  }
+
+  function displayText(b: Buffer): string {
+    const text = b.toString('utf8')
+    return text.endsWith('\r') ? text.slice(0, -1) : text
+  }
+
+  function displayHunk(h: RawHunk): GitDiffHunk {
+    let oldNo = h.oldStart
+    let newNo = h.newStart
+    const lines: GitDiffLine[] = h.lines.map(l => {
+      const line: GitDiffLine = l.kind === '+'
+        ? { kind: 'add', oldNo: null, newNo: newNo++, text: displayText(l.content) }
+        : l.kind === '-'
+          ? { kind: 'del', oldNo: oldNo++, newNo: null, text: displayText(l.content) }
+          : { kind: 'context', oldNo: oldNo++, newNo: newNo++, text: displayText(l.content) }
+      if (l.noEol) line.noEol = true
+      return line
+    })
+    return { header: h.header.toString('utf8'), oldStart: h.oldStart, oldCount: h.oldCount, newStart: h.newStart, newCount: h.newCount, lines }
+  }
+
+  /** `side` argument → the enum, or null. */
+  function sideOf(side: unknown): GitDiffSide | null {
+    return side === 'unstaged' || side === 'staged' ? side : null
+  }
+
+  /** (cwd, path) → the repository and the one repo-relative path, or a failure. */
+  async function openOne(cwd: unknown, filePath: unknown): Promise<{ repository: Repository; rel: string } | GitWriteFailure> {
+    if (typeof cwd !== 'string' || !cwd || typeof filePath !== 'string') return fail('INVALID_ARGS')
+    const repository = await openRepository(cwd)
+    if (!(repository instanceof Repository)) return repository
+    const relative = resolveRepoPaths(repository.root, [filePath])
+    if (!relative || relative.length !== 1) return fail('PATH_OUTSIDE_REPO')
+    return { repository, rel: relative[0] }
+  }
+
   return {
     changes(cwd) {
       let count = 0
@@ -340,6 +510,64 @@ export function createGitWriteService(opts: GitWriteServiceOptions): GitWriteSer
       })
     },
     stage: (cwd, paths) => writePaths('stage', cwd, paths),
+    fileDiff(cwd, filePath, side) {
+      return timed<GitFileDiffResult>('file-diff', () => 1, async () => {
+        const s = sideOf(side)
+        if (!s) return fail('INVALID_ARGS')
+        const opened = await openOne(cwd, filePath)
+        if ('ok' in opened) return opened
+        const info = await readDiffInfo(opened.repository, opened.rel, s)
+        const shown = info.parsed && info.wholeFileOnly !== 'binary' ? info.parsed : null
+        return {
+          ok: true as const,
+          side: s,
+          diffId: diffIdOf(s, info.raw),
+          headerLines: shown ? shown.headerLines.map(b => b.toString('utf8')) : [],
+          hunks: shown ? shown.hunks.map(displayHunk) : [],
+          wholeFileOnly: info.wholeFileOnly,
+        }
+      })
+    },
+    stageHunks(cwd, filePath, side, diffId, hunks) {
+      const s = sideOf(side)
+      return timed<GitWriteResult>(s === 'staged' ? 'unstage-hunks' : 'stage-hunks', () => 1, async () => {
+        if (!s || typeof diffId !== 'string' || !DIFF_ID_RE.test(diffId) || !Array.isArray(hunks) || hunks.length === 0 || hunks.length > GIT_STAGE_HUNKS_MAX) {
+          return fail('INVALID_ARGS')
+        }
+        const chosen = new Set<number>()
+        for (const h of hunks) {
+          if (typeof h !== 'number' || !Number.isInteger(h) || h < 0 || chosen.has(h)) return fail('INVALID_ARGS')
+          chosen.add(h)
+        }
+        const opened = await openOne(cwd, filePath)
+        if ('ok' in opened) return opened
+        const { repository, rel } = opened
+        return queue.run(repository.root, async () => {
+          const info = await readDiffInfo(repository, rel, s)
+          if (info.wholeFileOnly || !info.parsed || !info.index) return fail('WHOLE_FILE_ONLY')
+          if (diffIdOf(s, info.raw) !== diffId) return fail('STALE')
+          const parsed = info.parsed
+          if ([...chosen].some(h => h >= parsed.hunks.length)) return fail('STALE')
+          // Stage: index blob + the chosen hunks of `git diff`. Unstage: HEAD blob + the hunks NOT chosen of `git diff --cached`.
+          const baseEntry = s === 'unstaged' ? info.index : await headEntry(repository, rel)
+          if (!baseEntry) return fail('WHOLE_FILE_ONLY')
+          const base = await readBlob(repository, baseEntry.hash)
+          if (looksBinary(base)) return fail('WHOLE_FILE_ONLY')
+          let blob: Buffer
+          try {
+            blob = rebuildBlob(base, parsed.hunks, takeHunks(chosen, s === 'staged'))
+          } catch (err) {
+            if (err instanceof StaleDiffError) return fail('STALE')
+            throw err
+          }
+          // 🔴 no `--path`: the blob is already git's clean form (no second filter / eol conversion)
+          const hash = (await repository.execBuffer(['hash-object', '-w', '--stdin'], { inputBytes: blob, timeoutMs: timeouts.add, log: false })).stdout.toString('utf8').trim()
+          if (!OBJECT_ID_RE.test(hash)) return fail('GIT_ERROR')
+          await repository.execBuffer(['update-index', '--cacheinfo', `${info.index.mode},${hash},${rel}`], { timeoutMs: timeouts.add, log: false })
+          return { ok: true as const }
+        })
+      })
+    },
     unstage: (cwd, paths) => writePaths('unstage', cwd, paths),
     commit(cwd, message, options) {
       return timed<GitCommitResult>('commit', () => 0, async () => {

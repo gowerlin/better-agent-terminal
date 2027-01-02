@@ -809,7 +809,9 @@
         "BUSY": "Another fetch / pull / push of this repository is running.",
         "DETACHED": "Not on a branch: nothing to push.",
         "NO_REMOTE": "This repository has no such remote.",
-        "NOT_FOUND": "The operation has already ended."
+        "NOT_FOUND": "The operation has already ended.",
+        "STALE": "The file changed since the diff was read.",
+        "WHOLE_FILE_ONLY": "This file can only be staged / unstaged as a whole."
       }
     },
     "remote": {
@@ -890,6 +892,30 @@
         "dirty": "Commit or stash these changes, then pull.",
         "signing": "Unlock gpg-agent (OpenPGP) or run ssh-add (SSH signing), or set up a GUI pinentry, then commit again.",
         "idle-timeout": "It may be waiting for input: run it once in a terminal."
+      }
+    },
+    "hunk": {
+      "stage": "Stage hunk",
+      "unstage": "Unstage hunk",
+      "stale": "The file changed; the diff was reloaded.",
+      "sideStaged": "Staged changes (index vs HEAD)",
+      "sideUnstaged": "Unstaged changes (working tree vs index)",
+      "noChanges": "No changes on this side.",
+      "wholeFileOnly": "Whole file only ({{reason}}): use the checkbox in the list.",
+      "reason": {
+        "binary": "binary file",
+        "too-large": "diff over 5 MB",
+        "untracked": "untracked file",
+        "new-file": "new file or rename",
+        "deleted": "deleted file",
+        "rename": "rename",
+        "filter": "filter such as Git LFS",
+        "encoding": "working-tree-encoding is set",
+        "submodule": "submodule",
+        "mode-only": "only the file mode changed",
+        "skip-worktree": "skip-worktree / sparse index",
+        "conflict": "merge conflict",
+        "unparsable": "diff could not be read"
       }
     }
   },

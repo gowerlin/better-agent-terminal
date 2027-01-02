@@ -10,6 +10,8 @@ Git 面板（`src/components/GitPanel.tsx`）選「未提交的變更」時，�
 
 T1212 起面板上方多一列「擷取 / 拉取 / 推送」（fetch / pull / push），見下方〈fetch / pull / push（T1212）〉；commit 也套同一組「拒絕回答」askpass 與 GPG 逾時規則。
 
+T1213 起點「已暫存」/「變更」的檔案各看自己那一份 diff，每個 hunk 標頭有「暫存此段」/「取消暫存此段」，見下方〈逐段 stage / unstage（T1213）〉。
+
 ## 必守規則
 
 - 🔴 四個 channel `git:changes` / `git:stage` / `git:unstage` / `git:commit` **不**加進 `HELPER_CHANNEL_ROLES`（helper / Worker 權杖在 RemoteServer 就被 `channel-not-allowed` 擋下），handler 另以 `ctx.helper` 回 `{ ok: false, code: 'FORBIDDEN' }`。
@@ -42,6 +44,8 @@ T1212 起面板上方多一列「擷取 / 拉取 / 推送」（fetch / pull / pu
 | `src/components/git-panel/GitRemoteBar.tsx` | 畫面（T1212）：fetch / pull / push 那一列 |
 | `src/components/git-panel/git-remote-model.ts` | 畫面的純函式（T1212）：按鈕狀態、說明文字 key、預填命令、按鈕動作、op id |
 | `src/components/git-panel/openGitTerminal.ts` | 畫面（T1212）：「在終端機開啟」（開分頁＋預填、不執行） |
+| `electron/git/vscode-git/hunk-stage.ts` | BAT（T1213）：純函式 `parseGitDiff`（一個檔案的 diff → hunk，保留原始 bytes）、`rebuildBlob`（方案 C 重建）、`takeHunks`、`looksBinary` |
+| `src/components/git-panel/HunkDiffView.tsx` | 畫面（T1213）：一側的 diff＋每個 hunk 的「暫存此段」/「取消暫存此段」 |
 
 ## 畫面：衝突檔與未追蹤檔的標示（T1211）
 
@@ -260,13 +264,89 @@ T1212 另外的改動（檔內以 `BAT (T1212)` 標示）：
 - askpass 腳本在 Linux / macOS 要可執行：沒有執行位元（例：`scripts/dev-deploy-headless.mjs` 部署的開發環境）就不設 askpass，行為同 T1212 前（Linux 的 ssh 本來就不會卡）。
 - 進度以視窗輪詢（400 ms）取得，不是主行程推送的事件（T1212 範圍不改 `main.ts` / `headless-entry.ts` 的註冊，git 模組沒有 emit）。
 - SSH / Docker 遠端只做到 headless 路徑的單元測試（`headless-git-write.test.ts`）；實機留給發版後的安裝版自動化驗收。
-- 只做整檔 stage / unstage；沒有逐段 / 逐行、diff 檢視內的操作、衝突解決畫面、stash、分支切換、force push、自動 fetch、tag 推送。
+- T1213 只做整個 hunk；沒有逐行選取（P2）、語法上色 / 並排 / 虛擬捲動（P3）、「捨棄選取的變更」、衝突解決畫面、stash、分支切換、force push、自動 fetch、tag 推送。
 - 衝突中的檔案可以勾選，結果照 git 的行為（`add` 會標成已解決）；T1211 起有標示、提示列與「在 VS Code 開啟」，但沒有三方合併畫面，衝突要在編輯器解決。勾選前 BAT 不檢查檔內是否還有衝突標記。
 - 「在 VS Code 開啟」只開資料夾、不定位到衝突檔；遠端視窗停用。
 - `kind`（repository / worktree / submodule）沒有計算：service 傳給 `Repository` 的 `dotGit` 是 `{ path: <root>/.git, isBare: false }`，目前沒有任何程式讀它。
 - Windows 上 `child.kill()` 只結束 `cmd\git.exe` 啟動器，所以逾時一律走 `killProcessTree`；若 taskkill 失敗才退回 `child.kill()`，這時 hook 可能在背景跑完。
 - 清單最多 5,000 筆（超過時顯示提示）；子模組與巢狀 repo 照上游 `GitStatusParser`：路徑以 `/` 結尾的巢狀 repo 不列出。
 - `Repository.reset`（soft / hard）照工單範圍移植，但沒有 channel 呼叫它。
+
+## 逐段 stage / unstage（T1213）
+
+依據 T1210 研究（§4.2 方案 C、§4.3 案例、§4.4 邊界、§5 channel 形狀、§6 P1）。點「變更」的檔案看 `git diff`（index 對工作目錄），hunk 標頭按「暫存此段」；點「已暫存」的檔案看 `git diff --cached`（HEAD 對 index），按「取消暫存此段」。衝突檔不帶側別，維持舊 diff 與 T1211 的提示。
+
+### 必守規則（T1213）
+
+- 🔴 `git:file-diff` / `git:stage-hunks` 與 T1202 同規則：在 `PROXIED_CHANNELS`、`path-aware-channels.ts` `first-string`（只轉 cwd）、headless 上線；**不**進 `HELPER_CHANNEL_ROLES`，handler 另拒 `ctx.helper`；本機與 headless 共用 `createGitWriteService`。既有 `git:*`（含 `git:diff`）參數與回傳不變。
+- 🔴 方案 C：stage = index blob（`ls-files --stage` 的 hash → `cat-file blob`）＋`git diff` 中選的 hunk；unstage = HEAD blob（`ls-tree HEAD`）＋`git diff --cached` 中**沒選**的 hunk。逐行重建（`rebuildBlob`）：context / `-` 一律和基底比對（bytes 與「無結尾換行」旗標），不符回 `STALE`，絕不寫出猜測的內容。
+- 🔴 寫入：`hash-object -w --stdin`（**不帶 `--path`**：diff 兩側與 index blob 都是 clean 形式，不能再跑一次 filter / eol 轉換）→ `update-index --cacheinfo <index 的 mode>,<hash>,<path>`（保留 `100755` 等 mode）。
+- 🔴 視窗只送 hunk 索引與 host 算的 `diffId`（`sha256(side \0 原始 diff bytes)`），不送內容；host 在同一 repo 佇列（`RepoQueue`）內重跑 diff 比對 `diffId`，不符或索引超出 → `STALE`，畫面顯示「檔案已變更，已重新讀取」並重讀。
+- 🔴 host 全程處理原始 bytes：`git.ts` 加 `Git.execBuffer` / `Repository.execBuffer`（標 `BAT (T1213)`：Buffer stdin / stdout、`maxStdoutBytes` 超過即結束子程序 `OutputTooLarge`），`_exec` 不變；給畫面的文字另外 UTF-8 解碼（解不開的 byte 顯示 U+FFFD，去掉行尾 `\r`，不影響寫入結果）。
+- 🔴 取 diff 固定 `--no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/`（`GIT_FILE_DIFF_ARGS`），pathspec 以 `GIT_LITERAL_PATHSPECS=1` 當字面；路徑在 `--` 後並經 `resolveRepoPaths`（只收一個）。`diff.suppressBlankEmpty` 的空白 context 行照 context 處理。
+- 🔴 日誌只記 `[git-write] file-diff|stage-hunks|unstage-hunks files=1 <ms>ms <result>`，不記路徑與內容。
+- 🔴 未追蹤檔不得先 `git add -N`（使用者取消時 index 會留空項目）；P1 一律只能整檔。
+
+### Channel（T1213）
+
+| channel | 參數 | 成功回傳 |
+|---|---|---|
+| `git:file-diff` | `(cwd, path, side: 'unstaged' \| 'staged')` | `{ ok: true, side, diffId, headerLines: string[], hunks: [{ header, oldStart, oldCount, newStart, newCount, lines: [{ kind: 'context' \| 'add' \| 'del', oldNo, newNo, text, noEol? }] }], wholeFileOnly: <原因> \| null }` |
+| `git:stage-hunks` | `(cwd, path, side, diffId, hunks: number[])` | `{ ok: true }`；`side` = `unstaged` 是暫存、`staged` 是取消暫存 |
+
+- `hunks`：1～`GIT_STAGE_HUNKS_MAX`（10,000）個不重複的非負整數；`diffId` 必須是 64 位小寫十六進位。
+- 失敗碼多兩個：`STALE`（diff 變了、基底不符、索引超出）、`WHOLE_FILE_ONLY`（見下表）；其餘同 T1202（`INVALID_ARGS` / `FORBIDDEN` / `NOT_A_REPO` / `PATH_OUTSIDE_REPO` / `TIMEOUT` / `GIT_ERROR`）。
+- timeout：`diff` 10 s（同 `git:diff`）、`ls-files` / `ls-tree` / `cat-file` / `check-attr` 10 s（`read`）、`hash-object` / `update-index` 30 s（`add`）。
+- 舊 bat-server 沒有這兩個 handler（`No handler for channel: git:file-diff`）或 preload 沒有函式 → 畫面改用舊 diff（`git:diff`），不顯示逐段按鈕。
+
+### 「只能整檔」判斷表（`GitWholeFileReason`）
+
+畫面顯示「只能整檔（原因）：請用清單的勾選框」，不顯示逐段按鈕；`git:stage-hunks` 回 `WHOLE_FILE_ONLY`。依序判斷：
+
+| 原因 | 條件 |
+|---|---|
+| `conflict` | index 有 stage 1–3 的項目 |
+| `untracked` | `unstaged` 側且不在 index（或 diff 是 intent-to-add 的 `new file`） |
+| `too-large` | diff 超過 5 MB（`GIT_FILE_DIFF_MAX_BYTES`，同 `git:diff`）；也不送 hunk |
+| `unparsable` | diff 不是單一檔案、hunk 行數對不上 |
+| `binary` | `Binary files … differ` / `GIT binary patch`，或基底 blob 前 8,000 bytes 有 NUL（UTF-16 等）；不送 hunk |
+| `submodule` | index mode `160000` 或 `Subproject commit` |
+| `rename` | diff 出現 `rename from` / `copy from` |
+| `new-file` | `staged` 側且 HEAD 沒有這個路徑（新增、`git mv` 後的新路徑）——部分 unstage rename 需要舊路徑當基底，P1 不做 |
+| `deleted` | 這一側刪除了檔案 |
+| `mode-only` | 沒有 hunk、只有 `old mode` / `new mode` |
+| `filter` / `encoding` | `git check-attr filter working-tree-encoding` 有值（Git LFS、UTF-16 等） |
+| `skip-worktree` | `ls-files -v` 是 `S` 或小寫（assume-unchanged），或 `index.sparse` 為 true |
+
+### 測試案例對照（T1210 §4.3）
+
+| 案例 | 單元（`git-hunk-stage.test.ts`） | 真 git（`git-hunk-stage-handlers.test.ts`） |
+|---|---|---|
+| LF 兩個 hunk 只 stage 第一個 | ✅ | ✅（並檢查兩側 diff） |
+| 一段新增兩行只取第一行 | ✅（行層級，給 P2） | —（P1 channel 只收整個 hunk） |
+| 工作檔 CRLF、`autocrlf=true`、index LF | ✅（CRLF 行保留 `\r`） | ✅ |
+| index 與工作檔都 CRLF、`autocrlf=false` | — | ✅ |
+| index 存 CRLF、之後才開 `autocrlf=true` | — | ✅（index 維持 CRLF） |
+| 末行無換行、改最後一行 | ✅ | ✅ |
+| 末行無換行、補換行並新增一行（整段） | ✅ | ✅ |
+| 同上只選標記後的行 / 只選標記前的行 | ✅（不會出現方案 B 的 `jk`） | —（行層級） |
+| 補換行時跟基底的 CRLF | ✅ | — |
+| Big5 | ✅ | ✅（bytes 相同、顯示 U+FFFD） |
+| 二進位拒絕 | ✅（`looksBinary`） | ✅（`WHOLE_FILE_ONLY`） |
+| `git mv` 後改內容 | — | ✅（新路徑 stage；staged 側 `new-file`） |
+| `100755` 保留 | — | ✅ |
+| 部分 unstage | ✅（反向選取） | ✅（工作檔不變） |
+| 過期 STALE | ✅（context / 刪除行 / 換行 / 位置不符） | ✅（diffId 不符、索引超出） |
+| 未追蹤 / 新檔 / 刪除 / 只改 mode / LFS filter / 超過 5 MB / 衝突 | — | ✅ |
+
+### 已知限制（T1213）
+
+- 只能整個 hunk；逐行選取（P2）、語法上色 / 並排 / 虛擬捲動（P3）不在本單。長 diff 一次 render 全部行。
+- rename 的部分 unstage、未追蹤檔的部分 stage 只能整檔（P2 再補：未追蹤檔以空內容為基底、`update-index --add`）。
+- `diffId` 在 host 算，兩次讀取之間工作檔被改、但 diff bytes 剛好相同時視為沒變（內容也相同，不影響結果）。
+- 讀 diff 與寫 index 之間另一個程式改了 index：寫入照 BAT 算出的 blob 覆蓋（與 VS Code 相同的競態窗口，只有毫秒級）。
+- `update-index --cacheinfo` 寫的項目沒有 stat 資訊，下一次 `git status` 會重新比對內容（結果正確、稍慢一次）。
+- 沒有實機與 e2e 驗證（工單範圍）；遠端只靠 channel 配置與 path-aware 的測試。
 
 ## 之後怎麼跟上游
 
@@ -287,3 +367,6 @@ T1212 另外的改動（檔內以 `BAT (T1212)` 標示）：
 - `electron/__tests__/headless-git-write.test.ts`（T1212 段）：headless（wss）sync-state → 發佈分支 → fetch，tower / worker 權杖 `channel-not-allowed`。
 - `src/components/__tests__/git-panel-remote-t1212.test.tsx`：三個按鈕與 op id、進度輪詢與取消、錯誤說明與「在終端機開啟」（新分頁、`holdInputUntilLaunch`、命令不加 Enter）、push 被拒 →「拉取」、沒有上游 →「發佈分支」（多個 remote 要選）、分歧 → 三選一＋記住預設不勾、detached 停用、merge 中 →「中止合併」、舊 server、三個語系都有字串、面板其他功能不回歸。
 - 自動化驗收（暫存 ssh / http 伺服器、Electron 主行程與 WSL 無 tty）：見〈自動化驗收（T1212，2027-01-02）〉。
+- `electron/__tests__/git-hunk-stage.test.ts`（T1213）：`parseGitDiff` / `rebuildBlob` 的手寫 diff 案例（見〈逐段 stage / unstage（T1213）〉的測試對照）。
+- `electron/__tests__/git-hunk-stage-handlers.test.ts`（T1213）：暫存目錄真 git repo 跑 T1210 §4.3 全部案例與「只能整檔」的判斷；channel 配置（proxied、path-aware、headless 上線、不進 `HELPER_CHANNEL_ROLES`）、helper 被拒、`[git-write]` 行不含路徑。
+- `src/components/__tests__/git-panel-hunk-t1213.test.tsx`：兩側各自的 diff、按鈕參數、成功後重讀、`STALE`、只能整檔、舊 server、衝突檔維持舊 diff。
