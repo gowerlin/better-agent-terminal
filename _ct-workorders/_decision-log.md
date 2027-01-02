@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1155 | 2027-01-02 | U-303：A：T1204 ff 進 main `97dfeac9`，分支與 worktree 已刪 | T1204 |
 | D1154 | 2027-01-02 | T1204 收單 DONE：日誌小修三項；模式 ① 合併到 `ct-merge/T1204` `a61c902d`，ff 待 U-303 | T1204 / PLAN-067 / BUG-273 |
 | D1153 | 2027-01-02 | U-302：A → BUG-291 FIXING、修正單 T1205（標記組＋新版 fixture＋docs＋隔離實機驗收；訂閱） | T1205 / BUG-291 |
 | D1152 | 2027-01-02 | T1203 收單 DONE：claude 2.1.354 起信任畫面改版，T1097 比對字串失效 → BUG-291（OPEN），處理方式 U-302 | T1203 / BUG-291 / BUG-272 |
@@ -1132,6 +1133,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1155 2027-01-02 15:19 — U-303：A：T1204 合併進 main
+
+- 使用者回答 U-303：A。第 5 步：`eeb0349a..main` 只有 `_ct-workorders/**` → 整合分支再 `--no-ff` 合併 main → `97dfeac9`（與 main 差異只有 T1204 的 10 檔）→ `--ff-only`，main = `97dfeac9`，`b026d6a2` 是 main 的祖先。不重跑驗收（產品樹與 `validated_sha` 相同）。
+- 清理：`git worktree remove` T1204 worktree、`git branch -d ct/T1204 ct-merge/T1204`；整合 worktree detached 在 main。未 push、未發版。
 
 ---
 
