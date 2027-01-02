@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1151 | 2027-01-02 | U-301：A、B、C、D → T1203（研究：信任提示沒被偵測）＋T1204（日誌小修三項） | T1203 / T1204 / BUG-273 |
 | D1150 | 2027-01-02 | T1201 週清查收單 DONE：T1180 降噪全生效、升級全接回、新問題候選 1（信任提示未記錄）；PLAN-067 下次 2027-01-09 → U-301 | T1201 / PLAN-067 / BUG-273 |
 | D1149 | 2027-01-02 | U-300：A：T1200 spec ff 進 main `3f242b10`，`ct/T1200`、`ct-merge/T1200` 與 worktree 已刪 | T1200 |
 | D1148 | 2027-01-02 | U-299：C：現在開 PoC → PLAN-081 IN_PROGRESS、T1202（移植 `git.ts`，Git 面板 stage / unstage / commit） | T1202 / PLAN-081 |
@@ -1128,6 +1129,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1151 2027-01-02 15:05 — U-301：A、B、C、D：T1201 改善計畫全做
+
+- 使用者回答 U-301：A、B、C、D（塔台推薦 A、B）。
+- A → T1203（research、M、訂閱、不隔離、repo 只寫工單）：以隔離 runtime 派工到全新暫存資料夾重現 claude 信任提示，查 `ClaudeTrustPromptWatcher` 有沒有 arm、比對有沒有命中；不動使用者的 BAT 與 Claude 信任設定。
+- B、C、D 三項都是只改日誌、互相獨立 → 併成一張 T1204（implementation、M、`isolation: worktree`、訂閱）：`[renderer-longtask]` 行尾附右側欄分頁 / 分頁數 / 工單數（只有數字與列舉）、主行程每 6 小時 `[mem]`（只有數字、只在本機、`unref`）、`[render] MutationObserver` 只記 #1 與里程碑。CLAUDE.md 不改（T1202 同時在改、接近上限），細節只寫 `docs/agent-guide/logging.md`。
+- 兩張都不符 API 額度 Worker 條件（research / M）。與 T1202 的 `affects_files` 只在測試目錄重疊（新增檔）。
 
 ---
 
