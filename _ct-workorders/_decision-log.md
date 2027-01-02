@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1161 | 2027-01-02 | T1207 收單 DONE（API USD 1.25）：T1202 合併進 `ct-merge/T1202` `99579137`、驗收全綠；ff 待 U-305 | T1207 / T1202 / PLAN-081 |
 | D1160 | 2027-01-02 | A-69：略過、安排自動驗收 → T1208（PENDING，pre.8 安裝後派：WSL 遠端 Git 寫入＋BUG-291 安裝版） | T1208 / T1202 / BUG-291 |
 | D1159 | 2027-01-02 | U-304：A：T1205 ff 進 main `1077c03b`、清理；派合併工單 T1207 合併 T1202（API 額度） | T1205 / T1206 / T1207 / T1202 |
 | D1158 | 2027-01-02 | T1206 收單 DONE（API USD 1.32）：T1205 合併進 `ct-merge/T1205` `fcd881c9`、驗收全綠；ff 待 U-304 | T1206 / T1205 / BUG-291 |
@@ -1138,6 +1139,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1161 2027-01-02 15:37 — T1207 收單：T1202 合併驗收通過
+
+- 核對：status DONE；`session_ids` 已寫（`7d03ad18…`）；API 花費 USD 1.25（`bat-p-worker` end `usd=1.254…`、17 回合、exit 0，上限 3.27）→ 補記 `api_cost_usd: 1.25`。
+- SHA 比對：① `base_main_sha` = `1077c03b`；② `ct/T1202` head = `5aa734d9` = `validated_sha`；③ merge `22a8be2b` parent1 `1077c03b`、parent2 `5aa734d9`；⑤ `1077c03b..main` 只有 `_ct-workorders/**` → 整合分支再 `--no-ff` 合併 main → `99579137`（與 main 差異只有 T1202 的 32 檔）。第 ④ 步在 ff 後做。
+- 驗收（在 `22a8be2b`）：typecheck ×2 = 0、test:unit 723 檔 / 12,558 通過、test:legacy 33 檔 / 472、單跑 8 檔 286 項、vite build 成功；CLAUDE.md 99,991 字元；衝突無、範圍外無；整合 worktree 乾淨。
+- `--close-worker T1207 --delay-ms 10000` exit 0。ff 待斷點 E（U-305）。
 
 ---
 
