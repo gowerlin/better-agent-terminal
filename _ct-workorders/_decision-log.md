@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1166 | 2027-01-02 | T1208 收單 DONE：WSL 遠端 Git 寫入 A 全 PASS、BUG-291 B PASS → BUG-291 CLOSED；模式 ① `ct-merge/T1208` `155a8131`，ff 待 U-307、PLAN-081 下一步 U-308 | T1208 / BUG-291 / PLAN-081 |
 | D1165 | 2027-01-02 | A-70：完成：安裝版 0.8.5-pre.8 → 派 T1208（WSL 遠端 Git 寫入＋BUG-291 安裝版） | T1208 |
 | D1164 | 2027-01-02 | `v0.8.5-pre.8` 已發佈（server-bundle release HTTP 500 後 rerun 全綠；文件 `ce7c9390`、Pages 綠、link-check 0 錯） | T1202 / T1204 / T1205 / PLAN-081 / BUG-291 |
 | D1163 | 2027-01-02 | U-306：A：改寫未 push 歷史（57 commit），`_tower-state.md` 的專案A 真名換成代稱；新舊 SHA 對照在本筆 | — |
@@ -1143,6 +1144,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1166 2027-01-02 16:30 — T1208 收單：WSL 遠端 Git 寫入與 BUG-291 安裝版驗收 PASS
+
+- 核對：status DONE；`ct/T1208` 只有 `bea1556d`（新增 `e2e/t1208-acceptance-wsl-git-write.spec.ts`）、`validated_sha` = `head_sha`；`session_ids` 已寫（`512d08ff…`）；沒有產品變更；使用者的 BAT（6 程序）與 WSL bat-server（MainPID 不變）沒被動到；WSL `/tmp` 與 Windows 無殘留。收單快照未寫。
+- 結果（第 3 次在 HEAD 全 PASS；第 1 次 A4 失敗是 spec 讀日誌的方式錯，已修）：A1 勾兩檔 stage → 取消一檔 → commit，`git diff --cached` / `git log` / `git status` 與畫面一致，commit 訊息（中文、特殊字元、emoji、空行）逐位元相同；A2 amend 正確改寫 HEAD；A3 只轉 cwd，檔案路徑給視窗形式時 host 不轉換、不暫存；A4 `[git-write]` 只在執行 git 的 server 端（16 行，只有 op / 檔數 / 毫秒 / 結果）；B 新版信任畫面 `launch-suspect` 265 ms、`blocked reason=trust`、縮圖 ⚠️，沒有模型回合。
+- → BUG-291 CLOSED（`closed_reason` 寫驗證依據）；PLAN-081 PoC 驗收完成。備註：Git 面板把未追蹤檔標成 `U`（VS Code 寫法），不是缺陷。證據截圖含 WSL 使用者名與主機名，不公開。
+- `--close-worker T1208 --worktree keep` exit 0。`bat_worktree_status`：behind 3 全是 `_ct-workorders/**`、範圍外 0、衝突 0、dirty 0 → 模式 ①：`ct-merge/T1208` 從 `87c490ca` `--no-ff` → `155a8131`（parent1 `87c490ca`、parent2 `bea1556d`）。ff 待 U-307；PLAN-081 下一步 U-308。
 
 ---
 
