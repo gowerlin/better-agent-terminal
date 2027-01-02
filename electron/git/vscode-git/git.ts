@@ -42,6 +42,10 @@
  *  10. `Git.execBuffer` / `Repository.execBuffer`: stdin and stdout as raw bytes (`inputBytes`, the
  *      index blob of a partial stage) and `maxStdoutBytes` (the child is killed past it,
  *      `BatGitErrorCodes.OutputTooLarge`). `_exec` (UTF-8 only) is unchanged.
+ * BAT (T1220) changes, each marked in place:
+ *  11. `spawn`: `LC_ALL` / `LANG` come from `gitChildLocale` (Linux `C.UTF-8`, elsewhere upstream's
+ *      `en_US.UTF-8`); BUG-292: a Linux host without `en_US.UTF-8` made the bash wrapper of
+ *      ../../child-process-fd-guard.ts print a setlocale warning into every git error.
  * The formatting (tabs, semicolons) is upstream's on purpose, so a later upstream diff applies.
  */
 
@@ -55,6 +59,15 @@ import { killProcessTree } from '../../terminal-server/process-tree';
 
 // https://github.com/microsoft/vscode/issues/65693
 const MAX_CLI_LENGTH = 30000;
+
+/**
+ * BAT (T1220, BUG-292): `LC_ALL` / `LANG` of a git child on `platform` (the host git runs on).
+ * Linux gets `C.UTF-8` (also English, so the stderr checks still match; present on glibc 2.35+ and
+ * on distros that lack `en_US.UTF-8`, e.g. WSL Ubuntu 24.04); win32 / darwin keep upstream's value.
+ */
+export function gitChildLocale(platform: NodeJS.Platform = process.platform): string {
+	return platform === 'linux' ? 'C.UTF-8' : 'en_US.UTF-8';
+}
 
 /** BAT (T1202): error codes BAT adds next to upstream's `GitErrorCodes`. */
 export const BatGitErrorCodes = Object.freeze({
@@ -565,8 +578,9 @@ export class Git {
 		options.env = assign({}, processEnv, this.env, options.env || {}, {
 			VSCODE_GIT_COMMAND: args[0],
 			LANGUAGE: 'en',
-			LC_ALL: 'en_US.UTF-8',
-			LANG: 'en_US.UTF-8',
+			// BAT (T1220): Linux `C.UTF-8` (BUG-292), elsewhere `en_US.UTF-8` as upstream
+			LC_ALL: gitChildLocale(),
+			LANG: gitChildLocale(),
 			GIT_PAGER: 'cat',
 			// BAT (T1202): never wait for a credential prompt (BAT has no askpass)
 			GIT_TERMINAL_PROMPT: '0'
