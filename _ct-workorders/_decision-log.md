@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2027-01-02 19:29 (UTC+8)（D1189；T1217 決策日誌收斂 D861～D1188）
+> 最後更新：2027-01-02 19:31 (UTC+8)（D1190）
 
 ---
 
@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1190 | 2027-01-02 | T1220 收單 DONE（API USD 2.43）：BUG-292 Linux locale `C.UTF-8`（`ct/T1220` `f9f5fce1`，WSL 實測 setlocale 行消失）；模式 ① 在 `ct-merge/T1220` `dbcb3089` 合併，ff 待 U-321 | T1220 / BUG-292 |
 | D1189 | 2027-01-02 | T1217 收單 DONE（API USD 2.04）：決策日誌收斂 D861～D1188，熱檔 554,232 → 264,505 bytes（索引表 181,595 不變；只剩 🔴 / 危害 50 筆，照〈邊界〉停下） | T1217 |
 | D1188 | 2027-01-02 | 使用者「2,3,4 開單」「BUG-292 也安排」：開 T1217 決策日誌收斂、T1218 PLAN-080 BAT 端驗收、T1219 PLAN-081 P2 逐行 stage、T1220 BUG-292 修正（T1217 期間塔台不寫本檔） | T1217 / T1218 / T1219 / T1220 / PLAN-080 / PLAN-081 / BUG-292 |
 | D1187 | 2027-01-02 | 第一百八十八 session `*clear` 收尾（S1 封存、PLAN-033 快照輪替） | — |
@@ -1168,6 +1169,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1190 2027-01-02 19:31 — T1220 收單：BUG-292 修正，合併待確認
+
+- T1220 DONE（`ct/T1220` `f9f5fce1`，API 額度 USD 2.43 估計，40 回合）：`electron/git/vscode-git/git.ts` 新增 `gitChildLocale(platform)`，Linux → `C.UTF-8`、其他 → `en_US.UTF-8`（`BAT (T1220)`）；新測試 `git-child-locale.test.ts` 9 項；docs 一段；不動 fd guard、不改 CLAUDE.md。關卡：typecheck 0 / 0、vite build 0、test:unit 12,766 過（1 檔 `git-remote-ops` afterAll 負載逾時，單跑 68 項全過）；既有錯誤分類測試 6 檔 132 項全過。WSL Ubuntu-24.04 實測：舊 env stderr 有 setlocale 行、新 env 沒有。其他寫死 locale 的地方（`pty-locale-env.ts` 已有 Linux 判斷、`ssh-args.ts` 用 `C`）不屬 Git 面板，未改。
+- 合併：直接合併判準五條成立（behind 7 全在 `_ct-workorders/**`、validated = head、範圍外 0、衝突 0、dirty 0）→ 模式 ①：整合 worktree `ct-merge/T1220` `dbcb3089`（parent1 `33731cb1` = main、parent2 `f9f5fce1`），SHA 比對 ①～③ 通過。塔台 `auto-session: on`（非 yolo）→ 斷點 E 暫停，ff 待 U-321。
+- Worker 分頁 `--close-worker --worktree keep` 已排程；BUG-292 維持 FIXING，ff 後改 FIXED（等下一版安裝版驗收後 CLOSED）。
 
 ---
 
