@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1146 | 2027-01-02 | T1199 收單 DONE：直接用不划算、只移植 `git.ts` 划算、MIT 無阻礙；推薦短期維持現狀 → U-299 | T1199 / PLAN-081 |
 | D1145 | 2027-01-02 | 使用者同意開週清查 → T1201（PLAN-067 第 6 次，2026-12-24 20:14Z 起；T1180 降噪效果、BUG-282、pre.4～pre.7 新功能紀錄） | T1201 / PLAN-067 |
 | D1144 | 2027-01-02 | A-68：完成：安裝版 0.8.5-pre.7 → 開 T1200 安裝版自動化驗收 BUG-289 / 290（worktree、訂閱） | T1200 / BUG-289 / BUG-290 |
 | D1143 | 2027-01-02 | A-67：完成：pre.7 回覆檔已轉交 BMad-Guide 塔台（CT 6.17.0-pre.1 聯合驗收由 CT 開） | PLAN-080 |
@@ -1123,6 +1124,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1146 2027-01-02 14:55 — T1199 收單：VS Code git 延伸模組評估
+
+- 核對：status DONE；`6b0c606c` 只含工單與報告兩個路徑；`deliverables` 報告存在；`session_ids` 已寫（`ec2d12c7…`）；沒有產品變更、沒有 push。收單快照未寫（本 session 未跑統計腳本，不影響收單）。
+- 結論：直接用（相容層 / 嵌入網頁版）不划算（121 個 `vscode` 符號、34 個 proposed API、UI 全在 workbench；codingame git 套件 1.85.2 已 deprecated；code-server unpacked 178.8 MB）；只移植 `git.ts`（3,670 行、7 個 `vscode` 符號、近 12 個月 33 次 commit）划算；MIT，T0152 的 Marketplace 理由不適用。推薦短期維持現狀，要補寫入功能時走路線 C（PoC 約 1～2 人週）。
+- Worker 分頁 `--close-worker T1199 --delay-ms 10000` exit 0。PLAN-081 維持 IDEA，方向交使用者（U-299）。
 
 ---
 

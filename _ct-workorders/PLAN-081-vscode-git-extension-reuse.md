@@ -43,6 +43,14 @@ PLAN-014（DROPPED，T0152 2026-04-17）否決的是「BAT 載入任意 VS Code 
 
 | 工單 | 內容 | 狀態 |
 |---|---|---|
-| T1199 | 研究：可行路線、授權、API 依賴、功能差距、工作量與維護成本、推薦 | PENDING |
+| T1199 | 研究：可行路線、授權、API 依賴、功能差距、工作量與維護成本、推薦 | DONE（`6b0c606c`，D1146） |
 
-實作與否、走哪條路，等 T1199 結論後交使用者決定。
+## T1199 結論（2027-01-02）
+
+報告：[`research/T1199-vscode-git-extension-reuse.md`](research/T1199-vscode-git-extension-reuse.md)
+
+- **直接用（A / B）不划算**：模組用到 121 個 `vscode` 符號與 34 個 proposed API，變更清單、提交框、diff / merge 編輯器都由 workbench 畫；相容層的 git 套件已停更；嵌入 code-server 安裝檔多約 100～180 MB。
+- **移植只搬 `git.ts` 划算（C）**：3,670 行、只用 7 個 `vscode` 符號、近 12 個月只改 33 次；其餘 67% 綁 UI 要重寫。
+- **授權沒有阻礙**：Code - OSS 與 `extensions/git` 都是 MIT；要保留版權聲明、拿掉遙測、不用 Microsoft 發行的 VS Code Server 執行檔。
+- **推薦**：短期維持現狀（E）；要在 BAT 補寫入型 git 功能時走 C。PoC（stage / unstage / commit）約 1～2 人週。
+- 下一步交使用者決定（U-299）。
