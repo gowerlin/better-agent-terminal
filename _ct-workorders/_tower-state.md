@@ -4,17 +4,17 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2027-01-02T15:38:44+08:00"
-session: "2027-01-02 第一百八十七 session：BUG-289 / 290 CLOSED（T1200）、PLAN-081 PoC T1202、週清查 T1201 DONE → T1203 DONE（BUG-291 開單）、T1204 進行中"
+updated_at: "2027-01-02T16:16:30+08:00"
+session: "2027-01-02 第一百八十七 session：`v0.8.5-pre.8` 已發佈（T1202 / T1204 / T1205）；等安裝後派 T1208"
 next_ids:
   workorder: "T1209"
-  decision: "D1164"
+  decision: "D1165"
   bug: "BUG-292"
   plan: "PLAN-082"
   user: "U-307"
-  action: "A-70"
+  action: "A-71"
 todo:
-  - "第一百八十七 session（2027-01-02）已進 main、未發版：T1200 驗收 spec、T1204 日誌小修（`[mem]` 每 6 小時、`[renderer-longtask]` 行尾欄位、MutationObserver 降噪）、T1205 BUG-291 信任提示標記組；T1202 Git 面板 stage / unstage / commit（PLAN-081 PoC）經 T1207 進 main `44d579e9`（D1162）。下次發 `0.8.5-pre.8` 時更版重點寫這四項；使用者安裝後派 T1208（PENDING：WSL 遠端 Git 寫入＋BUG-291 安裝版自動驗收，A-69 改自動，D1160），T1208 A / B PASS → BUG-291 CLOSED、PLAN-081 PoC 驗收完成、再交使用者決定 PLAN-081 下一步（askpass / 逐段 stage / 衝突）"
+  - "`v0.8.5-pre.8` 已發佈（2027-01-02 16:09，D1164；T1202 Git 面板 stage / unstage / commit、T1204 日誌小修、T1205 BUG-291）：CI 第一次 `release` job 建 server-bundle release 時 GitHub HTTP 500 → `rerun --failed` attempt 2 全綠；更版重點、CHANGELOG / release-note / README（Git 面板可 stage / commit）/ `npm version` 於 `ce7c9390` 已 push；Pages 綠（run `53270878489`）、link-check 1897 / 0 錯、首頁 0.8.5-pre.8；NSIS 不需要。安裝後（A-70）派 T1208（WSL 遠端 Git 寫入＋BUG-291 安裝版，D1160），A / B PASS → BUG-291 CLOSED、PLAN-081 PoC 驗收完成、再交使用者決定 PLAN-081 下一步（askpass / 逐段 stage / 衝突）。本 session 歷史曾改寫（D1163），記錄中的舊 SHA 依 D1163 對照"
   - "`v0.8.5-pre.7` 已發佈（2026-12-30 23:07，D1141；T1190～T1198：BUG-289 / 290、PLAN-080 決策索引封存、指揮塔 stamp、server bundle 抽查、bat-server 版本、bat-batch 估計）：U-298：A 第 4 次 rerun 全綠；更版重點、CHANGELOG / release-note / README 版本對照（`ctDecisionIndexArchive` 一列）/ `npm version` 於 `543b0c8f` 已 push；Pages 綠（run `52777961208`）、link-check 1891 / 0 錯、首頁 0.8.5-pre.7；NSIS 不需要。回覆檔 `_reply-2026-12-30-bat-085-pre7-ct617-joint-acceptance.md` 已由使用者轉交 BMad-Guide（A-67：完成，D1143），等 CT 開聯合驗收；pre.7 已安裝（A-68：完成，D1144）→ T1200 安裝版驗收 BUG-289 / 290"
   - "BMad-Guide 塔台 2026-12-30 20:05 HANDOVER（CT 6.17.0 決策日誌索引封存）→ PLAN-080＋T1195 DONE、已正式回覆 CT（`ctDecisionIndexArchive: 1`、效能 1.6 ms、遠端 bat-server 同版才有）；ADVISORY → BUG-289（T1196）＋BUG-290（T1198）FIXED；T1197 合併；四張都在 main（`369c181b`）、已 push（D1124～D1133）。CT 6.17.0-pre.1 已打包，等 BAT pre.7 版號開聯合驗收。低優先候選：BAT 整個重開時補回沒進存檔的 Worker 分頁、晚到的 `pty:create` 通用防護"
   - "CT 6.16.0 已生效（第一百八十五 session 起；MINOR，契約不變）：讀取預算 `_tower-state.md` 200 KB／`_decision-log.md` 400 KB；Worker 提問 `[需要使用者動手]` → `A-n`。本 repo `_decision-log.md` 約 0.5 MB，超過 400 KB → 待收斂（`decision-log-system.md` § 收斂；CT 6.17.0 定稿後索引列也可搬）"
@@ -59,6 +59,12 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113；T1184～T1187）；`v0.8.5-pre.5`（2026-12-27 18:37，D1099；T1181＋T1182）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.7`（`-pre.N` 最多到 pre.9）。T1189 spec `e2e/t1189-acceptance-pre6.spec.ts` 也在 `main`。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
+user_actions:
+  - id: "A-70"
+    title: "安裝 0.8.5-pre.8（.exe 安裝即可，NSIS 驗收不需要），裝好回覆完成，塔台再派 T1208 自動驗收"
+    ref: "T1208"
+    kind: "verify"
+    created_at: "2027-01-02T16:16:30+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -155,6 +161,7 @@ reminders:
 - 15:37 T1207 DONE（API USD 1.25，D1161）：`ct-merge/T1202` `22a8be2b`（parent1 `1077c03b`、parent2 `5aa734d9`）無衝突、範圍外無；驗收全綠（test:unit 723 檔 / 12,558、legacy 33 / 472、單跑 8 檔 286 項）、CLAUDE.md 99,991；同步 main → `99579137`；Worker 分頁已排程回收 → U-305
 - 15:38 U-305：A（D1162）：同步 main 後 ff → main = `44d579e9`（含 `5aa734d9`），`ct/T1202`、`ct-merge/T1202` 與 worktree 已刪；本 session 產品改動全部在 main（T1200 / T1202 / T1204 / T1205），未發版、未 push
 - 15:43 push 前掃描：開工條目寫了專案A 真名 → 修正 `07a024ce`、U-306：A（D1163）→ `filter-branch` 改寫 `origin/main..main` 57 個 commit（tip tree 不變、0 命中）；本 session 記錄裡的 SHA 都是舊值，對照表在 D1163
+- 15:46 push `543b0c8f..d560137d`、觸發 pre-release run `53268032972`；16:10 `release` job 建 server-bundle release HTTP 500（GitHub 狀態正常）→ `rerun --failed` → 16:13 全綠；16:09 `v0.8.5-pre.8`（4 檔）、`server-bundle-v0.8.5-pre.8`（7 檔）；更版重點寫入、三文件＋`npm version` `ce7c9390` push；Pages `53270878489` 綠、link-check 1897 / 0、首頁 0.8.5-pre.8（D1164）→ A-70 安裝後派 T1208
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立

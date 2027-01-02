@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1164 | 2027-01-02 | `v0.8.5-pre.8` 已發佈（server-bundle release HTTP 500 後 rerun 全綠；文件 `ce7c9390`、Pages 綠、link-check 0 錯） | T1202 / T1204 / T1205 / PLAN-081 / BUG-291 |
 | D1163 | 2027-01-02 | U-306：A：改寫未 push 歷史（57 commit），`_tower-state.md` 的專案A 真名換成代稱；新舊 SHA 對照在本筆 | — |
 | D1162 | 2027-01-02 | U-305：A：T1202 ff 進 main `44d579e9`，分支與 worktree 已刪 | T1202 / T1207 / PLAN-081 |
 | D1161 | 2027-01-02 | T1207 收單 DONE（API USD 1.25）：T1202 合併進 `ct-merge/T1202` `99579137`、驗收全綠；ff 待 U-305 | T1207 / T1202 / PLAN-081 |
@@ -1141,6 +1142,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1164 2027-01-02 16:16 — `v0.8.5-pre.8` 已發佈
+
+- 使用者：「發 0.8.5-pre.8」。push 前掃描命中專案A 真名 → U-306：A 改寫未 push 歷史（D1163）後再掃一次，只剩 origin/main 既有的 2 筆 `gower` 誤判（D895）；金鑰 0。
+- push `543b0c8f..d560137d`；`gh workflow run pre-release.yml -R gowerlin/better-agent-terminal -f version=0.8.5-pre.8` → run `53268032972`。attempt 1：`release` job 的「Create server bundle release」HTTP 500（desktop release 已建、tag `server-bundle-v0.8.5-pre.8` 已建、release 沒有；githubstatus 全部正常）→ `gh run rerun --failed` → attempt 2 全綠。`v0.8.5-pre.8` 16:09（4 檔，同 pre.7）、`server-bundle-v0.8.5-pre.8` 16:13（7 檔，同 pre.7）。
+- 更版重點以 `gh release edit --notes-file` 寫入（新增 Git 面板 stage / commit〔PLAN-081〕、修正 BUG-291、更新診斷日誌、已知事項）；CHANGELOG（2027-01-02）、release-note、README（Git 檢視可 stage / commit、技術棧補移植來源）、`npm version` → `ce7c9390` push（再掃描 0 新命中）；Pages run `53270878489` 綠（build / deploy / link-check），link-check 1897 / 0 錯，首頁 0.8.5-pre.8。NSIS 重裝驗收不需要（未改安裝程式路徑）。README BAT ↔ CT 對照表不需改（契約不變）。
+- 下一步：A-70 安裝 pre.8 → T1208。
 
 ---
 
