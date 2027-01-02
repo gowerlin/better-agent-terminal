@@ -2,6 +2,34 @@
 
 本 fork 各版的更版重點（內容取自 GitHub Releases，最新在上）。上游 tony1223/better-agent-terminal 的 v2.1.x 紀錄保留在檔案最下方。
 
+## v0.8.5-pre.9（2027-01-02）
+
+版號 0.8.5-pre.9，接續 `v0.8.5-pre.8`。
+
+## 新增
+
+- Git 面板可以擷取（fetch）、拉取（pull）、推送（push）：面板上方多一列按鈕，執行時顯示進度並可取消；分支還沒有上游時改成「發佈分支」（有多個 remote 時可選）。拉取遇到分歧時，讓你選這一次要合併、rebase 或只快轉（可勾「記住」，只寫進這個 repo 的設定，預設不勾）；推送被拒時提示先拉取；拉取後進入合併或 rebase 時可按「中止」。不做 force push，也不會自動擷取。（PLAN-081）
+- Git 面板不經手任何密碼：使用者既有的登入方式（Windows 的 Git Credential Manager、store / cache、SSH agent 等）照常使用；需要輸入帳號密碼、SSH 金鑰密碼或確認主機金鑰時，會立即失敗並說明原因與處理方法，附「在終端機開啟」（開一個終端分頁並預填指令，不自動執行）。你自己設定的 askpass（`GIT_ASKPASS`、`core.askPass`、`SSH_ASKPASS`）不會被覆蓋。以前 Windows 內建 OpenSSH 遇到未知主機或有密碼的金鑰時會卡到逾時，現在約 1 秒內就會結束並說明。（PLAN-081）
+- Git 面板可以逐段暫存：點「變更」裡的檔案看工作目錄與 index 的差異，每一段有「暫存此段」；點「已暫存」裡的檔案看 index 與上一次提交的差異，每一段有「取消暫存此段」。寫進 index 的內容會逐行核對，檔案在你看 diff 之後被改過時會重新讀取，不會暫存到你沒看過的內容；CRLF、檔尾沒有換行、非 UTF-8（例如 Big5）的檔案都能正確處理。二進位檔、超過 5 MB、有衝突、改名、未追蹤、LFS、UTF-16、子模組等情況只能整檔暫存，畫面會寫原因。（PLAN-081）
+- Git 面板標示衝突檔：合併或 rebase 有衝突時，衝突檔獨立一組、標成紅色「!」與「衝突」，上方一行提示並提供「在 VS Code 開啟」（遠端視窗不提供，因為資料夾在遠端主機上）。未追蹤檔的「U」加上滑過說明，和衝突區分。（PLAN-081）
+
+## 更新
+
+- commit 設定了簽章（`commit.gpgsign`）時，等待時間由 60 秒拉長到 180 秒，讓 GUI 的密碼視窗有時間輸入；簽章因為需要密碼而失敗時，會說明要先在終端機解鎖（`gpg-agent` 或 `ssh-add`）。（PLAN-081）
+
+## 已知事項
+
+- 遠端工作區（WSL／SSH／Docker）要用本版的 Git 面板新功能，遠端的 bat-server 也要升到本版（舊版 bat-server 沒有這些功能）。SSH／Docker 遠端的擷取、拉取、推送與逐段暫存尚未在實機驗證。
+- 逐段暫存目前以「段」為單位，還不能逐行選取；未追蹤檔與改名檔只能整檔。
+- Windows 上 Git Credential Manager 的登入視窗開著超過 60 秒沒有動作時，該次操作會被結束，重按一次即可。
+- 待驗收：BUG-282（要靠 Windows 關機情境的日誌確認）；BUG-269（macOS 的 Skia Graphite 預設）仍待 macOS 使用者回報。
+- macOS 偶發 11～14 秒無回應（BUG-273）仍在追查；遇到時請附上日誌（`[main-stall]` 等診斷行）。
+- macOS 版沒有 Apple 公證，與先前版本相同。
+
+macOS 仍只提供 Apple Silicon（arm64）版。
+
+**Full Changelog**: https://github.com/gowerlin/better-agent-terminal/compare/v0.8.5-pre.8...v0.8.5-pre.9
+
 ## v0.8.5-pre.8（2027-01-02）
 
 版號 0.8.5-pre.8，接續 `v0.8.5-pre.7`。

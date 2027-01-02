@@ -30,7 +30,7 @@
 **Worker 問塔台** — 規格沒寫清楚的事，Worker 先問塔台，拿到答覆再繼續
 <img src="assets/screenshot-question.png" alt="Worker 分頁 T1025：問塔台優惠碼要不要連運費一起折，收到塔台答覆「只折商品金額」後繼續實作" width="800">
 
-**Git 檢視** — 不離開 BAT 看提交紀錄、未提交的變更與差異，也能勾選 stage／取消 stage 並 commit
+**Git 檢視** — 不離開 BAT 看提交紀錄、未提交的變更與差異，也能整檔或逐段 stage／取消 stage、commit，以及 fetch／pull／push（不經手密碼，需要輸入時說明怎麼在終端機處理）
 <img src="assets/screenshot-git.png" alt="Git 分頁：提交紀錄、變更的檔案，以及 src/cart.js 的差異" width="800">
 
 <sub>畫面中的專案 demo-shop 與 Demo Agent（自訂 CLI）為示範用。</sub>
@@ -104,7 +104,7 @@
 
 ### 🔧 其他功能
 - 終端機縮圖列 — 快速切換多終端機
-- 內建檔案瀏覽器與 Git 檢視器（可 stage／commit；遠端視窗需 bat-server 同版）
+- 內建檔案瀏覽器與 Git 檢視器（可逐段 stage、commit、fetch／pull／push，標示衝突檔；遠端視窗需 bat-server 同版）
 - Snippet 管理器 — 儲存與快速插入常用指令
 - 可點擊的檔案路徑與 URL 連結
 - 終端貼上依剪貼簿內容處理：檔案 → 加引號的路徑、圖片 → 送給 claude CLI 貼圖、文字 → 一般貼上
@@ -420,7 +420,7 @@ better-agent-terminal/
 | 建置 | Vite 7 + electron-builder 26 |
 | 儲存 | JSON 檔（`settings.json`、`windows.json`、`profiles/`、`snippets.json` 等，位置見「設定」） |
 | 遠端 | ws（WebSocket，`wss://` + `selfsigned` 自簽憑證）+ qrcode |
-| Git | simple-git；Git 面板的 stage／commit 移植自 VS Code 內建 git 延伸模組的 `git.ts`（MIT，`electron/git/vscode-git/`） |
+| Git | simple-git；Git 面板的 stage／commit／fetch／pull／push 移植自 VS Code 內建 git 延伸模組的 `git.ts`（MIT，`electron/git/vscode-git/`）；逐段 stage 由 BAT 自己重建 index 內容 |
 | Markdown 預覽 | marked + mermaid |
 | 語法標示 | highlight.js |
 | 語音輸入 | `@kutalia/whisper-node-addon`（whisper.cpp） |

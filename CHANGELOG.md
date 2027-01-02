@@ -4,6 +4,26 @@ All notable changes to Better Agent Terminal are documented in this file.
 
 ## [Unreleased]
 
+## [0.8.5-pre.9] — 2027-01-02
+
+### Added
+- Git 面板 fetch / pull / push：新 channel `git:sync-state`、`git:fetch`、`git:pull`（`mode` 合併 / rebase / 只快轉、`remember` 只寫 `git config --local pull.rebase`）、`git:push`（`--porcelain`、發佈分支 `-u`，不 force）、`git:remote-progress`、`git:cancel`（Windows 收整棵樹）、`git:abort-operation`（merge / rebase / cherry-pick `--abort`）；🔴 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`、本機與 headless 共用。移植 VS Code `Repository.fetch / pull / push` 與錯誤判斷（`classifyGitFailure`）；`--progress` 進度（視窗 400 ms 輪詢、只給發起者）；逾時 `GIT_REMOTE_TIMEOUTS_MS`（閒置 60 s、總上限 30 min）；畫面 `GitRemoteBar`（錯誤說明＋處理方法＋git 原文前 600 字＋「在終端機開啟」預填指令、不自動執行）；日誌 `[git-remote] <op> <ms>ms <result>` 不記 URL 帳密（PLAN-081 / T1212，研究 T1209）
+- 「拒絕回答」askpass：`scripts/bat-git-askpass.sh`（stdout 不輸出、stderr `bat-askpass: refused <種類>`、exit 1），`refusingAskpassEnv`（`electron/git/vscode-git/askpass-env.ts`）只加在 fetch / pull / push / commit 的 git 子程序：使用者沒有 `GIT_ASKPASS` 且沒有 `core.askPass` 才設 `GIT_ASKPASS`，沒有 `SSH_ASKPASS` 才設 `SSH_ASKPASS`＋`SSH_ASKPASS_REQUIRE=force`，不設 `GCM_INTERACTIVE`；🔴 不改 PTY env / 全域 `process.env`。加進 `build.extraResources` 與 `serverBundleHelperScripts`（11 個 helper）（T1212）
+- Git 面板逐段 stage / unstage：新 channel `git:file-diff(cwd, path, side)`、`git:stage-hunks(cwd, path, side, diffId, hunks)`；host 以 `git show :<path>`（unstage：`HEAD:<path>`）的 bytes 為基底逐行重建（`electron/git/vscode-git/hunk-stage.ts` `rebuildBlob`，context / 刪除行不符 → `STALE`），`hash-object -w --stdin`（不帶 `--path`）→ `update-index --cacheinfo`；`diffId` = host 對原始 diff bytes 的 sha256；13 種只能整檔的情況（二進位、> 5 MB、衝突、rename、未追蹤、新檔 / 刪除、只改 mode、filter / encoding、子模組、skip-worktree / sparse）；`Git.execBuffer`；畫面 `HunkDiffView.tsx`，「已暫存」/「變更」各看自己那一份 diff；不新增前端相依（PLAN-081 / T1213，研究 T1210）
+- Git 面板衝突檔標示：`isConflictCode`（`UU` / `AA` / `DD` / `AU` / `UA` / `DU` / `UD`）獨立「合併衝突」組、紅色 `!`＋「衝突」；`GitConflictBar` 提示列＋「在 VS Code 開啟」（既有 `shell.openInEditor`，遠端視窗停用並說明）；未追蹤 `U` 加滑過說明（PLAN-081 / T1211）
+
+### Changed
+- commit 設定 `commit.gpgsign` 時 timeout 60 s → 180 s；簽章需要密碼失敗時顯示解鎖說明（T1212）
+
+### Tests
+- `electron/__tests__/git-remote-ops.test.ts`（58 項）、`headless-git-write.test.ts` T1212 段、`src/components/__tests__/git-panel-remote-t1212.test.tsx`（T1212）
+- `electron/__tests__/git-hunk-stage.test.ts`、`git-hunk-stage-handlers.test.ts`（真 git：CRLF 三組合、index CRLF 後開 autocrlf、末行無換行、Big5、二進位、`git mv`、`100755`、部分 unstage、STALE）、`src/components/__tests__/git-panel-hunk-t1213.test.tsx`（T1213）
+- `src/components/__tests__/git-panel-conflict-t1211.test.tsx`（T1211）
+- `e2e/t1208-acceptance-wsl-git-write.spec.ts`：`0.8.5-pre.8` 安裝版驗收 WSL Git 寫入＋BUG-291（T1208）
+
+### Docs
+- `docs/agent-guide/git-write-operations.md`：〈fetch / pull / push（T1212）〉、〈逐段 stage / unstage（T1213）〉、〈畫面：衝突檔與未追蹤檔的標示（T1211）〉，GPG 已知限制改寫；CLAUDE.md「Git 面板的寫入操作」一節改寫
+
 ## [0.8.5-pre.8] — 2027-01-02
 
 ### Added
