@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1208
 title: "安裝版自動化驗收（A-69 改自動）：WSL 遠端視窗 Git 面板 stage → unstage → commit（T1202）＋ BUG-291 信任提示偵測（T1205）；隔離實例、不動使用者的 WSL bat-server"
 type: verification
-status: PENDING
+status: IN_PROGRESS
+started_at: "2027-01-02T16:17:54+08:00"
+updated_at: "2027-01-02T16:17:54+08:00"
 repo: better-agent-terminal
 priority: P2
 sizing: M
@@ -43,7 +45,7 @@ memory_overrides:
 
 - **工單編號**：T1208
 - **類型**：verification
-- **狀態**：PENDING（2027-01-02 16:17 派工，版號 0.8.5-pre.8）
+- **狀態**：IN_PROGRESS（2027-01-02 16:17 派工，版號 0.8.5-pre.8；16:17 開工）
 - **建立時間**：2027-01-02 15:34 (UTC+8)
 
 ## 背景
