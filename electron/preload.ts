@@ -3,7 +3,7 @@ import type { CreatePtyOptions, CtWorktreeInfo } from '../src/types'
 import type { FileEntry, FsReaddirOptions, RawFileEntry } from '../src/types/file'
 import { withPathKeys } from '../src/utils/filePathKey'
 import type { ParseWarning } from '../src/utils/ct-frontmatter'
-import type { GitChangesResult, GitCommitOptions, GitCommitResult, GitWriteResult } from '../src/components/git-panel/git-write-types'
+import type { GitAbortKind, GitChangesResult, GitCommitOptions, GitCommitResult, GitPullOptions, GitPushOptions, GitRemoteOpOptions, GitRemoteOpResult, GitRemoteProgress, GitSyncStateResult, GitWriteResult } from '../src/components/git-panel/git-write-types'
 import type { CtConfigSources, CtConfigUpdateRequest, CtConfigUpdateResult } from '../src/types/ct-config-sources'
 import type { ControlTowerPromptRequest, ControlTowerPromptResult } from '../src/types/ct-dispatch-prompt'
 import type { PanelDispatchAnswer, PanelDispatchRequest } from '../src/types/panel-dispatch'
@@ -632,6 +632,14 @@ const electronAPI = {
     stage: (cwd: string, paths: string[]) => ipcRenderer.invoke('git:stage', cwd, paths) as Promise<GitWriteResult>,
     unstage: (cwd: string, paths: string[]) => ipcRenderer.invoke('git:unstage', cwd, paths) as Promise<GitWriteResult>,
     commit: (cwd: string, message: string, options?: GitCommitOptions) => ipcRenderer.invoke('git:commit', cwd, message, options) as Promise<GitCommitResult>,
+    // T1212 (PLAN-081): fetch / pull / push with the refusing askpass; progress is polled by the window that started it
+    getSyncState: (cwd: string) => ipcRenderer.invoke('git:sync-state', cwd) as Promise<GitSyncStateResult>,
+    fetch: (cwd: string, options: GitRemoteOpOptions) => ipcRenderer.invoke('git:fetch', cwd, options) as Promise<GitRemoteOpResult>,
+    pull: (cwd: string, options: GitPullOptions) => ipcRenderer.invoke('git:pull', cwd, options) as Promise<GitRemoteOpResult>,
+    push: (cwd: string, options: GitPushOptions) => ipcRenderer.invoke('git:push', cwd, options) as Promise<GitRemoteOpResult>,
+    getRemoteProgress: (opId: string) => ipcRenderer.invoke('git:remote-progress', opId) as Promise<GitRemoteProgress>,
+    cancelRemote: (opId: string) => ipcRenderer.invoke('git:cancel', opId) as Promise<GitWriteResult>,
+    abortOperation: (cwd: string, kind: GitAbortKind) => ipcRenderer.invoke('git:abort-operation', cwd, kind) as Promise<GitSyncStateResult>,
   },
   // Phase 3 Tα1 scaffold (T0155) — simple-git backed channels for the new Git Graph panel
   gitScaffold: {

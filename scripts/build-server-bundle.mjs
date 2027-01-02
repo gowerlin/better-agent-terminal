@@ -50,6 +50,8 @@ const serverBundleHelperScripts = [
   '_bat-batches.mjs',
   // PLAN-079 W2 / T1166: the API credit Worker wrapper (headless refuses `--credit`; shipped so both lists stay one set)
   'bat-p-worker.mjs',
+  // T1212 (PLAN-081): the refusing askpass of the Git panel (GIT_ASKPASS / SSH_ASKPASS of its git children); must be executable
+  'bat-git-askpass.sh',
 ]
 const VALID_TARGETS = ['linux-x64', 'linux-arm64', 'darwin-arm64']
 // T0546 (C2b): nativePackages carries the SDK js (`@anthropic-ai/claude-agent-sdk`, an esbuild
@@ -406,6 +408,9 @@ async function copyHelperScripts() {
       throw new Error(`Missing helper script: scripts/${name} (listed in serverBundleHelperScripts)`)
     }
     await copyFile(source, path.join(helperScriptsDir, name))
+    // T1212: ssh / git exec a `.sh` helper directly (SSH_ASKPASS), so it must be executable on the host even when
+    // the bundle is built on Windows (no mode bits in the checkout); tar keeps the mode.
+    if (name.endsWith('.sh')) await chmod(path.join(helperScriptsDir, name), 0o755)
   }
 }
 

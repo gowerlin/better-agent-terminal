@@ -108,6 +108,12 @@ const ARG_FIXTURES: Record<string, (p: string) => unknown[]> = {
   'git:stage': (p) => [p, ['src/a.ts']],
   'git:unstage': (p) => [p, ['src/a.ts']],
   'git:commit': (p) => [p, 'message', { amend: false }],
+  // T1212: only the cwd is a path (op id / pull mode / remote name are not)
+  'git:sync-state': (p) => [p],
+  'git:fetch': (p) => [p, { opId: 't1212-fixture-op' }],
+  'git:pull': (p) => [p, { opId: 't1212-fixture-op', mode: 'rebase', remember: true }],
+  'git:push': (p) => [p, { opId: 't1212-fixture-op', publish: { remote: 'origin' } }],
+  'git:abort-operation': (p) => [p, 'merge'],
   'image:read-as-data-url': (p) => [p],
   'pty:create': (p) => [{ id: 't1', cwd: p, type: 'terminal', shell: 'bash' }],
   'pty:restart': (p) => ['t1', p, 'bash'],

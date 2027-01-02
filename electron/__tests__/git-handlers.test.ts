@@ -73,12 +73,14 @@ function setup(overrides: Partial<GitHandlerDeps> & { version?: string; versionT
 
 describe('registerGitHandlers', () => {
   // T1202: + git:changes / git:stage / git:unstage / git:commit (Git panel writes, ported VS Code git.ts)
-  it('registers the 25 worktree / git / git-scaffold / github channels', () => {
+  // T1212: + git:sync-state / fetch / pull / push / remote-progress / cancel / abort-operation
+  it('registers the 32 worktree / git / git-scaffold / github channels', () => {
     const { handlers } = setup({ spawn: fakeSpawn(0).spawn })
     expect([...handlers.keys()].sort()).toEqual([
       'git-scaffold:getRepoInfo', 'git-scaffold:healthCheck', 'git-scaffold:listCommits',
-      'git:branch', 'git:changes', 'git:commit', 'git:diff', 'git:diff-files', 'git:get-github-url', 'git:getRoot', 'git:log',
-      'git:stage', 'git:status', 'git:unstage',
+      'git:abort-operation', 'git:branch', 'git:cancel', 'git:changes', 'git:commit', 'git:diff', 'git:diff-files', 'git:fetch',
+      'git:get-github-url', 'git:getRoot', 'git:log', 'git:pull', 'git:push', 'git:remote-progress',
+      'git:stage', 'git:status', 'git:sync-state', 'git:unstage',
       'github:check-cli', 'github:issue-comment', 'github:issue-list', 'github:issue-view',
       'github:pr-comment', 'github:pr-list', 'github:pr-view',
       'worktree:create', 'worktree:rehydrate', 'worktree:remove', 'worktree:status',

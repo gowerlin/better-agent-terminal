@@ -53,6 +53,13 @@ export const PATH_ARG_SCHEMA: Readonly<Record<string, PathArgSchema>> = {
   'git:stage': 'first-string',
   'git:unstage': 'first-string',
   'git:commit': 'first-string',
+  // T1212: (cwd, options) — options are an op id, a pull mode enum, a flag and a remote name (no path); the
+  // results carry branch / remote names and git's text, no path.
+  'git:sync-state': 'first-string',
+  'git:fetch': 'first-string',
+  'git:pull': 'first-string',
+  'git:push': 'first-string',
+  'git:abort-operation': 'first-string',
   'image:read-as-data-url': 'first-string',
   'pty:create': 'pty-create',
   'pty:restart': 'pty-restart',
@@ -98,6 +105,8 @@ export const PATH_AWARE_CHANNELS = new Set<string>(Object.keys(PATH_ARG_SCHEMA))
  * PATH_ARG_SCHEMA, or the coverage test fails.
  */
 export const PATH_FREE_CHANNELS: ReadonlyMap<string, string> = new Map([
+  ['git:remote-progress', 'op id only (T1212; result: op enum, phase name, percent, ms)'],
+  ['git:cancel', 'op id only (T1212)'],
   ['pty:write', 'id + terminal input bytes (+ { auto } flag, T0566)'],
   ['pty:resize', 'id + cols/rows'],
   ['pty:kill', 'id only'],

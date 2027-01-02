@@ -1007,3 +1007,119 @@
 .file-preview-old-version-btn:hover {
   border-color: var(--accent-color, #4a9eff);
 }
+
+/* T1212: fetch / pull / push bar above the Git panel columns (GitRemoteBar) */
+.git-remote-bar {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  font-size: 11px;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.git-remote-bar-note,
+.git-remote-note,
+.git-remote-howto {
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+.git-remote-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.git-remote-branch {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono, monospace);
+}
+
+.git-remote-upstream {
+  color: var(--text-secondary);
+}
+
+.git-remote-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.git-remote-btn {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-size: 11px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  background: var(--bg-primary, transparent);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.git-remote-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.git-remote-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.git-remote-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.git-remote-in-progress {
+  padding-left: 6px;
+  border-left: 2px solid #f44336;
+}
+
+.git-remote-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+}
+
+.git-remote-radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.git-remote-failure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 6px;
+  border-left: 2px solid #f44336;
+}
+
+.git-remote-command {
+  font-family: var(--font-mono, monospace);
+  color: var(--text-secondary);
+}
+
+.git-remote-detail {
+  margin: 0;
+  max-height: 96px;
+  overflow-y: auto;
+  font-size: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-secondary);
+}

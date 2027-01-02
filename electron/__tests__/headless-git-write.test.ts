@@ -93,3 +93,69 @@ describe('git write channels on headless (T1202)', { timeout: 30_000 }, () => {
     }
   })
 })
+
+// T1212 (PLAN-081): fetch / pull / push on headless — the same module, over wss, against a file:// bare
+// remote in a temp dir (no network). Helper capabilities are refused before the handler.
+const REMOTE_CHANNELS = ['git:sync-state', 'git:fetch', 'git:pull', 'git:push', 'git:remote-progress', 'git:cancel', 'git:abort-operation'] as const
+
+describe('git fetch / pull / push on headless (T1212)', { timeout: 60_000 }, () => {
+  let base: string
+  let clone: string
+
+  beforeAll(() => {
+    base = fs.mkdtempSync(path.join(os.tmpdir(), 'bat-t1212-headless-'))
+    const bare = path.join(base, 'remote.git')
+    execFileSync('git', ['init', '-q', '--bare', bare], { timeout: 10_000, windowsHide: true })
+    // Git for Windows 2.56 reads `file:///C:/…` as `/C:/…`; `file://C:/…` works
+    const url = process.platform === 'win32' ? `file://${bare.replace(/\\/g, '/')}` : `file://${bare}`
+    clone = path.join(base, 'clone')
+    execFileSync('git', ['clone', '-q', url, clone], { timeout: 10_000, windowsHide: true })
+    const g = (...args: string[]) => execFileSync('git', ['-C', clone, ...args], { encoding: 'utf-8', timeout: 10_000, windowsHide: true })
+    g('config', 'user.name', 't1212')
+    g('config', 'user.email', 't1212@localhost')
+    g('config', 'commit.gpgsign', 'false')
+    g('switch', '-q', '-c', 'main')
+    fs.writeFileSync(path.join(clone, 'h.txt'), 'h\n')
+    g('add', 'h.txt')
+    g('commit', '-q', '-m', 'headless base')
+  })
+
+  afterAll(() => {
+    if (base) fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 })
+  })
+
+  it('are proxied and not listed unsupported; cwd is path-aware, op id channels are not', () => {
+    for (const channel of REMOTE_CHANNELS) {
+      expect(PROXIED_CHANNELS.has(channel), channel).toBe(true)
+      expect(HEADLESS_UNSUPPORTED[channel], channel).toBeUndefined()
+      expect(PATH_AWARE_CHANNELS.has(channel), channel).toBe(!['git:remote-progress', 'git:cancel'].includes(channel))
+    }
+  })
+
+  it('sync-state → publish (push -u) → fetch → sync-state over wss', async () => {
+    expect(await harness.invoke('git:sync-state', clone)).toMatchObject({ ok: true, branch: 'main', upstream: null, remotes: ['origin'] })
+    expect(await harness.invoke('git:push', clone, { opId: 't1212-headless-1' })).toMatchObject({ ok: false, reason: 'no-upstream' })
+    expect(await harness.invoke('git:push', clone, { opId: 't1212-headless-2', publish: { remote: 'origin' } }))
+      .toMatchObject({ ok: true, op: 'push', state: { upstream: 'origin/main', ahead: 0, behind: 0 } })
+    expect(await harness.invoke('git:fetch', clone, { opId: 't1212-headless-3' })).toMatchObject({ ok: true, op: 'fetch' })
+    expect(await harness.invoke('git:remote-progress', 't1212-headless-3')).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+    expect(await harness.invoke('git:cancel', 't1212-headless-3')).toMatchObject({ ok: false, code: 'NOT_FOUND' })
+  })
+
+  it('tower and worker helper capabilities cannot invoke them', async () => {
+    const towerId = `t1212-tower-${process.pid}`
+    const workerId = `t1212-worker-${process.pid}`
+    const tower = await connectHeadlessClient({ port: harness.port, token: registry.issue(towerId), fingerprint: harness.fingerprint })
+    const worker = await connectHeadlessClient({ port: harness.port, token: registry.issue(workerId, { towerId }), fingerprint: harness.fingerprint })
+    try {
+      for (const channel of REMOTE_CHANNELS) {
+        const args = channel === 'git:remote-progress' || channel === 'git:cancel' ? ['t1212-helper-op'] : [clone, { opId: 't1212-helper-op' }]
+        await expect(tower.invoke(channel, ...args)).rejects.toThrow(/^Forbidden: channel-not-allowed$/)
+        await expect(worker.invoke(channel, ...args)).rejects.toThrow(/^Forbidden: channel-not-allowed$/)
+      }
+    } finally {
+      await tower.close()
+      await worker.close()
+    }
+  })
+})

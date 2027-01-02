@@ -12,17 +12,27 @@
  * 🔴 Logging (`[git-write]`): operation, file count, ms and result code only — never a path, the commit
  *    message or git's output (`formatGitWriteLog`).
  * Writes to one repository run one at a time (`RepoQueue`), so two clicks never race on `index.lock`.
+ *
+ * T1212 (PLAN-081): `git:sync-state` / `git:fetch` / `git:pull` / `git:push` / `git:remote-progress` /
+ * `git:cancel` / `git:abort-operation`. fetch / pull / push / commit get the refusing askpass
+ * (./askpass-env.ts), so a prompt fails at once instead of waiting; fetch / pull / push have an idle
+ * timeout, a total limit and a cancel (the process tree). 🔴 Logging (`[git-remote]`): operation, ms, result
+ * code and reason only — never a URL, a branch / remote name or git's output (`formatGitRemoteLog`).
  */
 import { promises as fsp } from 'fs'
 import * as path from 'path'
 import { performance } from 'perf_hooks'
-import { BatGitErrorCodes, Git, GitError, Repository, type IFileStatus } from './git'
+import { BatGitErrorCodes, Git, GitError, Repository, type IFileStatus, type SpawnOptions } from './git'
 import { GitErrorCodes } from './constants'
 import { isDescendant, pathEquals } from './util'
-import { silentLog } from './vscode-shim'
+import { CancellationError, silentLog } from './vscode-shim'
+import { refusingAskpassEnv } from './askpass-env'
+import { ProgressReader, classifyGitFailure, isSafeRefName, maskUrlCredentials, parsePushPorcelain, pushWasRejected, stripProgressLines } from './git-remote-model'
 // Type-only (erased at build): the one definition of the channel shapes, shared with the renderer.
 import type {
-  GitChangeEntry, GitChangesResult, GitCommitResult, GitWriteCode, GitWriteFailure, GitWriteResult,
+  GitAbortKind, GitChangeEntry, GitChangesResult, GitCommitResult, GitFailureReason, GitInProgress, GitPullMode,
+  GitRemoteOp, GitRemoteOpResult, GitRemoteProgress, GitSyncState, GitSyncStateResult, GitWriteCode, GitWriteFailure,
+  GitWriteResult,
 } from '../../../src/components/git-panel/git-write-types'
 
 /**
@@ -32,6 +42,19 @@ import type {
 export const GIT_WRITE_TIMEOUTS_MS = Object.freeze({ status: 5_000, add: 30_000, reset: 30_000, commit: 60_000, revParse: 5_000 })
 
 export type GitWriteTimeouts = { [K in keyof typeof GIT_WRITE_TIMEOUTS_MS]: number }
+
+/**
+ * T1212: fetch / pull / push have no fixed short timeout (a large fetch takes minutes): `idle` — killed
+ * after this long without any output (`--progress` writes while it works) — and `total`. `commitSigned`:
+ * the commit timeout when `commit.gpgsign` is true, so a GUI pinentry has time (T1209 §6.2 B). `query`:
+ * each config / state read; `abort`: `merge --abort` / `rebase --abort`.
+ */
+export const GIT_REMOTE_TIMEOUTS_MS = Object.freeze({ idle: 60_000, total: 30 * 60_000, commitSigned: 180_000, query: 5_000, abort: 30_000 })
+
+export type GitRemoteTimeouts = { [K in keyof typeof GIT_REMOTE_TIMEOUTS_MS]: number }
+
+/** The window names its operation with this (`git:remote-progress` / `git:cancel`). */
+export const GIT_REMOTE_OP_ID_RE = /^[A-Za-z0-9_-]{8,64}$/
 
 /** At most this many paths per stage / unstage request. */
 export const GIT_WRITE_MAX_PATHS = 2_000
@@ -56,9 +79,21 @@ export interface GitWriteServiceOptions {
   now?: () => number
   /** `[git-write]` sink (default none). */
   log?: (line: string) => void
+  /** T1212: the refusing askpass script (`findAskpassScript`), read per operation; undefined = none. */
+  askpassScript?: () => string | undefined
+  remoteTimeouts?: Partial<GitRemoteTimeouts>
+  /** T1212 test seam (default `process.platform`). */
+  platform?: NodeJS.Platform
 }
 
 export type GitWriteOp = 'changes' | 'stage' | 'unstage' | 'commit'
+
+export type GitRemoteLogOp = GitRemoteOp | 'sync-state' | `abort-${GitAbortKind}`
+
+/** T1212: the `[git-remote]` line: operation, ms, result code and reason. 🔴 Nothing else (no URL, no name, no output). */
+export function formatGitRemoteLog(op: GitRemoteLogOp, ms: number, result: 'ok' | GitWriteCode, reason?: GitFailureReason): string {
+  return `[git-remote] ${op} ${Math.round(ms)}ms ${result}${result !== 'ok' && reason && /^[a-z-]+$/.test(reason) ? `/${reason}` : ''}`
+}
 
 /** The `[git-write]` line: operation, file count, ms, result. 🔴 Nothing else. */
 export function formatGitWriteLog(op: GitWriteOp, files: number, ms: number, result: 'ok' | GitWriteCode, gitErrorCode?: string): string {
@@ -71,15 +106,18 @@ function fail(code: GitWriteCode, extra: Omit<GitWriteFailure, 'ok' | 'code'> = 
 }
 
 function detailOf(err: GitError): string | undefined {
-  const text = (err.stderr && err.stderr.trim()) || (err.stdout && err.stdout.trim()) || ''
+  // T1212: `user:password@` of remote URLs masked (fetch / pull / push print the URL); `--progress` lines dropped
+  const text = maskUrlCredentials(stripProgressLines((err.stderr && err.stderr.trim()) || '').trim() || (err.stdout && err.stdout.trim()) || '')
   if (!text) return undefined
   return text.length > GIT_ERROR_DETAIL_MAX_CHARS ? `${text.slice(0, GIT_ERROR_DETAIL_MAX_CHARS)}…` : text
 }
 
 /** A thrown error → the result the renderer gets. */
 export function failureFromError(err: unknown): GitWriteFailure {
+  if (err instanceof CancellationError) return fail('CANCELLED') // T1212
   if (err instanceof GitError) {
     if (err.gitErrorCode === BatGitErrorCodes.Timeout) return fail('TIMEOUT', { gitErrorCode: err.gitErrorCode })
+    if (err.gitErrorCode === BatGitErrorCodes.IdleTimeout) return fail('TIMEOUT', { gitErrorCode: err.gitErrorCode }) // T1212
     if (err.gitErrorCode === GitErrorCodes.NotAGitRepository) return fail('NOT_A_REPO', { gitErrorCode: err.gitErrorCode })
     return fail('GIT_ERROR', { ...(err.gitErrorCode ? { gitErrorCode: err.gitErrorCode } : {}), ...(detailOf(err) ? { detail: detailOf(err) } : {}) })
   }
@@ -130,10 +168,33 @@ export interface GitWriteService {
   stage(cwd: unknown, paths: unknown): Promise<GitWriteResult>
   unstage(cwd: unknown, paths: unknown): Promise<GitWriteResult>
   commit(cwd: unknown, message: unknown, options?: unknown): Promise<GitCommitResult>
+  /** T1212 */
+  syncState(cwd: unknown): Promise<GitSyncStateResult>
+  /** T1212: `owner` = the caller (window / connection); progress and cancel answer only their owner. */
+  remote(op: GitRemoteOp, owner: string, cwd: unknown, options: unknown): Promise<GitRemoteOpResult>
+  progress(owner: string, opId: unknown): GitRemoteProgress
+  cancel(owner: string, opId: unknown): GitWriteResult
+  abortOperation(cwd: unknown, kind: unknown): Promise<GitSyncStateResult>
 }
+
+interface RunningRemoteOp {
+  op: GitRemoteOp
+  owner: string
+  controller: AbortController
+  reader: ProgressReader
+  started: number
+}
+
+const PULL_MODES: ReadonlySet<string> = new Set<GitPullMode>(['merge', 'rebase', 'ff-only'])
+const ABORT_KINDS: ReadonlySet<string> = new Set<GitAbortKind>(['merge', 'rebase', 'cherry-pick'])
 
 export function createGitWriteService(opts: GitWriteServiceOptions): GitWriteService {
   const timeouts: GitWriteTimeouts = { ...GIT_WRITE_TIMEOUTS_MS, ...opts.timeouts }
+  const remoteTimeouts: GitRemoteTimeouts = { ...GIT_REMOTE_TIMEOUTS_MS, ...opts.remoteTimeouts }
+  const platform = opts.platform ?? process.platform
+  const baseEnv = opts.baseEnv ?? (() => process.env)
+  const running = new Map<string, RunningRemoteOp>()
+  const busyRoots = new Set<string>()
   const now = opts.now ?? (() => performance.now())
   const log = opts.log ?? (() => { /* none */ })
   const queue = new RepoQueue()
@@ -171,6 +232,80 @@ export function createGitWriteService(opts: GitWriteServiceOptions): GitWriteSer
       log(formatGitWriteLog(op, files(), now() - started, result.ok ? 'ok' : failure.code, result.ok ? undefined : failure.gitErrorCode))
     } catch { /* never affect the call */ }
     return result
+  }
+
+  /** T1212: one config value of the repository (`git config --get`), undefined when unset / unreadable. */
+  async function readConfig(repository: Repository, key: string, type?: 'bool'): Promise<string | undefined> {
+    try {
+      const args = type ? ['config', `--type=${type}`, '--get', key] : ['config', '--get', key]
+      const value = (await repository.exec(args, { timeoutMs: remoteTimeouts.query, log: false })).stdout.trim()
+      return value || undefined
+    } catch {
+      return undefined
+    }
+  }
+
+  /** T1212: the refusing askpass env of one git child (./askpass-env.ts rules). */
+  async function askpassEnvFor(repository: Repository): Promise<Record<string, string>> {
+    let script: string | undefined
+    try { script = opts.askpassScript?.() } catch { script = undefined }
+    if (!script) return {}
+    return refusingAskpassEnv({ baseEnv: baseEnv(), coreAskPass: await readConfig(repository, 'core.askPass'), script, platform })
+  }
+
+  /** T1212: branch / upstream / remotes / ahead-behind / merge-rebase state. Each read may fail on its own. */
+  async function readState(repository: Repository): Promise<GitSyncState> {
+    const read = async (args: string[]): Promise<string | null> => {
+      try {
+        return (await repository.exec(args, { timeoutMs: remoteTimeouts.query, log: false })).stdout.trim()
+      } catch {
+        return null
+      }
+    }
+    const branch = (await read(['symbolic-ref', '--short', '-q', 'HEAD'])) || null
+    const upstream = branch ? (await read(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'])) || null : null
+    const remotes = ((await read(['remote'])) ?? '').split(/\r?\n/).map(r => r.trim()).filter(Boolean)
+    let ahead: number | null = null
+    let behind: number | null = null
+    if (upstream) {
+      const counts = /^(\d+)\s+(\d+)$/.exec((await read(['rev-list', '--left-right', '--count', '@{u}...HEAD'])) ?? '')
+      if (counts) {
+        behind = Number(counts[1])
+        ahead = Number(counts[2])
+      }
+    }
+    let inProgress: GitInProgress = null
+    const gitDir = await read(['rev-parse', '--git-dir'])
+    if (gitDir) {
+      const dir = path.resolve(repository.root, gitDir)
+      const has = async (name: string) => { try { await fsp.stat(path.join(dir, name)); return true } catch { return false } }
+      if (await has('rebase-merge') || await has('rebase-apply')) inProgress = 'rebase'
+      else if (await has('MERGE_HEAD')) inProgress = 'merge'
+      else if (await has('CHERRY_PICK_HEAD')) inProgress = 'cherry-pick'
+    }
+    return { branch, detached: branch === null, upstream, remotes, ahead, behind, inProgress }
+  }
+
+  async function timedRemote<T extends { ok: boolean }>(op: GitRemoteLogOp, task: () => Promise<T>): Promise<T> {
+    const started = now()
+    let result: T
+    try {
+      result = await task()
+    } catch (err) {
+      result = failureFromError(err) as unknown as T
+    }
+    const failure = result as unknown as GitWriteFailure
+    try {
+      log(formatGitRemoteLog(op, now() - started, result.ok ? 'ok' : failure.code, result.ok ? undefined : failure.reason))
+    } catch { /* never affect the call */ }
+    return result
+  }
+
+  /** T1212: the pull choice the user asked to remember — this repository only (`--local`), never global. */
+  async function rememberPullMode(repository: Repository, mode: 'merge' | 'rebase'): Promise<void> {
+    try {
+      await repository.exec(['config', '--local', 'pull.rebase', mode === 'rebase' ? 'true' : 'false'], { timeoutMs: remoteTimeouts.query, log: false })
+    } catch { /* the pull itself is the answer; a failed write is not reported separately */ }
   }
 
   function writePaths(op: 'stage' | 'unstage', cwd: unknown, paths: unknown): Promise<GitWriteResult> {
@@ -217,7 +352,16 @@ export function createGitWriteService(opts: GitWriteServiceOptions): GitWriteSer
         const repository = await openRepository(cwd)
         if (!(repository instanceof Repository)) return repository
         return queue.run(repository.root, async () => {
-          await repository.commit(message.trim() ? message : undefined, { amend, timeoutMs: timeouts.commit })
+          // T1212: the refusing askpass (an SSH signing key's passphrase fails at once) and, with
+          // `commit.gpgsign`, a longer timeout so a GUI pinentry has time (T1209 §6.2 A / B).
+          const env = await askpassEnvFor(repository)
+          const signed = (await readConfig(repository, 'commit.gpgsign', 'bool')) === 'true'
+          try {
+            await repository.commit(message.trim() ? message : undefined, { amend, timeoutMs: signed ? remoteTimeouts.commitSigned : timeouts.commit, env })
+          } catch (err) {
+            const failure = failureFromError(err)
+            return classifyGitFailure('commit', err) === 'signing' ? { ...failure, reason: 'signing' as const } : failure
+          }
           let commit: string | null = null
           try {
             commit = (await repository.exec(['rev-parse', '--short', 'HEAD'], { timeoutMs: timeouts.revParse, log: false })).stdout.trim() || null
@@ -226,6 +370,110 @@ export function createGitWriteService(opts: GitWriteServiceOptions): GitWriteSer
         })
       })
     },
+    syncState(cwd) {
+      return timedRemote<GitSyncStateResult>('sync-state', async () => {
+        if (typeof cwd !== 'string' || !cwd) return fail('INVALID_ARGS')
+        const repository = await openRepository(cwd)
+        if (!(repository instanceof Repository)) return repository
+        return { ok: true as const, ...(await readState(repository)) }
+      })
+    },
+    remote(op, owner, cwd, options) {
+      const o = (options && typeof options === 'object' ? options : {}) as { opId?: unknown; mode?: unknown; remember?: unknown; publish?: unknown }
+      return timedRemote<GitRemoteOpResult>(op, async () => {
+        if (typeof cwd !== 'string' || !cwd || typeof o.opId !== 'string' || !GIT_REMOTE_OP_ID_RE.test(o.opId) || running.has(o.opId)) {
+          return fail('INVALID_ARGS')
+        }
+        if (op === 'pull' && o.mode !== undefined && (typeof o.mode !== 'string' || !PULL_MODES.has(o.mode))) return fail('INVALID_ARGS')
+        const mode = op === 'pull' ? o.mode as GitPullMode | undefined : undefined
+        const remember = op === 'pull' && o.remember === true && (mode === 'merge' || mode === 'rebase')
+        let publishRemote: string | undefined
+        if (op === 'push' && o.publish !== undefined) {
+          const remote = (o.publish && typeof o.publish === 'object' ? o.publish as { remote?: unknown } : {}).remote
+          if (!isSafeRefName(remote)) return fail('INVALID_ARGS')
+          publishRemote = remote
+        }
+        const repository = await openRepository(cwd)
+        if (!(repository instanceof Repository)) return repository
+        const root = repository.root
+        if (busyRoots.has(root)) return fail('BUSY')
+        const opId = o.opId
+        const entry: RunningRemoteOp = { op, owner, controller: new AbortController(), reader: new ProgressReader(), started: now() }
+        busyRoots.add(root)
+        running.set(opId, entry)
+        try {
+          const state = await readState(repository)
+          if (state.remotes.length === 0) return fail('NO_REMOTE', { state })
+          if (op === 'push' && state.detached) return fail('DETACHED', { reason: 'detached', state })
+          let publishBranch: string | undefined
+          if (publishRemote !== undefined) {
+            if (!state.remotes.includes(publishRemote)) return fail('NO_REMOTE', { state })
+            if (!isSafeRefName(state.branch)) return fail('INVALID_ARGS', { state })
+            publishBranch = state.branch
+          }
+          const spawn: SpawnOptions = {
+            signal: entry.controller.signal,
+            timeoutMs: remoteTimeouts.total,
+            idleTimeoutMs: remoteTimeouts.idle,
+            onOutput: (stream, chunk) => { if (stream === 'stderr') entry.reader.push(chunk) },
+            env: await askpassEnvFor(repository),
+            log: false,
+          }
+          try {
+            if (entry.controller.signal.aborted) throw new CancellationError() // cancelled before git started
+            let refs: ReturnType<typeof parsePushPorcelain> | undefined
+            if (op === 'fetch') {
+              await repository.fetch({ spawn })
+            } else if (op === 'pull') {
+              await queue.run(root, () => repository.pull(mode, undefined, undefined, { spawn }))
+            } else {
+              refs = parsePushPorcelain(await repository.push(publishRemote, publishBranch, publishRemote !== undefined, { spawn }))
+            }
+            if (remember) await rememberPullMode(repository, mode as 'merge' | 'rebase')
+            return { ok: true as const, op, state: await readState(repository), ...(refs ? { refs } : {}) }
+          } catch (err) {
+            const failure = failureFromError(err)
+            let reason = classifyGitFailure(op, err)
+            if (op === 'push' && err instanceof GitError && pushWasRejected(parsePushPorcelain(err.stdout ?? ''))) reason = 'push-rejected'
+            // a pull that stopped on conflicts still used the chosen way: remember it too
+            if (remember && reason === 'conflict') await rememberPullMode(repository, mode as 'merge' | 'rebase')
+            return { ...failure, reason, state: await readState(repository) }
+          }
+        } finally {
+          running.delete(opId)
+          busyRoots.delete(root)
+        }
+      })
+    },
+    progress(owner, opId) {
+      const entry = typeof opId === 'string' ? running.get(opId) : undefined
+      if (!entry || entry.owner !== owner) return fail('NOT_FOUND')
+      const { phase, percent } = entry.reader.snapshot
+      return { ok: true as const, running: true, op: entry.op, phase, percent, elapsedMs: Math.max(0, Math.round(now() - entry.started)) }
+    },
+    cancel(owner, opId) {
+      const entry = typeof opId === 'string' ? running.get(opId) : undefined
+      if (!entry || entry.owner !== owner) return fail('NOT_FOUND')
+      entry.controller.abort()
+      return { ok: true as const }
+    },
+    abortOperation(cwd, kind) {
+      const logOp: GitRemoteLogOp = typeof kind === 'string' && ABORT_KINDS.has(kind) ? `abort-${kind as GitAbortKind}` : 'abort-merge'
+      return timedRemote<GitSyncStateResult>(logOp, async () => {
+        if (typeof cwd !== 'string' || !cwd || typeof kind !== 'string' || !ABORT_KINDS.has(kind)) return fail('INVALID_ARGS')
+        const repository = await openRepository(cwd)
+        if (!(repository instanceof Repository)) return repository
+        return queue.run(repository.root, async () => {
+          try {
+            await repository.exec([kind, '--abort'], { timeoutMs: remoteTimeouts.abort, log: false })
+          } catch (err) {
+            return { ...failureFromError(err), state: await readState(repository) }
+          }
+          return { ok: true as const, ...(await readState(repository)) }
+        })
+      })
+    },
+
   }
 }
 

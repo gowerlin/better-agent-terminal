@@ -803,7 +803,92 @@
         "PATH_OUTSIDE_REPO": "有檔案不在這個儲存庫內。",
         "EMPTY_MESSAGE": "請輸入提交訊息。",
         "TIMEOUT": "git 執行太久，已停止。",
-        "GIT_ERROR": "git 執行失敗。"
+        "GIT_ERROR": "git 執行失敗。",
+        "CANCELLED": "已取消。",
+        "BUSY": "這個儲存庫已有擷取 / 拉取 / 推送在執行。",
+        "DETACHED": "目前未在任何分支上，無法推送。",
+        "NO_REMOTE": "這個儲存庫沒有這個遠端。",
+        "NOT_FOUND": "這個操作已經結束。"
+      }
+    },
+    "remote": {
+      "fetch": "擷取",
+      "pull": "拉取",
+      "push": "推送",
+      "publish": "發佈分支",
+      "cancel": "取消",
+      "fetchHint": "從遠端擷取最新的提交（git fetch），不改動工作目錄",
+      "pullHint": "拉取並合併上游的提交（git pull，照這個儲存庫的 pull.rebase / pull.ff 設定）",
+      "pushHint": "把這個分支的提交推送到上游（git push，不會強制推送）",
+      "publishHint": "這個分支還沒有上游：推送並設定上游（git push -u）",
+      "publishTo": "發佈到遠端：",
+      "noRemote": "這個儲存庫沒有設定遠端",
+      "noUpstream": "沒有上游",
+      "noUpstreamHint": "這個分支還沒有上游，請先按「發佈分支」",
+      "upstreamHint": "上游：{{upstream}}（↑ 待推送、↓ 待拉取）",
+      "detached": "（未在任何分支上）",
+      "detachedHint": "目前未在任何分支上（detached HEAD），無法推送或拉取；請先切換到分支。",
+      "running": {
+        "fetch": "擷取中…",
+        "pull": "拉取中…",
+        "push": "推送中…"
+      },
+      "done": {
+        "fetch": "已擷取。",
+        "pull": "已拉取。",
+        "push": "已推送。",
+        "abort": "已中止。"
+      },
+      "inProgress": {
+        "merge": "合併進行中：解決衝突後提交，或中止這次合併。",
+        "rebase": "rebase 進行中：解決衝突後繼續，或中止這次 rebase。",
+        "cherry-pick": "cherry-pick 進行中：解決衝突後提交，或中止。"
+      },
+      "abort": {
+        "merge": "中止合併",
+        "rebase": "中止 rebase",
+        "cherry-pick": "中止 cherry-pick"
+      },
+      "pullChoice": "本地與遠端都有新的提交，這一次要怎麼拉取？",
+      "pullMode": {
+        "merge": "合併（merge）",
+        "rebase": "重新套用（rebase）",
+        "ff-only": "只快轉（ff-only）"
+      },
+      "remember": "記住（寫進這個儲存庫的 pull.rebase）",
+      "rememberHint": "只寫進這個儲存庫的設定，不改全域設定；只快轉不會記住。",
+      "openInTerminal": "在終端機開啟",
+      "openInTerminalHint": "在這個儲存庫開新的終端分頁並填入「{{command}}」（不會自動執行，確認後自己按 Enter）",
+      "terminalFailed": "無法開啟終端分頁。",
+      "unsupported": "這台主機的 bat-server 不支援擷取 / 拉取 / 推送（更新 server 後才能使用）。",
+      "reason": {
+        "auth-required": "這個遠端需要帳號密碼，面板無法詢問。",
+        "auth-failed": "帳號或密碼錯誤（git 已請認證工具清掉舊的帳密）。",
+        "ssh-key": "SSH 金鑰需要 passphrase，或遠端不接受目前的金鑰。",
+        "host-key": "第一次連到這台主機，需要先確認主機金鑰。",
+        "remote-unreachable": "連不到遠端，或遠端儲存庫不存在。",
+        "push-rejected": "推送被拒：遠端有你沒有的提交，請先拉取再推送。",
+        "no-upstream": "這個分支還沒有上游。",
+        "detached": "目前未在任何分支上，無法推送。",
+        "divergent": "本地與遠端都有新的提交，需要選擇合併方式。",
+        "not-fast-forward": "無法只快轉：本地與遠端都有新的提交，請改用合併或 rebase。",
+        "conflict": "拉取時發生衝突。",
+        "dirty": "有未提交的變更會被覆蓋，或 rebase 前有未暫存的變更。",
+        "signing": "提交簽章需要密碼，或簽章失敗。",
+        "timeout": "{{op}}執行太久，已停止。",
+        "idle-timeout": "{{op}}一段時間沒有任何回應，已停止（可能在等待輸入）。",
+        "cancelled": "已取消。"
+      },
+      "howTo": {
+        "auth-required": "在終端機執行一次，讓認證工具（Git Credential Manager、store、cache、libsecret、osxkeychain）記住帳密，或改用 Personal Access Token；之後面板就能使用。",
+        "auth-failed": "在終端機執行一次並輸入正確的帳密（或 Personal Access Token）。",
+        "ssh-key": "在終端機執行 ssh-add 把金鑰加進 agent（遠端視窗要在那台主機上）。",
+        "host-key": "在終端機執行一次，核對 fingerprint 後回答 yes。",
+        "remote-unreachable": "確認網路與遠端網址；可在終端機執行一次看完整訊息。",
+        "conflict": "在編輯器解決衝突後提交，或按「中止」。",
+        "dirty": "先提交或 stash 這些變更再拉取。",
+        "signing": "先解鎖 gpg-agent（OpenPGP）或執行 ssh-add（SSH 簽章），或設定 GUI pinentry 後再提交。",
+        "idle-timeout": "可能在等待輸入：在終端機執行一次看看。"
       }
     }
   },

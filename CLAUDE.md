@@ -285,9 +285,10 @@
 
 ## Git 面板的寫入操作（PLAN-081 / T1202）
 
-- 用途：Git 面板「未提交的變更」的暫存 / 取消暫存 / 提交（含 amend），後端移植 VS Code `extensions/git/src/git.ts`（MIT，檔頭保留版權與來源 commit），本機與 headless 共用。
-- 🔴 `git:changes` / `stage` / `unstage` / `commit` 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；`spawn`＋每個子程序 timeout（逾時收整棵樹）、`GIT_TERMINAL_PROMPT=0`、Windows `-c core.longpaths=true`；路徑放 `--` 後且須在 repo 根下（`resolveRepoPaths`），訊息走 stdin；日誌不記路徑與訊息；既有 `git:*` 不變。
-- 唯一實作：`electron/git/vscode-git/`（移植檔改動處標 `BAT (T1202)`；`bat-git-service.ts`）、型別 `src/components/git-panel/git-write-types.ts`、畫面 `WorkingChangesPanel.tsx`；見 [docs](docs/agent-guide/git-write-operations.md)。
+- 用途：Git 面板的 stage / unstage / commit 與 fetch / pull / push，移植 VS Code `extensions/git/src/git.ts`（MIT，保留版權與來源），本機 / headless 共用。
+- 🔴 這些 channel 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；`spawn`＋timeout（逾時 / 取消收整棵樹）、`GIT_TERMINAL_PROMPT=0`、Windows `-c core.longpaths=true`；路徑在 `--` 後且須在 repo 內，訊息走 stdin；日誌不記路徑、訊息、URL；既有 `git:*` 不變。
+- 🔴 fetch / pull / push / commit 加「拒絕回答」askpass（`refusingAskpassEnv`）：不蓋使用者的 askpass、只給這些子程序；不 force push、不自動 fetch。
+- 唯一實作：`electron/git/vscode-git/`（改動標 `BAT (T1202|T1212)`）、`src/components/git-panel/`；見 [docs](docs/agent-guide/git-write-operations.md)。
 
 ## Sub-agent / Active Tasks Tracking
 

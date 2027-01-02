@@ -14,8 +14,8 @@
  *   `Git` (constructor, `open`, `exec`, `exec2`, `stream`, `_exec`, `spawn`, `getCwd`, `log`),
  *   `GitStatusParser`, `IDotGit`, `Repository` (constructor, `kind`, `git`, `root`, `rootRealPath`,
  *   `exec`, `stream`, `spawn`, `add`, `commit`, `handleCommitError`, `reset`, `revert`, `getStatus`,
- *   `sanitizeRelativePath`).
- * Left out: everything else (clone, fetch / pull / push, branches, stash, log / diff parsers,
+ *   `sanitizeRelativePath`); T1212: `Repository.fetch` / `pull` / `push` and their error checks.
+ * Left out: everything else (clone, fetchTags, branches, stash, log / diff parsers,
  *   blame, worktrees, `findGit` and its `cp.exec('which git')` string calls, telemetry), and the
  *   `which` / `file-type` / `byline` dependencies. BAT gives the git executable itself.
  *
@@ -29,6 +29,15 @@
  *      `windowsHide: true`.
  *   4. `getStatus` drops `similarityThreshold` (needed `Versions`, not ported).
  *   5. `Repository.logger` is `silentLog` in BAT (upstream lines carry paths; see ./vscode-shim).
+ * BAT (T1212) changes, each marked in place:
+ *   6. `SpawnOptions.onOutput` (each stdout / stderr chunk, for `--progress`) and `idleTimeoutMs` (kill
+ *      after that long without any output; `BatGitErrorCodes.IdleTimeout`).
+ *   7. Cancelling (`signal`) ends the child with `killGitChild` (Windows: the process tree), as a timeout.
+ *   8. `fetch` / `pull` / `push`: `--progress`; pull's `mode` (`--no-rebase` / `--rebase` / `--ff-only`)
+ *      in place of upstream's `rebase` flag; push `--porcelain`; no force push (upstream's `forcePushMode`,
+ *      `followTags`, `tags`, `autoStash`, `unshallow` dropped); pull also checks "divergent branches",
+ *      "Not possible to fast-forward" and "no tracking information"; push "not currently on a branch".
+ *   9. `commit`: `opts.env` (the askpass env of ./askpass-env.ts) goes to the child.
  * The formatting (tabs, semicolons) is upstream's on purpose, so a later upstream diff applies.
  */
 
@@ -49,6 +58,16 @@ export const BatGitErrorCodes = Object.freeze({
 	Timeout: 'Timeout',
 	/** The git child ended on a signal BAT did not send (no exit code). */
 	KilledBySignal: 'KilledBySignal',
+	/** BAT (T1212): the git child wrote nothing for `idleTimeoutMs` and was killed. */
+	IdleTimeout: 'IdleTimeout',
+	/** BAT (T1212): pull found divergent branches and no `pull.rebase` / `pull.ff` says how to reconcile them. */
+	DivergentBranches: 'DivergentBranches',
+	/** BAT (T1212): `pull --ff-only` could not fast-forward. */
+	NotFastForward: 'NotFastForward',
+	/** BAT (T1212): pull without an upstream ("There is no tracking information for the current branch"). */
+	NoTrackingInformation: 'NoTrackingInformation',
+	/** BAT (T1212): push on a detached HEAD ("You are not currently on a branch"). */
+	DetachedHead: 'DetachedHead',
 });
 
 /**
@@ -110,10 +129,15 @@ export interface SpawnOptions extends cp.SpawnOptions {
 	// (inherited from `cp.SpawnOptions`, but handled by `exec` below, not passed to `cp.spawn`)
 	/** BAT (T1202): kill the child and fail with `BatGitErrorCodes.Timeout` after this many ms. */
 	timeoutMs?: number;
+	/** BAT (T1212): kill the child and fail with `BatGitErrorCodes.IdleTimeout` after this many ms without any output. */
+	idleTimeoutMs?: number;
+	/** BAT (T1212): every stdout / stderr chunk as it arrives (`--progress`); never logged. */
+	onOutput?: (stream: 'stdout' | 'stderr', chunk: string) => void;
 	onSpawn?: (childProcess: cp.ChildProcess) => void;
 }
 
-async function exec(child: cp.ChildProcess, signal?: AbortSignal, timeoutMs?: number): Promise<IExecutionResult<Buffer>> {
+// BAT (T1212): `watch` (onOutput / idleTimeoutMs) added
+async function exec(child: cp.ChildProcess, signal?: AbortSignal, timeoutMs?: number, watch: { onOutput?: SpawnOptions['onOutput']; idleTimeoutMs?: number } = {}): Promise<IExecutionResult<Buffer>> {
 	if (!child.stdout || !child.stderr) {
 		throw new GitError({ message: 'Failed to get stdout or stderr from git process.' });
 	}
@@ -134,6 +158,22 @@ async function exec(child: cp.ChildProcess, signal?: AbortSignal, timeoutMs?: nu
 		disposables.push(toDisposable(() => ee.removeListener(name, fn)));
 	};
 
+	// BAT (T1212): output watch — the idle timer restarts on every chunk.
+	let idleTimer: ReturnType<typeof setTimeout> | undefined;
+	let onIdle: (() => void) | undefined;
+	const touch = () => {
+		if (idleTimer !== undefined) {
+			clearTimeout(idleTimer);
+			idleTimer = setTimeout(() => onIdle?.(), watch.idleTimeoutMs);
+		}
+	};
+	const report = (stream: 'stdout' | 'stderr', b: Buffer) => {
+		touch();
+		if (watch.onOutput) {
+			try { watch.onOutput(stream, b.toString('utf8')); } catch { /* never affect the child */ }
+		}
+	};
+
 	let result = Promise.all<any>([
 		new Promise<number>((c, e) => {
 			once(child, 'error', cpErrorHandler(e));
@@ -143,12 +183,12 @@ async function exec(child: cp.ChildProcess, signal?: AbortSignal, timeoutMs?: nu
 		}),
 		new Promise<Buffer>(c => {
 			const buffers: Buffer[] = [];
-			on(child.stdout!, 'data', (b: Buffer) => buffers.push(b));
+			on(child.stdout!, 'data', (b: Buffer) => { buffers.push(b); report('stdout', b); }); // BAT (T1212): report
 			once(child.stdout!, 'close', () => c(Buffer.concat(buffers)));
 		}),
 		new Promise<string>(c => {
 			const buffers: Buffer[] = [];
-			on(child.stderr!, 'data', (b: Buffer) => buffers.push(b));
+			on(child.stderr!, 'data', (b: Buffer) => { buffers.push(b); report('stderr', b); }); // BAT (T1212): report
 			once(child.stderr!, 'close', () => c(Buffer.concat(buffers).toString('utf8')));
 		})
 	]) as Promise<[number, Buffer, string]>;
@@ -156,11 +196,8 @@ async function exec(child: cp.ChildProcess, signal?: AbortSignal, timeoutMs?: nu
 	if (signal) {
 		const cancellationPromise = new Promise<[number, Buffer, string]>((_, e) => {
 			const onAbort = () => {
-				try {
-					child.kill();
-				} catch (err) {
-					// noop
-				}
+				// BAT (T1212): the whole tree on Windows (a cancelled push / pull may be running ssh or a hook)
+				killGitChild(child);
 
 				e(new CancellationError());
 			};
@@ -169,6 +206,26 @@ async function exec(child: cp.ChildProcess, signal?: AbortSignal, timeoutMs?: nu
 		});
 
 		result = Promise.race([result, cancellationPromise]);
+	}
+
+	// BAT (T1212): idle timeout — no stdout / stderr for `idleTimeoutMs`.
+	if (watch.idleTimeoutMs !== undefined && watch.idleTimeoutMs > 0) {
+		const idleTimeoutMs = watch.idleTimeoutMs;
+		const idlePromise = new Promise<[number, Buffer, string]>((_, e) => {
+			onIdle = () => {
+				killGitChild(child);
+				e(new GitError({ message: `git wrote nothing for ${idleTimeoutMs}ms`, gitErrorCode: BatGitErrorCodes.IdleTimeout }));
+			};
+			idleTimer = setTimeout(() => onIdle?.(), idleTimeoutMs);
+			disposables.push(toDisposable(() => {
+				if (idleTimer !== undefined) {
+					clearTimeout(idleTimer);
+				}
+				idleTimer = undefined;
+			}));
+		});
+
+		result = Promise.race([result, idlePromise]);
 	}
 
 	// BAT (T1202): every git child has a timeout (CLAUDE.md「Child Process Spawning」).
@@ -375,7 +432,8 @@ export class Git {
 		let bufferResult: IExecutionResult<Buffer>;
 
 		try {
-			bufferResult = await exec(child, options.signal, options.timeoutMs);
+			// BAT (T1212): + onOutput / idleTimeoutMs
+			bufferResult = await exec(child, options.signal, options.timeoutMs, { onOutput: options.onOutput, idleTimeoutMs: options.idleTimeoutMs });
 		} catch (ex) {
 			if (ex instanceof CancellationError) {
 				this.log(`> git ${args.join(' ')} [${Date.now() - startExec}ms] (cancelled)\n`);
@@ -464,7 +522,8 @@ export class Git {
 		// BAT (T1202): the signal and the timeout are handled by `exec` / `getStatus`, not by
 		// `cp.spawn` (its own `signal` would kill without a GitError); Windows paths over 260
 		// characters need core.longpaths (CLAUDE.md「worktree 隔離派工」, T0583).
-		const { signal: _signal, timeoutMs: _timeoutMs, input: _input, log: _log, onSpawn: _onSpawn, ...spawnOptions } = options;
+		// BAT (T1212): + idleTimeoutMs / onOutput (handled by `exec`)
+		const { signal: _signal, timeoutMs: _timeoutMs, idleTimeoutMs: _idleTimeoutMs, onOutput: _onOutput, input: _input, log: _log, onSpawn: _onSpawn, ...spawnOptions } = options;
 		const spawnArgs = isWindows ? ['-c', 'core.longpaths=true', ...args] : args;
 		const child = cp.spawn(this.path, spawnArgs, { ...spawnOptions, windowsHide: true });
 
@@ -624,9 +683,10 @@ export class Repository {
 
 	// BAT (T1202): `opts.timeoutMs` (BAT option, not in upstream `CommitOptions`) is passed to every
 	// git child this method starts, `handleCommitError`'s config reads included.
-	async commit(message: string | undefined, opts: CommitOptions & { timeoutMs?: number } = Object.create(null)): Promise<void> {
+	// BAT (T1212): `opts.env` (the refusing askpass, ./askpass-env.ts) is passed to the commit child.
+	async commit(message: string | undefined, opts: CommitOptions & { timeoutMs?: number; env?: { [key: string]: string } } = Object.create(null)): Promise<void> {
 		const args = ['commit', '--quiet'];
-		const options: SpawnOptions = { timeoutMs: opts.timeoutMs };
+		const options: SpawnOptions = { timeoutMs: opts.timeoutMs, ...(opts.env ? { env: opts.env } : {}) };
 
 		if (message) {
 			options.input = message;
@@ -753,6 +813,137 @@ export class Repository {
 			// some "needs merge" data. We try to get around that.
 			if (/([^:]+: needs merge\n)+/m.test(err.stdout || '')) {
 				return;
+			}
+
+			throw err;
+		}
+	}
+
+	// BAT (T1212): upstream `fetch`. `cancellationToken` → `options.spawn` (signal, timeouts, onOutput, env);
+	// `--progress` added (git prints progress only to a terminal otherwise); `depth` / `silent` dropped
+	// (no caller; `VSCODE_GIT_FETCH_SILENT` belongs to VS Code's askpass).
+	async fetch(options: { remote?: string; ref?: string; all?: boolean; prune?: boolean; spawn?: SpawnOptions } = {}): Promise<void> {
+		const args = ['fetch', '--progress'];
+		const spawnOptions: SpawnOptions = {
+			...options.spawn,
+			env: { ...options.spawn?.env, 'GIT_HTTP_USER_AGENT': this.git.userAgent }
+		};
+
+		if (options.remote) {
+			args.push(options.remote);
+
+			if (options.ref) {
+				args.push(options.ref);
+			}
+		} else if (options.all) {
+			args.push('--all');
+		}
+
+		if (options.prune) {
+			args.push('--prune');
+		}
+
+		try {
+			await this.exec(args, spawnOptions);
+		} catch (err: any) { // BAT (T1212): `: any` — BAT compiles with useUnknownInCatchVariables
+			if (/No remote repository specified\./.test(err.stderr || '')) {
+				err.gitErrorCode = GitErrorCodes.NoRemoteRepositorySpecified;
+			} else if (/Could not read from remote repository/.test(err.stderr || '')) {
+				err.gitErrorCode = GitErrorCodes.RemoteConnectionError;
+			} else if (/! \[rejected\].*\(non-fast-forward\)/m.test(err.stderr || '')) {
+				// The local branch has outgoing changes and it cannot be fast-forwarded.
+				err.gitErrorCode = GitErrorCodes.BranchFastForwardRejected;
+			}
+
+			throw err;
+		}
+	}
+
+	// BAT (T1212): upstream `pull`. `rebase?: boolean` → `mode` (`merge` = `--no-rebase`, `rebase` = `--rebase`,
+	// `ff-only` = `--ff-only`; undefined = the user's `pull.rebase` / `pull.ff`); `--progress` added; `tags`,
+	// `unshallow`, `autoStash` dropped (BAT never passes them; no `--autostash`, T1209 §5.2); three checks added.
+	async pull(mode?: 'merge' | 'rebase' | 'ff-only', remote?: string, branch?: string, options: { spawn?: SpawnOptions } = {}): Promise<void> {
+		const args = ['pull', '--progress'];
+
+		if (mode === 'rebase') {
+			args.push('--rebase');
+		} else if (mode === 'merge') {
+			args.push('--no-rebase');
+		} else if (mode === 'ff-only') {
+			args.push('--ff-only');
+		}
+
+		if (remote && branch) {
+			args.push(remote);
+			args.push(branch);
+		}
+
+		try {
+			await this.exec(args, {
+				...options.spawn,
+				env: { ...options.spawn?.env, 'GIT_HTTP_USER_AGENT': this.git.userAgent }
+			});
+		} catch (err: any) { // BAT (T1212): `: any` — BAT compiles with useUnknownInCatchVariables
+			if (/^CONFLICT \([^)]+\): \b/m.test(err.stdout || '')) {
+				err.gitErrorCode = GitErrorCodes.Conflict;
+			} else if (/Please tell me who you are\./.test(err.stderr || '')) {
+				err.gitErrorCode = GitErrorCodes.NoUserNameConfigured;
+			} else if (/Need to specify how to reconcile divergent branches/.test(err.stderr || '')) {
+				// BAT (T1212): git >= 2.33 without pull.rebase / pull.ff on divergent branches
+				err.gitErrorCode = BatGitErrorCodes.DivergentBranches;
+			} else if (/Not possible to fast-forward, aborting/.test(err.stderr || '')) {
+				err.gitErrorCode = BatGitErrorCodes.NotFastForward; // BAT (T1212)
+			} else if (/There is no tracking information for the current branch/.test(err.stderr || '')) {
+				err.gitErrorCode = BatGitErrorCodes.NoTrackingInformation; // BAT (T1212)
+			} else if (/Could not read from remote repository/.test(err.stderr || '')) {
+				err.gitErrorCode = GitErrorCodes.RemoteConnectionError;
+			} else if (/Pull(?:ing)? is not possible because you have unmerged files|Cannot pull with rebase: You have unstaged changes|Your local changes to the following files would be overwritten|Please, commit your changes before you can merge/i.test(err.stderr || '')) {
+				err.stderr = err.stderr.replace(/Cannot pull with rebase: You have unstaged changes/i, 'Cannot pull with rebase, you have unstaged changes');
+				err.gitErrorCode = GitErrorCodes.DirtyWorkTree;
+			} else if (/cannot lock ref|unable to update local ref/i.test(err.stderr || '')) {
+				err.gitErrorCode = GitErrorCodes.CantLockRef;
+			} else if (/cannot rebase onto multiple branches/i.test(err.stderr || '')) {
+				err.gitErrorCode = GitErrorCodes.CantRebaseMultipleBranches;
+			} else if (/! \[rejected\].*\(would clobber existing tag\)/m.test(err.stderr || '')) {
+				err.gitErrorCode = GitErrorCodes.TagConflict;
+			}
+
+			throw err;
+		}
+	}
+
+	// BAT (T1212): upstream `push` without force push (`forcePushMode`), `followTags` and `tags` (T1209 §5.2:
+	// no force push in this stage); `--progress` and `--porcelain` (one stable line per ref on stdout) added;
+	// "not currently on a branch" added. Returns the porcelain stdout.
+	async push(remote?: string, name?: string, setUpstream: boolean = false, options: { spawn?: SpawnOptions } = {}): Promise<string> {
+		const args = ['push', '--progress', '--porcelain'];
+
+		if (setUpstream) {
+			args.push('-u');
+		}
+
+		if (remote) {
+			args.push(remote);
+		}
+
+		if (name) {
+			args.push(name);
+		}
+
+		try {
+			const result = await this.exec(args, { ...options.spawn, env: { ...options.spawn?.env, 'GIT_HTTP_USER_AGENT': this.git.userAgent } });
+			return result.stdout;
+		} catch (err: any) { // BAT (T1212): `: any` — BAT compiles with useUnknownInCatchVariables
+			if (/^error: failed to push some refs to\b/m.test(err.stderr || '')) {
+				err.gitErrorCode = GitErrorCodes.PushRejected;
+			} else if (/Permission.*denied/.test(err.stderr || '')) {
+				err.gitErrorCode = GitErrorCodes.PermissionDenied;
+			} else if (/Could not read from remote repository/.test(err.stderr || '')) {
+				err.gitErrorCode = GitErrorCodes.RemoteConnectionError;
+			} else if (/^fatal: The current branch .* has no upstream branch/m.test(err.stderr || '')) {
+				err.gitErrorCode = GitErrorCodes.NoUpstreamBranch;
+			} else if (/You are not currently on a branch/.test(err.stderr || '')) {
+				err.gitErrorCode = BatGitErrorCodes.DetachedHead; // BAT (T1212)
 			}
 
 			throw err;

@@ -70,12 +70,13 @@ function stageHelpers(names) {
 describe('server bundle helper copy (T0433)', () => {
   const listed = parseHelperList(readFileSync(buildScript, 'utf8'))
 
-  it('lists the ten helpers and copies them in copyServerSources()', () => {
+  it('lists the eleven helpers and copies them in copyServerSources()', () => {
     // T0584: bat-mcp.mjs (the `bat` MCP server of a remote claude / codex tab)
     // T0590: bat-hook.mjs (the claude hooks reporting `blocked`)
     // T1162: bat-batch.mjs (Message Batches runner, PLAN-078 W6) + its shared flow _bat-batches.mjs
     // T1166: bat-p-worker.mjs (the API credit Worker wrapper, PLAN-079 W2)
-    expect(listed).toEqual(['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs', 'bat-batch.mjs', '_bat-batches.mjs', 'bat-p-worker.mjs'])
+    // T1212: bat-git-askpass.sh (the refusing askpass of the Git panel's git children, PLAN-081)
+    expect(listed).toEqual(['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs', 'bat-batch.mjs', '_bat-batches.mjs', 'bat-p-worker.mjs', 'bat-git-askpass.sh'])
     const source = readFileSync(buildScript, 'utf8')
     // \r?\n: a core.autocrlf=true checkout has CRLF sources (T0454).
     expect(source).toMatch(/async function copyServerSources\(\) \{[\s\S]*?\r?\n {2}await copyHelperScripts\(\)\r?\n\}/)
@@ -117,15 +118,15 @@ describe('verify-helper-bundle.js server bundle check (T0433)', () => {
     const r = fixture(readFileSync(buildScript, 'utf8'))
     expect(r.stderr).toBe('')
     expect(r.status).toBe(0)
-    expect(r.stdout).toMatch(/the installer ships 10 runtime helper\(s\) listed by name, the same set as the server bundle, with a closed import set/)
+    expect(r.stdout).toMatch(/the installer ships 11 runtime helper\(s\) listed by name, the same set as the server bundle, with a closed import set/)
   })
 
-  const GOOD_LIST = "['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs', 'bat-batch.mjs', '_bat-batches.mjs', 'bat-p-worker.mjs']"
+  const GOOD_LIST = "['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs', 'bat-batch.mjs', '_bat-batches.mjs', 'bat-p-worker.mjs', 'bat-git-askpass.sh']"
   const buildSource = (list, { copies = true } = {}) =>
     `const serverBundleHelperScripts = ${list}\nasync function main() {\n  await copyServerSources()\n}\nasync function copyServerSources() {\n${copies ? '  await copyHelperScripts()\n' : ''}}\n`
 
   /** T0689: the installer whitelist (package.json build.extraResources scripts filter). */
-  const HELPERS = ['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs', 'bat-batch.mjs', '_bat-batches.mjs', 'bat-p-worker.mjs']
+  const HELPERS = ['bat-terminal.mjs', 'bat-notify.mjs', 'bat-mcp.mjs', 'bat-hook.mjs', '_bat-cert.mjs', '_bat-logger.mjs', '_bat-connect-retry.mjs', 'bat-batch.mjs', '_bat-batches.mjs', 'bat-p-worker.mjs', 'bat-git-askpass.sh']
   const scriptsEntry = (filter) => ({ from: 'scripts', to: 'scripts', filter })
 
   /** Fixture project: package.json (extraResources = the helper whitelist), the real helpers, a fake build script. */
@@ -317,7 +318,8 @@ describe('verify-helper-bundle.js server bundle check (T0433)', () => {
       const pkg = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8'))
       const entries = pkg.build.extraResources.filter((e) => e.from === 'scripts')
       expect(entries).toEqual([scriptsEntry(parseHelperList(readFileSync(buildScript, 'utf8')))])
-      for (const name of entries[0].filter) expect(name).toMatch(/^[\w.-]+\.mjs$/)
+      // T1212: + the askpass `.sh` (run by git / ssh, not node)
+      for (const name of entries[0].filter) expect(name).toMatch(/^[\w.-]+\.(?:mjs|sh)$/)
     })
 
     it('fails on the old "*.mjs" filter (it ships every dev script)', () => {
