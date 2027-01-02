@@ -13,6 +13,8 @@ isolation: worktree
 credit: api
 api_max_budget_usd: 15.21
 api_cost_usd: 5.75
+merged_by: T1221
+merged_into_main: "ead19f2c8f9eda7afdbb3462c0bdb93616d49aec"
 created_at: "2027-01-02T19:20:31+08:00"
 started_at: "2027-01-02T19:25:14+08:00"
 updated_at: "2027-01-02T19:39:24+08:00"

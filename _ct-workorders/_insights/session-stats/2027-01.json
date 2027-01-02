@@ -1,5 +1,5 @@
 {
- "generated_at": "2027-01-02T19:40:11+08:00",
+ "generated_at": "2027-01-02T23:29:30+08:00",
  "generator": {
   "script": "ct-session-stats.py",
   "version": "0.2.0"
@@ -14,13 +14,13 @@
  },
  "tower_daily": {
   "2027-01-02": {
-   "api_requests": 56,
-   "cache_read": 15512079,
-   "cache_write": 319103,
-   "cache_write_1h": 319103,
+   "api_requests": 140,
+   "cache_read": 39380898,
+   "cache_write": 614329,
+   "cache_write_1h": 614329,
    "cache_write_5m": 0,
-   "input": 118,
-   "output": 45111
+   "input": 300,
+   "output": 106162
   }
  },
  "workorders": [
@@ -367,6 +367,88 @@
     "2.1.358"
    ],
    "workorder": "T1220"
+  },
+  {
+   "agents_invoked": {},
+   "attribution": {
+    "conflict": false,
+    "source": "frontmatter",
+    "sources": {
+     "frontmatter": 1
+    }
+   },
+   "by_mcp_server": {},
+   "by_tool": {
+    "Bash": 11,
+    "Edit": 1,
+    "Glob": 2,
+    "Read": 2
+   },
+   "counts": {
+    "api_requests": 16,
+    "failures": 1,
+    "same_file_read_ge3": 0,
+    "subagent_files": 0,
+    "tool_calls": 16
+   },
+   "end": "2027-01-02T15:28:34Z",
+   "est_usd": 1.4199,
+   "failures_by_tool": {
+    "Bash": 1
+   },
+   "renews": 0,
+   "sessions": 1,
+   "skills_invoked": {
+    "ct-exec": 1
+   },
+   "start": "2027-01-02T15:25:28Z",
+   "stuck": {
+    "max_consecutive_failures": 1,
+    "max_failures_in_10_calls": 1,
+    "near_repeat_fail_pairs_j50": 0,
+    "repeat_fail_groups_norm": 0
+   },
+   "stuck_signal": false,
+   "subagent_tokens": {
+    "cache_read": 0,
+    "cache_write": 0,
+    "cache_write_1h": 0,
+    "cache_write_5m": 0,
+    "input": 0,
+    "output": 0
+   },
+   "tokens": {
+    "cache_read": 2256930,
+    "cache_write": 158474,
+    "cache_write_1h": 0,
+    "cache_write_5m": 158474,
+    "input": 32,
+    "output": 8800
+   },
+   "top_tools": [
+    [
+     "Bash",
+     11
+    ],
+    [
+     "Glob",
+     2
+    ],
+    [
+     "Read",
+     2
+    ],
+    [
+     "Edit",
+     1
+    ]
+   ],
+   "type": "chore",
+   "unpriced_tokens": 0,
+   "versions": [
+    "2.1.358"
+   ],
+   "workorder": "T1221"
   }
  ]
 }

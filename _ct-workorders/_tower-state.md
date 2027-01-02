@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2027-01-02T23:25:26+08:00"
-session: "2027-01-02 23:24 第一百八十九 session：T1217～T1220 全部 DONE；U-321：A → T1220 進 main `fb1a2897`、BUG-292 FIXED（D1193）；U-322：A → main 已有產品變更，T1218 與 T1219 一起由合併工單 T1221（模式 ②，API 3.27）合併（D1194）"
+updated_at: "2027-01-02T23:30:46+08:00"
+session: "2027-01-02 23:30 第一百八十九 session：T1217～T1221 全部 DONE、都在 main `ead19f2c`（D1189～D1195）；BUG-292 FIXED；使用者指示發 `v0.8.5` 正式版（D1196）進行中"
 next_ids:
   workorder: "T1222"
-  decision: "D1195"
+  decision: "D1197"
   bug: "BUG-293"
   plan: "PLAN-082"
   user: "U-323"
@@ -141,6 +141,8 @@ reminders:
 - 23:23 U-321：A → D1193：`main` 自 `33731cb1` 只在 `_ct-workorders/**` 前進 → 第 5 步在整合 worktree 把 `main` 合進 `ct-merge/T1220`（`fb1a2897`，產品樹同 `dbcb3089`）→ `--ff-only` 成功，`main` = `fb1a2897`（第 ④ 步 OK）；整合 worktree detach；T1220 worktree 已移除（無 `--force`）；BUG-292 → FIXED；分支 `ct/T1220`、`ct-merge/T1220` 保留
 - 23:24 U-322：A → D1194：T1220 進 main 後 `main` 相對 T1218 的 base 多了產品檔，依第 5 步模式 ① 改派模式 ②；與 T1219 合成一張合併工單 T1221（`merges: [T1219, T1218]`，分支 `ct-merge/T1219`，base `fb1a2897`，API 3.27，`merge-tree` 兩張都預測無衝突）；`ct-merge/T1218` `a0595f5d` 作廢保留
 - 23:25 派 T1221（`--mode yolo --no-interactive --agent claude-cli --credit api --max-budget-usd 3.27`，主 checkout，`started: 2027-01-02T15:25:26Z`）；派工前 `bat_whoami` 估計剩 USD 29.02
+- 23:29 T1221 收單 DONE（API USD 1.42）→ D1195：關卡全綠、SHA 比對通過；使用者「合併後進 main」→ 第 5 步後 ff，`main` = `ead19f2c`；T1218 / T1219 worktree 移除；分支都保留待同意刪除
+- 23:30 使用者「Release 發版 v0.8.5 正式版」→ D1196：push `main`＋tag `v0.8.5`（`release.yml`）→ 更版重點 → 三文件＋`npm version` → Pages；NSIS 不需要
 
 #### 過去的 session
 - 🗼 **01-02 16:48 塔台**：CT 6.16.0；Claude Code；session `d5ba7f1e…`；D1171～D1187
@@ -158,7 +160,7 @@ reminders:
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
 1. 無進行中工單；T1214（AI 產生 commit 訊息）已進 main 未發版；BUG-292 下次修正批次；下一版要改版號線（先問使用者），更版重點寫 AI 訊息、發版後驗收真的 Claude 呼叫
 2. PLAN-080：等 BMad-Guide 塔台開 CT 6.17.0-pre.1 聯合驗收（回覆檔已轉交，D1143）
-3. 合併：T1220 已進 main（`fb1a2897`）；合併工單 T1221（T1219＋T1218，模式 ②）執行中，收單後斷點 E 再問 ff；之後移除 T1218 / T1219 worktree、分支待使用者同意刪除
+3. 發版 `v0.8.5` 正式版進行中（D1196）；之後安裝版自動化驗收 T1214 / T1219 / T1220（BUG-292）；分支 `ct/T1218`～`ct/T1220`、`ct-merge/T1218`～`T1220` 待使用者同意刪除
 4. PLAN-067 週清查 2027-01-09（記憶體同條件取樣、無資料項）
 5. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料；低優先候選見 frontmatter `todo`
 
@@ -179,7 +181,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（197 entries；最新 `2026-Q4-d.md`）；〈立即待辦〉封存 → [_archive/tower-state/](_archive/tower-state/)
 
 ### 編號起始
-- **T1222** / **BUG-293** / **PLAN-082** / **D1195** / **U-323** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
+- **T1222** / **BUG-293** / **PLAN-082** / **D1197** / **U-323** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
 
 ---
 
@@ -192,7 +194,7 @@ reminders:
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
 | **目前版號** | `main` `package.json` **0.8.5-pre.9**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.5-pre.N` 已用完，下一版要換版號線（先問使用者） |
 | **最新 release** | `v0.8.5-pre.9`（2027-01-02 18:27，D1179，prerelease）；`v0.8.5-pre.8`（2027-01-02 16:09，D1164）；`v0.8.5-pre.7`（2026-12-30 23:07，D1141）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113）；`v0.8.4` 正式版（2026-12-21 13:46，D1054，Latest） |
-| **目前主軸** | PLAN-081 Git 面板（T1214 AI 訊息未發版；P2 候選）；下一版先問版號線；PLAN-080 BAT 端驗收 T1218、聯合驗收等 CT；BUG-292 T1220 已進 main（FIXED）；PLAN-081 P2 T1219＋T1218 spec 由合併工單 T1221 合併中 |
+| **目前主軸** | PLAN-081 Git 面板（T1214 AI 訊息未發版；P2 候選）；下一版先問版號線；PLAN-080 BAT 端驗收 T1218、聯合驗收等 CT；BUG-292 T1220、PLAN-081 P2 T1219、T1218 spec 都已進 main `ead19f2c`；`v0.8.5` 正式版發佈中（D1196） |
 | **工單最大編號** | **T1216** DONE（合併 T1215 spec，`711b28bc`）；T1209～T1215 全部 DONE、已在 main；無進行中 |
 | **BUG 最大編號** | **BUG-292** OPEN（low，T1215 觀察）；熱區 Open 2（273 / 292）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 21 / WONTFIX 0 |
 | **PLAN 最大編號** | **PLAN-081** IN_PROGRESS（VS Code git 延伸模組 → Git 面板寫入，D1142）；IN_PROGRESS 3（PLAN-067 常設、PLAN-080、PLAN-081）；IDEA 3；DONE 38 |

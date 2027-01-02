@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2027-01-02 23:24 (UTC+8)（D1194）
+> 最後更新：2027-01-02 23:30 (UTC+8)（D1196）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1196 | 2027-01-02 | 使用者：合併後進 main、發 `v0.8.5` 正式版（0.8.5 預覽版線＋T1214 / T1219 / T1220）；NSIS 驗收不需要 | T1214 / T1219 / T1220 / BUG-292 / PLAN-081 |
+| D1195 | 2027-01-02 | T1221 收單 DONE（API USD 1.42）：T1219 ＋ T1218 合併、關卡全綠；第 5 步後 ff 進 main `ead19f2c`；T1218 / T1219 worktree 移除 | T1221 / T1219 / T1218 / PLAN-081 / PLAN-080 |
 | D1194 | 2027-01-02 | U-322：A：T1220 進 main 後產品檔已前進 → T1218 與 T1219 合成合併工單 T1221（模式 ②，`ct-merge/T1219`，API 3.27） | T1221 / T1218 / T1219 / PLAN-080 / PLAN-081 |
 | D1193 | 2027-01-02 | U-321：A：T1220 第 5 步再合 main 後 ff 進 main `fb1a2897`；T1220 worktree 移除；BUG-292 → FIXED | T1220 / BUG-292 |
 | D1192 | 2027-01-02 | T1219 收單 DONE（API USD 5.75）：Git 面板逐行 stage / unstage＋未追蹤檔部分 stage＋rename 部分 unstage（`ct/T1219` `3d6f80ce`）；T1220 進 main 後派合併工單（模式 ②）合併 | T1219 / PLAN-081 |
@@ -1173,6 +1175,25 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1196 2027-01-02 23:30 — 使用者「合併後進 main 然後 Release 發版 v0.8.5 正式版」
+
+- 使用者指定版號：`0.8.5-pre.N` 已用到 pre.9，下一版不開新預覽版線，直接發 `0.8.5` 正式版（取代待辦「下一版要改版號線（先問使用者）」）。
+- 內容 = `0.8.5` 預覽版線（pre.1～pre.9）＋ pre.9 之後進 main 的 T1214（AI 產生 commit 訊息）、T1219（逐行 stage）、T1220（BUG-292）；T1218 只有 e2e spec。
+- 做法照 `_local-rules.md`〈Release 流程實況〉：去識別化掃描過了才 push `main`，打 tag `v0.8.5` 推上去觸發 `release.yml`；CI 綠之後 `gh release edit` 寫更版重點（版本線摘要＋ pre.9 之後新增）→ CHANGELOG / release-note / README、`npm version 0.8.5` → push → Pages、首頁版號、link-check 都確認。
+- NSIS 重裝驗收：`v0.8.4` 以後安裝程式路徑（`build/installer.nsh`、PTY holder、installer-quit、upgrade-interruption）都沒改 → 不需要。
+- 發版後：T1214 / T1219 / T1220（BUG-292）用安裝版自動化驗收（prefer automated acceptance）。
+
+---
+
+### D1195 2027-01-02 23:29 — T1221 收單 DONE（API USD 1.42），T1219 ＋ T1218 ff 進 main `ead19f2c`
+
+- 合併結果：`ct-merge/T1219`：① `0a62fa40`（parent1 `fb1a2897` = base、parent2 `3d6f80ce` = `ct/T1219`）→ ② `e621e975`（parent1 `0a62fa40`、parent2 `0228f87f` = `ct/T1218`），兩次都沒有衝突；範圍外 0 檔（22 檔都在 affects_files）。
+- 關卡都跑在 `e621e975`：typecheck 0 / 0、`test:unit` 12,799 pass / 44 skip、`test:legacy` 472 pass、`vite build` 0、T1218 spec `--list` 1 test；`git.ts` 仍有 T1220 的 `gitChildLocale`（T1219 改的是 `bat-git-service.ts`）；CLAUDE.md 99,963 字元。
+- 塔台 SHA 比對 ①～③ 通過；`main` 自 base 只在 `_ct-workorders/**` 前進 → 第 5 步整合分支再 `merge --no-ff main` = `ead19f2c`（產品樹同 `e621e975`）；使用者指示「合併後進 main」（當成斷點 E 的同意）→ `--ff-only` 成功，`main` = `ead19f2c`（第 ④ 步 OK）。
+- 清理：整合 worktree detach；T1218、T1219 worktree 乾淨，已移除（無 `--force`）；分支 `ct/T1218`、`ct/T1219`、`ct/T1220`、`ct-merge/T1218`（作廢）、`ct-merge/T1219`、`ct-merge/T1220` 保留到使用者同意刪除。Worker 分頁排定關閉。
 
 ---
 

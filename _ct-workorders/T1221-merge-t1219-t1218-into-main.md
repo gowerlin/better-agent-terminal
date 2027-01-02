@@ -22,6 +22,8 @@ base_main_sha: "fb1a2897babf60b2a5ea26dcea8bccce65866eba"
 merge_target: main
 credit: api
 api_max_budget_usd: 3.27
+api_cost_usd: 1.42
+merged_into_main: "ead19f2c8f9eda7afdbb3462c0bdb93616d49aec"
 affects_files:
   - electron/git/vscode-git/**
   - electron/handlers/git.ts
