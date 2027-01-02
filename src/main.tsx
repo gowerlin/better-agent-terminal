@@ -1,7 +1,9 @@
 import ReactDOM from 'react-dom/client'
 import './i18n'
 import App from './App'
-import { installLongTaskLog } from './lib/long-task-log'
+import { formatLongTaskContext, installLongTaskLog, readRightPanelState } from './lib/long-task-log'
+import { workspaceStore } from './stores/workspace-store'
+import { getInboxFiles } from './stores/inbox-store'
 import './styles/base.css'
 import './styles/layout.css'
 import './styles/panels.css'
@@ -24,7 +26,18 @@ const t0 = (window as unknown as { __t0?: number }).__t0 || Date.now()
 dlog(`[startup] ── renderer ──────────────────────────────`)
 dlog(`[startup] main.tsx top-level: +${Date.now() - t0}ms from HTML <script>`)
 // T1100 / BUG-273: `[renderer-longtask] ~<ms>ms` for main-thread tasks ≥ 1 s (logging only, durations only)
-installLongTaskLog(message => dlog(message))
+// T1204: + what this window showed (right sidebar tab, terminal tabs, work orders): enum / numbers only, from
+// in-memory snapshots (localStorage + stores), never a file read or IPC
+installLongTaskLog(message => dlog(message), () => {
+  const state = workspaceStore.getState()
+  const folder = state.workspaces.find(w => w.id === state.activeWorkspaceId)?.folderPath
+  const inbox = folder ? getInboxFiles(folder) : null
+  return formatLongTaskContext({
+    rightPanel: readRightPanelState(localStorage),
+    terminals: state.terminals.length,
+    orders: inbox?.hasCtDir === true && inbox.orderStatuses.length > 0 ? inbox.orderStatuses.length : null,
+  })
+})
 
 // Keep splash visible — React root is hidden behind it.
 // Splash will be removed once React has painted (see rAF below).

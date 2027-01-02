@@ -106,6 +106,7 @@ describe('main.tsx wiring (source guard)', () => {
   it('installed once at the renderer entry, through the main-process logger (dlog)', () => {
     const source = readFileSync(join(__dirname, '..', '..', 'main.tsx'), 'utf-8')
     expect(source.split('installLongTaskLog(').length - 1).toBe(1)
-    expect(source).toContain('installLongTaskLog(message => dlog(message))')
+    // T1204: + the state context (second argument)
+    expect(source).toContain('installLongTaskLog(message => dlog(message), () => {')
   })
 })
