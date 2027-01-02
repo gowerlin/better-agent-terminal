@@ -12,6 +12,7 @@ sizing: M
 isolation: worktree
 credit: api
 api_max_budget_usd: 15.21
+api_cost_usd: 6.86
 created_at: "2027-01-02T17:42:51+08:00"
 started_at: "2027-01-02T17:44:26+08:00"
 updated_at: "2027-01-02T18:00:42+08:00"
