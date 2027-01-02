@@ -42,6 +42,10 @@ affects_files:
   - src/locales/zh-TW.json
   - src/locales/zh-CN.json
   - src/components/__tests__/**
+  - electron/remote/__tests__/path-aware-channels-coverage.test.ts
+  - scripts/__tests__/server-bundle-helpers.test.mjs
+  - scripts/__tests__/dev-deploy-headless.test.mjs
+  - scripts/__tests__/verify-packaged-native.test.mjs
   - docs/agent-guide/git-write-operations.md
   - CLAUDE.md
   - _ct-workorders/T1212-git-panel-fetch-pull-push.md
@@ -215,3 +219,11 @@ memory_overrides:
 - 進度改推送事件（需改 `main.ts` / `headless-entry.ts` 註冊）：可選。
 - T1210 逐段 stage P1（D1174 既定）。
 - 發版後的安裝版自動化驗收單：SSH / Docker 遠端實機 fetch / pull / push、askpass 腳本在安裝目錄與 server bundle 的可執行性。
+
+---
+
+### 塔台收尾補記（2027-01-02 17:41）
+
+- 連帶修改的 4 個測試檔（`electron/remote/__tests__/path-aware-channels-coverage.test.ts`、`scripts/__tests__/` 三檔）是新增 helper 腳本與 cwd channel 後必要的清單補登，屬塔台開單漏列，已補進 `affects_files`（比照 T1180 先例）。
+- 偏差 1（進度改視窗輪詢 400 ms）、2（只出 `.sh`、不出 `.cmd`）、3（askpass 種類 `unknown`）塔台接受；進度改推送事件列為可選後續，不開單。
+- 合併：模式 ①，見決策日誌 D1175。
