@@ -5,7 +5,8 @@
  * electron/terminal-blocked-state.ts) and pushes `blockedReason: 'trust'` in `terminal:attention-changed`
  * only — never in `blocked` / the query answers (CT contract, T0590 / T0600).
  *
- *   - markers: both strings, ANSI / cursor moves instead of spaces / split across chunks; one alone is not the prompt
+ *   - markers: every string of one set (2.1.331–2.1.345 / 2.1.354+, BUG-291 / T1205), ANSI / cursor moves
+ *     instead of spaces / split across chunks; one string of a set alone is not the prompt
  *   - watcher: armed only by a launch command, read only within the window and outside a turn, cleared by
  *     input / mouse / hook / exit / recovery, the log line (8-char id, pattern name, never output)
  *   - PtyManager + notifier (wired as main.ts / headless): claude tabs only, replay not read, contract unchanged
@@ -47,11 +48,32 @@ const PROMPT = [
   ` ${ESC}[1m❯${ESC}[22m 1. No, exit\r\n`,
   `   2. Yes,${ESC}[1CI${ESC}[1Ctrust${ESC}[1Cthis${ESC}[1Cfolder\r\n`,
 ].join('')
+/**
+ * BUG-291 / T1205: the prompt as claude 2.1.354 / 2.1.358 draw it (shape of T1203's ConPTY capture: title,
+ * path, an OSC 8 link ended by `ESC \`, the menu; colors and cursor moves made up, the path is a placeholder).
+ */
+const URL_2354 = 'https://code.claude.com/docs/en/permissions'
+const PROMPT_2354 = [
+  `${ESC}[?25l${ESC}[2J${ESC}[H`,
+  `${ESC}[38;2;215;119;87m Trust this folder?${ESC}[39m\r\n`,
+  ` ${ESC}[2m<temp-folder>${ESC}[22m\r\n`,
+  '\r\n',
+  ` Files${ESC}[1Chere${ESC}[1Ccan${ESC}[1Crun${ESC}[1Ccode${ESC}[1Cwithout${ESC}[1Casking.`,
+  ` Learn more: ${ESC}]8;;${URL_2354}${ESC}\\${URL_2354}${ESC}]8;;${ESC}\\\r\n`,
+  '\r\n',
+  ` ${ESC}[1m❯${ESC}[22m No, exit\r\n`,
+  `   Yes,${ESC}[1CI${ESC}[1Ctrust${ESC}[1Cthis${ESC}[1Cfolder\r\n`,
+  '\r\n',
+  ` ${ESC}[2menter to confirm · esc to cancel${ESC}[22m\r\n`,
+].join('')
 
-describe('hasClaudeTrustPrompt (markers of claude 2.1.331 / 2.1.339)', () => {
-  it('records the strings and the versions they come from', () => {
-    expect(CLAUDE_TRUST_PROMPT_MARKERS).toEqual(['Quick safety check', 'Yes, I trust this folder'])
-    expect(CLAUDE_TRUST_PROMPT_CLI_VERSIONS).toEqual(['2.1.331', '2.1.339'])
+describe('hasClaudeTrustPrompt (marker sets of claude 2.1.331–2.1.345 and 2.1.354 / 2.1.358)', () => {
+  it('records the marker sets and the versions they come from', () => {
+    expect(CLAUDE_TRUST_PROMPT_MARKERS).toEqual([
+      ['Quick safety check', 'Yes, I trust this folder'],
+      ['Files here can run code without asking', 'Yes, I trust this'],
+    ])
+    expect(CLAUDE_TRUST_PROMPT_CLI_VERSIONS).toEqual(['2.1.331', '2.1.339', '2.1.354', '2.1.358'])
     expect(CLAUDE_TRUST_PROMPT_LABEL).toBe('claude folder trust')
   })
 
@@ -61,9 +83,22 @@ describe('hasClaudeTrustPrompt (markers of claude 2.1.331 / 2.1.339)', () => {
     expect(hasClaudeTrustPrompt(`${ESC}[1mQuick${ESC}[0m ${ESC}[3msafety${ESC}[0m check … yes, i TRUST this folder`)).toBe(true)
   })
 
-  it('one marker alone, or neither, is not the prompt', () => {
+  it('BUG-291: finds the 2.1.354 / 2.1.358 screen (no "Quick safety check"; an OSC 8 link ended by ESC \\)', () => {
+    expect(PROMPT_2354).not.toMatch(/Quick safety check/i)
+    expect(hasClaudeTrustPrompt(PROMPT_2354)).toBe(true)
+    expect(hasClaudeTrustPrompt(' Trust this folder? <temp-folder> Files here can run code without asking. Learn more: https://code.claude.com/docs/en/permissions ❯ No, exit\r\n   Yes, I trust this folder enter to confirm · esc to cancel')).toBe(true)
+    // the repository / home folder variants (from the CLI's strings, not measured)
+    expect(hasClaudeTrustPrompt('Trust this repository? … Files here can run code without asking. … ❯ No, exit / Yes, I trust this folder and its repository')).toBe(true)
+    expect(hasClaudeTrustPrompt('Trust this repository and your home folder? … Files here can run code without asking. … Yes, I trust this repository and my home folder')).toBe(true)
+  })
+
+  it('one marker of a set alone, or neither, is not the prompt', () => {
     expect(hasClaudeTrustPrompt('Quick safety check')).toBe(false)
     expect(hasClaudeTrustPrompt('> Yes, I trust this folder')).toBe(false)
+    expect(hasClaudeTrustPrompt('Files here can run code without asking.')).toBe(false)
+    expect(hasClaudeTrustPrompt('Yes, I trust this')).toBe(false)
+    // one string of each set is not a whole set either
+    expect(hasClaudeTrustPrompt('Quick safety check … Files here can run code without asking')).toBe(false)
     expect(hasClaudeTrustPrompt('Welcome to Claude Code!\r\n> ')).toBe(false)
   })
 })
@@ -102,6 +137,21 @@ describe('ClaudeTrustPromptWatcher', () => {
     // marked: more output changes nothing
     h.w.output('abcdefgh-1234', PROMPT)
     expect(h.changes).toHaveLength(1)
+  })
+
+  it('BUG-291: marks the 2.1.354 screen across chunks (the OSC 8 link split inside its `ESC \\`)', () => {
+    const h = makeWatcher()
+    h.w.arm('abcdefgh-2354')
+    h.advance(700)
+    const cut1 = PROMPT_2354.indexOf(`${ESC}\\`) + 1 // between ESC and `\`
+    const cut2 = PROMPT_2354.indexOf('without') + 3
+    h.w.output('abcdefgh-2354', PROMPT_2354.slice(0, cut1))
+    h.w.output('abcdefgh-2354', PROMPT_2354.slice(cut1, cut2))
+    expect(h.w.sinceOf('abcdefgh-2354')).toBeNull()
+    h.w.output('abcdefgh-2354', PROMPT_2354.slice(cut2))
+    expect(h.w.sinceOf('abcdefgh-2354')).toBe(h.now())
+    expect(h.lines).toEqual(['[agent-command] launch-suspect terminal=abcdefgh pattern="claude folder trust" after=700ms'])
+    expect(h.lines.join('\n')).not.toMatch(/Files here|trust this|2354/)
   })
 
   it('output during an agent turn is never the prompt (a reply that quotes the strings)', () => {
@@ -321,6 +371,28 @@ describe('PtyManager: a claude tab at its folder trust prompt → terminal:atten
     h.output('wk', PROMPT)
     await settle()
     expect(h.of('wk').at(-1)).toMatchObject({ blockedReason: 'trust' })
+  })
+
+  it('BUG-291: the 2.1.354 / 2.1.358 screen after a launch command and after a helper dispatch command', async () => {
+    const h = setup()
+    h.create('cl2', 'claude-cli')
+    h.manager.writeLaunchCommand('cl2', 'claude\r')
+    h.output('cl2', PROMPT_2354)
+    h.create('wk2', 'claude-cli')
+    h.manager.holdInputForDispatch('wk2')
+    h.manager.writeDispatchCommand('wk2', 'claude "/ct-exec T0001"\r')
+    h.output('wk2', PROMPT_2354)
+    await settle()
+    for (const id of ['cl2', 'wk2']) {
+      expect(h.of(id).at(-1)).toEqual({ id, blockedReason: 'trust', blockedSince: expect.any(Number), pendingQuestions: 0 })
+      const line = new RegExp(`^\\[agent-command\\] launch-suspect terminal=${id} pattern="claude folder trust" after=\\d+ms$`)
+      expect(logs.some(l => line.test(l))).toBe(true)
+      // 🔴 contract unchanged: not `blocked`, not started, read only
+      expect(h.manager.getBlockedState(id)).toBeNull()
+      expect(h.manager.getAgentStartedAt(id)).toBeNull()
+    }
+    expect(h.fakes.get('cl2')!.write.mock.calls.map(c => c[0])).toEqual(['claude\r'])
+    expect(logs.join('\n')).not.toMatch(/Files here|trust this folder|<temp-folder>/)
   })
 
   it('only claude tabs: a shell, codex, agy or a tab without a launch command is never marked', async () => {
