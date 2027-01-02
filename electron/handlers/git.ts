@@ -41,6 +41,7 @@ import {
 import { performance } from 'perf_hooks'
 import { resolveGhBinary, type GhResolveResult } from '../gh-resolver'
 import { registerGitScaffoldHandlers } from '../git/git-ipc'
+import { createGitWriteService, type GitWriteTimeouts } from '../git/vscode-git/bat-git-service'
 import { logger } from '../logger'
 import { worktreeManager } from '../worktree-manager'
 import { buildProbeEnv } from './remote-tools'
@@ -121,6 +122,9 @@ export interface GitHandlerDeps {
   /** T1100 test seams: monotonic clock (default `performance.now()`) and the slow-call log (default `logger.warn`). */
   now?: () => number
   logSlowCall?: (message: string) => void
+  /** T1202 test seams: per-child timeouts of the git write channels and their `[git-write]` log (default `logger.log`). */
+  gitWriteTimeouts?: Partial<GitWriteTimeouts>
+  logGitWrite?: (line: string) => void
 }
 
 /** `[major, minor, patch]` from `gh --version` output (`gh version 2.102.0 (2026-09-30)`), or null. */
@@ -307,6 +311,26 @@ export function registerGitHandlers(register: HandlerRegistrar, deps: GitHandler
       return raw.split('\n').filter(line => line.trim()).map(line => ({ status: line.substring(0, 2).trim(), file: line.substring(3) }))
     } catch { return [] }
   })
+
+  // T1202 (PLAN-081 route C): Git write operations on the ported VS Code `git.ts`
+  // (electron/git/vscode-git/, docs/agent-guide/git-write-operations.md). Async `spawn` with a timeout
+  // per child — the channels above keep their synchronous `execFileSync` unchanged.
+  // 🔴 Not in HELPER_CHANNEL_ROLES (a helper / Worker capability is refused before it gets here) and
+  // refused again here by `ctx.helper`; args are narrowed inside the service.
+  const gitWrite = createGitWriteService({
+    gitPath: git,
+    baseEnv: () => childEnv() ?? getEnv(),
+    timeouts: deps.gitWriteTimeouts,
+    now,
+    log: deps.logGitWrite ?? ((line: string) => logger.log(line)),
+  })
+  const HELPER_REFUSED = { ok: false, code: 'FORBIDDEN' } as const
+  register('git:changes', async (ctx, cwd: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.changes(cwd)))
+  register('git:stage', async (ctx, cwd: unknown, paths: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.stage(cwd, paths)))
+  register('git:unstage', async (ctx, cwd: unknown, paths: unknown) => (ctx.helper ? HELPER_REFUSED : gitWrite.unstage(cwd, paths)))
+  register('git:commit', async (ctx, cwd: unknown, message: unknown, options: unknown) => (
+    ctx.helper ? HELPER_REFUSED : gitWrite.commit(cwd, message, options)
+  ))
 
   // GitHub CLI (gh)
   let cachedGhResolveResult: GhResolveResult | null = null

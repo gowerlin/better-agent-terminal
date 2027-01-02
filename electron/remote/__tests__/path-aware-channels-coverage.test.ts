@@ -103,6 +103,11 @@ const ARG_FIXTURES: Record<string, (p: string) => unknown[]> = {
   'git:status': (p) => [p],
   'git:get-github-url': (p) => [p],
   'git:getRoot': (p) => [p],
+  // T1202: only the cwd is a client path; stage / unstage paths are repo-relative, the message is text
+  'git:changes': (p) => [p],
+  'git:stage': (p) => [p, ['src/a.ts']],
+  'git:unstage': (p) => [p, ['src/a.ts']],
+  'git:commit': (p) => [p, 'message', { amend: false }],
   'image:read-as-data-url': (p) => [p],
   'pty:create': (p) => [{ id: 't1', cwd: p, type: 'terminal', shell: 'bash' }],
   'pty:restart': (p) => ['t1', p, 'bash'],

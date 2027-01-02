@@ -3,6 +3,7 @@ import type { CreatePtyOptions, CtWorktreeInfo } from '../src/types'
 import type { FileEntry, FsReaddirOptions, RawFileEntry } from '../src/types/file'
 import { withPathKeys } from '../src/utils/filePathKey'
 import type { ParseWarning } from '../src/utils/ct-frontmatter'
+import type { GitChangesResult, GitCommitOptions, GitCommitResult, GitWriteResult } from '../src/components/git-panel/git-write-types'
 import type { CtConfigSources, CtConfigUpdateRequest, CtConfigUpdateResult } from '../src/types/ct-config-sources'
 import type { ControlTowerPromptRequest, ControlTowerPromptResult } from '../src/types/ct-dispatch-prompt'
 import type { PanelDispatchAnswer, PanelDispatchRequest } from '../src/types/panel-dispatch'
@@ -626,6 +627,11 @@ const electronAPI = {
     getDiffFiles: (cwd: string, commitHash?: string) => ipcRenderer.invoke('git:diff-files', cwd, commitHash) as Promise<{ status: string; file: string }[]>,
     getStatus: (cwd: string) => ipcRenderer.invoke('git:status', cwd) as Promise<{ status: string; file: string }[]>,
     getRoot: (cwd: string) => ipcRenderer.invoke('git:getRoot', cwd) as Promise<string | null>,
+    // T1202 (PLAN-081 route C): ported VS Code git.ts; docs/agent-guide/git-write-operations.md
+    getChanges: (cwd: string) => ipcRenderer.invoke('git:changes', cwd) as Promise<GitChangesResult>,
+    stage: (cwd: string, paths: string[]) => ipcRenderer.invoke('git:stage', cwd, paths) as Promise<GitWriteResult>,
+    unstage: (cwd: string, paths: string[]) => ipcRenderer.invoke('git:unstage', cwd, paths) as Promise<GitWriteResult>,
+    commit: (cwd: string, message: string, options?: GitCommitOptions) => ipcRenderer.invoke('git:commit', cwd, message, options) as Promise<GitCommitResult>,
   },
   // Phase 3 Tα1 scaffold (T0155) — simple-git backed channels for the new Git Graph panel
   gitScaffold: {

@@ -217,3 +217,11 @@ T1151（2026-12-20）把 CLAUDE.md 對應小節瘦身到摘要。下列是瘦身
 - 草稿誤判（T1125 / BUG-278，D898–D901）：選單內輸入在選單關閉（最後一下 Enter / Esc / 點擊）時清掉（`settleMenuDraft`）；滑鼠按下、焦點等終端自己的寫入不設 / 不清草稿、不消耗調查紀錄（`onTerminalReply`）；調查鍵以 `surveyKeyOf` 比對；Backspace / Delete / Ctrl+U / Esc Esc 推算刪到空 → 沒有草稿（`trackDraft(..., { edit: true })`），之後連續 `NOTIFY_HOLD_DRAFT_EMPTIED_QUIET_MS` = 5 s 無輸入才放行；塔台分頁橫條 `NotifyHoldBanner` 與「我沒在輸入」（`terminal:notify-hold-report-false-draft` → `reportFalseDraft`，寫 `[notify-hold] CHECKPOINT false-draft …`；🔴 不是 helper channel，只記類別與數字）。見 docs「卡住時的標示與「我沒在輸入」（T1125）」。
 - 回答早於選單出現（T1126 / BUG-279，D904）：(a) 視窗對回合中的塔台附上題目首見至今的毫秒數與有無選項（`questions`，preload `answerWithQuestions` / `menuHintWithQuestions`），有選項、首見 < `NOTIFY_HOLD_FRESH_QUESTION_MS`、不在 `menu_open` 的回答照 T1021 扣住（`freshPendingFor`）；(b) hook `ask-user-question` 多回報 header 的題號（`menuIds`），選單每題都在 `NOTIFY_HOLD_ANSWERED_MENU_MS` 內從待辦分頁送出過、沒有待送 / 草稿 / 使用者操作 → 送一個 Esc、不重送（`considerAnsweredMenu`）。🔴 只用時間長度、不比兩邊時鐘；沒帶新欄位逐字照舊；只限回答。見 [docs](docs/agent-guide/tower-inbox.md)「回答早於選單出現」。
 - 多行回答（T1129）：`enqueueAnswer` 收 `\n` 連接的多行回答為**一筆**（一個 Enter），送出時寫成 bracketed paste（`ESC[200~` ＋ 各行以 `\r` 連接 ＋ `ESC[201~`）；只在 `PtyManager.isBracketedPasteOn` 為 true（`BracketedPasteTracker` 唯讀掃輸出的 DECSET 2004）時收，否則 `multiline-unsupported`（對外 `invalid`），送出前已關 → 原位拆成逐行（`splitIntoLines`）。🔴 絕不把含換行的原始文字寫進 PTY；保留 / Esc 從嚴（任一行要保留 → 整則保留；Esc 要每一行都 `esc`，`menuEscDecisionForLines`）、重複逐行判斷；單行逐字不變。判斷表見 [docs](docs/agent-guide/notify-hold.md)「多行回答（T1129）」。
+
+## CLAUDE.md 原文（T1202 移出）
+
+> T1202（CLAUDE.md 新增「Git 面板的寫入操作」一節時，為維持 ≤ 100,000 字元）把下列一行改寫成較短的版本（🔴 規則都留在 CLAUDE.md），原文逐字保留於此。
+
+### 塔台等使用者回答時保留 Worker 通知（T0788 / BUG-196，D227）
+
+- 選單開著時的回答（T0965 / BUG-236）：契約 2 塔台的 AskUserQuestion 選單開著時，待辦分頁的回答保留，安靜後送一個 Esc、PTY 有回應才送文字；🔴 只限回答，Worker 通知與 `permission` / `elicitation` / `input` 不送 Esc；唯一實作 `considerMenuEsc`（`electron/notify-hold.ts`）。T0968：回答帶 `menu`、與 `menu_open` 對得上才送 Esc（`menuEscDecision`、`parseMenuOpen`）；T0971：提示行經唯讀 proxied `tower-inbox:menu-hint`（`menuEscPreview`，🔴 非 helper channel、renderer 不比時間），`menu_open.ids` 部分無效 → 整個無效（🔴 保留）；T1021 / BUG-250：選單將開時回答也保留（`menuPendingFor`；🔴 只限回答）。見 [docs](docs/agent-guide/tower-inbox.md)「選單交接：讀 CT 6.4.0 的 `menu_open`（T0968）」。

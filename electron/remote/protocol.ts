@@ -63,6 +63,8 @@ export const PROXIED_CHANNELS = new Set([
   'github:pr-comment', 'github:issue-comment',
   // Git
   'git:branch', 'git:log', 'git:diff', 'git:diff-files', 'git:status', 'git:get-github-url', 'git:getRoot',
+  // T1202 (PLAN-081 route C): ported VS Code git.ts — status with index / worktree apart, and writes
+  'git:changes', 'git:stage', 'git:unstage', 'git:commit',
   // Git scaffold (simple-git backed, T0155) — bridged alongside legacy git:* channels
   'git-scaffold:healthCheck', 'git-scaffold:getRepoInfo', 'git-scaffold:listCommits',
   // FS

@@ -767,7 +767,36 @@
     "justNow": "刚才",
     "minutesAgo": "{{count}} 分钟前",
     "hoursAgo": "{{count}} 小时前",
-    "daysAgo": "{{count}} 天前"
+    "daysAgo": "{{count}} 天前",
+    "write": {
+      "staged": "已暂存",
+      "changes": "更改",
+      "nothingStaged": "没有已暂存的文件",
+      "stage": "暂存",
+      "unstage": "取消暂存",
+      "stageFile": "暂存 {{file}}",
+      "unstageFile": "取消暂存 {{file}}",
+      "messageLabel": "提交信息",
+      "messagePlaceholder": "提交信息（Ctrl+Enter 提交）",
+      "commit": "提交",
+      "commitHint": "提交已暂存的文件（Ctrl+Enter）",
+      "working": "处理中…",
+      "amend": "修改上一次提交",
+      "amendHint": "修改上一次提交（信息留空则沿用原信息）",
+      "committed": "已提交 {{hash}}",
+      "limitHit": "只列出前 5,000 条更改。",
+      "unsupported": "这台主机的 bat-server 不支持 Git 写入（更新 server 后才能暂存和提交）。下方列表为只读。",
+      "unsupportedShort": "这台主机的 bat-server 不支持",
+      "error": {
+        "INVALID_ARGS": "请求格式不正确。",
+        "FORBIDDEN": "不允许此操作。",
+        "NOT_A_REPO": "不是 Git 仓库。",
+        "PATH_OUTSIDE_REPO": "有文件不在此仓库内。",
+        "EMPTY_MESSAGE": "请输入提交信息。",
+        "TIMEOUT": "git 执行时间过长，已停止。",
+        "GIT_ERROR": "git 执行失败。"
+      }
+    }
   },
   "gitGraph": {
     "title": "Git 图谱",

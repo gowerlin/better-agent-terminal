@@ -72,11 +72,13 @@ function setup(overrides: Partial<GitHandlerDeps> & { version?: string; versionT
 }
 
 describe('registerGitHandlers', () => {
-  it('registers the 21 worktree / git / git-scaffold / github channels', () => {
+  // T1202: + git:changes / git:stage / git:unstage / git:commit (Git panel writes, ported VS Code git.ts)
+  it('registers the 25 worktree / git / git-scaffold / github channels', () => {
     const { handlers } = setup({ spawn: fakeSpawn(0).spawn })
     expect([...handlers.keys()].sort()).toEqual([
       'git-scaffold:getRepoInfo', 'git-scaffold:healthCheck', 'git-scaffold:listCommits',
-      'git:branch', 'git:diff', 'git:diff-files', 'git:get-github-url', 'git:getRoot', 'git:log', 'git:status',
+      'git:branch', 'git:changes', 'git:commit', 'git:diff', 'git:diff-files', 'git:get-github-url', 'git:getRoot', 'git:log',
+      'git:stage', 'git:status', 'git:unstage',
       'github:check-cli', 'github:issue-comment', 'github:issue-list', 'github:issue-view',
       'github:pr-comment', 'github:pr-list', 'github:pr-view',
       'worktree:create', 'worktree:rehydrate', 'worktree:remove', 'worktree:status',
