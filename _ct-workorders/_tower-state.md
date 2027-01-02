@@ -4,7 +4,7 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2027-01-02T23:24:27+08:00"
+updated_at: "2027-01-02T23:25:26+08:00"
 session: "2027-01-02 23:24 第一百八十九 session：T1217～T1220 全部 DONE；U-321：A → T1220 進 main `fb1a2897`、BUG-292 FIXED（D1193）；U-322：A → main 已有產品變更，T1218 與 T1219 一起由合併工單 T1221（模式 ②，API 3.27）合併（D1194）"
 next_ids:
   workorder: "T1222"
@@ -140,6 +140,7 @@ reminders:
 - 19:40 T1219 收單 DONE（`ct/T1219` `3d6f80ce`，API USD 5.75）→ D1192：與 `ct-merge/T1220` 預測無衝突；U-321：A 之後派合併工單 T1221（模式 ②，API 3.27）合併 T1219；Worker 分頁 `--worktree keep` 回收
 - 23:23 U-321：A → D1193：`main` 自 `33731cb1` 只在 `_ct-workorders/**` 前進 → 第 5 步在整合 worktree 把 `main` 合進 `ct-merge/T1220`（`fb1a2897`，產品樹同 `dbcb3089`）→ `--ff-only` 成功，`main` = `fb1a2897`（第 ④ 步 OK）；整合 worktree detach；T1220 worktree 已移除（無 `--force`）；BUG-292 → FIXED；分支 `ct/T1220`、`ct-merge/T1220` 保留
 - 23:24 U-322：A → D1194：T1220 進 main 後 `main` 相對 T1218 的 base 多了產品檔，依第 5 步模式 ① 改派模式 ②；與 T1219 合成一張合併工單 T1221（`merges: [T1219, T1218]`，分支 `ct-merge/T1219`，base `fb1a2897`，API 3.27，`merge-tree` 兩張都預測無衝突）；`ct-merge/T1218` `a0595f5d` 作廢保留
+- 23:25 派 T1221（`--mode yolo --no-interactive --agent claude-cli --credit api --max-budget-usd 3.27`，主 checkout，`started: 2027-01-02T15:25:26Z`）；派工前 `bat_whoami` 估計剩 USD 29.02
 
 #### 過去的 session
 - 🗼 **01-02 16:48 塔台**：CT 6.16.0；Claude Code；session `d5ba7f1e…`；D1171～D1187
