@@ -631,6 +631,74 @@
   border-bottom: 1px solid var(--border-color);
 }
 
+/* T1211: merge conflicts — the line above the lists, the Merge Conflicts list and the row marks */
+.git-conflict-bar {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  font-size: 11px;
+  color: var(--text-primary);
+  background: rgba(244, 67, 54, 0.08);
+  border-bottom: 1px solid var(--border-color);
+  border-left: 2px solid #f44336;
+}
+
+.git-conflict-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.git-conflict-bar-text {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.git-conflict-open-btn {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-size: 11px;
+  border: 1px solid var(--border-color);
+  border-radius: 3px;
+  background: var(--bg-secondary, transparent);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.git-conflict-open-btn:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.git-conflict-open-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.git-conflict-bar-remote {
+  color: var(--text-secondary);
+}
+
+.git-change-group-header.git-change-group-conflicts {
+  color: #f44336;
+}
+
+.git-file-status.git-file-status-conflict {
+  color: #f44336;
+}
+
+.git-conflict-badge {
+  flex-shrink: 0;
+  padding: 0 4px;
+  font-size: 9px;
+  line-height: 14px;
+  border-radius: 3px;
+  color: #f44336;
+  border: 1px solid rgba(244, 67, 54, 0.6);
+}
+
 /* Column 3: Diff view */
 .git-diff-view {
   flex: 1;

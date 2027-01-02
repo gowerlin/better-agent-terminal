@@ -5,10 +5,16 @@
  *
  * A host without the channels (a bat-server older than T1202: `No handler`) → the lists stay read-only
  * (the old status list, `fallbackFiles`) and the commit box is disabled with the reason.
+ *
+ * T1211: files with a merge conflict get their own "Merge Conflicts" list (marked `!` + "Conflict", the
+ * hint on hover) and a line above the lists with "Open in VS Code" (`GitConflictBar`); checking a
+ * conflicted file still stages it (`git add` = mark resolved), as before. Untracked files keep `U`
+ * with their own hover text, so the two are not confused.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { canCommit, gitWriteErrorText, groupChanges, isWriteUnsupported, type GitChangeRow } from './git-changes-model'
+import { canCommit, gitWriteErrorText, groupChanges, isConflictCode, isWriteUnsupported, type GitChangeRow } from './git-changes-model'
+import { GitConflictBar } from './GitConflictBar'
 import type { GitChangeEntry, GitWriteFailure } from './git-write-types'
 
 interface LegacyStatusEntry {
@@ -133,12 +139,32 @@ export function WorkingChangesPanel({
   }, [amend, cwd, message, onCommitted, run, t])
 
   const writable = support === 'ready'
+  const conflictCount = support === 'ready'
+    ? groups.conflicts.length
+    : support === 'unsupported' ? fallbackFiles.filter(f => isConflictCode(f.status)).length : 0
   const commitEnabled = writable && !busy && canCommit(groups.staged.length, message, amend)
+
+  /** T1211: the status letter — conflict `!` in its own color, untracked `U` with its own hover text. */
+  const renderStatus = (row: GitChangeRow) => {
+    if (row.conflict) {
+      return (
+        <span className="git-file-status git-file-status-conflict" title={t('git.write.conflictStatus', { code: row.conflict })}>!</span>
+      )
+    }
+    return (
+      <span
+        className="git-file-status"
+        style={{ color: statusColor(row.status === 'U' ? '??' : row.status) }}
+        title={row.status === 'U' ? t('git.write.untrackedStatus') : undefined}
+      >{row.status}</span>
+    )
+  }
 
   const renderRow = (row: GitChangeRow, checked: boolean) => (
     <div
       key={row.key}
-      className={`git-file-item git-change-item ${selectedFile === row.path ? 'active' : ''}`}
+      className={`git-file-item git-change-item ${row.conflict ? 'git-change-conflict' : ''} ${selectedFile === row.path ? 'active' : ''}`}
+      title={row.conflict ? t('git.write.conflictHint') : undefined}
       onClick={() => onSelectFile(row.path)}
     >
       <input
@@ -151,34 +177,54 @@ export function WorkingChangesPanel({
         onClick={e => e.stopPropagation()}
         onChange={() => toggle(row, !checked)}
       />
-      <span className="git-file-status" style={{ color: statusColor(row.status === 'U' ? '??' : row.status) }}>{row.status}</span>
+      {renderStatus(row)}
       <span className="git-file-name" title={row.path}>{fileName(row.path)}</span>
+      {row.conflict && <span className="git-conflict-badge">{t('git.write.conflictBadge')}</span>}
       <span className="git-file-path" title={row.path}>{dirName(row.path)}</span>
     </div>
   )
 
   return (
     <div className="git-working-changes">
+      {conflictCount > 0 && <GitConflictBar cwd={cwd} count={conflictCount} />}
       <div className="git-file-list-items">
         {support === 'checking' && <div className="git-col-placeholder">{t('common.loading')}</div>}
         {support === 'unsupported' && (
           <>
             <div className="git-write-note" role="note">{t('git.write.unsupported')}</div>
-            {fallbackFiles.map(f => (
-              <div
-                key={f.file}
-                className={`git-file-item ${selectedFile === f.file ? 'active' : ''}`}
-                onClick={() => onSelectFile(f.file)}
-              >
-                <span className="git-file-status" style={{ color: statusColor(f.status) }}>{f.status}</span>
-                <span className="git-file-name" title={f.file}>{fileName(f.file)}</span>
-                <span className="git-file-path" title={f.file}>{dirName(f.file)}</span>
-              </div>
-            ))}
+            {fallbackFiles.map(f => {
+              const conflict = isConflictCode(f.status)
+              return (
+                <div
+                  key={f.file}
+                  className={`git-file-item ${conflict ? 'git-change-conflict' : ''} ${selectedFile === f.file ? 'active' : ''}`}
+                  title={conflict ? t('git.write.conflictHint') : undefined}
+                  onClick={() => onSelectFile(f.file)}
+                >
+                  <span
+                    className={`git-file-status ${conflict ? 'git-file-status-conflict' : ''}`}
+                    style={conflict ? undefined : { color: statusColor(f.status) }}
+                    title={conflict ? t('git.write.conflictStatus', { code: f.status }) : undefined}
+                  >{f.status}</span>
+                  <span className="git-file-name" title={f.file}>{fileName(f.file)}</span>
+                  {conflict && <span className="git-conflict-badge">{t('git.write.conflictBadge')}</span>}
+                  <span className="git-file-path" title={f.file}>{dirName(f.file)}</span>
+                </div>
+              )
+            })}
           </>
         )}
         {support === 'ready' && (
           <>
+            {groups.conflicts.length > 0 && (
+              <>
+                <div className="git-change-group-header git-change-group-conflicts">
+                  <span>{t('git.write.conflicts')}</span>
+                  <span className="git-file-count">{groups.conflicts.length}</span>
+                </div>
+                {groups.conflicts.map(row => renderRow(row, false))}
+              </>
+            )}
             <div className="git-change-group-header">
               <span>{t('git.write.staged')}</span>
               <span className="git-file-count">{groups.staged.length}</span>
