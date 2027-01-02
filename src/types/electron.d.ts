@@ -1,5 +1,5 @@
 import type { CreatePtyOptions, CtWorktreeInfo, PtyCreateResult, PtyReplayBuffer } from './index'
-import type { GitAbortKind, GitChangesResult, GitAiCommitMessageResult, GitCommitContextResult, GitCommitOptions, GitCommitResult, GitDiffSide, GitFileDiffResult, GitPullOptions, GitPushOptions, GitRemoteOpOptions, GitRemoteOpResult, GitRemoteProgress, GitSyncStateResult, GitWriteResult } from '../components/git-panel/git-write-types'
+import type { GitAbortKind, GitChangesResult, GitAiCommitMessageResult, GitCommitContextResult, GitCommitOptions, GitCommitResult, GitDiffSide, GitFileDiffResult, GitLineSelection, GitPullOptions, GitPushOptions, GitRemoteOpOptions, GitRemoteOpResult, GitRemoteProgress, GitSyncStateResult, GitWriteResult } from '../components/git-panel/git-write-types'
 import type { WslEnvApplyItemId, WslEnvApplyResult, WslFacts } from '../components/setup-wizard/wsl-env-plan'
 import type {
   WhisperModelSize,
@@ -427,6 +427,8 @@ interface ElectronAPI {
     getFileDiff: (cwd: string, path: string, side: GitDiffSide) => Promise<GitFileDiffResult>
     /** T1213: stage (`unstaged`) / unstage (`staged`) whole hunks by index; `diffId` from `getFileDiff` (`STALE` when it changed). */
     stageHunks: (cwd: string, path: string, side: GitDiffSide, diffId: string, hunks: number[]) => Promise<GitWriteResult>
+    /** T1219: stage / unstage single `+` / `-` lines (indexes in `getFileDiff`'s hunks); older bat-server: `No handler`. */
+    stageLines: (cwd: string, path: string, side: GitDiffSide, diffId: string, selection: GitLineSelection[]) => Promise<GitWriteResult>
     /** T1202: `git commit --file -` (message on stdin), optionally `--amend`. */
     commit: (cwd: string, message: string, options?: GitCommitOptions) => Promise<GitCommitResult>
     /** T1214: staged numstat + cut staged diff + recent subjects, read on the host; older bat-server: `No handler`. */

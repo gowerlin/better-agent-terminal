@@ -64,6 +64,7 @@ export const PATH_ARG_SCHEMA: Readonly<Record<string, PathArgSchema>> = {
   // (the same on client and server), the rest are an enum, a hash and numbers; the result has no path.
   'git:file-diff': 'first-string',
   'git:stage-hunks': 'first-string',
+  'git:stage-lines': 'first-string', // T1219: (cwd, path, side, diffId, selection) — same as stage-hunks
   'git:commit-context': 'first-string', // T1214
   'image:read-as-data-url': 'first-string',
   'pty:create': 'pty-create',
