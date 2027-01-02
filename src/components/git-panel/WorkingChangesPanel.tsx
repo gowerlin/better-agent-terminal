@@ -13,11 +13,15 @@
  *
  * T1213: a click in Staged / Changes passes its side (`staged` / `unstaged`) so the panel shows that side's
  * diff with hunk buttons (HunkDiffView); a conflicted file passes no side (old diff, no hunk stage).
+ *
+ * T1214: "AI message" left of the commit button (AiCommitMessageButton) fills the commit box — never commits;
+ * while it runs the commit box and the commit button are disabled.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { canCommit, gitWriteErrorText, groupChanges, isConflictCode, isWriteUnsupported, type GitChangeRow } from './git-changes-model'
 import { GitConflictBar } from './GitConflictBar'
+import { AiCommitMessageButton } from './AiCommitMessageButton'
 import type { GitChangeEntry, GitDiffSide, GitWriteFailure } from './git-write-types'
 
 interface LegacyStatusEntry {
@@ -65,6 +69,7 @@ export function WorkingChangesPanel({
   const [notice, setNotice] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const [amend, setAmend] = useState(false)
+  const [aiRunning, setAiRunning] = useState(false)
   const alive = useRef(true)
 
   useEffect(() => {
@@ -157,7 +162,15 @@ export function WorkingChangesPanel({
   const conflictCount = support === 'ready'
     ? groups.conflicts.length
     : support === 'unsupported' ? fallbackFiles.filter(f => isConflictCode(f.status)).length : 0
-  const commitEnabled = writable && !busy && canCommit(groups.staged.length, message, amend)
+  const commitEnabled = writable && !busy && !aiRunning && canCommit(groups.staged.length, message, amend)
+  const fillAiMessage = useCallback((text: string) => {
+    setMessage(text)
+    setNotice(null)
+  }, [])
+  const showAiError = useCallback((text: string | null) => {
+    setError(text)
+    if (text) setNotice(null)
+  }, [])
 
   /** T1211: the status letter — conflict `!` in its own color, untracked `U` with its own hover text. */
   const renderStatus = (row: GitChangeRow) => {
@@ -260,7 +273,7 @@ export function WorkingChangesPanel({
         <textarea
           className="git-commit-input"
           value={message}
-          disabled={!writable || busy}
+          disabled={!writable || busy || aiRunning}
           placeholder={writable ? t('git.write.messagePlaceholder') : t('git.write.unsupportedShort')}
           aria-label={t('git.write.messageLabel')}
           rows={3}
@@ -277,6 +290,15 @@ export function WorkingChangesPanel({
             <input type="checkbox" checked={amend} disabled={!writable || busy} onChange={e => setAmend(e.target.checked)} />
             {t('git.write.amend')}
           </label>
+          <AiCommitMessageButton
+            cwd={cwd}
+            stagedCount={writable ? groups.staged.length : 0}
+            busy={!writable || busy}
+            currentMessage={message}
+            onFill={fillAiMessage}
+            onRunningChange={setAiRunning}
+            onError={showAiError}
+          />
           <button
             type="button"
             className="git-commit-btn"

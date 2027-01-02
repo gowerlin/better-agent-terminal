@@ -812,6 +812,29 @@
         "NOT_FOUND": "The operation has already ended.",
         "STALE": "The file changed since the diff was read.",
         "WHOLE_FILE_ONLY": "This file can only be staged / unstaged as a whole."
+      },
+      "ai": {
+        "button": "AI message",
+        "hint": "Write a commit message from the staged changes with Claude (your subscription, Haiku). The staged diff is sent to Claude. Fills the box; does not commit.",
+        "nothingStaged": "Stage files first to write a message with AI",
+        "unsupported": "This host's BAT is too old for AI commit messages (update bat-server)",
+        "running": "Writing a message…",
+        "replaceConfirm": "Replace the text in the commit box with an AI message?",
+        "replace": "Replace",
+        "keep": "Keep mine",
+        "error": {
+          "INVALID_ARGS": "AI message: invalid request",
+          "FORBIDDEN": "AI message: not allowed from this window",
+          "NOTHING_STAGED": "AI message: nothing is staged",
+          "BUSY": "AI message: a message is already being written",
+          "CANCELLED": "AI message cancelled",
+          "TIMEOUT": "AI message: Claude did not answer in time",
+          "EMPTY_RESULT": "AI message: Claude returned no text",
+          "CLAUDE_ERROR": "AI message failed: {{detail}}",
+          "auth": "AI message: Claude is not signed in. Sign in once in a Claude tab (/login), then try again.",
+          "limit": "AI message: Claude usage limit reached; try again later.",
+          "cliTooOld": "AI message: the Claude CLI is too old for this model (needs {{version}} or newer)."
+        }
       }
     },
     "remote": {

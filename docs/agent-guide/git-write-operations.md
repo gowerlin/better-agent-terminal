@@ -348,6 +348,59 @@ T1212 另外的改動（檔內以 `BAT (T1212)` 標示）：
 - `update-index --cacheinfo` 寫的項目沒有 stat 資訊，下一次 `git status` 會重新比對內容（結果正確、稍慢一次）。
 - 沒有實機與 e2e 驗證（工單範圍）；遠端只靠 channel 配置與 path-aware 的測試。
 
+## AI 產生 commit 訊息（T1214）
+
+提交按鈕左邊的「✨ AI 訊息」：依已暫存（staged）的內容，用 Claude 產生一則跟這個 repo 最近 commit 風格一致的訊息，**填進提交框、不送出**，使用者修改後自己按提交。本機與遠端視窗（WSL / SSH / Docker）都能用（D1180）。
+
+> 🔴 **隱私**：按下後，已暫存的 diff（截斷、遮罩後）、檔名與最近 20 則 commit 標題會送給 Claude（你的訂閱帳號，跟 Claude 面板同一個登入）。只用在這一次請求，不存檔、不寫日誌、不進 settings。
+
+### 必守規則（T1214）
+
+- 🔴 帳號：跟 Claude 面板相同的訂閱登入（`resolveClaudeRuntime(getRuntimeSettingsSnapshot())` → 內嵌 / 系統 claude）；**不讀、不注入 API 額度 key**（`sdkSpawnEnv` 不帶 `apiKey`、不走 `creditEnv`，source guard）。模型固定 `claude-haiku-5-5`（`GIT_AI_MODEL`）。
+- 🔴 一次性、無工具：`maxTurns: 1`、`tools: []`、`allowedTools: []`、`canUseTool` 一律 deny、`mcpServers: {}`＋`strictMcpConfig: true`（不載入 BAT MCP 與使用者 MCP）、`plugins: []`、`skills: []`、`settingSources: []`（不載入使用者 / 專案設定、hooks、CLAUDE.md）、`persistSession: false`、`thinking: disabled`、自訂 `systemPrompt`、`cwd` = 每次新建的暫存目錄（`bat-git-ai-*`，結束即刪，不是 repo）。不建立 Claude 面板 session、不出現在分頁 / 待辦、不算 Worker。
+- 🔴 `ELECTRON_RUN_AS_NODE` 只經 SDK `options.env`（`sdkSpawnEnv(runtime, { electronRunAsNode })`），不寫全域 `process.env`。
+- 🔴 diff 與 commit 標題送出前經 `redactTerminalSecrets` 遮罩；錯誤的 `detail` 也遮罩並截到 600 字。
+- 🔴 日誌只有一行 `[git-ai] commit-message <ms>ms <result> bytes=<送出的 diff UTF-8 位元組數> truncated=<bool>`（host 另有 `[git-write] commit-context files=<n> <ms>ms <result>`）；不記 diff、標題、路徑、產生的訊息；Claude CLI 的 stderr 只留給錯誤 detail，不寫日誌。
+- 🔴 畫面：只填入提交框，不呼叫 `git:commit`、不勾 amend；提交框已有文字時先**頁內**確認（「取代」/「保留原文」，不用 `window.confirm`、不開 Dialog），保留就不送任何請求。產生中提交框與提交鈕停用，可按「取消」。
+
+### Channel 與 IPC（T1214）
+
+| 名稱 | 在哪裡跑 | 形狀 |
+|---|---|---|
+| `git:commit-context(cwd)` | **host**（proxied、`path-aware` `first-string`、headless 上線；不進 `HELPER_CHANNEL_ROLES`，handler 拒 `ctx.helper`） | `{ ok: true, files: { path, added, deleted, binary }[], filesTruncated, diff, truncated, recentSubjects: string[] }` 或 `GitWriteFailure` |
+| `git-ai:commit-message(requestId, context)` | **本機主行程**（`ipcMain.handle`，不進 `registerHandler` / `PROXIED_CHANNELS` / `HELPER_CHANNEL_ROLES`） | `{ ok: true, message }` 或 `{ ok: false, code, detail? }`；`code` = `INVALID_ARGS` / `FORBIDDEN` / `NOTHING_STAGED` / `BUSY` / `CANCELLED` / `TIMEOUT` / `EMPTY_RESULT` / `CLAUDE_ERROR` |
+| `git-ai:cancel(requestId)` | 本機主行程 | `true` = 結束了該視窗這個 id 的請求 |
+
+- 流程：視窗先在自己的 host 讀 `git:commit-context`（遠端視窗讀遠端 repo），再把結果交給本機 `git-ai:commit-message`；Claude 一律在本機主行程跑。
+- `requestId` 須符合 `/^[A-Za-z0-9_-]{8,64}$/`；每個視窗（`webContents.id`）同時只有一個請求（第二個回 `BUSY`）；取消只認發起的視窗；視窗關閉時結束它的請求。sender 不是 BAT 視窗 → `FORBIDDEN`。
+- 逾時 `GIT_AI_TIMEOUT_MS` = 60 s（abort SDK，CLI 子程序結束）。
+- 主行程再檢查一次 context 的形狀（diff ≤ 64,000 字、標題 ≤ 20 則各 ≤ 200 字、檔案 ≤ 300 個、路徑無 NUL），不符 `INVALID_ARGS`。
+
+### prompt 組裝（T1214）
+
+- host 讀法：`git --no-optional-locks diff --cached --no-color --no-ext-diff --no-textconv --src-prefix=a/ --dst-prefix=b/`，先 `--numstat -z` 取摘要（二進位 `-\t-` → `binary: true`、rename 取新路徑，最多 `GIT_COMMIT_CONTEXT_MAX_FILES` = 300 個），再讀 diff（超過 `GIT_COMMIT_CONTEXT_READ_MAX_BYTES` = 4 MiB 就不讀，只送摘要、`truncated: true`），截到 `GIT_COMMIT_CONTEXT_DIFF_MAX_CHARS` = 60,000 字（在最後一個換行處切，`truncated: true`）。二進位檔 git 只印一行 `Binary files … differ`。
+- 最近標題：`git log -n 20 --format=%s`（`GIT_COMMIT_CONTEXT_SUBJECTS`），沒有 commit 的 repo 回 `[]`。
+- prompt（`buildCommitMessagePrompt`，`electron/git-commit-message.ts`）：最近標題（當風格範例，沒有時註明）→ staged 檔案清單（`path (+a -d)` / `(binary)`）→ `<diff>…</diff>`（截斷時註明）。system prompt（`GIT_AI_SYSTEM_PROMPT`）要求只輸出訊息、第一行標題約 72 字內、需要時空行加內文、語言 / 語氣 / 格式跟範例一致（不固定 Conventional Commits），不得編造 issue 編號。
+- 回傳文字經 `cleanCommitMessage`：去掉 Markdown code fence 與整段引號、換行統一 `\n`、連續空行收成一個、截到 8,000 字。
+
+### 錯誤顯示（T1214）
+
+- `CLAUDE_ERROR` 的 `detail` 在視窗以 `classifyClaudeError` 判斷 CLI 太舊（顯示需要的版本），再以文字判斷未登入（提示到 Claude 分頁 `/login`）與用量限制；其他顯示第一行（`claudeFailureKind`，`src/components/git-panel/ai-commit-message-model.ts`）。
+- `git:commit-context` 失敗用既有的 `git.write.error.<code>`；`No handler`（舊 bat-server）→ 按鈕停用並說明。preload 沒有 AI API（舊版）也停用。
+
+### 唯一實作（T1214）
+
+- host：`commitContext`、`truncateDiff`、`parseNumstatZ`（`electron/git/vscode-git/bat-git-service.ts`），`registerGitHandlers` 的 `git:commit-context`（`electron/handlers/git.ts`）。
+- 本機：`createCommitMessageGenerator` / `buildCommitMessagePrompt` / `sanitizeCommitContext` / `cleanCommitMessage` / `formatGitAiLog`（`electron/git-commit-message.ts`，不 import electron），`main.ts` 只接線（`git-ai:*`）。
+- 畫面：`AiCommitMessageButton.tsx`、`ai-commit-message-model.ts`（`src/components/git-panel/`），`WorkingChangesPanel.tsx` 放在提交按鈕左邊；字串 `git.write.ai.*`（三語系）。
+
+### 已知限制（T1214）
+
+- 沒有實測真的 Claude 呼叫（測試一律用假 SDK）與遠端實機；產生品質、Haiku 對中文 repo 風格的模仿程度未驗證。
+- 大於 60,000 字的 diff 只送前段，訊息可能只描述前面的檔案（檔案清單仍完整到 300 個）。
+- 遮罩只涵蓋 `redactTerminalSecrets` 認得的形狀；其他機密字串會照原樣送出（使用者按下前應知道 diff 會送出，見上方隱私說明）。
+- 每次請求都新啟動一個 claude CLI 子程序（數秒啟動時間）。
+
 ## 之後怎麼跟上游
 
 1. 每季（或遇到 git 行為問題時）看上游 `extensions/git/src/git.ts` 自 `3d82c900` 以來的變更：`git log 3d82c900..main -- extensions/git/src/git.ts extensions/git/src/util.ts`（sparse / shallow clone 到系統暫存目錄，不執行任何 script）。
@@ -370,3 +423,6 @@ T1212 另外的改動（檔內以 `BAT (T1212)` 標示）：
 - `electron/__tests__/git-hunk-stage.test.ts`（T1213）：`parseGitDiff` / `rebuildBlob` 的手寫 diff 案例（見〈逐段 stage / unstage（T1213）〉的測試對照）。
 - `electron/__tests__/git-hunk-stage-handlers.test.ts`（T1213）：暫存目錄真 git repo 跑 T1210 §4.3 全部案例與「只能整檔」的判斷；channel 配置（proxied、path-aware、headless 上線、不進 `HELPER_CHANNEL_ROLES`）、helper 被拒、`[git-write]` 行不含路徑。
 - `src/components/__tests__/git-panel-hunk-t1213.test.tsx`：兩側各自的 diff、按鈕參數、成功後重讀、`STALE`、只能整檔、舊 server、衝突檔維持舊 diff。
+- `electron/__tests__/git-commit-context-handlers.test.ts`（T1214）：暫存目錄真 git repo — channel 配置（proxied、path-aware、headless 上線、不進 `HELPER_CHANNEL_ROLES`，`git-ai:*` 不 proxied）、helper 被拒、非 repo、沒有 staged、文字＋二進位＋rename 的摘要、只含 staged（未暫存的不送）、無色碼、沒有 commit 的 repo、超過上限截斷在換行處、`[git-write] commit-context` 行；`truncateDiff` / `parseNumstatZ`。
+- `electron/__tests__/git-commit-message.test.ts`（T1214，假 SDK，🔴 不呼叫真的 Claude）：prompt（範例標題、檔案清單、截斷註明、diff 與標題遮罩）、SDK 選項（無工具、`maxTurns: 1`、`settingSources: []`、暫存 cwd、Haiku、env 只經 `spawnEnv` 且不帶 API key、`canUseTool` deny）、錯誤結果（遮罩的 detail）、空回覆、逾時、取消（只認發起的視窗與 id）、`BUSY`、`disposeOwner`、日誌行不含訊息與路徑；source guard（不寫全域 `process.env`、不 import electron、main.ts 只用 `ipcMain.handle`）。
+- `src/components/__tests__/git-panel-ai-commit-t1214.test.tsx`：填入不送出、amend 不動、沒有 staged / 舊 server / 舊 preload 停用、已有文字時頁內確認（保留 / 取代，不用 `window.confirm`）、產生中停用提交框與提交鈕、取消、錯誤顯示（未登入、CLI 太舊、context 失敗）、既有 Ctrl+Enter 提交不變。

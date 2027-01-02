@@ -3,7 +3,7 @@ import type { CreatePtyOptions, CtWorktreeInfo } from '../src/types'
 import type { FileEntry, FsReaddirOptions, RawFileEntry } from '../src/types/file'
 import { withPathKeys } from '../src/utils/filePathKey'
 import type { ParseWarning } from '../src/utils/ct-frontmatter'
-import type { GitAbortKind, GitChangesResult, GitCommitOptions, GitCommitResult, GitDiffSide, GitFileDiffResult, GitPullOptions, GitPushOptions, GitRemoteOpOptions, GitRemoteOpResult, GitRemoteProgress, GitSyncStateResult, GitWriteResult } from '../src/components/git-panel/git-write-types'
+import type { GitAbortKind, GitChangesResult, GitAiCommitMessageResult, GitCommitContextResult, GitCommitOptions, GitCommitResult, GitDiffSide, GitFileDiffResult, GitPullOptions, GitPushOptions, GitRemoteOpOptions, GitRemoteOpResult, GitRemoteProgress, GitSyncStateResult, GitWriteResult } from '../src/components/git-panel/git-write-types'
 import type { CtConfigSources, CtConfigUpdateRequest, CtConfigUpdateResult } from '../src/types/ct-config-sources'
 import type { ControlTowerPromptRequest, ControlTowerPromptResult } from '../src/types/ct-dispatch-prompt'
 import type { PanelDispatchAnswer, PanelDispatchRequest } from '../src/types/panel-dispatch'
@@ -635,6 +635,10 @@ const electronAPI = {
     getFileDiff: (cwd: string, path: string, side: GitDiffSide) => ipcRenderer.invoke('git:file-diff', cwd, path, side) as Promise<GitFileDiffResult>,
     stageHunks: (cwd: string, path: string, side: GitDiffSide, diffId: string, hunks: number[]) => ipcRenderer.invoke('git:stage-hunks', cwd, path, side, diffId, hunks) as Promise<GitWriteResult>,
     commit: (cwd: string, message: string, options?: GitCommitOptions) => ipcRenderer.invoke('git:commit', cwd, message, options) as Promise<GitCommitResult>,
+    // T1214 (PLAN-081): AI commit message — the input is read on the host (proxied); Claude runs in the local main process
+    getCommitContext: (cwd: string) => ipcRenderer.invoke('git:commit-context', cwd) as Promise<GitCommitContextResult>,
+    aiCommitMessage: (requestId: string, context: GitCommitContextResult) => ipcRenderer.invoke('git-ai:commit-message', requestId, context) as Promise<GitAiCommitMessageResult>,
+    cancelAiCommitMessage: (requestId: string) => ipcRenderer.invoke('git-ai:cancel', requestId) as Promise<boolean>,
     // T1212 (PLAN-081): fetch / pull / push with the refusing askpass; progress is polled by the window that started it
     getSyncState: (cwd: string) => ipcRenderer.invoke('git:sync-state', cwd) as Promise<GitSyncStateResult>,
     fetch: (cwd: string, options: GitRemoteOpOptions) => ipcRenderer.invoke('git:fetch', cwd, options) as Promise<GitRemoteOpResult>,

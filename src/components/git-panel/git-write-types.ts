@@ -205,3 +205,52 @@ export type GitFileDiffResult =
       wholeFileOnly: GitWholeFileReason | null
     }
   | GitWriteFailure
+
+/**
+ * T1214 (PLAN-081): `git:commit-context(cwd)` — what the AI commit message is made from, read on the host
+ * (so a remote window works too). `files` = `git diff --cached --numstat` (binary: `binary: true`, counts 0);
+ * `diff` = the staged diff (`--no-color --no-ext-diff --no-textconv`), cut at a line boundary to the host's limit
+ * (`truncated: true` then, or when the diff was too large to read at all: `diff` is ''); `recentSubjects` = the
+ * subjects of the last commits (newest first; [] in a repository without commits). Used for one request only.
+ */
+export interface GitCommitContextFile {
+  path: string
+  added: number
+  deleted: number
+  binary: boolean
+}
+
+export type GitCommitContextResult =
+  | {
+      ok: true
+      files: GitCommitContextFile[]
+      /** More staged files than `files` lists. */
+      filesTruncated: boolean
+      diff: string
+      truncated: boolean
+      recentSubjects: string[]
+    }
+  | GitWriteFailure
+
+/**
+ * T1214: the local IPC `git-ai:commit-message(requestId, context)` — Claude (the user's subscription login,
+ * Haiku) writes a message from a `git:commit-context` result. Runs in the local main process only.
+ */
+export type GitAiCommitMessageCode =
+  | 'INVALID_ARGS'
+  | 'FORBIDDEN'
+  | 'NOTHING_STAGED'
+  | 'BUSY'
+  | 'CANCELLED'
+  | 'TIMEOUT'
+  | 'EMPTY_RESULT'
+  | 'CLAUDE_ERROR'
+
+export type GitAiCommitMessageResult =
+  | { ok: true; message: string }
+  | {
+      ok: false
+      code: GitAiCommitMessageCode
+      /** `CLAUDE_ERROR`: the error text (secrets masked, cut), for `classifyClaudeError` in the window. */
+      detail?: string
+    }

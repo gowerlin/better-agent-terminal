@@ -1,5 +1,5 @@
 import type { CreatePtyOptions, CtWorktreeInfo, PtyCreateResult, PtyReplayBuffer } from './index'
-import type { GitAbortKind, GitChangesResult, GitCommitOptions, GitCommitResult, GitDiffSide, GitFileDiffResult, GitPullOptions, GitPushOptions, GitRemoteOpOptions, GitRemoteOpResult, GitRemoteProgress, GitSyncStateResult, GitWriteResult } from '../components/git-panel/git-write-types'
+import type { GitAbortKind, GitChangesResult, GitAiCommitMessageResult, GitCommitContextResult, GitCommitOptions, GitCommitResult, GitDiffSide, GitFileDiffResult, GitPullOptions, GitPushOptions, GitRemoteOpOptions, GitRemoteOpResult, GitRemoteProgress, GitSyncStateResult, GitWriteResult } from '../components/git-panel/git-write-types'
 import type { WslEnvApplyItemId, WslEnvApplyResult, WslFacts } from '../components/setup-wizard/wsl-env-plan'
 import type {
   WhisperModelSize,
@@ -429,6 +429,12 @@ interface ElectronAPI {
     stageHunks: (cwd: string, path: string, side: GitDiffSide, diffId: string, hunks: number[]) => Promise<GitWriteResult>
     /** T1202: `git commit --file -` (message on stdin), optionally `--amend`. */
     commit: (cwd: string, message: string, options?: GitCommitOptions) => Promise<GitCommitResult>
+    /** T1214: staged numstat + cut staged diff + recent subjects, read on the host; older bat-server: `No handler`. */
+    getCommitContext: (cwd: string) => Promise<GitCommitContextResult>
+    /** T1214: local main process only — Claude (subscription login, Haiku) writes a message from `context`. */
+    aiCommitMessage: (requestId: string, context: GitCommitContextResult) => Promise<GitAiCommitMessageResult>
+    /** T1214: ends the running request of this window with that id (true when one was running). */
+    cancelAiCommitMessage: (requestId: string) => Promise<boolean>
     /** T1212: branch / upstream / remotes / ahead-behind / merge-rebase state (names only, never a URL). */
     getSyncState: (cwd: string) => Promise<GitSyncStateResult>
     /** T1212: `git fetch --progress` with the refusing askpass; idle / total limits; `opId` names it for progress / cancel. */
