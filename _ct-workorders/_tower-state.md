@@ -156,7 +156,7 @@ reminders:
 - 15:38 U-305：A（D1162）：同步 main 後 ff → main = `44d579e9`（含 `5aa734d9`），`ct/T1202`、`ct-merge/T1202` 與 worktree 已刪；本 session 產品改動全部在 main（T1200 / T1202 / T1204 / T1205），未發版、未 push
 - 15:43 push 前掃描：開工條目寫了專案A 真名 → 修正 `07a024ce`、U-306：A（D1163）→ `filter-branch` 改寫 `origin/main..main` 57 個 commit（tip tree 不變、0 命中）；本 session 記錄裡的 SHA 都是舊值，對照表在 D1163
 - 15:46 push `543b0c8f..d560137d`、觸發 pre-release run `53268032972`；16:10 `release` job 建 server-bundle release HTTP 500（GitHub 狀態正常）→ `rerun --failed` → 16:13 全綠；16:09 `v0.8.5-pre.8`（4 檔）、`server-bundle-v0.8.5-pre.8`（7 檔）；更版重點寫入、三文件＋`npm version` `ce7c9390` push；Pages `53270878489` 綠、link-check 1897 / 0、首頁 0.8.5-pre.8（D1164）→ A-70 安裝後派 T1208
-- 16:17 A-70：完成（D1165）：安裝版 helper / exe / `resources/package.json` 皆 0.8.5-pre.8 → 派 T1208（worktree、訂閱）
+- 16:17 A-70：完成（D1165）：安裝版 helper / exe / `resources/package.json` 皆 0.8.5-pre.8 → 派 T1208（worktree、訂閱）；16:17 `started:`（`ct/T1208`，base `4db4d9d4`）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
