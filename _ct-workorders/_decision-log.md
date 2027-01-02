@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1160 | 2027-01-02 | A-69：略過、安排自動驗收 → T1208（PENDING，pre.8 安裝後派：WSL 遠端 Git 寫入＋BUG-291 安裝版） | T1208 / T1202 / BUG-291 |
 | D1159 | 2027-01-02 | U-304：A：T1205 ff 進 main `1077c03b`、清理；派合併工單 T1207 合併 T1202（API 額度） | T1205 / T1206 / T1207 / T1202 |
 | D1158 | 2027-01-02 | T1206 收單 DONE（API USD 1.32）：T1205 合併進 `ct-merge/T1205` `fcd881c9`、驗收全綠；ff 待 U-304 | T1206 / T1205 / BUG-291 |
 | D1157 | 2027-01-02 | T1202 收單 DONE：Git 面板 stage / unstage / commit（移植 `git.ts`）；WSL 實機交 A-69；等 T1206 完成後派合併工單 | T1202 / PLAN-081 |
@@ -1137,6 +1138,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1160 2027-01-02 15:35 — A-69：略過，改自動驗收 T1208
+
+- 使用者回答「A-69：略過 安排自動驗收」。A-69 從 `user_actions` 移除。
+- T1208（verification、M、worktree、訂閱）建檔 PENDING：隔離安裝版實例＋WSL `/tmp/bat-e2e-t1208` 以同版 server bundle 起測試專用 bat-server（照 T0836 / T0763 做法，不動使用者的 `~/.local/bat-server` 與 profile），A：WSL 遠端 Git 面板 stage → unstage → commit＋amend；B：BUG-291 安裝版派工到新資料夾看 `launch-suspect` 與 ⚠️。
+- 派工時機：T1207 合併進 main、`0.8.5-pre.8` 發佈並安裝後（遠端要有含 T1202 的 server bundle）。已寫進 frontmatter `todo` 第一條。
 
 ---
 
