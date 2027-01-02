@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1212
 title: "Git 面板 fetch / pull / push 第一階段（PLAN-081）：不需輸入的遠端操作＋「拒絕回答」askpass＋錯誤說明與「在終端機開啟」＋進度 / 逾時 / 取消＋GPG 選項 A / B"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
+started_at: "2027-01-02T17:00:25+08:00"
+updated_at: "2027-01-02T17:00:25+08:00"
 repo: better-agent-terminal
 project: PLAN-081
 priority: P2
@@ -60,7 +62,7 @@ memory_overrides:
 
 ## 元資料
 - **工單編號**：T1212
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **建立時間**：2027-01-02 16:58 (UTC+8)
 - **intervention_type**：context-dependent
 
