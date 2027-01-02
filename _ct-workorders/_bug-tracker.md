@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: index
 id: _bug-tracker
 index_kind: bugs
-generated_at: "2026-12-30T21:03:19+08:00"
+generated_at: "2027-01-02T14:56:34+08:00"
 generator: control-tower-sync
 source_globs:
   - _ct-workorders/BUG-*.md
@@ -14,19 +14,19 @@ total: 23
 breakdown:
   OPEN: 1
   FIXING: 0
-  FIXED: 4
+  FIXED: 2
   VERIFY: 0
-  CLOSED: 18
+  CLOSED: 20
   WONTFIX: 0
 ---
 
 # Bug Tracker
 
 > ⚠️ 此文件由 `*sync` 自動生成，請勿手動編輯。
-> 最後同步：2026-12-30 21:03 (UTC+8) — BUG-290 FIXED（T1198）
+> 最後同步：2027-01-02 14:56 (UTC+8) — BUG-289 / BUG-290 CLOSED（T1200 安裝版驗收）
 
 ## 統計
-- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 4 | 🧪 Verify: 0 | 🚫 Closed: 18 | ⛔ Won't Fix: 0 | **Total: 23**
+- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 20 | ⛔ Won't Fix: 0 | **Total: 23**
 
 ## 🔴 Open / 處理中
 
@@ -44,8 +44,6 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
-| BUG-290 | renderer 卡住、當掉或重新載入時，helper 派工的新分頁與 `--close-worker` 的關閉請求沒被處理就遺失（Worker 的 PTY 還在跑但沒有分頁） | 🟡 Medium | 2026-12-30 20:37 | T1198 | [BUG-290](BUG-290-external-tab-events-lost-when-renderer-hangs.md) |
-| BUG-289 | 系統認可記憶體用完後 BAT 畫面（renderer）卡住、記憶體恢復也沒自己恢復，只能結束整個 BAT（Windows，`v0.8.5-pre.6`） | 🟡 Medium | 2026-12-30 20:07 | T1196 | [BUG-289](BUG-289-renderer-hang-after-commit-memory-exhaustion.md) |
 | BUG-282 | 從「被中斷的 agent 分頁」一鍵恢復的 claude 分頁若沒回報 SessionStart，下次關機的結束紀錄仍沒有 session id | 🟢 Low | 2026-12-18 10:07 |  | [BUG-282](BUG-282-resumed-tab-no-session-id-on-shutdown.md) |
 | BUG-269 | macOS 預設的 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成整個退回軟體繪圖，視窗開著時 GPU 程序持續 76～100% CPU | 🟡 Medium | 2026-12-09 12:20 |  | [BUG-269](BUG-269-macos-disable-skia-graphite-forces-software-compositing.md) |
 
@@ -59,6 +57,8 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 關閉時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
+| BUG-290 | renderer 卡住、當掉或重新載入時，helper 派工的新分頁與 `--close-worker` 的關閉請求沒被處理就遺失（Worker 的 PTY 還在跑但沒有分頁） | 🟡 Medium | 2027-01-02 14:56 | T1198, T1200 | [BUG-290](BUG-290-external-tab-events-lost-when-renderer-hangs.md) |
+| BUG-289 | 系統認可記憶體用完後 BAT 畫面（renderer）卡住、記憶體恢復也沒自己恢復，只能結束整個 BAT（Windows，`v0.8.5-pre.6`） | 🟡 Medium | 2027-01-02 14:56 | T1196, T1200 | [BUG-289](BUG-289-renderer-hang-after-commit-memory-exhaustion.md) |
 | BUG-288 | 回答 Terminal Server Recovery 提示後，helper 派工仍持續回 `RECOVERY_PENDING`（exit 1、不建分頁），主程式沒有重開；新開的終端主畫面空白 | 🔴 High | 2026-12-27 21:11 | T1182, T1185, T1189 | [BUG-288](BUG-288-recovery-pending-persists-after-answer.md) |
 | BUG-287 | Codex 面板預設模型 `gpt-6.3-astra` 在 ChatGPT 登入的帳號不能用：Settings「Codex 預設模型」留空時新對話第一則就失敗（`v0.8.5-pre.2`，T1174） | 🔴 High | 2026-12-22 15:11 |  | [BUG-287](BUG-287-codex-panel-default-model-unsupported.md) |
 | BUG-286 | 從 BAT 工作區以 VS Code 開啟資料夾，約 10 秒後 VS Code 被關閉（`execFile` 10 秒逾時；當下沒開著 VS Code 時任何資料夾都會，使用者在專案C 遇到） | 🟡 Medium | 2026-12-21 15:22 |  | [BUG-286](BUG-286-vscode-open-closes-immediately.md) |

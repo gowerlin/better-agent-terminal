@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: plan
 id: PLAN-081
 title: "評估直接使用或移植 VS Code 內建 git 延伸模組（`microsoft/vscode` `extensions/git`）到 BAT：可行路線、授權、工作量、維護成本"
-status: IDEA
+status: IN_PROGRESS
 priority: low
 created_at: "2027-01-02T14:42:53+08:00"
 plan_type:
@@ -18,7 +18,7 @@ links:
 ## 元資料
 
 - **標題**：評估直接使用或移植 VS Code 內建 git 延伸模組到 BAT
-- **狀態**：💡 IDEA（研究工單 T1199）
+- **狀態**：🔄 IN_PROGRESS（T1199 研究 DONE；U-299：C → PoC T1202，D1148）
 - **優先級**：🟢 Low
 - **類型**：研究
 - **建立時間**：2027-01-02 14:42 (UTC+8)
@@ -44,6 +44,7 @@ PLAN-014（DROPPED，T0152 2026-04-17）否決的是「BAT 載入任意 VS Code 
 | 工單 | 內容 | 狀態 |
 |---|---|---|
 | T1199 | 研究：可行路線、授權、API 依賴、功能差距、工作量與維護成本、推薦 | DONE（`6b0c606c`，D1146） |
+| T1202 | PoC（路線 C）：移植 `git.ts` 的 status / add / reset / commit，Git 面板 stage / unstage / commit，本機與 headless 共用 | PENDING |
 
 ## T1199 結論（2027-01-02）
 
@@ -53,4 +54,4 @@ PLAN-014（DROPPED，T0152 2026-04-17）否決的是「BAT 載入任意 VS Code 
 - **移植只搬 `git.ts` 划算（C）**：3,670 行、只用 7 個 `vscode` 符號、近 12 個月只改 33 次；其餘 67% 綁 UI 要重寫。
 - **授權沒有阻礙**：Code - OSS 與 `extensions/git` 都是 MIT；要保留版權聲明、拿掉遙測、不用 Microsoft 發行的 VS Code Server 執行檔。
 - **推薦**：短期維持現狀（E）；要在 BAT 補寫入型 git 功能時走 C。PoC（stage / unstage / commit）約 1～2 人週。
-- 下一步交使用者決定（U-299）。
+- 下一步交使用者決定（U-299）→ U-299：C（D1148）：現在開 PoC T1202。PoC 之後再決定 askpass（fetch / pull / push）、逐段 stage（要不要引入 diff 元件）與衝突處理。
