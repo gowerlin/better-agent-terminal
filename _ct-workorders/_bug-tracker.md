@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: index
 id: _bug-tracker
 index_kind: bugs
-generated_at: "2027-01-02T19:20:31+08:00"
+generated_at: "2027-01-02T23:23:24+08:00"
 generator: control-tower-sync
 source_globs:
   - _ct-workorders/BUG-*.md
@@ -13,8 +13,8 @@ exclude_globs:
 total: 25
 breakdown:
   OPEN: 1
-  FIXING: 1
-  FIXED: 2
+  FIXING: 0
+  FIXED: 3
   VERIFY: 0
   CLOSED: 21
   WONTFIX: 0
@@ -23,10 +23,10 @@ breakdown:
 # Bug Tracker
 
 > ⚠️ 此文件由 `*sync` 自動生成，請勿手動編輯。
-> 最後同步：2027-01-02 19:20 (UTC+8) — BUG-292 → FIXING（T1220）；frontmatter 計數補正（BUG-292 新開時漏改）
+> 最後同步：2027-01-02 23:23 (UTC+8) — BUG-292 → FIXED（T1220 進 main `fb1a2897`）
 
 ## 統計
-- 🔴 Open: 1 | ⏳ Fixing: 1 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 21 | ⛔ Won't Fix: 0 | **Total: 25**
+- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 3 | 🧪 Verify: 0 | 🚫 Closed: 21 | ⛔ Won't Fix: 0 | **Total: 25**
 
 ## 🔴 Open / 處理中
 
@@ -38,12 +38,12 @@ breakdown:
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
-| BUG-292 | Linux 主機沒有 `en_US.UTF-8` 時，Git 面板 git 失敗原文多一行 bash setlocale 警告 | 🟢 Low | 2027-01-02 19:04 | T1215 / T1220 | [BUG-292](BUG-292-linux-git-setlocale-warning.md) |
 
 ## ✅ 已修復
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
+| BUG-292 | Linux 主機沒有 `en_US.UTF-8` 時，Git 面板 git 失敗原文多一行 bash setlocale 警告 | 🟢 Low | 2027-01-02 19:04 | T1215 / T1220 | [BUG-292](BUG-292-linux-git-setlocale-warning.md) |
 | BUG-282 | 從「被中斷的 agent 分頁」一鍵恢復的 claude 分頁若沒回報 SessionStart，下次關機的結束紀錄仍沒有 session id | 🟢 Low | 2026-12-18 10:07 |  | [BUG-282](BUG-282-resumed-tab-no-session-id-on-shutdown.md) |
 | BUG-269 | macOS 預設的 `--disable-skia-graphite` 在 Electron 45 讓 GPU 合成整個退回軟體繪圖，視窗開著時 GPU 程序持續 76～100% CPU | 🟡 Medium | 2026-12-09 12:20 |  | [BUG-269](BUG-269-macos-disable-skia-graphite-forces-software-compositing.md) |
 

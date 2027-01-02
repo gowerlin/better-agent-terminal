@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2027-01-02 19:40 (UTC+8)（D1192）
+> 最後更新：2027-01-02 23:24 (UTC+8)（D1194）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1194 | 2027-01-02 | U-322：A：T1220 進 main 後產品檔已前進 → T1218 與 T1219 合成合併工單 T1221（模式 ②，`ct-merge/T1219`，API 3.27） | T1221 / T1218 / T1219 / PLAN-080 / PLAN-081 |
+| D1193 | 2027-01-02 | U-321：A：T1220 第 5 步再合 main 後 ff 進 main `fb1a2897`；T1220 worktree 移除；BUG-292 → FIXED | T1220 / BUG-292 |
 | D1192 | 2027-01-02 | T1219 收單 DONE（API USD 5.75）：Git 面板逐行 stage / unstage＋未追蹤檔部分 stage＋rename 部分 unstage（`ct/T1219` `3d6f80ce`）；T1220 進 main 後派合併工單（模式 ②）合併 | T1219 / PLAN-081 |
 | D1191 | 2027-01-02 | T1218 收單 DONE：PLAN-080 BAT 端安裝版驗收 ①～⑧ 三次全 PASS、無產品缺陷；模式 ① 在 `ct-merge/T1218` `a0595f5d` 合併，ff 待 U-322 | T1218 / PLAN-080 |
 | D1190 | 2027-01-02 | T1220 收單 DONE（API USD 2.43）：BUG-292 Linux locale `C.UTF-8`（`ct/T1220` `f9f5fce1`，WSL 實測 setlocale 行消失）；模式 ① 在 `ct-merge/T1220` `dbcb3089` 合併，ff 待 U-321 | T1220 / BUG-292 |
@@ -1171,6 +1173,25 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1194 2027-01-02 23:24 — U-322：A：T1218 改由合併工單 T1221（與 T1219 一起，模式 ②）
+
+- 使用者回答 U-322：A（把 T1218 合併進 main）。
+- D1193 的 ff 之後，`main`（`fb1a2897`）相對 `ct-merge/T1218` 的 parent1 `acc153db` 多了 T1220 的 3 個產品檔，〈收單 SHA 比對五步〉第 5 步不成立（不只 `_ct-workorders/**`）→ 依規則模式 ① 改派模式 ②，`ct-merge/T1218` `a0595f5d` 不 ff（作廢保留，待使用者同意刪除）。
+- T1219 本來就要派模式 ② 合併工單（D1192），所以兩張合成一張 T1221：`merges: [T1219, T1218]`、`merge_mode: conflict`、base `fb1a2897`、合併分支 `ct-merge/T1219`（`ct-merge/T1218` 已存在不得覆寫）、先 T1219 後 T1218；關卡 typecheck × 2、`test:unit`、`test:legacy`、`vite build`、T1218 spec `--list`。`merge-tree` 對 `fb1a2897` 兩張都預測無衝突。
+- API 額度 Worker（merge chore，上限 USD 3.27；派工前 `bat_whoami` 估計剩 USD 29.02，2027-01-05 換期）；`worker_question_timeout: 0`。
+- U-322：A 授權 T1218 進 main；T1219 的 ff 在 T1221 收單時經斷點 E 再問。
+
+---
+
+### D1193 2027-01-02 23:23 — U-321：A：T1220 ff 進 main（`fb1a2897`），BUG-292 FIXED
+
+- 使用者回答 U-321：A。
+- `main` 自 `ct-merge/T1220` parent1 `33731cb1` 起只在 `_ct-workorders/**` 前進（8 檔）→ 第 5 步：整合 worktree `switch ct-merge/T1220` → `merge --no-ff main` 得 `fb1a2897`（相對 `dbcb3089` 只差 `_ct-workorders/**`，產品樹不變，不重跑驗收；相對 main 只差 T1220 的 3 個產品檔）→ 主 checkout 乾淨 → `git merge --ff-only ct-merge/T1220` 成功，`main` = `fb1a2897`（第 ④ 步 OK）。
+- 清理：整合 worktree `switch --detach`；T1220 worktree `git worktree remove`（無 `--force`，乾淨）；`ct/T1220`、`ct-merge/T1220` 保留到使用者同意刪除；未 push。
+- BUG-292 → FIXED（修正在 main；下一版發佈後 WSL 遠端視窗安裝版驗收再 CLOSED）；`_bug-tracker.md` 同步。
 
 ---
 

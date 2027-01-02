@@ -4,11 +4,11 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2027-01-02T19:40:11+08:00"
-session: "2027-01-02 19:40 第一百八十九 session：T1217～T1220 全部 DONE（D1189～D1192）；`ct-merge/T1220` 待 ff（U-321）、`ct-merge/T1218` 待 ff（U-322）；T1219 等 T1220 進 main 後派合併工單（模式 ②）"
+updated_at: "2027-01-02T23:24:27+08:00"
+session: "2027-01-02 23:24 第一百八十九 session：T1217～T1220 全部 DONE；U-321：A → T1220 進 main `fb1a2897`、BUG-292 FIXED（D1193）；U-322：A → main 已有產品變更，T1218 與 T1219 一起由合併工單 T1221（模式 ②，API 3.27）合併（D1194）"
 next_ids:
-  workorder: "T1221"
-  decision: "D1193"
+  workorder: "T1222"
+  decision: "D1195"
   bug: "BUG-293"
   plan: "PLAN-082"
   user: "U-323"
@@ -63,23 +63,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113；T1184～T1187）；`v0.8.5-pre.5`（2026-12-27 18:37，D1099；T1181＋T1182）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.7`（`-pre.N` 最多到 pre.9）。T1189 spec `e2e/t1189-acceptance-pre6.spec.ts` 也在 `main`。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-321"
-    workorder: "T1220"
-    kind: "decision"
-    source: "breakpoint-E"
-    summary: "T1220（BUG-292）合併結果 `ct-merge/T1220` `dbcb3089` 要不要 `git merge --ff-only` 進 main（模式 ①、SHA 比對通過、只動 3 個檔）"
-    options: ["A 執行 git merge --ff-only（推薦）", "B 暫不合併（分支與整合 worktree 保留）", "C 退回 ask 模式，手動接手"]
-    recommended: "A"
-    created_at: "2027-01-02T19:31:46+08:00"
-  - id: "U-322"
-    workorder: "T1218"
-    kind: "decision"
-    source: "breakpoint-E"
-    summary: "T1218（PLAN-080 驗收 spec）合併結果 `ct-merge/T1218` `a0595f5d` 要不要 `git merge --ff-only` 進 main（模式 ①、SHA 比對通過、只新增 1 個 e2e spec）"
-    options: ["A 執行 git merge --ff-only（推薦）", "B 暫不合併（分支與整合 worktree 保留）", "C 退回 ask 模式，手動接手"]
-    recommended: "A"
-    created_at: "2027-01-02T19:35:50+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -155,6 +138,8 @@ reminders:
 - 19:31 T1220 收單 DONE（`ct/T1220` `f9f5fce1`，API USD 2.43）→ D1190：模式 ① 合併 `ct-merge/T1220` `dbcb3089`、SHA 比對 ①～③ 通過；斷點 E → U-321（ff 進 main）；分頁 `--worktree keep` 回收
 - 19:35 T1218 收單 DONE（`ct/T1218` `0228f87f`，訂閱）→ D1191：①～⑧ 三次全 PASS、無產品缺陷；模式 ① `ct-merge/T1218` `a0595f5d`、SHA 比對通過；斷點 E → U-322；整合 worktree 現在在 `ct-merge/T1218`
 - 19:40 T1219 收單 DONE（`ct/T1219` `3d6f80ce`，API USD 5.75）→ D1192：與 `ct-merge/T1220` 預測無衝突；U-321：A 之後派合併工單 T1221（模式 ②，API 3.27）合併 T1219；Worker 分頁 `--worktree keep` 回收
+- 23:23 U-321：A → D1193：`main` 自 `33731cb1` 只在 `_ct-workorders/**` 前進 → 第 5 步在整合 worktree 把 `main` 合進 `ct-merge/T1220`（`fb1a2897`，產品樹同 `dbcb3089`）→ `--ff-only` 成功，`main` = `fb1a2897`（第 ④ 步 OK）；整合 worktree detach；T1220 worktree 已移除（無 `--force`）；BUG-292 → FIXED；分支 `ct/T1220`、`ct-merge/T1220` 保留
+- 23:24 U-322：A → D1194：T1220 進 main 後 `main` 相對 T1218 的 base 多了產品檔，依第 5 步模式 ① 改派模式 ②；與 T1219 合成一張合併工單 T1221（`merges: [T1219, T1218]`，分支 `ct-merge/T1219`，base `fb1a2897`，API 3.27，`merge-tree` 兩張都預測無衝突）；`ct-merge/T1218` `a0595f5d` 作廢保留
 
 #### 過去的 session
 - 🗼 **01-02 16:48 塔台**：CT 6.16.0；Claude Code；session `d5ba7f1e…`；D1171～D1187
@@ -172,7 +157,7 @@ reminders:
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
 1. 無進行中工單；T1214（AI 產生 commit 訊息）已進 main 未發版；BUG-292 下次修正批次；下一版要改版號線（先問使用者），更版重點寫 AI 訊息、發版後驗收真的 Claude 呼叫
 2. PLAN-080：等 BMad-Guide 塔台開 CT 6.17.0-pre.1 聯合驗收（回覆檔已轉交，D1143）
-3. 合併：U-321（T1220）、U-322（T1218）待答；T1220 進 main 後派 T1219 合併工單（模式 ②）
+3. 合併：T1220 已進 main（`fb1a2897`）；合併工單 T1221（T1219＋T1218，模式 ②）執行中，收單後斷點 E 再問 ff；之後移除 T1218 / T1219 worktree、分支待使用者同意刪除
 4. PLAN-067 週清查 2027-01-09（記憶體同條件取樣、無資料項）
 5. issue #39：BUG-269 等回報者以新版驗收、BUG-273 等卡頓資料；低優先候選見 frontmatter `todo`
 
@@ -193,7 +178,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（197 entries；最新 `2026-Q4-d.md`）；〈立即待辦〉封存 → [_archive/tower-state/](_archive/tower-state/)
 
 ### 編號起始
-- **T1221** / **BUG-293** / **PLAN-082** / **D1193** / **U-323** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
+- **T1222** / **BUG-293** / **PLAN-082** / **D1195** / **U-323** / **A-72** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
 
 ---
 
@@ -206,7 +191,7 @@ reminders:
 | **Fork 上游** | tony1223/better-agent-terminal（另有 `scandnavik` remote；⚠️ gh 預設解析到 upstream，見 L122） |
 | **目前版號** | `main` `package.json` **0.8.5-pre.9**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.5-pre.N` 已用完，下一版要換版號線（先問使用者） |
 | **最新 release** | `v0.8.5-pre.9`（2027-01-02 18:27，D1179，prerelease）；`v0.8.5-pre.8`（2027-01-02 16:09，D1164）；`v0.8.5-pre.7`（2026-12-30 23:07，D1141）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113）；`v0.8.4` 正式版（2026-12-21 13:46，D1054，Latest） |
-| **目前主軸** | PLAN-081 Git 面板（T1214 AI 訊息未發版；P2 候選）；下一版先問版號線；PLAN-080 BAT 端驗收 T1218、聯合驗收等 CT；PLAN-081 P2 T1219、BUG-292 T1220 執行中 |
+| **目前主軸** | PLAN-081 Git 面板（T1214 AI 訊息未發版；P2 候選）；下一版先問版號線；PLAN-080 BAT 端驗收 T1218、聯合驗收等 CT；BUG-292 T1220 已進 main（FIXED）；PLAN-081 P2 T1219＋T1218 spec 由合併工單 T1221 合併中 |
 | **工單最大編號** | **T1216** DONE（合併 T1215 spec，`711b28bc`）；T1209～T1215 全部 DONE、已在 main；無進行中 |
 | **BUG 最大編號** | **BUG-292** OPEN（low，T1215 觀察）；熱區 Open 2（273 / 292）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 21 / WONTFIX 0 |
 | **PLAN 最大編號** | **PLAN-081** IN_PROGRESS（VS Code git 延伸模組 → Git 面板寫入，D1142）；IN_PROGRESS 3（PLAN-067 常設、PLAN-080、PLAN-081）；IDEA 3；DONE 38 |
