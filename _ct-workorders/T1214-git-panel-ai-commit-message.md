@@ -4,7 +4,7 @@ schema_kind: workorder
 id: T1214
 title: "Git 面板 AI 產生 commit 訊息（PLAN-081）：提交按鈕左邊加按鈕，依 staged 內容以 Claude（訂閱、Haiku）產生訊息、跟 repo 最近的風格，填入提交框不送出；遠端視窗也支援"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: PLAN-081
 priority: P2
@@ -13,6 +13,8 @@ isolation: worktree
 credit: api
 api_max_budget_usd: 15.21
 created_at: "2027-01-02T18:36:19+08:00"
+started_at: "2027-01-02T18:37:31+08:00"
+updated_at: "2027-01-02T18:37:31+08:00"
 depends_on: []
 related:
   - "使用者需求（2027-01-02 18:33）＋U-315：A、U-316：A、U-317：A、U-318：A（D1180）"
@@ -61,7 +63,7 @@ memory_overrides:
 
 ## 元資料
 - **工單編號**：T1214
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **建立時間**：2027-01-02 18:36 (UTC+8)
 - **intervention_type**：context-dependent
 
