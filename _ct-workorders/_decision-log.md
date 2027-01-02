@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1147 | 2027-01-02 | T1200 收單 DONE：pre.7 安裝版 A / B / C PASS → BUG-289 / BUG-290 CLOSED；模式 ① 合併到 `ct-merge/T1200` `5db648e5`，ff 待 U-300 | T1200 / BUG-289 / BUG-290 |
 | D1146 | 2027-01-02 | T1199 收單 DONE：直接用不划算、只移植 `git.ts` 划算、MIT 無阻礙；推薦短期維持現狀 → U-299 | T1199 / PLAN-081 |
 | D1145 | 2027-01-02 | 使用者同意開週清查 → T1201（PLAN-067 第 6 次，2026-12-24 20:14Z 起；T1180 降噪效果、BUG-282、pre.4～pre.7 新功能紀錄） | T1201 / PLAN-067 |
 | D1144 | 2027-01-02 | A-68：完成：安裝版 0.8.5-pre.7 → 開 T1200 安裝版自動化驗收 BUG-289 / 290（worktree、訂閱） | T1200 / BUG-289 / BUG-290 |
@@ -1124,6 +1125,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1147 2027-01-02 14:58 — T1200 收單：pre.7 安裝版驗收 PASS，BUG-289 / 290 CLOSED
+
+- 核對：status DONE；分支 `ct/T1200` 只有 `13f6046c`（新增 `e2e/t1200-acceptance-pre7.spec.ts`），`validated_sha` = `head_sha`；工單回報在 main `7edb85a3`；`session_ids` 已寫（`d6f9af79…`）；使用者的 BAT 前後 6 個程序不變、沒有殘留。收單快照未寫（本 session 未跑統計腳本）。
+- 結果：V、B0、B（繼續等待）、A（重新載入接回同一 PTY）、C（卡住期間派工 / `--close-worker`，重載後 `resend created=1 close=1`）全 PASS；第 1 次失敗是 spec 自己的切行問題，修後兩次全 PASS。→ BUG-289 CLOSED（A / B）、BUG-290 CLOSED（C），`closed_reason` 寫驗證依據。可選後續：`t1189` spec 的 `debugLog()` 同樣寫法（不影響其判斷），改它時一併修。
+- `--close-worker T1200 --delay-ms 10000 --worktree keep` exit 0。`bat_worktree_status`：behind 7 全是 `_ct-workorders/**`、`outOfScopeFiles: []`、`touchesCtWorkorders: false`、`conflicts: []`、`dirty: []`，主 checkout 沒有重疊髒檔 → 模式 ①：整合 worktree `ct-merge/T1200` 從 `7edb85a3` `--no-ff` 合併 → `5db648e5`（parent1 `7edb85a3`、parent2 `13f6046c`，差異只有該 spec）。ff 進 main 待斷點 E（U-300）。
 
 ---
 
