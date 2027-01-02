@@ -285,13 +285,12 @@
 
 ## Git 面板的寫入操作（PLAN-081 / T1202）
 
-- 用途：Git 面板的 stage / unstage / commit、fetch / pull / push、逐段 stage（T1213），移植 VS Code `git.ts`（MIT，保留版權），本機 / headless 共用。
+- 用途：Git 面板的 stage / unstage / commit、fetch / pull / push、逐段、逐行 stage（T1213、T1219），移植 VS Code `git.ts`（MIT），本機與 headless 共用。
 - 🔴 channel 不進 `HELPER_CHANNEL_ROLES`、handler 另拒 `ctx.helper`；`spawn`＋timeout、`GIT_TERMINAL_PROMPT=0`、Windows `-c core.longpaths=true`；路徑在 `--` 後且須在 repo 內，內容走 stdin；日誌不記路徑、內容、URL。
 - 🔴 遠端操作與 commit 加「拒絕回答」askpass（`refusingAskpassEnv`）；不 force push、不自動 fetch。
-- 🔴 逐段：host 重建 index blob（`rebuildBlob`，不符 `STALE`），`hash-object` 不帶 `--path`，只收 hunk 索引＋`diffId`。
+- 🔴 逐段、逐行：以 `rebuildBlob` 重建（不符 `STALE`），`hash-object` 不帶 `--path`，只收索引＋`diffId`；不 `git add -N`。
 - 🔴 AI 訊息：host `git:commit-context` 讀 staged diff，本機 `git-ai:*`（`ipcMain.handle`）用訂閱＋Haiku 跑無工具 query（`settingSources: []`、不帶 API key），只填提交框（`electron/git-commit-message.ts`）。
 - 唯一實作：`electron/git/vscode-git/`、`src/components/git-panel/`；[docs](docs/agent-guide/git-write-operations.md)。
-
 
 ## Sub-agent / Active Tasks Tracking
 
