@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1154 | 2027-01-02 | T1204 收單 DONE：日誌小修三項；模式 ① 合併到 `ct-merge/T1204` `a61c902d`，ff 待 U-303 | T1204 / PLAN-067 / BUG-273 |
 | D1153 | 2027-01-02 | U-302：A → BUG-291 FIXING、修正單 T1205（標記組＋新版 fixture＋docs＋隔離實機驗收；訂閱） | T1205 / BUG-291 |
 | D1152 | 2027-01-02 | T1203 收單 DONE：claude 2.1.354 起信任畫面改版，T1097 比對字串失效 → BUG-291（OPEN），處理方式 U-302 | T1203 / BUG-291 / BUG-272 |
 | D1151 | 2027-01-02 | U-301：A、B、C、D → T1203（研究：信任提示沒被偵測）＋T1204（日誌小修三項） | T1203 / T1204 / BUG-273 |
@@ -1131,6 +1132,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1154 2027-01-02 15:18 — T1204 收單：日誌小修三項
+
+- 核對：status DONE；`ct/T1204` 只有 `b026d6a2`（10 檔，全在 `affects_files`），`validated_sha` = `head_sha`；`session_ids` 已寫（`64423e49…`）；CLAUDE.md 未改；typecheck ×2 = 0、test:unit 719 檔 / 12,505 通過、vite build 成功。收單快照未寫。
+- 內容：B `[renderer-longtask] ~<ms>ms right=<分頁> terminals=<n> orders=<n>`（只放行列舉與數字，讀 localStorage 與 store 快照、不讀檔不 IPC）；C `electron/mem-usage-log.ts` 每 6 小時 `[mem] main ws= private= handles= renderer … windows= terminals= uptime=`（Windows handle 以 `execFile` powershell＋30 s timeout，Linux `fds=`，macOS 省略；失敗只記 code；`unref`；headless 不接線）；D MutationObserver 只記 #1 與每 100 次。已知限制寫進 docs（Markdown 預覽蓋右側欄、detached / 遠端視窗的 `right=` 是主視窗值）。
+- `--close-worker T1204 --delay-ms 10000 --worktree keep` exit 0。`bat_worktree_status`：behind 6 全是 `_ct-workorders/**`、`outOfScopeFiles: []`、`conflicts: []`、`dirty: []` → 模式 ①：`ct-merge/T1204` 從 `eeb0349a` `--no-ff` → `a61c902d`（parent1 `eeb0349a`、parent2 `b026d6a2`）。ff 待斷點 E（U-303）。
 
 ---
 

@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1205
 title: "修 BUG-291：claude 信任提示比對改成新舊兩組標記（任一組全中才算），補 2.1.354+ 畫面測試、docs 升版檢查改為實際擷取；隔離實例實機派工驗收"
 type: bugfix
-status: PENDING
+status: IN_PROGRESS
+started_at: "2027-01-02T15:18:24+08:00"
+updated_at: "2027-01-02T15:18:24+08:00"
 repo: better-agent-terminal
 project: BUG-291
 priority: P2
@@ -45,7 +47,7 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1205
 - **任務名稱**：claude 2.1.354+ 信任畫面的偵測
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **建立時間**：2027-01-02 15:17 (UTC+8)
 - **intervention_type**：context-dependent
 
