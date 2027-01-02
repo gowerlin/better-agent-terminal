@@ -5,7 +5,7 @@ bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2027-01-02T19:20:31+08:00"
-session: "2027-01-02 19:20 第一百八十九 session：開 T1217 決策日誌收斂、T1218 PLAN-080 BAT 端驗收、T1219 PLAN-081 P2、T1220 BUG-292（D1188），派工中；T1217 期間塔台不寫 `_decision-log.md`"
+session: "2027-01-02 19:20 第一百八十九 session：開 T1217 決策日誌收斂、T1218 PLAN-080 BAT 端驗收、T1219 PLAN-081 P2、T1220 BUG-292（D1188），四張都已派出、執行中；T1217 期間塔台不寫 `_decision-log.md`"
 next_ids:
   workorder: "T1221"
   decision: "D1189"
@@ -133,6 +133,7 @@ reminders:
 #### 本 session（第一百八十九 session）
 - 🗼 **01-02 19:16 塔台開工**：CT 6.16.0；Claude Code；session `c9e16a6e-2318-4327-9818-e3a85447ea4a`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）
 - 19:20 使用者「2,3,4 開單」「BUG-292 也安排」→ D1188：T1217（決策日誌收斂，API 3.92）、T1218（PLAN-080 BAT 端安裝版驗收，訂閱、worktree）、T1219（PLAN-081 P2 逐行 stage，API 15.21、worktree）、T1220（BUG-292 → FIXING，API 11.27、worktree）；🔴 T1217 收單前塔台不寫 `_decision-log.md`，新決策先記在這裡
+- 19:24～19:25 派工（`--mode yolo --no-interactive`，全部 `started:`）：T1217 API 3.92（主 checkout）、T1220 API 11.27（`ct/T1220`）、T1219 API 15.21（`ct/T1219`，期末放寬 M）、T1218 訂閱（`ct/T1218`）；三個 worktree base 都是 `a0560fc9`；派工前 `bat_whoami` 估計剩 USD 39.23。收單順序：T1220 先合併、再 T1219（兩張都動 `electron/git/vscode-git/` 與 `git-write-operations.md`）
 
 #### 過去的 session
 - 🗼 **01-02 16:48 塔台**：CT 6.16.0；Claude Code；session `d5ba7f1e…`；D1171～D1187
