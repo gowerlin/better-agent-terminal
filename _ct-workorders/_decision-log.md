@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2027-01-02 14:45 (UTC+8)（第一百八十七 session D1142～D1144）
+> 最後更新：2027-01-02 16:45 (UTC+8)（第一百八十七 session D1142～D1169）
 
 ---
 
@@ -10,6 +10,9 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1170 | 2027-01-02 | T1210 收單 DONE：逐段 stage 推薦 host 端重建 blob＋自製 diff、不新增相依 → U-310 | T1210 / PLAN-081 |
+| D1169 | 2027-01-02 | 第一百八十七 session `*clear` 收尾（S1 封存、PLAN-033 快照輪替、使用者偏好自動化驗收） | — |
+| D1168 | 2027-01-02 | T1211 收單 DONE（API USD 3.47）：衝突標示＋「在 VS Code 開啟」；模式 ① `ct-merge/T1211` `472f3d01`，ff 待 U-309 | T1211 / PLAN-081 |
 | D1167 | 2027-01-02 | U-307：A（T1208 進 main `230e4406`）；U-308：A、B、C → T1209 / T1210 研究、T1211 衝突標示（API） | T1208 / T1209 / T1210 / T1211 / PLAN-081 |
 | D1166 | 2027-01-02 | T1208 收單 DONE：WSL 遠端 Git 寫入 A 全 PASS、BUG-291 B PASS → BUG-291 CLOSED；模式 ① `ct-merge/T1208` `155a8131`，ff 待 U-307、PLAN-081 下一步 U-308 | T1208 / BUG-291 / PLAN-081 |
 | D1165 | 2027-01-02 | A-70：完成：安裝版 0.8.5-pre.8 → 派 T1208（WSL 遠端 Git 寫入＋BUG-291 安裝版） | T1208 |
@@ -1145,6 +1148,30 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1170 2027-01-02 16:46 — T1210 收單：逐段 stage 研究
+
+- 核對：status DONE；`54492e63` 只含工單與報告（`_ct-workorders/research/T1210-git-partial-stage-diff.md`，已列 `deliverables`）；`session_ids` 已寫（`e9ce1ecb…`）；沒有產品變更、沒有裝相依。收單快照未寫。`--close-worker T1210` exit 0。
+- 結論：推薦方案 C（host 端重建 index blob）＋自製 React diff 檢視（擴充 `DiffView`），不新增前端相依；不推薦 Monaco（約 3 MB＋worker）、diff2html、`@git-diff-view/react`；CodeMirror 6 merge 留作「之後要在 diff 裡編輯工作檔」的備選。分階段：P1 逐段 stage / unstage 1～1.5 人週、P2 逐行 1～2 人週、P3 選做 1～2 人週。
+- 交使用者（U-310）：塔台推薦等 T1209 收單後一起排序（兩者都會改 `electron/git/vscode-git/git.ts` / `bat-git-service.ts`）。
+
+---
+
+### D1169 2027-01-02 16:45 — 第一百八十七 session `*clear` 收尾
+
+- 使用者：「*clear」。收尾清單 C0～C6、S1、W1～W5；S1：第一百八十六、一百八十七 session 的起手式逐筆紀錄原文封存到 `_archive/tower-state/2026-12-30_2027-01-02-immediate-todo.md`，原處改成〈立即待辦〉＋一行摘要；PLAN-033：Session 183 快照 → `_archive/state-snapshots/2026-Q4-d.md`（INDEX 196），新增第一百八十六～一百八十七 session 收工快照。
+- 使用者偏好寫進 frontmatter `todo`：需要實機驗收時優先安排自動化驗收工單（A-69 先例）。
+- 換新時 T1209 / T1210 研究仍 IN_PROGRESS（Worker 照常回報到本分頁，新塔台收單）；U-309 待答。
+
+---
+
+### D1168 2027-01-02 16:43 — T1211 收單：衝突檔標示
+
+- 核對：status DONE；`ct/T1211` 只有 `b7d15622`（9 檔，全在 `affects_files`），`validated_sha` = `head_sha`；`session_ids` 已寫（`f236d6d7…`）；沒改 `electron/**` / IPC / CLAUDE.md；typecheck ×2 = 0、test:unit 724 檔 / 12,572、vite build 成功；API USD 3.47（47 回合，上限 15.21）→ 補記 `api_cost_usd`。收單快照未寫。
+- Worker 判斷（接受）：遠端視窗「在 VS Code 開啟」停用並說明（`shell:open-in-editor` 是本機 handler）；開面板目前的 `cwd`（worktree 時開該 worktree）；衝突檔獨立一組、狀態 `!`、不再同時出現在已暫存 / 變更；未追蹤維持 `U` 加說明；提示列不分辨 merge / rebase（不新增 IPC 讀不到）。
+- `--close-worker T1211 --worktree keep` exit 0；五條判準成立（behind 3 只有 `_ct-workorders/**`、主 checkout 髒檔只有 T1209 / T1210 工單、與 changedFiles 無交集）→ 模式 ①：`ct-merge/T1211` 從 `7348b797` → `472f3d01`（parent1 `7348b797`、parent2 `b7d15622`）。ff 待 U-309。
 
 ---
 
