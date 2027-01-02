@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1181 | 2027-01-02 | A-71：完成（安裝版 0.8.5-pre.9）→ T1215 安裝版自動化驗收 Git 面板（本機＋WSL，SSH 選做、Docker 不適用）；T1214 已派（API） | T1215 / T1214 / PLAN-081 |
 | D1180 | 2027-01-02 | Git 面板 AI 產生 commit 訊息：U-315～U-318：A（訂閱、跟 repo 風格、Haiku、遠端也支援）→ T1214（API 額度、worktree） | T1214 / PLAN-081 |
 | D1179 | 2027-01-02 | `v0.8.5-pre.9` 已發佈（macOS runner 排不到 → rerun 一次全綠）；更版重點、三文件、`npm version` 於 `3b1b8226`；Pages 綠、link-check 1902 / 0 → A-71 安裝後安裝版自動化驗收 | T1211 / T1212 / T1213 / PLAN-081 |
 | D1178 | 2027-01-02 | U-313：A（T1213 進 main `5bf61ff1`）；U-314：A：push、觸發 `0.8.5-pre.9`（run `53282085585`） | T1213 / PLAN-081 |
@@ -1158,6 +1159,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1181 2027-01-02 18:37 — A-71：完成 → T1215；T1214 派工
+
+- T1214 派工（18:37）：`--agent claude-cli --isolation worktree --credit api --max-budget-usd 15.21 --wait-started 30000` exit 0、`started:`；`ct/T1214` base `33e33de2`。
+- 使用者：「A-71：完成」。核對：安裝版 exe ProductVersion `0.8.5.0`、`bat-terminal.mjs --version` = `v0.8.5-pre.9`、`resources/scripts/bat-git-askpass.sh` 存在。本機環境：WSL Ubuntu-24.04 有；Docker 伺服器查不到 → Docker 段不適用。
+- T1215（使用者偏好自動化驗收）：照 T1208 做法只新增 opt-in spec，隔離 runtime、WSL 測試 bat-server（同版 server bundle）、暫存裸 repo 與 `127.0.0.1` SSH 伺服器；A 本機（fetch / pull / push、被拒、分歧、發佈、未知主機 / 密碼金鑰 1 s 內失敗＋「在終端機開啟」預填不執行、逐段、衝突、截圖）、B WSL（同上＋bundle 內 askpass 755、遠端「在 VS Code 開啟」停用）、C SSH 選做。`type: verification` 不符 API 判斷表 → 訂閱；`isolation: worktree`；與 T1214 不撞檔（只有 e2e spec）。
 
 ---
 
