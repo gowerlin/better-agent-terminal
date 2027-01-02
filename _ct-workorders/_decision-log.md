@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1175 | 2027-01-02 | T1212 收單 DONE：Git 面板 fetch / pull / push＋拒絕回答 askpass；模式 ① `ct-merge/T1212` `ecde94fb`，ff 待 U-312 | T1212 / PLAN-081 |
 | D1174 | 2027-01-02 | U-311：A：PLAN-081 依序，先 T1212 fetch / pull / push 第一階段（worktree、訂閱），收單後開逐段 stage P1 | T1212 / T1210 / PLAN-081 |
 | D1173 | 2027-01-02 | T1209 收單 DONE：fetch / pull / push 推薦先做「不需輸入」＋拒絕回答 askpass（1.5～2.5 人週），BAT 內輸入密碼預設不做 → U-311 排序 | T1209 / T1210 / PLAN-081 |
 | D1172 | 2027-01-02 | U-310：A：逐段 stage 實作等 T1209 收單後與 fetch / pull / push 一起排 PLAN-081 順序 | T1210 / T1209 / PLAN-081 |
@@ -1152,6 +1153,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1175 2027-01-02 17:41 — T1212 收單：Git 面板 fetch / pull / push 第一階段
+
+- 核對：status DONE；`ct/T1212` = `validated_sha` = `4398cb04`（33 檔，+2,953 / −48）；worktree 乾淨；`session_ids` 已寫（`b4162833…`）；關卡：typecheck 0 / 0、`test:unit` 726 檔 12,667 項過、`test:legacy` 33 檔過、vite build 0、`verify:helpers` OK。自動化驗收：Windows（Git for Windows ssh、內建 OpenSSH）與 WSL 的 fetch / pull / push 成功、被拒、分歧、遠端不存在、http 帳密各情境全部符合；報告 §3 S1 / S2 原本卡住的兩個情境加上拒絕 askpass 後 1 s 內失敗。`--close-worker T1212 --worktree keep` exit 0。收單快照未寫。
+- 範圍外 4 檔（`electron/remote/__tests__/path-aware-channels-coverage.test.ts`、`scripts/__tests__/` 三檔寫死的 helper 清單）屬塔台漏列，補進 `affects_files`（比照 T1180）。偏差接受：進度改視窗輪詢 400 ms（推送事件列可選後續）、只出 `.sh` 不出 `.cmd`（避免 `cmd.exe` 解析伺服器送來的提示；Windows OpenSSH 執行不了 `.sh` 時一樣 77 ms 失敗）、askpass 種類加 `unknown`。
+- 合併：模式 ①。判準五條：① `main` 從 `d9bdeda9` 起只在 `_ct-workorders/**` 前進；② `validated_sha` = head；③ 補列後無範圍外檔、分支不含 `_ct-workorders/`；④ `merge-tree` 無衝突；⑤ worktree 與主 checkout 乾淨。base `dd190318` → 整合 worktree `ct-merge/T1212` `--no-ff` → `ecde94fb`（parent1 `dd190318`、parent2 `4398cb04`），產品樹與 `4398cb04` 相同，不重跑驗收。斷點 E（非 yolo）→ U-312。
+- 未實測：SSH / Docker 遠端實機、macOS、GCM GUI、GUI pinentry 180 s、OpenSSH < 8.4、實機版面 → 發版後安裝版自動化驗收單。下次發版更版重點要寫 fetch / pull / push。
 
 ---
 
