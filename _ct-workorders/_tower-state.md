@@ -147,7 +147,7 @@ reminders:
 - 14:47 使用者「開這週的日誌清查工單」→ T1201（PLAN-067 第 6 次，research、S、訂閱、不隔離、唯讀；範圍 2026-12-24 20:14Z 起，重點 T1180 降噪效果、啟動 `version=`、BUG-282、pre.4～pre.7 新功能紀錄；排除 T1200 隔離實例，D1145）
 - 14:55 T1199 DONE（`6b0c606c`，D1146）：直接用不划算（121 個 `vscode` 符號、UI 全在 workbench、codingame git 套件已停更）；只移植 `git.ts`（3,670 行、7 個 `vscode` 符號、MIT）划算；推薦短期維持現狀、要補寫入功能時走路線 C；Worker 分頁已排程回收（exit 0）→ U-299
 - 14:56 T1200 DONE（`ct/T1200` `13f6046c`，D1147）：安裝版 pre.7 A / B / C 三次跑最後全 PASS → BUG-289 / BUG-290 CLOSED；Worker 分頁 `--worktree keep` 回收（exit 0）；五條判準成立 → 模式 ①：`ct-merge/T1200` `5db648e5`（parent1 `7edb85a3`、parent2 `13f6046c`）→ U-300（ff 進 main）
-- 14:59 U-299：C（D1148）→ PLAN-081 IN_PROGRESS；T1202 PoC（路線 C：移植 `git.ts` status / add / reset / commit，Git 面板 stage / unstage / commit；L、worktree、訂閱）
+- 14:59 U-299：C（D1148）→ PLAN-081 IN_PROGRESS；T1202 PoC（路線 C：移植 `git.ts` status / add / reset / commit，Git 面板 stage / unstage / commit；L、worktree、訂閱）；15:00 派 T1202（`ct/T1202`，base `9ae7ef05`，`started:`）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
