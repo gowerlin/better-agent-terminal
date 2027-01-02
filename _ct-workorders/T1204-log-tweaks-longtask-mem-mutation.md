@@ -4,7 +4,9 @@ schema_kind: workorder
 id: T1204
 title: "日誌小修三項（T1201 改善計畫 2～4）：`[renderer-longtask]` 附當下可見面板、主行程每 6 小時記 `[mem]`、`[render] MutationObserver` 只記 #1 與里程碑"
 type: implementation
-status: PENDING
+status: IN_PROGRESS
+started_at: "2027-01-02T15:06:35+08:00"
+updated_at: "2027-01-02T15:06:35+08:00"
 repo: better-agent-terminal
 project: PLAN-067
 priority: P2
@@ -51,7 +53,7 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1204
 - **任務名稱**：`[renderer-longtask]` 附面板資訊、主行程 `[mem]`、MutationObserver 降噪
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **建立時間**：2027-01-02 15:04 (UTC+8)
 - **intervention_type**：context-dependent
 
