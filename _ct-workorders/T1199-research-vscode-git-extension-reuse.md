@@ -4,12 +4,14 @@ schema_kind: workorder
 id: T1199
 title: "研究：能不能直接使用或移植 VS Code 內建 git 延伸模組（`microsoft/vscode` `extensions/git`）到 BAT：路線、授權、API 依賴、功能差距、工作量、維護成本與推薦（唯讀）"
 type: research
-status: PENDING
+status: IN_PROGRESS
 repo: better-agent-terminal
 project: PLAN-081
 priority: P2
 sizing: M
 created_at: "2027-01-02T14:42:53+08:00"
+started_at: "2027-01-02T14:44:41+08:00"
+updated_at: "2027-01-02T14:44:41+08:00"
 depends_on: []
 related:
   - "PLAN-081（本單的 PLAN）"
@@ -38,12 +40,12 @@ memory_overrides:
 ## 元資料
 - **工單編號**：T1199
 - **任務名稱**：研究：直接使用或移植 VS Code 內建 git 延伸模組到 BAT
-- **狀態**：PENDING
+- **狀態**：IN_PROGRESS
 - **類型**：research
 - **互動模式**：enabled（yolo、non-interactive：問題問塔台）
 - **Renew 次數**：0
 - **建立時間**：2027-01-02 14:42 (UTC+8)
-- **開始時間**：（sub-session 開始時填入）
+- **開始時間**：2027-01-02 14:44 (UTC+8)
 - **完成時間**：（完成時填入）
 
 ## 研究目標
