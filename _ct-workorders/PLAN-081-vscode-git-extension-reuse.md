@@ -49,6 +49,7 @@ PLAN-014（DROPPED，T0152 2026-04-17）否決的是「BAT 載入任意 VS Code 
 | T1209 | 研究：fetch / pull / push 與認證（credential helper / SSH agent / askpass、資安） | DONE（`a97ab0d2`，D1173）：推薦第一階段「不需輸入」的 fetch / pull / push＋「拒絕回答」askpass＋錯誤說明（1.5～2.5 人週）；第二階段 BAT 內輸入密碼預設不做 |
 | T1210 | 研究：逐段 / 逐行 stage 與 diff 檢視元件選型 | DONE（`54492e63`，D1170）：推薦 host 端重建 blob＋自製 diff、不新增相依；U-310：A 等 T1209 一起排序（D1172） |
 | T1211 | 小修：衝突檔標示＋「在 VS Code 開啟」 | DONE（`ct/T1211` `b7d15622`，D1168；U-309：A 進 main `479eeb77`，D1171） |
+| T1212 | 實作：fetch / pull / push 第一階段（不需輸入、拒絕回答 askpass、錯誤說明＋「在終端機開啟」、進度 / 逾時 / 取消、GPG A＋B） | PENDING（U-311：A，D1174；收單後開逐段 stage P1） |
 
 後續選項（不開單）：BAT 內輸入密碼 / passphrase 的 askpass（T1209 報告第二階段，1.5～3 人週）——使用者明確提出「不想切到終端機輸入密碼」時再開單並做資安審查；🔴 主機金鑰確認一律不經 BAT。
 

@@ -4,18 +4,18 @@ summary_version: 1
 bat_contract: 2
 ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
-updated_at: "2027-01-02T16:54:10+08:00"
-session: "2027-01-02 16:54 第一百八十八 session：T1211 進 main `479eeb77`（U-309：A）；T1209 DONE（D1173）→ PLAN-081 實作順序 U-311"
+updated_at: "2027-01-02T16:58:31+08:00"
+session: "2027-01-02 16:58 第一百八十八 session：T1211 進 main `479eeb77`（U-309：A）；T1209 DONE（D1173）；U-311：A → T1212 fetch / pull / push 第一階段派工"
 next_ids:
-  workorder: "T1212"
-  decision: "D1174"
+  workorder: "T1213"
+  decision: "D1175"
   bug: "BUG-292"
   plan: "PLAN-082"
   user: "U-312"
   action: "A-71"
 todo:
   - "`v0.8.5-pre.8` 已發佈（2027-01-02 16:09，D1164；T1202 Git 面板 stage / unstage / commit、T1204 日誌小修、T1205 BUG-291）：CI 第一次 `release` job 建 server-bundle release 時 GitHub HTTP 500 → `rerun --failed` attempt 2 全綠；更版重點、CHANGELOG / release-note / README（Git 面板可 stage / commit）/ `npm version` 於 `ce7c9390` 已 push；Pages 綠（run `53270878489`）、link-check 1897 / 0 錯、首頁 0.8.5-pre.8；NSIS 不需要。安裝後（A-70）派 T1208（WSL 遠端 Git 寫入＋BUG-291 安裝版，D1160），A / B PASS → BUG-291 CLOSED、PLAN-081 PoC 驗收完成、再交使用者決定 PLAN-081 下一步（askpass / 逐段 stage / 衝突）。本 session 歷史曾改寫（D1163），記錄中的舊 SHA 依 D1163 對照"
-  - "PLAN-081（D1142～D1168）：T1202 Git 面板 stage / unstage / commit 隨 pre.8 上線、T1208 WSL 遠端驗收 PASS；U-308：A、B、C → T1209（fetch / pull / push 與認證研究）IN_PROGRESS；T1210（逐段 stage）DONE（D1170：推薦 host 端重建 index blob＋自製 diff 檢視、不新增相依，P1 1～1.5 人週、P2 1～2 人週）→ U-310：A（D1172）等 T1209 收單後兩份研究一起排 PLAN-081 實作順序交使用者；T1209 DONE（`a97ab0d2`，D1173：第一階段「不需輸入」fetch / pull / push＋拒絕回答 askpass 1.5～2.5 人週，BAT 內輸入密碼預設不做）→ 實作順序 U-311；T1211 衝突標示 U-309：A 已進 main `479eeb77`（D1171，分支與 worktree 已刪、未 push），下次發版更版重點要寫衝突標示與「在 VS Code 開啟」"
+  - "PLAN-081（D1142～D1168）：T1202 Git 面板 stage / unstage / commit 隨 pre.8 上線、T1208 WSL 遠端驗收 PASS；U-308：A、B、C → T1209（fetch / pull / push 與認證研究）IN_PROGRESS；T1210（逐段 stage）DONE（D1170：推薦 host 端重建 index blob＋自製 diff 檢視、不新增相依，P1 1～1.5 人週、P2 1～2 人週）→ U-310：A（D1172）等 T1209 收單後兩份研究一起排 PLAN-081 實作順序交使用者；T1209 DONE（`a97ab0d2`，D1173：第一階段「不需輸入」fetch / pull / push＋拒絕回答 askpass 1.5～2.5 人週，BAT 內輸入密碼預設不做）→ U-311：A（D1174）依序：T1212 fetch / pull / push 第一階段（worktree、訂閱）先做，收單後再開逐段 stage P1、P2 之後再決定；T1211 衝突標示 U-309：A 已進 main `479eeb77`（D1171，分支與 worktree 已刪、未 push），下次發版更版重點要寫衝突標示與「在 VS Code 開啟」"
   - "使用者偏好（第一百八十七 session）：需要實機驗收時優先安排自動化驗收工單（A-69：略過、安排自動驗收 → T1208），不要預設請使用者手動實測；安全邊際已由使用者自行調低（API 剩餘估計由 29.94 → 約 57）"
   - "`v0.8.5-pre.7` 已發佈（2026-12-30 23:07，D1141；T1190～T1198：BUG-289 / 290、PLAN-080 決策索引封存、指揮塔 stamp、server bundle 抽查、bat-server 版本、bat-batch 估計）：U-298：A 第 4 次 rerun 全綠；更版重點、CHANGELOG / release-note / README 版本對照（`ctDecisionIndexArchive` 一列）/ `npm version` 於 `543b0c8f` 已 push；Pages 綠（run `52777961208`）、link-check 1891 / 0 錯、首頁 0.8.5-pre.7；NSIS 不需要。回覆檔 `_reply-2026-12-30-bat-085-pre7-ct617-joint-acceptance.md` 已由使用者轉交 BMad-Guide（A-67：完成，D1143），等 CT 開聯合驗收；pre.7 已安裝（A-68：完成，D1144）→ T1200 安裝版驗收 BUG-289 / 290"
   - "BMad-Guide 塔台 2026-12-30 20:05 HANDOVER（CT 6.17.0 決策日誌索引封存）→ PLAN-080＋T1195 DONE、已正式回覆 CT（`ctDecisionIndexArchive: 1`）；ADVISORY → BUG-289 / 290 已 CLOSED（T1200，D1147）。`v0.8.5-pre.7` 起 BAT 端就緒，回覆檔已由使用者轉交（A-67：完成，D1143）→ 等 CT 塔台開 CT 6.17.0-pre.1 聯合驗收。低優先候選：BAT 整個重開時補回沒進存檔的 Worker 分頁、晚到的 `pty:create` 通用防護"
@@ -137,6 +137,7 @@ reminders:
 - 🗼 **01-02 16:48 開工**：CT 6.16.0；Claude Code；塔台 session `d5ba7f1e-887a-4ca6-8389-d10107f2e838`；`--set-role tower --bat-contract 2 --mode on` exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；T1209 Worker 執行中、無待答提問；U-309 / U-310 待答
 - 16:49 U-309：A → T1211 進 main `479eeb77`（第 5 步再合併塔台紀錄後 ff，D1171）；U-310：A → 等 T1209 收單後一起排序（D1172）
 - 16:54 T1209 DONE（`a97ab0d2`，D1173），`--close-worker` exit 0 → PLAN-081 實作順序 U-311
+- 16:58 U-311：A（使用者中斷選單、以文字回答）→ 開 T1212（D1174）
 
 #### 過去的 session
 - 🗼 **01-02 14:40 塔台**：CT 6.16.0；Claude Code；session `a2117250…`；D1142～D1170
@@ -150,7 +151,7 @@ reminders:
 - **第一百七十八 session**（D1084～D1095）：T1178 史詩／工作流程頁 v6.12 spec 流程、T1180 日誌降噪 → `v0.8.5-pre.4`；T1181 v7 票證樹列表
 
 ### 待辦（依優先序；完整內容見 frontmatter `todo`）
-1. U-311：PLAN-081 實作順序（T1209 fetch / pull / push 第一階段、T1210 逐段 stage P1 / P2）；T1211 已進 main（D1171）
+1. T1212（PLAN-081 fetch / pull / push 第一階段）執行中；收單後開逐段 stage P1（U-311：A，D1174）
 2. PLAN-080：等 BMad-Guide 塔台開 CT 6.17.0-pre.1 聯合驗收（回覆檔已轉交，D1143）
 3. `_decision-log.md` 收斂（約 0.5 MB，超過 400 KB 塔台讀取預算；BAT 已有 `ctDecisionIndexArchive`，索引列也能搬）
 4. PLAN-067 週清查 2027-01-09（記憶體同條件取樣、無資料項）
@@ -173,7 +174,7 @@ reminders:
 - 歷史 sessions → [_archive/state-snapshots/INDEX.md](_archive/state-snapshots/INDEX.md)（196 entries；最新 `2026-Q4-d.md`）；〈立即待辦〉封存 → [_archive/tower-state/](_archive/tower-state/)
 
 ### 編號起始
-- **T1212** / **BUG-292** / **PLAN-082** / **D1174** / **U-312** / **A-71** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
+- **T1213** / **BUG-292** / **PLAN-082** / **D1175** / **U-312** / **A-71** / **EXP-WFMINE-002**（其他 TOPIC 從 001） / **L189** / **CT-T023**
 
 ---
 
@@ -187,10 +188,10 @@ reminders:
 | **目前版號** | `main` `package.json` **0.8.5-pre.8**（CI 以 `VERSION` 覆寫）；預覽版線 `0.8.5-pre.N`（下一版 pre.9，發前確認；pre.9 是這條線最後一版） |
 | **最新 release** | `v0.8.5-pre.8`（2027-01-02 16:09，D1164，prerelease）；`v0.8.5-pre.7`（2026-12-30 23:07，D1141）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113）；`v0.8.4` 正式版（2026-12-21 13:46，D1054，Latest） |
 | **目前主軸** | PLAN-081 Git 面板（T1209 / T1210 研究、T1211 待 ff）；PLAN-080 聯合驗收等 CT；`_decision-log.md` 收斂 |
-| **工單最大編號** | **T1211** DONE（已進 main `479eeb77`，D1171）；T1210 DONE（U-310：A）；T1209 DONE（D1173）；無進行中 |
+| **工單最大編號** | **T1211** DONE（已進 main `479eeb77`，D1171）；T1210 DONE（U-310：A）；T1209 DONE（D1173）；進行中 **T1212**（fetch / pull / push 第一階段） |
 | **BUG 最大編號** | **BUG-291** CLOSED（T1208）；熱區 Open 1（273）/ Fixing 0 / Fixed 2（269 / 282）/ Closed 21 / WONTFIX 0 |
 | **PLAN 最大編號** | **PLAN-081** IN_PROGRESS（VS Code git 延伸模組 → Git 面板寫入，D1142）；IN_PROGRESS 3（PLAN-067 常設、PLAN-080、PLAN-081）；IDEA 3；DONE 38 |
-| **決策最大編號** | **D1173**（T1209 收單） |
+| **決策最大編號** | **D1174**（U-311：A → T1212） |
 | **EXP 最大編號** | **EXP-WFMINE-001**（📊 CONCLUDED 2026-10-20）；EXP-GPUWHIS-001（CONCLUDED，已歸檔） |
 | **塔台版本** | Control Tower **v6.16.0**（第一百八十五 session 起） |
 | **unit test 基線** | `main`：**12,558 passed / 723 files**（T1207 合併驗收）；T1211 分支 12,572 / 724；typecheck 0 / 0 |

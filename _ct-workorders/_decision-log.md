@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1174 | 2027-01-02 | U-311：A：PLAN-081 依序，先 T1212 fetch / pull / push 第一階段（worktree、訂閱），收單後開逐段 stage P1 | T1212 / T1210 / PLAN-081 |
 | D1173 | 2027-01-02 | T1209 收單 DONE：fetch / pull / push 推薦先做「不需輸入」＋拒絕回答 askpass（1.5～2.5 人週），BAT 內輸入密碼預設不做 → U-311 排序 | T1209 / T1210 / PLAN-081 |
 | D1172 | 2027-01-02 | U-310：A：逐段 stage 實作等 T1209 收單後與 fetch / pull / push 一起排 PLAN-081 順序 | T1210 / T1209 / PLAN-081 |
 | D1171 | 2027-01-02 | U-309：A：T1211 衝突標示進 main `479eeb77`（第 5 步再合併塔台紀錄後 ff），分支與 worktree 已刪 | T1211 / PLAN-081 |
@@ -1151,6 +1152,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1174 2027-01-02 16:58 — U-311：A：先做 fetch / pull / push 第一階段
+
+- 使用者：「U-311：A」（中斷原生選單後以文字回答）。PLAN-081 依序：T1212 fetch / pull / push 第一階段（T1209 報告 §7.3）先做；收單後再開逐段 stage P1（T1210），P2（逐行）之後再決定。兩張都改 `electron/git/vscode-git/git.ts` / `bat-git-service.ts`，依序避免衝突。
+- T1212：`implementation`、`sizing: L`、`isolation: worktree`；不符合 API 額度 Worker 判斷表第 3 條（只收 `sizing: S`），派訂閱 Worker。範圍過大時的停止條件寫在工單（後端＋基本畫面先過關卡，其餘列 PARTIAL）。SSH / Docker 遠端實機留給發版後的安裝版自動化驗收單（使用者偏好自動化驗收）。
 
 ---
 
