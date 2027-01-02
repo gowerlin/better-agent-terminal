@@ -2,7 +2,7 @@
 
 > 記錄所有影響專案方向的重要決策。
 > 建立時間：2026-04-12 (UTC+8)（T0062 遷移產出，從 _tower-state.md 提取）
-> 最後更新：2027-01-02 16:45 (UTC+8)（第一百八十七 session D1142～D1169）
+> 最後更新：2027-01-02 16:49 (UTC+8)（第一百八十八 session D1171～D1172）
 
 ---
 
@@ -10,6 +10,8 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1172 | 2027-01-02 | U-310：A：逐段 stage 實作等 T1209 收單後與 fetch / pull / push 一起排 PLAN-081 順序 | T1210 / T1209 / PLAN-081 |
+| D1171 | 2027-01-02 | U-309：A：T1211 衝突標示進 main `479eeb77`（第 5 步再合併塔台紀錄後 ff），分支與 worktree 已刪 | T1211 / PLAN-081 |
 | D1170 | 2027-01-02 | T1210 收單 DONE：逐段 stage 推薦 host 端重建 blob＋自製 diff、不新增相依 → U-310 | T1210 / PLAN-081 |
 | D1169 | 2027-01-02 | 第一百八十七 session `*clear` 收尾（S1 封存、PLAN-033 快照輪替、使用者偏好自動化驗收） | — |
 | D1168 | 2027-01-02 | T1211 收單 DONE（API USD 3.47）：衝突標示＋「在 VS Code 開啟」；模式 ① `ct-merge/T1211` `472f3d01`，ff 待 U-309 | T1211 / PLAN-081 |
@@ -1148,6 +1150,20 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1172 2027-01-02 16:49 — U-310：A：逐段 stage 等 T1209 收單後一起排序
+
+- 使用者：「U-310：A」。T1210 推薦的 P1（逐段 stage / unstage）、P2（逐行）先不開單；T1209（fetch / pull / push 與認證）收單後，塔台把兩份研究的實作單一起排出 PLAN-081 的順序交使用者決定，避免兩張同時改 `electron/git/vscode-git/git.ts` / `bat-git-service.ts`。
+
+---
+
+### D1171 2027-01-02 16:49 — U-309：A：T1211 進 main
+
+- 使用者：「U-309：A」。收單 SHA 比對：① base = `7348b797`；② `validated_sha` = `ct/T1211` = `b7d15622`；③ `472f3d01` 的 parent1 = `7348b797`、parent2 = `b7d15622`；⑤ 合併後 `main` 多了 4 個塔台 commit（`f1718df7`、`54492e63`、`57a99c22`、`46a75a70`），`7348b797..main` 只改 `_ct-workorders/**` → 在整合 worktree `git merge --no-ff main` 產生 `479eeb77`，產品檔與 `472f3d01` 相同（排除 `_ct-workorders` 的 diff 為空），不重跑驗收；`git merge --ff-only ct-merge/T1211` 成功，④ `main` = `479eeb77`。
+- 清理：整合 worktree `switch --detach`；`worktree remove` T1211（不加 `--force`）；`git branch -d ct/T1211 ct-merge/T1211`。未 push。
+- 下次發版更版重點要寫：Git 面板標示衝突檔、「在 VS Code 開啟」。
 
 ---
 
