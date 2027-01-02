@@ -138,6 +138,7 @@ reminders:
 - 16:49 U-309：A → T1211 進 main `479eeb77`（第 5 步再合併塔台紀錄後 ff，D1171）；U-310：A → 等 T1209 收單後一起排序（D1172）
 - 16:54 T1209 DONE（`a97ab0d2`，D1173），`--close-worker` exit 0 → PLAN-081 實作順序 U-311
 - 16:58 U-311：A（使用者中斷選單、以文字回答）→ 開 T1212（D1174）
+- 17:00 派 T1212（`--mode yolo --no-interactive --agent default --isolation worktree --wait-started 30000`，訂閱）exit 0、`started:`；`ct/T1212` base `d9bdeda9`
 
 #### 過去的 session
 - 🗼 **01-02 14:40 塔台**：CT 6.16.0；Claude Code；session `a2117250…`；D1142～D1170
