@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1184 | 2027-01-02 | T1215 收單 DONE：pre.9 安裝版 Git 面板 A（本機）/ B（WSL）兩次全 PASS、C（SSH）略過、Docker 不適用；觀察 → BUG-292；合併判準第 1 條不成立 → 合併工單 T1216（模式 ②、API） | T1215 / T1216 / BUG-292 / PLAN-081 |
 | D1183 | 2027-01-02 | U-319：A：T1214 進 main `60343f7e`，分支與 worktree 已刪（未 push、未發版） | T1214 / PLAN-081 |
 | D1182 | 2027-01-02 | T1214 收單 DONE（API USD 6.44）：Git 面板 AI 產生 commit 訊息；模式 ① `ct-merge/T1214` `30082db5`，ff 待 U-319 | T1214 / PLAN-081 |
 | D1181 | 2027-01-02 | A-71：完成（安裝版 0.8.5-pre.9）→ T1215 安裝版自動化驗收 Git 面板（本機＋WSL，SSH 選做、Docker 不適用）；T1214 已派（API） | T1215 / T1214 / PLAN-081 |
@@ -1161,6 +1162,15 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1184 2027-01-02 19:05 — T1215 收單：pre.9 安裝版 Git 面板驗收
+
+- 核對：status DONE；`ct/T1215` = `validated_sha` = `8094bb58`（只有 `e2e/t1215-acceptance-pre9-git-panel.spec.ts`，在 `affects_files`）；worktree 乾淨；`session_ids` 已寫（`a9cbfc9a…`）。A 段（本機，Git for Windows 2.56.1）①～⑨、B 段（WSL Ubuntu-24.04，server bundle v0.8.5-pre.9）①～⑦＋⑩⑪ 兩次完整執行全 PASS：fetch / pull / push、push 被拒、分歧 → rebase（`pull.rebase` 未寫）、發佈分支、未知主機 / 有密碼金鑰 0.4 s（本機）/ 0.04 s（WSL）內失敗並顯示說明、「在終端機開啟」預填不執行、逐段（LF＋CRLF 逐位元組）、衝突標示、遠端「在 VS Code 開啟」停用、bundle 內 askpass `755`、日誌無路徑 / URL；截圖版面正常。C 段 SSH 略過（distro 沒有 sshd 要 sudo；SSH profile tunnel `StrictHostKeyChecking=accept-new` 會寫使用者 `~/.ssh/known_hosts`，`electron/remote/ssh-args.ts:113`）；Docker 不適用。使用者 BAT、`~/.ssh`、git 設定、WSL bat-server 前後不變。`--close-worker T1215 --worktree keep` exit 0。收單快照未寫。
+- → PLAN-081 的 T1211～T1213 安裝版驗收完成（SSH / Docker 遠端仍未實機）。
+- 觀察 → BUG-292（low，OPEN）：Linux 主機沒有 `en_US.UTF-8` 時，`git.ts:568-569` 的 `LC_ALL=en_US.UTF-8` 經 T0807 fd guard 的 `/bin/bash` 包裝印 setlocale 警告，git 失敗原文多一行；塔台傾向 Linux 改 `C.UTF-8`，下次修正批次處理。
+- 合併：塔台先建了 `ct-merge/T1215`（`70b32d12`）才核對判準，發現第 1 條不成立（T1214 進 main 後 `c869c611..main` 含 24 個產品檔）→ 不 ff；整合 worktree detach、`git branch -D ct-merge/T1215`（兩個 parent 都是既有 commit，沒有內容遺失；順序錯誤記錄在此）。依 merge-workorder.md 改派合併工單 T1216（模式 ② `conflict`；`merge-tree` 無衝突，Worker 做 `--no-ff` 合併＋專案完整驗收）。API 額度：`bat_whoami` 剩 USD 40.58 ≥ 合併工單 3.27。
 
 ---
 

@@ -23,15 +23,16 @@ breakdown:
 # Bug Tracker
 
 > ⚠️ 此文件由 `*sync` 自動生成，請勿手動編輯。
-> 最後同步：2027-01-02 16:30 (UTC+8) — BUG-291 CLOSED（T1208 安裝版驗收）
+> 最後同步：2027-01-02 19:04 (UTC+8) — BUG-292 新開（T1215 觀察）
 
 ## 統計
-- 🔴 Open: 1 | ⏳ Fixing: 0 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 21 | ⛔ Won't Fix: 0 | **Total: 24**
+- 🔴 Open: 2 | ⏳ Fixing: 0 | ✅ Fixed: 2 | 🧪 Verify: 0 | 🚫 Closed: 21 | ⛔ Won't Fix: 0 | **Total: 25**
 
 ## 🔴 Open / 處理中
 
 | ID | 標題 | 嚴重度 | 報修時間 | 相關工單 | 連結 |
 |----|------|--------|---------|---------|------|
+| BUG-292 | Linux 主機沒有 `en_US.UTF-8` 時，Git 面板 git 失敗原文多一行 bash setlocale 警告 | 🟢 Low | 2027-01-02 19:04 | T1215 | [BUG-292](BUG-292-linux-git-setlocale-warning.md) |
 | BUG-273 | macOS 偶發 11～14 秒無回應（spindump `slow hid response`），卡住時各程序 CPU 不高，原因未明 | 🟡 Medium | 2026-12-10 20:10 |  | [BUG-273](BUG-273-macos-main-process-unresponsive-11-14s.md) |
 
 ## ⏳ 修復中 (FIXING)
