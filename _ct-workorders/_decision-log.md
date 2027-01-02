@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1182 | 2027-01-02 | T1214 收單 DONE（API USD 6.44）：Git 面板 AI 產生 commit 訊息；模式 ① `ct-merge/T1214` `30082db5`，ff 待 U-319 | T1214 / PLAN-081 |
 | D1181 | 2027-01-02 | A-71：完成（安裝版 0.8.5-pre.9）→ T1215 安裝版自動化驗收 Git 面板（本機＋WSL，SSH 選做、Docker 不適用）；T1214 已派（API） | T1215 / T1214 / PLAN-081 |
 | D1180 | 2027-01-02 | Git 面板 AI 產生 commit 訊息：U-315～U-318：A（訂閱、跟 repo 風格、Haiku、遠端也支援）→ T1214（API 額度、worktree） | T1214 / PLAN-081 |
 | D1179 | 2027-01-02 | `v0.8.5-pre.9` 已發佈（macOS runner 排不到 → rerun 一次全綠）；更版重點、三文件、`npm version` 於 `3b1b8226`；Pages 綠、link-check 1902 / 0 → A-71 安裝後安裝版自動化驗收 | T1211 / T1212 / T1213 / PLAN-081 |
@@ -1159,6 +1160,16 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1182 2027-01-02 18:52 — T1214 收單：Git 面板 AI 產生 commit 訊息
+
+- 核對：status DONE；`ct/T1214` = `validated_sha` = `43c8f1af`（24 檔 +1,470 / −18，全部在 `affects_files`）；worktree 乾淨；`session_ids` 已寫（`38eb408b…`）；`apiCost.final` true → `api_cost_usd: 6.44`（84 輪）。關卡：typecheck 0 / 0、`test:unit` 732 檔 12,756 項過、`test:legacy` 33 檔過、vite build 0；新測試 35 項全用假 SDK。`--close-worker T1214 --worktree keep` exit 0。收單快照未寫。
+- 實作：host `git:commit-context`（numstat、diff 截 60,000 字、最近 20 則標題；proxied、path-aware、拒 helper）；本機 `git-ai:commit-message` / `git-ai:cancel`（`ipcMain.handle`）；SDK `claude-haiku-5-5`、`maxTurns: 1`、`tools: []`、`settingSources: []`、`persistSession: false`、cwd 暫存目錄、60 s 逾時、env 只經 `sdkSpawnEnv`（不帶 API key）；畫面「✨ AI 訊息」在提交按鈕左邊、填入不送出、已有文字頁內確認。
+- 偏差接受：不用 `senderIsLocalWindow`（會擋遠端 profile 視窗，與 U-318：A 衝突），改綁定發起的 BAT 視窗。CLAUDE.md 為了字數精簡「Child Process Spawning」「Sub-agent」「React Rendering」「Status Line」措辭，塔台逐行核對規則不變（99,987 → 99,963）。
+- 合併：模式 ①，五條判準成立。base `fa50b558` → `ct-merge/T1214` `--no-ff` → `30082db5`（parent1 `fa50b558`、parent2 `43c8f1af`），產品樹與 `43c8f1af` 相同。斷點 E → U-319。
+- 未實測：真的 Claude 呼叫（訂閱、Haiku、中文 repo 風格）、遠端實機、CLI 子程序取消是否立即結束 → 下一版發佈後的安裝版自動化驗收。
 
 ---
 
