@@ -1349,15 +1349,26 @@ export class LaunchSuspectWatcher {
 }
 
 /**
- * BUG-272 / T1097 (U-178, D819): claude's folder trust prompt, as claude 2.1.331 / 2.1.339 print it
- * (T1090 measured): "Quick safety check: Is this a project you created or one you trust? … ❯ No, exit /
- * Yes, I trust this folder". 🔴 When the claude CLI changes these strings, change this list and
- * electron/__tests__/claude-trust-prompt.test.ts together (as src/lib/usage-limit.ts). Both must be in
- * the output: one alone (a file that quotes one of them) is not the prompt.
+ * BUG-272 / T1097 (U-178, D819); BUG-291 / T1205: claude's folder trust prompt, one marker set per screen
+ * claude has drawn. The prompt is shown when every string of any one set is in the output: one string
+ * alone (a file that quotes it) is not the prompt.
+ *   [0] claude 2.1.331–2.1.345 (T1090 / T1203 measured): "Quick safety check: Is this a project you
+ *       created or one you trust? … ❯ No, exit / Yes, I trust this folder"
+ *   [1] claude 2.1.354 / 2.1.358 (T1203 measured): "Trust this folder? <path> Files here can run code
+ *       without asking. … ❯ No, exit / Yes, I trust this folder". Going by the strings in the CLI, the
+ *       repository / home folder variants ("Trust this repository?", "Yes, I trust this repository and
+ *       my home folder") have both strings too; not measured.
+ * 🔴 When claude is upgraded, capture its trust screen (ConPTY, a new temp folder, no answer) and check it
+ * with `hasClaudeTrustPrompt`; the CLI binary still holding a string does not mean the screen shows it
+ * (2.1.358 still has "Quick safety check"). Change this list and electron/__tests__/claude-trust-prompt.test.ts
+ * together (as src/lib/usage-limit.ts).
  */
-export const CLAUDE_TRUST_PROMPT_MARKERS: readonly string[] = ['Quick safety check', 'Yes, I trust this folder']
-/** The claude CLI versions the markers were taken from (T1090). */
-export const CLAUDE_TRUST_PROMPT_CLI_VERSIONS: readonly string[] = ['2.1.331', '2.1.339']
+export const CLAUDE_TRUST_PROMPT_MARKERS: readonly (readonly string[])[] = [
+  ['Quick safety check', 'Yes, I trust this folder'],
+  ['Files here can run code without asking', 'Yes, I trust this'],
+]
+/** The claude CLI versions the marker sets were taken from (T1090, T1203). */
+export const CLAUDE_TRUST_PROMPT_CLI_VERSIONS: readonly string[] = ['2.1.331', '2.1.339', '2.1.354', '2.1.358']
 /** The `pattern="…"` of the `[agent-command] launch-suspect` line (T1090 (b1)). */
 export const CLAUDE_TRUST_PROMPT_LABEL = 'claude folder trust'
 /**
@@ -1374,12 +1385,12 @@ function compactTrustText(text: string): string {
   return text.replace(ANSI_SEQUENCE, '').replace(/\s+/g, '').toLowerCase()
 }
 
-const COMPACT_TRUST_MARKERS = CLAUDE_TRUST_PROMPT_MARKERS.map(compactTrustText)
+const COMPACT_TRUST_MARKERS = CLAUDE_TRUST_PROMPT_MARKERS.map(set => set.map(compactTrustText))
 
-/** BUG-272: whether `output` (raw, ANSI included) shows claude's folder trust prompt (every marker). */
+/** BUG-272 / BUG-291: whether `output` (raw, ANSI included) shows claude's folder trust prompt (every marker of one set). */
 export function hasClaudeTrustPrompt(output: string): boolean {
   const compact = compactTrustText(output)
-  return COMPACT_TRUST_MARKERS.every(marker => compact.includes(marker))
+  return COMPACT_TRUST_MARKERS.some(set => set.every(marker => compact.includes(marker)))
 }
 
 export type ClaudeTrustClearCause = 'user input' | 'mouse press' | 'hook report' | 'the PTY ended' | 'Terminal Server recovery' | 'a new launch command'
@@ -1391,7 +1402,7 @@ export type ClaudeTrustClearCause = 'user input' | 'mouse press' | 'hook report'
  * `reason: 'trust'`, electron/terminal-attention.ts).
  *
  *   arm      a claude launch command is written (`writeLaunchCommand` / `writeDispatchCommand`, claude tabs only)
- *   mark     the output within `CLAUDE_TRUST_PROMPT_WATCH_MS` of it, outside an agent turn, shows every marker
+ *   mark     the output within `CLAUDE_TRUST_PROMPT_WATCH_MS` of it, outside an agent turn, shows every marker of one set
  *            → logs `[agent-command] launch-suspect terminal=<8> pattern="claude folder trust" after=<ms>ms`
  *   clear    user input / a mouse press (the user answers; a redraw that still shows the prompt marks again),
  *            any hook report (claude got past the prompt; the watch ends), the PTY ending, the recovery
