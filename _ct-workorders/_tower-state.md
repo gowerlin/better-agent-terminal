@@ -74,7 +74,7 @@ awaiting_user:
     workorder: "—"
     kind: "decision"
     source: "tower-question"
-    summary: "T1211 衝突標示、T1212 fetch / pull / push、T1213 逐段 stage 進 main 後要不要發 `0.8.5-pre.9`（這條預覽版線最後一版）；發版後開安裝版自動化驗收（遠端 SSH / Docker、askpass 腳本、逐段按鈕）"
+    summary: "T1211～T1213（衝突標示、fetch / pull / push、逐段 stage）進 main 後要不要發 `0.8.5-pre.9`（這條線最後一版），發版後開安裝版自動化驗收"
     options: ["A push 並發 `0.8.5-pre.9`，之後派安裝版自動化驗收（推薦）", "B 先做 P2 逐行選取，一起發", "C 先不發版，只 push"]
     recommended: "A"
     created_at: "2027-01-02T18:01:31+08:00"
