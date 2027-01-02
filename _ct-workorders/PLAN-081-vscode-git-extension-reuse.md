@@ -44,7 +44,7 @@ PLAN-014（DROPPED，T0152 2026-04-17）否決的是「BAT 載入任意 VS Code 
 | 工單 | 內容 | 狀態 |
 |---|---|---|
 | T1199 | 研究：可行路線、授權、API 依賴、功能差距、工作量與維護成本、推薦 | DONE（`6b0c606c`，D1146） |
-| T1202 | PoC（路線 C）：移植 `git.ts` 的 status / add / reset / commit，Git 面板 stage / unstage / commit，本機與 headless 共用 | DONE（`ct/T1202` `5aa734d9`，D1157；待合併、WSL 實機 A-69） |
+| T1202 | PoC（路線 C）：移植 `git.ts` 的 status / add / reset / commit，Git 面板 stage / unstage / commit，本機與 headless 共用 | DONE（`5aa734d9`，D1157；經 T1207 進 main `44d579e9`，D1162；WSL 遠端與安裝版驗收 T1208 等 pre.8） |
 
 ## T1199 結論（2027-01-02）
 
