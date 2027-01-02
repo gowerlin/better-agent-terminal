@@ -63,6 +63,7 @@ export const HEADLESS_UNSUPPORTED: Readonly<Record<string, HeadlessPhase>> = Obj
   // ── P2: repo / filesystem (T0386 H / I) — worktree:* / git:* / git-scaffold:* / github:* online since T0405 (electron/handlers/git.ts);
   //    git:changes / git:stage / git:unstage / git:commit online from the start (T1202, same module);
   //    git:sync-state / fetch / pull / push / remote-progress / cancel / abort-operation too (T1212, same module);
+  //    git:file-diff / git:stage-hunks too (T1213, same module);
   //    fs:* / image:read-as-data-url / workspace:sync-roots online since T0406 (electron/handlers/fs.ts) ──
 
   // ── P3: secondary (T0386 J / K) ──

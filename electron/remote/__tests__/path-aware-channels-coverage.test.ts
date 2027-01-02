@@ -114,6 +114,9 @@ const ARG_FIXTURES: Record<string, (p: string) => unknown[]> = {
   'git:pull': (p) => [p, { opId: 't1212-fixture-op', mode: 'rebase', remember: true }],
   'git:push': (p) => [p, { opId: 't1212-fixture-op', publish: { remote: 'origin' } }],
   'git:abort-operation': (p) => [p, 'merge'],
+  // T1213: only the cwd is a path (the file path is repo-relative; side / diffId / hunk indexes are not paths)
+  'git:file-diff': (p) => [p, 'src/a.ts', 'unstaged'],
+  'git:stage-hunks': (p) => [p, 'src/a.ts', 'staged', 'a'.repeat(64), [0]],
   'image:read-as-data-url': (p) => [p],
   'pty:create': (p) => [{ id: 't1', cwd: p, type: 'terminal', shell: 'bash' }],
   'pty:restart': (p) => ['t1', p, 'bash'],
