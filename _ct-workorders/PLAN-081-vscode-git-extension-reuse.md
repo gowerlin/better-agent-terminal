@@ -1,0 +1,48 @@
+---
+schema_version: 1
+schema_kind: plan
+id: PLAN-081
+title: "評估直接使用或移植 VS Code 內建 git 延伸模組（`microsoft/vscode` `extensions/git`）到 BAT：可行路線、授權、工作量、維護成本"
+status: IDEA
+priority: low
+created_at: "2027-01-02T14:42:53+08:00"
+plan_type:
+  - research
+links:
+  source: "使用者 2027-01-02 14:4x「*PLAN 研究有沒有辦法直接使用或移植 vscode 的 git 延伸模組到 BAT」"
+  related: [T1199, PLAN-014, T0152, T0153]
+---
+
+# PLAN-081 — VS Code git 延伸模組用到 BAT 的評估
+
+## 元資料
+
+- **標題**：評估直接使用或移植 VS Code 內建 git 延伸模組到 BAT
+- **狀態**：💡 IDEA（研究工單 T1199）
+- **優先級**：🟢 Low
+- **類型**：研究
+- **建立時間**：2027-01-02 14:42 (UTC+8)
+
+## 動機
+
+BAT 已有 Git 面板（`GitPanel.tsx`、`git-panel/` 提交圖）與 `electron/handlers/git.ts`（`git:status` / `log` / `diff` / `branch` 等唯讀操作）。使用者想知道能不能直接拿 VS Code 內建的 git 延伸模組來用，或把它移植進 BAT，不必自己從頭補齊原始檔控制功能。
+
+## 與 PLAN-014 的差別
+
+PLAN-014（DROPPED，T0152 2026-04-17）否決的是「BAT 載入任意 VS Code 延伸模組」：Marketplace 使用條款、Extension Host 工作量、差異化都不成立。本 PLAN 只看一個模組：`microsoft/vscode` repo 內建的 `extensions/git`（原始碼 MIT，不經 Marketplace），所以 T0152 的授權理由不一定適用，要重新查證。
+
+## 候選路線（待 T1199 評估）
+
+- A：在 BAT 執行原模組，另寫一層 `vscode` API 相容層（或用現成的相容實作）
+- B：嵌入 VS Code 系列的網頁版畫面（openvscode-server / code-server 等）
+- C：移植核心：搬 git CLI 包裝與解析邏輯到主行程，畫面用 React 重做
+- D：不移植，參考它的設計，以現有 `electron/handlers/git.ts` 補功能
+- E：維持現狀，交給外部 VS Code（「以 VS Code 開啟」）
+
+## 拆單
+
+| 工單 | 內容 | 狀態 |
+|---|---|---|
+| T1199 | 研究：可行路線、授權、API 依賴、功能差距、工作量與維護成本、推薦 | PENDING |
+
+實作與否、走哪條路，等 T1199 結論後交使用者決定。

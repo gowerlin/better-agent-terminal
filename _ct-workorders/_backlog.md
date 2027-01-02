@@ -10,9 +10,9 @@ source_globs:
 exclude_globs:
   - _ct-workorders/_archive/**
   - _ct-workorders/examples/**
-total: 20
+total: 21
 breakdown:
-  IDEA: 3
+  IDEA: 4
   PLANNED: 0
   IN_PROGRESS: 2
   DONE: 14
@@ -22,15 +22,16 @@ breakdown:
 # Backlog
 
 > ⚠️ 此文件由 `*sync` 自動生成，請勿手動編輯。
-> 最後同步：2026-12-30 20:12 (UTC+8) — 新增 PLAN-080（IN_PROGRESS）
+> 最後同步：2027-01-02 14:42 (UTC+8) — 新增 PLAN-081（IDEA）
 
 ## 統計
-- 💡 Ideas: 3 | 📋 Planned: 0 | 🔄 In Progress: 2 | ✅ Done: 14 | 🚫 Dropped: 1
+- 💡 Ideas: 4 | 📋 Planned: 0 | 🔄 In Progress: 2 | ✅ Done: 14 | 🚫 Dropped: 1
 
 ## Active
 
 | ID | 標題 | 優先級 | 狀態 | 連結 |
 |----|------|--------|------|------|
+| PLAN-081 | 評估直接使用或移植 VS Code 內建 git 延伸模組（`microsoft/vscode` `extensions/git`）到 BAT：可行路線、授權、工作量、維護成本 | 🟢 Low | 💡 IDEA | [PLAN-081](PLAN-081-vscode-git-extension-reuse.md) |
 | PLAN-080 | 決策日誌索引封存（CT 6.17.0）：BAT 決策頁合併讀索引封存檔，`bat_whoami` 回報能力鍵 `ctDecisionIndexArchive` | 🟡 Medium | 🔄 IN_PROGRESS | [PLAN-080](PLAN-080-decision-index-archive-reader.md) |
 | PLAN-067 | 每週日誌清查：每週檢查一次 BAT 日誌、程序記憶體與測試穩定度，找出問題並提出改善計畫；塔台開工時超過一週沒清查就提示 | 🟡 Medium | 🔄 IN_PROGRESS | [PLAN-067](PLAN-067-weekly-log-review.md) |
 | PLAN-060 | macOS 安裝檔改用 Apple Developer ID 簽章與公證（Electron 42 起未簽章 app 不顯示系統通知） | 🟢 Low | 💡 IDEA | [PLAN-060](PLAN-060-macos-developer-id-signing.md) |
