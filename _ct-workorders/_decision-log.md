@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1153 | 2027-01-02 | U-302：A → BUG-291 FIXING、修正單 T1205（標記組＋新版 fixture＋docs＋隔離實機驗收；訂閱） | T1205 / BUG-291 |
 | D1152 | 2027-01-02 | T1203 收單 DONE：claude 2.1.354 起信任畫面改版，T1097 比對字串失效 → BUG-291（OPEN），處理方式 U-302 | T1203 / BUG-291 / BUG-272 |
 | D1151 | 2027-01-02 | U-301：A、B、C、D → T1203（研究：信任提示沒被偵測）＋T1204（日誌小修三項） | T1203 / T1204 / BUG-273 |
 | D1150 | 2027-01-02 | T1201 週清查收單 DONE：T1180 降噪全生效、升級全接回、新問題候選 1（信任提示未記錄）；PLAN-067 下次 2027-01-09 → U-301 | T1201 / PLAN-067 / BUG-273 |
@@ -1130,6 +1131,14 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1153 2027-01-02 15:17 — U-302：A：BUG-291 修正單 T1205
+
+- 使用者回答 U-302：A。BUG-291 OPEN → FIXING。
+- T1205（bugfix、S、`isolation: worktree`）：照 T1203〈建議方向〉1～5：標記組（舊 `Quick safety check`＋`Yes, I trust this folder`、新 `Files here can run code without asking`＋`Yes, I trust this`），`CLAUDE_TRUST_PROMPT_CLI_VERSIONS` 補 2.1.354 / 2.1.358，新版 fixture 與反例測試，docs 升版檢查改成實際擷取畫面，隔離實例派工到新資料夾確認 `launch-suspect` 與 ⚠️（不選 Yes、不進模型回合）。T1097 不變式不變。
+- API 額度 Worker：判斷表第 3 條不成立（要實機實測）→ 訂閱。`affects_files` 與 T1202 重疊 `CLAUDE.md`：T1205 只在常數改名時改一句、字數不增，合併時留意。
 
 ---
 

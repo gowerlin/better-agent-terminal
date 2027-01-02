@@ -3,7 +3,7 @@ schema_version: 1
 schema_kind: bug
 id: BUG-291
 title: "claude 2.1.354 起信任畫面改版（「Trust this folder?」，沒有 `Quick safety check`），T1097 的信任提示偵測永遠判定不到：派到沒信任過的資料夾時沒有 `launch-suspect` 也沒有縮圖 ⚠️（BUG-272 回歸）"
-status: OPEN
+status: FIXING
 severity: low
 reproducibility: "穩定重現：claude 2.1.354 / 2.1.358（含 BAT 內嵌 2.1.354），在沒信任過的資料夾啟動即可（T1203）"
 created_at: "2027-01-02T15:15:28+08:00"
@@ -21,7 +21,7 @@ links:
 |------|------|
 | 嚴重度 | 🟢 low（只影響提示：派工照舊回 `unconfirmed`，使用者到分頁選 Yes 一次即可；但 ⚠️ 不出現，使用者不知道 Worker 在等） |
 | 可重現 | 穩定重現（claude 2.1.354 起） |
-| **狀態** | 📂 OPEN |
+| **狀態** | 🔧 FIXING（T1205） |
 | 回報者 | T1203 Worker（研究） |
 
 ## 現象
@@ -41,3 +41,4 @@ links:
 ## 處理紀錄
 
 - 2027-01-02 15:15 開單（OPEN），處理方式待使用者裁示（U-302）。
+- 2027-01-02 15:17 U-302：A（D1153）→ 修正單 T1205（S、worktree、訂閱；要實機派工驗收，不符 API 額度 Worker 條件）。

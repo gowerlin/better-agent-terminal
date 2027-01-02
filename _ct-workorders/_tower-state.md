@@ -7,8 +7,8 @@ inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2027-01-02T15:15:28+08:00"
 session: "2027-01-02 第一百八十七 session：BUG-289 / 290 CLOSED（T1200）、PLAN-081 PoC T1202、週清查 T1201 DONE → T1203 DONE（BUG-291 開單）、T1204 進行中"
 next_ids:
-  workorder: "T1205"
-  decision: "D1153"
+  workorder: "T1206"
+  decision: "D1154"
   bug: "BUG-292"
   plan: "PLAN-082"
   user: "U-303"
@@ -58,15 +58,6 @@ todo:
   - "MSRC 回報 microsoft/node-pty（使用者自行處理，D255）"
   - "觀察：語音可用性檢查 macOS 未實機（`unknown(timeout)` 出現可把逾時提到 30 s，T0802）；t0757 偶發失敗再發生才開 BUG（D218）；PLAN-060（IDEA）macOS Developer ID 簽章"
   - "版號線：`v0.8.5-pre.3`（2026-12-22 13:26，D1080；BUG-287 Codex 面板預設模型依帳號目錄）；`v0.8.5-pre.2`（2026-12-22 12:22，D1074；Claude 5.6、codex 0.179.0、預設 Codex 模型 `gpt-6.3-astra`）；`v0.8.5-pre.1`（2026-12-21 15:13，D1064；BUG-286，預覽版線改 `0.8.5-pre.N`，D1063）；`v0.8.4` 正式版（2026-12-21 13:46，D1054；= `pre.6` 產品程式，tag `2d233193`）；下一條預覽版線發前確認；`v0.8.4-pre.6`（2026-12-21，D1048；PLAN-079 API 額度 Worker W1～W3，預設停用）；`v0.8.4-pre.5`（2026-12-20，D1033；BUG-285 估計修正）；`v0.8.4-pre.4`（2026-12-20，D1025；W6 `bat-batch`，真送 A-57 完成）；`v0.8.4-pre.3`（2026-12-20，D1018；W5 面板 API 模式、API 預整理工具、BUG-283 / 284，A-52～A-54 完成）；`v0.8.4-pre.2`（2026-12-20，D1000；PLAN-078 W0～W4，A-51 完成）；`v0.8.4-pre.1`（2026-12-18，D960；PLAN-077 DONE、BUG-282 待驗收）；`v0.8.3` 正式版（2026-12-13，D933）；`v0.8.2` 正式版（2026-12-09，D793）。`v0.8.5-pre.4`（2026-12-25 05:03，D1092；T1178＋T1180）；`v0.8.5-pre.6`（2026-12-27 20:38，D1113；T1184～T1187）；`v0.8.5-pre.5`（2026-12-27 18:37，D1099；T1181＋T1182）；目前預覽版線 `0.8.5-pre.N`，下一版 `0.8.5-pre.7`（`-pre.N` 最多到 pre.9）。T1189 spec `e2e/t1189-acceptance-pre6.spec.ts` 也在 `main`。驗收 spec：`e2e/t1115`／`t1116`／`t1121`／`t1124`／`t1129-inbox-send-checked`（真 claude 段 `BAT_E2E_REAL_MODEL=1`）都在 `main`，版號斷言經 `e2e/fixtures/installed-version.ts`"
-awaiting_user:
-  - id: "U-302"
-    workorder: "T1203"
-    kind: "decision"
-    source: "tower-question"
-    summary: "BUG-291（claude 2.1.354 起信任畫面改版，T1097 偵測失效）要怎麼處理"
-    options: ["A 現在開修正單：比對改成標記組（新舊兩組）、補測試與 docs、隔離實例實機驗收（S）（推薦）", "B 先不修，等下一批低優先修正一起做", "C 不修（WONTFIX）：提示只是輔助，派工仍回 unconfirmed"]
-    recommended: "A"
-    created_at: "2027-01-02T15:15:28+08:00"
 reminders:
   - id: "weekly-log-review"
     title: "每週日誌清查（PLAN-067；到期時塔台開工會提示，只提示不派工）"
@@ -152,6 +143,7 @@ reminders:
 - 15:03 T1201 DONE（`3ffede92`，D1150）：T1180 降噪全生效（6.9 → 1.1 MB / 天）、`version=` 14 / 14、3 次升級全接回、`--notify-id` 漏帶 0、CI 最終 0 失敗；BUG-282 無資料；新候選 1（信任提示 T1097 沒記錄）；BUG-273 +1（已補 BUG 單）；PLAN-067 `last_review_at` 更新、下次 2027-01-09；Worker 分頁已排程回收 → U-301
 - 15:05 U-301：A、B、C、D（D1151）→ T1203 研究（信任提示沒被 T1097 偵測，M、訂閱、不隔離、唯讀、隔離實例重現）＋T1204 日誌小修三項（longtask 附面板、`[mem]` 每 6 小時、MutationObserver 只記 #1 與里程碑；M、worktree、訂閱、CLAUDE.md 不改）；15:06 兩張都派出、`started:`（T1204 `ct/T1204` base `6f612a0d`）
 - 15:15 T1203 DONE（`3b2a3cdb`，D1152）：claude 2.1.354 起信任畫面改成「Trust this folder?」、沒有 `Quick safety check` → T1097 永遠判定不到（watcher 有 arm、ANSI 處理正常）→ BUG-291（OPEN，low）；Worker 分頁已排程回收 → U-302
+- 15:17 U-302：A（D1153）→ BUG-291 FIXING、T1205（標記組、新版 fixture、docs 升版檢查改擷取、隔離實例實機派工；S、worktree、訂閱——要實機驗收不符 API 條件）；與 T1202 都可能改 CLAUDE.md（T1205 只在常數改名時改一句、字數不增）
 
 ### 第一百八十六 session 起手（第一百八十五 session 收工交接，2026-12-30 22:20 (UTC+8)）
 - 23:02 第一百八十六 session 開工：CT v6.16.0、BAT `0.8.5-pre.6`；塔台 session `a241a1ce-2b04-4305-a480-75e77d17886e`；宣告 exit 0（`bat-contract: 2`、`hooks: ok (injected, set 2)`）；pre.7 run `52756351783` 仍 attempt 3 failure、Release 未建立
