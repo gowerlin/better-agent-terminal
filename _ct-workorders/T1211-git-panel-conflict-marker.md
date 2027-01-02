@@ -4,9 +4,12 @@ schema_kind: workorder
 id: T1211
 title: "Git 面板小修（PLAN-081）：衝突檔在變更清單加「衝突」標示與說明，提供「在 VS Code 開啟」處理；未追蹤檔標示與說明一併核對"
 type: implementation
-status: IN_PROGRESS
+status: DONE
 started_at: "2027-01-02T16:34:27+08:00"
-updated_at: "2027-01-02T16:34:27+08:00"
+updated_at: "2027-01-02T16:43:00+08:00"
+completed_at: "2027-01-02T16:43:00+08:00"
+session_ids:
+  - "f236d6d7-a374-40ab-bc07-f998ad30290f"
 repo: better-agent-terminal
 project: PLAN-081
 priority: P2
@@ -50,7 +53,7 @@ memory_overrides:
 
 ## 元資料
 - **工單編號**：T1211
-- **狀態**：IN_PROGRESS
+- **狀態**：DONE
 - **建立時間**：2027-01-02 16:32 (UTC+8)
 - **intervention_type**：context-dependent
 
@@ -80,15 +83,68 @@ T1202 的已知限制：衝突檔可以勾選，但沒有特別提示。使用�
 
 ### 完成狀態
 
+- **狀態**：DONE
+- **落點檢查**：PASS — C-0 `repo: better-agent-terminal` = `basename "$CT_HOME"` `better-agent-terminal`；C-1 工單在 `$CT_HOME/_ct-workorders/` 下；C-3 `affects_files` 前 5 筆（排除萬用字元與工單本身）都在（`src/components/GitPanel.tsx` 等），資訊性；C-2 工單無 `branch` 欄位。`BAT_WORKSPACE_ID` = `8f9f46c0-94d8-40b7-88b4-731e5fd88bbf`（只記錄）。`CT_HOME` 已設、`CT_WORKTREE_BRANCH` = `ct/T1211`。
+- **執行模式**：`CT_MODE=yolo`、`CT_RUN_MODE=print`（沒有提問、沒有 Workflow、沒有子代理）。
+- **關卡**（全部在產品 commit 的內容上跑，見〈隔離分支證據〉）：
+  - `npm run typecheck` exit 0（0 個 `error TS`）
+  - `npm run typecheck:electron` exit 0（0 個 `error TS`）
+  - `npm run test:unit` exit 0：Test Files 724 passed / 2 skipped（726），Tests 12572 passed / 44 skipped（12616），沒有失敗、沒有重跑
+  - `npx vite build` exit 0
+  - e2e、實機：依工單不跑
+- **CLAUDE.md**：未改。**主行程 / `electron/**` / IPC**：未改（`git diff --stat -- CLAUDE.md electron` 為空）。
+- **session_id**：f236d6d7-a374-40ab-bc07-f998ad30290f
+
 ### 產出摘要
 
+**產品 commit**：`b7d15622` `feat(git-panel): mark merge conflicts, add Open in VS Code (T1211)`（branch `ct/T1211`，未 push）
+
+| 檔案 | 改動 |
+|---|---|
+| `src/components/git-panel/git-changes-model.ts` | `isConflictCode`（`UU` / `AA` / `DD` / `AU` / `UA` / `DU` / `UD`）；`groupChanges` 多回 `conflicts`，衝突檔只進這組（狀態 `!`、`conflict` 欄位帶兩字代碼），不再同時出現在「已暫存」「變更」 |
+| `src/components/git-panel/WorkingChangesPanel.tsx` | 最上方「合併衝突」組；衝突列紅色 `!`＋「衝突」標籤、滑過狀態欄 `衝突（UU）：…`、滑過整列「先在編輯器解決衝突，再勾選 stage」；勾選照舊 `git:stage`；未追蹤 `U` 加滑過說明；舊 bat-server 的唯讀清單也標衝突；有衝突時顯示 `GitConflictBar` |
+| `src/components/git-panel/GitConflictBar.tsx`（新） | 提示列「合併或 rebase 進行中：N 個檔案有衝突…」＋「在 VS Code 開啟」：既有 `shell.openInEditor(cwd, editorType, customPath)`，editor 取 Settings `vscodeEditorType` 與對應路徑（同側欄 T1171 寫法）；失敗在列下顯示原因（沿用 `sidebar.vscodeNotFound` / `vscodeOpenFailed` 文字） |
+| `src/styles/file-browser.css` | 提示列、按鈕、衝突組標題、`!`、「衝突」標籤樣式 |
+| `src/locales/en.json`、`zh-TW.json`、`zh-CN.json` | `git.write.conflicts` / `conflictBadge` / `conflictStatus` / `conflictHint` / `conflictBanner` / `untrackedStatus` / `openInVscode` / `openInVscodeHint` / `openInVscodeRemote`（三語同一組鍵） |
+| `src/components/__tests__/git-panel-conflict-t1211.test.tsx`（新） | 9 個測試：衝突分組與標示、勾選衝突檔仍 stage、提示列與按鈕參數、開啟失敗、遠端停用且不呼叫、未追蹤 `U` 與說明／沒有衝突時沒有提示列、舊 server 唯讀清單、`isConflictCode`、`groupChanges` |
+| `docs/agent-guide/git-write-operations.md` | 唯一實作表補 `GitConflictBar`；新增〈畫面：衝突檔與未追蹤檔的標示（T1211）〉；已知限制改寫；驗證補新測試 |
+
+- 既有 `git-panel-write-t1202.test.tsx`：**沒有改**，照常通過（它讀 `groups.staged` / `groups.unstaged`，新增的 `conflicts` 不影響）。
+
+**判斷與取捨（yolo、print 模式下自行決定，記錄供塔台覆核）**
+
+1. **遠端視窗的按鈕**：`shell:open-in-editor` 是 `electron/main.ts` 的本機 `ipcMain.handle`（不在 proxied 路由），在遠端視窗會拿遠端主機的路徑在本機啟動 VS Code → 開不到正確資料夾。因此遠端視窗**停用並顯示原因**（「遠端視窗無法使用：資料夾在遠端主機上，請自行以 VS Code Remote 開啟。」），不做路徑轉換。啟用條件用 `useIsKnownLocalWindow`（視窗種類還不知道時也停用），說明文字用 `useIsRemoteWindow`。
+2. **開哪個資料夾**：工單寫「開工作區資料夾」；實作開的是面板目前顯示的 `cwd`（`GitPanel` 的 `activePath`：平常就是工作區資料夾，使用者在面板選了 worktree 時是那個 worktree）。原因：衝突在 worktree 時，開工作區資料夾處理不到那些衝突。平常情況與工單字面相同。
+3. **衝突檔獨立一組**（工單允許「獨立一組或明顯標示」）：T1202 時衝突檔同時出現在「已暫存」（勾選）與「變更」（未勾選），兩列都標 `U`，與未追蹤的 `U` 完全相同。改成只在「合併衝突」組一列、未勾選、勾選 = `git:stage`，與「變更」組原本那一列的勾選行為相同；原本「已暫存」組那列（取消勾選 = unstage 衝突檔）不再出現——衝突檔的 index 狀態不是真的已暫存，這列原本就容易誤導。
+4. **衝突標示用 `!`**（VS Code Merge Changes 的字母）＋「衝突」文字標籤；**未追蹤維持 `U`**（VS Code 寫法，T1208 觀察）並加滑過說明「未追蹤：git 尚未追蹤的新檔案（不是衝突）」。衝突檔不再顯示 `U`，兩者不會混淆。
+5. **提示列不分辨 merge / rebase**：不新增 IPC 就讀不到 `.git` 的 `MERGE_HEAD` / `rebase-merge`，所以文字寫「合併或 rebase 進行中」，只在清單裡有衝突檔時出現。
+6. **開啟失敗的顯示**：側欄用 `alert()`；面板內改成提示列下方的 `role="alert"` 文字（不新增 Dialog，不受 Dialog 規則影響），文字沿用側欄的翻譯鍵。
+
+**相關通過案例**：工單沒有〈相關通過案例〉節，不適用。
+
 ### 互動紀錄
+
+- [16:34] 開工：落點檢查 PASS、工單改 IN_PROGRESS（main checkout commit `371ca3dc`）。
+- [16:36] 查 `shell:open-in-editor`：本機 `ipcMain.handle`，不在 proxied 路由 → 遠端視窗停用按鈕（取捨 1）。
+- [16:39] 新測試第一次跑 1 個失敗：是測試自己的預期順序寫錯（`groupChanges` 照輸入順序排），改測試預期後 18 / 18 通過；產品程式沒改。
+- [16:41] 全部關卡通過後提交 `b7d15622`；移除 `node_modules` junction。
 
 ### Renew 歷程
 無
 
 ### 遭遇問題
 
+- worktree 沒有 `node_modules`：依工單以 junction 指到主 checkout 的 `node_modules`，關卡跑完後只刪除 junction（主 checkout 的 `node_modules` 確認仍在）。第一次用 Git Bash 的 `cmd //c mklink` 建 junction 時 `cmd` 停在互動提示（逾時後停止該背景工作，沒有建立任何東西），改用 PowerShell `New-Item -ItemType Junction` 建立。
+- 沒有其他問題。
+
 ### 隔離分支證據
 
+- **branch**：`ct/T1211`
+- **base_sha**：`28af100b93908feac5210797d8117af4f3b4616c`
+- **validated_sha**：`b7d15622cba1c42539811b7ab211b222782810d1`（關卡跑在 base 之上尚未提交的工作樹；跑完後只做 `git add`＋commit，內容沒有再改，所以這個 commit 就是驗證過的內容）
+- **head_sha**：`b7d15622cba1c42539811b7ab211b222782810d1`
+- **收尾 `git status --porcelain`**（worktree）：空
+
 ### 回報時間
+
+2027-01-02T16:42:18+08:00
