@@ -26,6 +26,7 @@ affects_files:
   - _ct-workorders/T1218-acceptance-decision-index-archive.md
 renew_count: 0
 worker_question_timeout: 30
+waiting_user: "U-322"
 interaction:
   mode_hint: yolo
   interactive: false

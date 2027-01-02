@@ -40,5 +40,5 @@ CT 規定 `_decision-log.md` 的索引表保留全部決策，熱檔會一直變
 | 工單 | 內容 | 狀態 |
 |---|---|---|
 | T1195 | 讀取端＋能力鍵＋選做合併標題 | DONE（D1126；T1197 合併進 main，D1131） |
-| T1218 | BAT 端安裝版自動化驗收（自造樣本；spec 可用 `BAT_E2E_T1218_CT_DIR` 指向真實 CT 產出） | PENDING（D1188） |
-| （之後） | 與 CT 6.17.0-pre.1 聯合驗收：以 CT pre.1 真實產出重跑 T1218 spec | 等 CT |
+| T1218 | BAT 端安裝版自動化驗收（自造樣本；spec 可用 `BAT_E2E_T1218_CT_DIR` 指向真實 CT 產出） | DONE（D1191）：安裝版 0.8.5-pre.9 ①～⑧ 三次全 PASS；spec `e2e/t1218-acceptance-decision-index-archive.spec.ts`（`ct-merge/T1218` 待 ff，U-322） |
+| （之後） | 與 CT 6.17.0-pre.1 聯合驗收：`BAT_E2E_T1218=1`、`BAT_E2E_EXECUTABLE`、`BAT_E2E_EXPECT_VERSION`，加 `BAT_E2E_T1218_CT_DIR=<CT pre.1 產出>` 重跑 T1218 spec | 等 CT |
