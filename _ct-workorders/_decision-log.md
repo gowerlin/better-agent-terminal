@@ -10,6 +10,7 @@
 
 | ID | 日期 | 標題 | 相關工單 |
 |----|------|------|---------|
+| D1159 | 2027-01-02 | U-304：A：T1205 ff 進 main `1077c03b`、清理；派合併工單 T1207 合併 T1202（API 額度） | T1205 / T1206 / T1207 / T1202 |
 | D1158 | 2027-01-02 | T1206 收單 DONE（API USD 1.32）：T1205 合併進 `ct-merge/T1205` `fcd881c9`、驗收全綠；ff 待 U-304 | T1206 / T1205 / BUG-291 |
 | D1157 | 2027-01-02 | T1202 收單 DONE：Git 面板 stage / unstage / commit（移植 `git.ts`）；WSL 實機交 A-69；等 T1206 完成後派合併工單 | T1202 / PLAN-081 |
 | D1156 | 2027-01-02 | T1205 收單 DONE、BUG-291 FIXED（隔離實機 PASS）；main 已含 T1204 產品檔 → 合併工單 T1206（模式 ②，API 額度） | T1205 / T1206 / BUG-291 |
@@ -1136,6 +1137,13 @@
 ---
 
 ## 決策紀錄（降序，最新在上）
+
+---
+
+### D1159 2027-01-02 15:33 — U-304：A：T1205 進 main，派 T1207 合併 T1202
+
+- 使用者回答 U-304：A。第 5 步再做一次（ff 前 main 又多了塔台 commit，只有 `_ct-workorders/**`）→ 整合分支 `--no-ff` 合併 main → `--ff-only` → main = `1077c03b`；第 ④ 步：`c40b8bf0` 是 main 的祖先。不重跑驗收（產品樹與 T1206 驗收時相同）。清理：`worktree remove` T1205、`branch -d ct/T1205 ct-merge/T1205`；整合 worktree detached 在 main、乾淨。
+- T1207（chore / merge、模式 ②、base `1077c03b`）：`bat_worktree_status`（`source: exited`）預測 `conflicts: []`、`dirty: []`，`outOfScopeFiles` 4 個是 T1202 的允許連帶修改，已列進 T1207 `affects_files`。API 額度：`bat_whoami` 剩餘估計 USD 58.62（使用者把安全邊際從 20% 調低）≥ 3.27 → `credit: api`、`worker_question_timeout: 0`。
 
 ---
 
