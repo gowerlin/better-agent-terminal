@@ -13,7 +13,7 @@ isolation: worktree
 credit: api
 api_max_budget_usd: 11.27
 api_cost_usd: 2.43
-waiting_user: "U-321"
+merged_into_main: "fb1a2897babf60b2a5ea26dcea8bccce65866eba"
 created_at: "2027-01-02T19:20:31+08:00"
 started_at: "2027-01-02T19:25:06+08:00"
 updated_at: "2027-01-02T19:30:56+08:00"
